@@ -1,11 +1,16 @@
 <?php
 
 use App\Http\Controllers\PartyController;
+use App\Http\Controllers\BusinessPageController;
+use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn () => view('dashboard'))->name('dashboard');
+Route::get('/', DashboardController::class)->name('dashboard');
 Route::get('/parties', [PartyController::class, 'index'])->name('parties.index');
 Route::post('/parties', [PartyController::class, 'store'])->name('parties.store');
 Route::put('/parties/{party}', [PartyController::class, 'update'])->name('parties.update');
 Route::delete('/parties/{party}', [PartyController::class, 'destroy'])->name('parties.destroy');
-Route::get('/pages/{page}', fn (string $page) => view('placeholder', ['page' => $page]))->where('page', '[a-z0-9-]+')->name('pages.show');
+Route::get('/business/{page}', [BusinessPageController::class, 'show'])->where('page', '[a-z0-9-]+')->name('business.page');
+Route::post('/business/{page}', [BusinessPageController::class, 'store'])->where('page', '[a-z0-9-]+')->name('business.store');
+Route::put('/business/{page}/{entry}', [BusinessPageController::class, 'update'])->where('page', '[a-z0-9-]+')->name('business.update');
+Route::delete('/business/{page}/{entry}', [BusinessPageController::class, 'destroy'])->where('page', '[a-z0-9-]+')->name('business.destroy');

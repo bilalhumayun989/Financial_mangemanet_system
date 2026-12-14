@@ -1,0 +1,32 @@
+<?php
+
+return [
+    'pages' => [
+        'accounts' => ['Accounts','Utilities',null,'none'],
+        'purchase' => ['Purchase','Utilities',null,'none'],
+        'sale' => ['Sale','Utilities',null,'none'],
+        'stock-inventory' => ['Stock / Inventory','Utilities',null,'none'],
+        'reports' => ['Reports','Utilities',null,'none'],
+        'searching-program' => ['Searching Program','Utilities','P','none'],
+        'cash-detail' => ['Cash Detail','Accounts','R','cash'],
+        'capital-tracking' => ['Capital Tracking','Accounts','T','capital'],
+        'drawings' => ['Drawings','Accounts','Y','amount'],
+        'purchase-order' => ['Purchase Order','Purchase','2','goods_in'],
+        'purchase-contract' => ['Purchase Contract','Purchase','3','none'],
+        'purchase-voucher' => ['Purchase Voucher: Inward, Credit Slip','Purchase','4','goods_in'],
+        'bags-purchase' => ['Bags Purchase','Purchase','5','bags_in'],
+        'sales-order' => ['Sales Order','Sale','6','none'],
+        'sale-contract' => ['Sale Contract','Sale','7','none'],
+        'sale-voucher' => ['Sale Voucher: Debit Slip, Outward','Sale','8','goods_out'],
+        'delivery-order' => ['DO (Delivery Order)','Sale','9','goods_out'],
+        'bags-sale' => ['Bags Sale','Sale','Q','bags_out'],
+        'inventory-management' => ['Inventory Management','Stock / Inventory','W','none'],
+        'invoice-parties' => ['Invoice Parties','Stock / Inventory','E','none'],
+        'income-statement' => ['Income Statement','Reports','U','none'],
+        'balance-sheet' => ['Balance Sheet','Reports','I','none'],
+        'asset-management' => ['Asset Management','Reports','O','none'],
+        'searching-program' => ['Searching Program','Searching Program','P','none'],
+        'utilities' => ['Utilities','Utilities',null,'none'],
+        'window' => ['Window','Window',null,'none'],
+    ],
+];
