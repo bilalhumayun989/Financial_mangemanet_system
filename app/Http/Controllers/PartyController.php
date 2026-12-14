@@ -43,7 +43,7 @@ class PartyController extends Controller
     private function validated(Request $request): array
     {
         return $request->validate([
-            'type' => ['required', 'in:Buyer,Broker'],
+            'type' => ['required', 'in:Buyer,Broker,Supplier'],
             'name' => ['required', 'string', 'max:150'],
             'phone' => ['nullable', 'string', 'max:40'],
             'address' => ['nullable', 'string', 'max:500'],
