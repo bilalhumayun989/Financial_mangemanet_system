@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Party;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class PartyController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $parties = Party::query()
+            ->when($request->string('search')->trim()->isNotEmpty(), function ($query) use ($request) {
+                $term = '%'.$request->string('search')->trim().'%';
+                $query->where(fn ($q) => $q->where('name', 'like', $term)->orWhere('phone', 'like', $term)->orWhere('city', 'like', $term));
+            })
+            ->orderBy('name')->get();
+
+        return view('parties.index', compact('parties'));
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $party = Party::create($this->validated($request));
+        return redirect()->route('parties.index')->with('success', "{$party->name} saved.")->with('selected_party', $party->id);
+    }
+
+    public function update(Request $request, Party $party): RedirectResponse
+    {
+        $party->update($this->validated($request));
+        return redirect()->route('parties.index')->with('success', "{$party->name} updated.")->with('selected_party', $party->id);
+    }
+
+    public function destroy(Party $party): RedirectResponse
+    {
+        $name = $party->name;
+        $party->delete();
+        return redirect()->route('parties.index')->with('success', "{$name} deleted.");
+    }
+
+    private function validated(Request $request): array
+    {
+        return $request->validate([
+            'type' => ['required', 'in:Buyer,Broker'],
+            'name' => ['required', 'string', 'max:150'],
+            'phone' => ['nullable', 'string', 'max:40'],
+            'address' => ['nullable', 'string', 'max:500'],
+            'city' => ['nullable', 'string', 'max:100'],
+            'opening_balance' => ['nullable', 'numeric', 'min:-999999999', 'max:999999999'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+    }
+}
