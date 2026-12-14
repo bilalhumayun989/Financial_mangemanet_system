@@ -7,6 +7,7 @@ use App\Models\Party;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Illuminate\Validation\Rule;
 
 class BusinessPageController extends Controller
 {
@@ -16,8 +17,8 @@ class BusinessPageController extends Controller
         abort_unless($config, 404);
 
         $entries = BusinessEntry::when($page !== 'searching-program', fn ($q) => $q->where('page', $page))
-            ->when($request->filled('search'), fn ($q) => $q->where(fn ($sub) => $sub->where('reference', 'like', '%'.$request->search.'%')->orWhere('description', 'like', '%'.$request->search.'%')->orWhere('notes', 'like', '%'.$request->search.'%')))
-            ->latest('entry_date')->latest()->get();
+            ->when($request->filled('search'), fn ($q) => $q->where(fn ($sub) => $sub->where('reference', 'like', '%'.$request->search.'%')->orWhere('voucher_number', 'like', '%'.$request->search.'%')->orWhere('delivery_order_number', 'like', '%'.$request->search.'%')->orWhere('yarn_type', 'like', '%'.$request->search.'%')->orWhere('description', 'like', '%'.$request->search.'%')->orWhere('notes', 'like', '%'.$request->search.'%')->orWhereHas('party', fn ($party) => $party->where('name', 'like', '%'.$request->search.'%'))->orWhereHas('broker', fn ($broker) => $broker->where('name', 'like', '%'.$request->search.'%'))))
+            ->with(['party','broker'])->latest('entry_date')->latest()->get();
 
         $movements = BusinessEntry::whereIn('page', ['purchase-order','purchase-voucher','bags-purchase','sale-voucher','delivery-order','bags-sale'])->orderBy('id')->get();
         $groups = $movements->groupBy(fn ($entry) => $entry->reference ? 'ref:'.$entry->reference : 'entry:'.$entry->id);
@@ -35,7 +36,8 @@ class BusinessPageController extends Controller
             $totals['party_balances'] = Party::query()->withSum(['businessEntries as activity_balance' => fn ($q) => $q->whereIn('page', ['cash-detail','purchase-voucher','sale-voucher'])], 'amount')->get();
         }
 
-        return view('business.page', ['pageKey' => $page, 'title' => $config[0], 'group' => $config[1], 'shortcut' => $config[2], 'effect' => $config[3], 'entries' => $entries, 'parties' => Party::orderBy('name')->get(), 'totals' => $totals]);
+        $parties = Party::orderBy('name')->get();
+        return view('business.page', ['pageKey' => $page, 'title' => $config[0], 'group' => $config[1], 'shortcut' => $config[2], 'effect' => $config[3], 'entries' => $entries, 'parties' => $parties, 'brokers' => $parties->where('type', 'Broker'), 'buyers' => $parties->where('type', 'Buyer'), 'totals' => $totals]);
     }
 
     public function store(Request $request, string $page): RedirectResponse
@@ -43,6 +45,7 @@ class BusinessPageController extends Controller
         $config = config("business.pages.{$page}"); abort_unless($config, 404);
         $data = $this->validated($request, $config[3]);
         $data['page'] = $page;
+        $data = $this->prepareSaleVoucher($data, $page);
         BusinessEntry::create($data);
         return redirect()->route('business.page', $page)->with('success', 'Entry saved.');
     }
@@ -50,7 +53,8 @@ class BusinessPageController extends Controller
     public function update(Request $request, string $page, BusinessEntry $entry): RedirectResponse
     {
         abort_unless(config("business.pages.{$page}") && $entry->page === $page, 404);
-        $entry->update($this->validated($request, config("business.pages.{$page}")[3]));
+        $data = $this->validated($request, config("business.pages.{$page}")[3]);
+        $entry->update($this->prepareSaleVoucher($data, $page));
         return redirect()->route('business.page', $page)->with('success', 'Entry updated.')->with('selected_entry', $entry->id);
     }
 
@@ -65,10 +69,28 @@ class BusinessPageController extends Controller
     {
         return $request->validate([
             'entry_date' => ['required', 'date'], 'reference' => ['nullable','string','max:100'],
-            'party_id' => ['nullable','exists:parties,id'], 'entry_type' => ['nullable','string','max:60'],
+            'party_id' => [$request->route('page') === 'sale-voucher' ? 'required' : 'nullable', Rule::exists('parties','id')->when($request->route('page') === 'sale-voucher', fn ($rule) => $rule->where('type','Buyer'))],
+            'broker_id' => ['nullable', Rule::exists('parties','id')->where('type','Broker')], 'entry_type' => ['nullable','string','max:60'],
             'description' => ['required','string','max:200'], 'yarn_type' => ['nullable','string','max:100'],
             'quantity' => [$effect === 'goods_in' || $effect === 'goods_out' || $effect === 'bags_in' || $effect === 'bags_out' ? 'required' : 'nullable','numeric','min:0'],
-            'unit_price' => ['nullable','numeric','min:0'], 'amount' => ['nullable','numeric','min:0'], 'lifted' => ['nullable','boolean'], 'notes' => ['nullable','string','max:2000'],
+            'unit_price' => [$request->route('page') === 'sale-voucher' ? 'required' : 'nullable','numeric','min:0'], 'amount' => ['nullable','numeric','min:0'], 'lifted' => ['nullable','boolean'], 'notes' => ['nullable','string','max:2000'],
+            'voucher_number' => ['nullable','string','max:60'], 'contract_number' => ['nullable','string','max:60'], 'delivery_order_number' => ['nullable','string','max:60'],
+            'due_date' => ['nullable','date'], 'booking_ref' => ['nullable','string','max:60'], 'inventory_number' => ['nullable','string','max:60'],
+            'quality_code' => ['nullable','string','max:40'], 'line_narration' => ['nullable','string','max:200'],
+            'tax_percent' => ['nullable','numeric','min:0','max:100'], 'tax_rate' => ['nullable','numeric','min:0'], 'sales_tax' => ['nullable','numeric','min:0'],
         ]);
+    }
+
+    private function prepareSaleVoucher(array $data, string $page): array
+    {
+        if ($page !== 'sale-voucher') return $data;
+        $base = (float) ($data['quantity'] ?? 0) * (float) ($data['unit_price'] ?? 0);
+        $tax = round($base * (float) ($data['tax_percent'] ?? 0) / 100, 2);
+        $data['sales_tax'] = $tax;
+        $data['amount'] = round($base + $tax, 2);
+        $data['entry_type'] = $data['entry_type'] ?: 'Outward';
+        $data['description'] = $data['description'] ?: ($data['yarn_type'] ?? 'Sale voucher');
+        $data['reference'] = $data['voucher_number'] ?: $data['reference'];
+        return $data;
     }
 }
