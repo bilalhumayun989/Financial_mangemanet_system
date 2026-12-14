@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class BusinessEntry extends Model
 {
-    protected $fillable = ['page', 'entry_date', 'reference', 'party_id', 'broker_id', 'entry_type', 'description', 'yarn_type', 'quantity', 'unit_price', 'amount', 'lifted', 'notes', 'voucher_number', 'contract_number', 'delivery_order_number', 'due_date', 'booking_ref', 'inventory_number', 'quality_code', 'line_narration', 'tax_percent', 'tax_rate', 'sales_tax', 'commission_account', 'commission_pb', 'invoice_name', 'sold_to', 'invoice_sold', 'invoice_rate_percent', 'it_amount', 'it_received_amount', 'freight', 'invoice_rate', 'invoice_received_amount', 'invoice_sale_date', 'remarks', 'bilty_amount'];
+    protected $fillable = ['page', 'entry_date', 'reference', 'party_id', 'broker_id', 'entry_type', 'description', 'yarn_type', 'quantity', 'unit_price', 'amount', 'lifted', 'notes', 'voucher_number', 'contract_number', 'delivery_order_number', 'due_date', 'booking_ref', 'inventory_number', 'quality_code', 'line_narration', 'tax_percent', 'tax_rate', 'sales_tax', 'commission_account', 'commission_pb', 'invoice_name', 'sold_to', 'invoice_sold', 'invoice_rate_percent', 'it_amount', 'it_received_amount', 'freight', 'invoice_rate', 'invoice_received_amount', 'invoice_sale_date', 'remarks', 'bilty_amount', 'delivery_schedule', 'brokerage', 'payment_terms'];
 
     protected function casts(): array
     {

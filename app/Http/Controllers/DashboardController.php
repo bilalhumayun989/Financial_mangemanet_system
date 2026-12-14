@@ -38,7 +38,7 @@ class DashboardController extends Controller
         });
         $stock = $effective->sum(fn ($entry) => in_array($entry->page, ['purchase-order','purchase-voucher','bags-purchase'], true) ? (float)$entry->quantity : -(float)$entry->quantity);
         $stockTypes = $effective->groupBy(fn ($e) => $e->yarn_type ?: 'Unspecified')->map(fn ($group) => $group->sum(fn ($e) => in_array($e->page, ['purchase-order','purchase-voucher','bags-purchase'], true) ? (float)$e->quantity : -(float)$e->quantity))->filter(fn ($n) => $n > 0)->sortDesc();
-        $pendingDos = $filtered()->where('page','delivery-order')->where('lifted',false)->get();
+        $pendingDos = $filtered()->whereIn('page',['delivery-order','sale-voucher'])->where('lifted',false)->with('party')->get();
         $pendingAmount = (float) $pendingDos->sum('amount');
         $receivable = (float) $filtered()->where('page','sale-voucher')->sum('amount');
         $payable = (float) $filtered()->where('page','purchase-voucher')->sum('amount');

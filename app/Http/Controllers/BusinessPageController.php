@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class BusinessPageController extends Controller
 {
@@ -37,7 +38,13 @@ class BusinessPageController extends Controller
         }
 
         $parties = Party::orderBy('name')->get();
-        return view('business.page', ['pageKey' => $page, 'title' => $config[0], 'group' => $config[1], 'shortcut' => $config[2], 'effect' => $config[3], 'entries' => $entries, 'parties' => $parties, 'brokers' => $parties->where('type', 'Broker'), 'buyers' => $parties->where('type', 'Buyer'), 'suppliers' => $parties->where('type', 'Supplier'), 'totals' => $totals]);
+        $saleContracts = BusinessEntry::where('page','sale-contract')->with('party')->orderByDesc('entry_date')->get();
+        $saleContracts->each(function ($contract) {
+            $issued = BusinessEntry::where('page','sale-voucher')->where('contract_number',$contract->contract_number)->sum('quantity');
+            $contract->setAttribute('issued_quantity', (float) $issued);
+            $contract->setAttribute('remaining_quantity', max(0, (float) $contract->quantity - (float) $issued));
+        });
+        return view('business.page', ['pageKey' => $page, 'title' => $config[0], 'group' => $config[1], 'shortcut' => $config[2], 'effect' => $config[3], 'entries' => $entries, 'parties' => $parties, 'brokers' => $parties->where('type', 'Broker'), 'buyers' => $parties->where('type', 'Buyer'), 'suppliers' => $parties->where('type', 'Supplier'), 'saleContracts' => $saleContracts, 'totals' => $totals]);
     }
 
     public function store(Request $request, string $page): RedirectResponse
@@ -46,6 +53,7 @@ class BusinessPageController extends Controller
         $data = $this->validated($request, $config[3]);
         $data['page'] = $page;
         $data = $this->prepareVoucher($data, $page);
+        $this->ensureSaleDispatchAvailable($data, $page);
         BusinessEntry::create($data);
         return redirect()->route('business.page', $page)->with('success', 'Entry saved.');
     }
@@ -54,38 +62,66 @@ class BusinessPageController extends Controller
     {
         abort_unless(config("business.pages.{$page}") && $entry->page === $page, 404);
         $data = $this->validated($request, config("business.pages.{$page}")[3]);
-        $entry->update($this->prepareVoucher($data, $page));
+        $data = $this->prepareVoucher($data, $page);
+        if ($page === 'sale-contract') {
+            $issued = (float) BusinessEntry::where('page','sale-voucher')->where('contract_number',$entry->contract_number)->sum('quantity');
+            if ($issued > 0 && ($data['contract_number'] ?? null) !== $entry->contract_number) throw ValidationException::withMessages(['contract_number' => 'A contract with issued delivery orders cannot be renumbered.']);
+            if ((float) ($data['quantity'] ?? 0) < $issued) throw ValidationException::withMessages(['quantity' => "At least {$issued} bags are already issued against this contract."]);
+        }
+        $this->ensureSaleDispatchAvailable($data, $page, $entry);
+        $entry->update($data);
         return redirect()->route('business.page', $page)->with('success', 'Entry updated.')->with('selected_entry', $entry->id);
     }
 
     public function destroy(string $page, BusinessEntry $entry): RedirectResponse
     {
         abort_unless(config("business.pages.{$page}") && $entry->page === $page, 404);
+        if ($page === 'sale-contract' && BusinessEntry::where('page','sale-voucher')->where('contract_number',$entry->contract_number)->exists()) {
+            throw ValidationException::withMessages(['contract_number' => 'This contract has issued delivery orders and cannot be deleted.']);
+        }
         $entry->delete();
         return redirect()->route('business.page', $page)->with('success', 'Entry deleted.');
     }
 
     private function validated(Request $request, string $effect): array
     {
+        $contractUnique = Rule::unique('business_entries','contract_number')->where(fn ($query) => $query->where('page','sale-contract'));
+        $deliveryOrderUnique = Rule::unique('business_entries','delivery_order_number')->where(fn ($query) => $query->where('page','sale-voucher'));
+        if ($request->route('entry') instanceof BusinessEntry) {
+            $contractUnique->ignore($request->route('entry')->id);
+            $deliveryOrderUnique->ignore($request->route('entry')->id);
+        }
+
         return $request->validate([
             'entry_date' => ['required', 'date'], 'reference' => ['nullable','string','max:100'],
-            'party_id' => [in_array($request->route('page'), ['sale-voucher','purchase-voucher'], true) ? 'required' : 'nullable', Rule::exists('parties','id')->when($request->route('page') === 'sale-voucher', fn ($rule) => $rule->where('type','Buyer'))->when($request->route('page') === 'purchase-voucher', fn ($rule) => $rule->where('type','Supplier'))],
+            'party_id' => [in_array($request->route('page'), ['sale-voucher','purchase-voucher','sale-contract'], true) ? 'required' : 'nullable', Rule::exists('parties','id')->when(in_array($request->route('page'), ['sale-voucher','sale-contract'], true), fn ($rule) => $rule->where('type','Buyer'))->when($request->route('page') === 'purchase-voucher', fn ($rule) => $rule->where('type','Supplier'))],
             'broker_id' => ['nullable', Rule::exists('parties','id')->where('type','Broker')], 'entry_type' => ['nullable','string','max:60'],
             'description' => ['required','string','max:200'], 'yarn_type' => ['nullable','string','max:100'],
-            'quantity' => [$effect === 'goods_in' || $effect === 'goods_out' || $effect === 'bags_in' || $effect === 'bags_out' ? 'required' : 'nullable','numeric','min:0'],
-            'unit_price' => [in_array($request->route('page'), ['sale-voucher','purchase-voucher'], true) ? 'required' : 'nullable','numeric','min:0'], 'amount' => ['nullable','numeric','min:0'], 'lifted' => ['nullable','boolean'], 'notes' => ['nullable','string','max:2000'],
-            'voucher_number' => ['nullable','string','max:60'], 'contract_number' => ['nullable','string','max:60'], 'delivery_order_number' => ['nullable','string','max:60'],
+            'quantity' => [in_array($request->route('page'), ['sale-contract','sale-voucher','purchase-voucher'], true) || in_array($effect, ['goods_in','goods_out','bags_in','bags_out'], true) ? 'required' : 'nullable','numeric',in_array($request->route('page'), ['sale-contract','sale-voucher','purchase-voucher'], true) ? 'min:0.001' : 'min:0'],
+            'unit_price' => [in_array($request->route('page'), ['sale-voucher','purchase-voucher','sale-contract'], true) ? 'required' : 'nullable','numeric','min:0'], 'amount' => ['nullable','numeric','min:0'], 'lifted' => ['nullable','boolean'], 'notes' => ['nullable','string','max:2000'],
+            'voucher_number' => ['nullable','string','max:60'], 'contract_number' => ['nullable','string','max:60'], 'delivery_order_number' => [$request->route('page') === 'sale-voucher' ? 'required' : 'nullable','string','max:60',$deliveryOrderUnique],
             'due_date' => ['nullable','date'], 'booking_ref' => ['nullable','string','max:60'], 'inventory_number' => ['nullable','string','max:60'],
             'quality_code' => ['nullable','string','max:40'], 'line_narration' => ['nullable','string','max:200'],
             'tax_percent' => ['nullable','numeric','min:0','max:100'], 'tax_rate' => ['nullable','numeric','min:0'], 'sales_tax' => ['nullable','numeric','min:0'],
             'commission_account' => ['nullable','string','max:100'], 'commission_pb' => ['nullable','string','max:100'], 'invoice_name' => ['nullable','string','max:150'], 'sold_to' => ['nullable','string','max:150'],
             'invoice_sold' => ['nullable','boolean'], 'invoice_rate_percent' => ['nullable','numeric','min:0','max:100'], 'it_amount' => ['nullable','numeric','min:0'], 'it_received_amount' => ['nullable','numeric','min:0'], 'freight' => ['nullable','boolean'],
             'invoice_rate' => ['nullable','numeric','min:0'], 'invoice_received_amount' => ['nullable','numeric','min:0'], 'invoice_sale_date' => ['nullable','date'], 'remarks' => ['nullable','string','max:2000'], 'bilty_amount' => ['nullable','numeric','min:0'],
+            'delivery_schedule' => ['nullable','string','max:5000'], 'brokerage' => ['nullable','numeric','min:0'],
+            'payment_terms' => ['nullable','string','max:100'],
+            'contract_number' => $request->route('page') === 'sale-contract'
+                ? ['required','string','max:60',$contractUnique]
+                : ($request->route('page') === 'sale-voucher' ? ['required','string','max:60',Rule::exists('business_entries','contract_number')->where('page','sale-contract')] : ['nullable','string','max:60']),
         ]);
     }
 
     private function prepareVoucher(array $data, string $page): array
     {
+        if ($page === 'sale-contract') {
+            $data['entry_type'] = 'Contract';
+            $base = (float) ($data['quantity'] ?? 0) * (float) ($data['unit_price'] ?? 0);
+            $data['amount'] = round($base + ($base * (float) ($data['tax_percent'] ?? 0) / 100), 2);
+            return $data;
+        }
         if (! in_array($page, ['sale-voucher','purchase-voucher'], true)) return $data;
         $base = (float) ($data['quantity'] ?? 0) * (float) ($data['unit_price'] ?? 0);
         $tax = round($base * (float) ($data['tax_percent'] ?? 0) / 100, 2);
@@ -93,7 +129,34 @@ class BusinessPageController extends Controller
         $data['amount'] = round($base + $tax, 2);
         $data['entry_type'] = $data['entry_type'] ?: ($page === 'sale-voucher' ? 'Outward' : 'Inward');
         $data['description'] = $data['description'] ?: ($data['yarn_type'] ?? 'Sale voucher');
-        $data['reference'] = $data['voucher_number'] ?: $data['reference'];
+        $data['reference'] = $page === 'sale-voucher' ? ($data['delivery_order_number'] ?: $data['voucher_number'] ?: $data['reference']) : ($data['voucher_number'] ?: $data['reference']);
         return $data;
+    }
+
+    private function ensureSaleDispatchAvailable(array $data, string $page, ?BusinessEntry $editing = null): void
+    {
+        if ($page !== 'sale-voucher') return;
+
+        $contract = BusinessEntry::where('page','sale-contract')->where('contract_number',$data['contract_number'] ?? null)->first();
+        if (! $contract) throw ValidationException::withMessages(['contract_number' => 'Select a saved sale contract before issuing this delivery order.']);
+        if ((int) $contract->party_id !== (int) ($data['party_id'] ?? 0)) throw ValidationException::withMessages(['party_id' => 'The buyer must match the selected sale contract.']);
+
+        $issued = (float) BusinessEntry::where('page','sale-voucher')->where('contract_number',$contract->contract_number)->when($editing, fn ($query) => $query->where('id','!=',$editing->id))->sum('quantity');
+        $remaining = (float) $contract->quantity - $issued;
+        if ((float) ($data['quantity'] ?? 0) > $remaining) throw ValidationException::withMessages(['quantity' => "This contract has only {$remaining} bags remaining."]);
+
+        $available = $this->inventoryBalance() + ($editing ? (float) $editing->quantity : 0);
+        if ((float) ($data['quantity'] ?? 0) > $available) throw ValidationException::withMessages(['quantity' => "Only {$available} bags are currently in stock."]);
+    }
+
+    private function inventoryBalance(): float
+    {
+        $movements = BusinessEntry::whereIn('page', ['purchase-order','purchase-voucher','bags-purchase','sale-voucher','delivery-order','bags-sale'])->orderBy('id')->get();
+        return (float) $movements->groupBy(fn ($entry) => $entry->reference ? 'ref:'.$entry->reference : 'entry:'.$entry->id)->sum(function ($group) {
+            $entry = $group->first(fn ($row) => in_array($row->page, ['bags-purchase','bags-sale'], true))
+                ?? $group->first(fn ($row) => in_array($row->page, ['purchase-order','delivery-order'], true))
+                ?? $group->first();
+            return in_array($entry->page, ['purchase-order','purchase-voucher','bags-purchase'], true) ? (float) $entry->quantity : -(float) $entry->quantity;
+        });
     }
 }
