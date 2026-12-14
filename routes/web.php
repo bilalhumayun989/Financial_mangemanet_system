@@ -3,10 +3,12 @@
 use App\Http\Controllers\PartyController;
 use App\Http\Controllers\BusinessPageController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\AccountsReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', DashboardController::class)->name('dashboard');
 Route::get('/parties', [PartyController::class, 'index'])->name('parties.index');
+Route::get('/reports/accounts/{report}', [AccountsReportController::class, 'show'])->where('report','[a-z0-9-]+')->name('accounts.report');
 Route::post('/parties', [PartyController::class, 'store'])->name('parties.store');
 Route::put('/parties/{party}', [PartyController::class, 'update'])->name('parties.update');
 Route::delete('/parties/{party}', [PartyController::class, 'destroy'])->name('parties.destroy');

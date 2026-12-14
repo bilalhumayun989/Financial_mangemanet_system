@@ -1,0 +1,94 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\BusinessEntry;
+use App\Models\Party;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class AccountsReportController extends Controller
+{
+    private const REPORTS = [
+        'income-statement' => 'Income Statement',
+        'balance-sheet' => 'Balance Sheet',
+        'asset-management' => 'Asset Management',
+        'chart-of-accounts' => 'Chart of A/C',
+        'account-index' => 'Account Index',
+        'trial-balance' => 'Trial Balance',
+        'ledger-summary' => 'Ledger Summary',
+        'selected-ledger' => 'Selected Ledger',
+        'selected-ledger-cash-flow' => 'Selected Ledger (Cash Flow Only)',
+        'day-book' => 'Day Book',
+    ];
+
+    public function show(Request $request, string $report): View
+    {
+        abort_unless(isset(self::REPORTS[$report]), 404);
+        $from = $request->date('from');
+        $to = $request->date('to');
+        $parties = Party::orderBy('type')->orderBy('name')->get();
+        $entriesQuery = BusinessEntry::with(['party','broker'])
+            ->when($from, fn ($q) => $q->whereDate('entry_date','>=',$from->toDateString()))
+            ->when($to, fn ($q) => $q->whereDate('entry_date','<=',$to->toDateString()));
+        $entries = (clone $entriesQuery)->latest('entry_date')->latest()->get();
+        $partyRows = $parties->map(function (Party $party) use ($entries) {
+            $partyEntries = $entries->where('party_id',$party->id);
+            $sales = (float) $partyEntries->where('page','sale-voucher')->sum('amount');
+            $purchases = (float) $partyEntries->where('page','purchase-voucher')->sum('amount');
+            $cashIn = (float) $partyEntries->where('page','cash-detail')->filter(fn ($e) => in_array(strtolower((string)$e->entry_type), ['cash in','receipt','deposit'], true))->sum('amount');
+            $cashOut = (float) $partyEntries->where('page','cash-detail')->filter(fn ($e) => in_array(strtolower((string)$e->entry_type), ['cash out','payment','withdrawal'], true))->sum('amount');
+            $opening = (float) $party->opening_balance;
+            $balance = match ($party->type) {
+                'Supplier' => -($opening + $purchases - $cashOut),
+                'Buyer' => $opening + $sales - $cashIn,
+                default => $opening,
+            };
+
+            return ['party'=>$party,'opening'=>$opening,'sales'=>$sales,'purchases'=>$purchases,'cash_in'=>$cashIn,'cash_out'=>$cashOut,'balance'=>$balance,'debit'=>max(0,$balance),'credit'=>max(0,-$balance)];
+        });
+
+        $selectedParty = $request->filled('party_id') ? $parties->firstWhere('id',(int)$request->party_id) : null;
+        $ledgerEntries = collect();
+        $running = $selectedParty?->type === 'Supplier' ? -(float) $selectedParty->opening_balance : (float) ($selectedParty?->opening_balance ?? 0);
+        if ($selectedParty) {
+            $ledgerEntries = $entries->where('party_id',$selectedParty->id)
+                ->when($report === 'selected-ledger-cash-flow', fn ($rows) => $rows->where('page','cash-detail'))
+                ->sortBy(fn ($entry) => [$entry->entry_date->format('Y-m-d'),$entry->id])->values()->map(function ($entry) use (&$running, $selectedParty) {
+                    $amount = (float) $entry->amount;
+                    $effect = match ($entry->page) {
+                        'sale-voucher' => $selectedParty->type === 'Buyer' ? $amount : 0,
+                        'purchase-voucher' => $selectedParty->type === 'Supplier' ? -$amount : 0,
+                        'cash-detail' => in_array(strtolower((string)$entry->entry_type), ['cash in','receipt','deposit'], true) ? -$amount : (in_array(strtolower((string)$entry->entry_type), ['cash out','payment','withdrawal'], true) ? $amount : 0),
+                        default => 0,
+                    };
+                    $running += $effect;
+                    $entry->setAttribute('ledger_effect',$effect);
+                    $entry->setAttribute('running_balance',$running);
+                    return $entry;
+                });
+        }
+
+        $cashNet = (float) $entries->where('page','cash-detail')->sum(fn ($entry) => in_array(strtolower((string)$entry->entry_type), ['cash out','payment','withdrawal'], true) ? -(float)$entry->amount : (float)$entry->amount);
+        $sales = (float) $entries->where('page','sale-voucher')->sum('amount');
+        $purchases = (float) $entries->where('page','purchase-voucher')->sum('amount');
+        $expenses = (float) $entries->where('page','expenses')->sum('amount');
+        $receivables = (float) $partyRows->where('party.type','Buyer')->sum('debit');
+        $payables = (float) $partyRows->where('party.type','Supplier')->sum('credit');
+        $capital = (float) $entries->where('page','capital-tracking')->sum('amount') - (float) $entries->where('page','drawings')->sum('amount');
+        $assets = (float) $entries->where('page','asset-management')->sum('amount');
+        $stockGroups = $entries->whereIn('page',['purchase-order','purchase-voucher','bags-purchase','sale-voucher','delivery-order','bags-sale'])->groupBy(fn ($entry) => $entry->reference ? 'ref:'.$entry->reference : 'entry:'.$entry->id);
+        $stockQuantity = (float) $stockGroups->sum(function ($group) {
+            $entry = $group->first(fn ($row) => in_array($row->page,['bags-purchase','bags-sale'],true))
+                ?? $group->first(fn ($row) => in_array($row->page,['purchase-order','delivery-order'],true))
+                ?? $group->first();
+            return in_array($entry->page,['purchase-order','purchase-voucher','bags-purchase'],true) ? (float)$entry->quantity : -(float)$entry->quantity;
+        });
+        $totals = ['debit'=>(float)$partyRows->sum('debit'),'credit'=>(float)$partyRows->sum('credit'),'cash'=>$cashNet,'sales'=>$sales,'purchases'=>$purchases,'expenses'=>$expenses,'net_income'=>$sales-$purchases-$expenses,'receivables'=>$receivables,'payables'=>$payables,'capital'=>$capital,'assets'=>$assets,'stock_quantity'=>$stockQuantity];
+
+        return view('reports.accounts', [
+            'reportKey'=>$report,'title'=>self::REPORTS[$report],'parties'=>$parties,'partyRows'=>$partyRows,
+            'entries'=>$entries,'ledgerEntries'=>$ledgerEntries,'selectedParty'=>$selectedParty,'from'=>$from,'to'=>$to,'totals'=>$totals,
+        ]);
+    }
+}
