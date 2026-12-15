@@ -20,6 +20,9 @@ class AccountsReportController extends Controller
         'selected-ledger' => 'Selected Ledger',
         'selected-ledger-cash-flow' => 'Selected Ledger (Cash Flow Only)',
         'day-book' => 'Day Book',
+        'stock-report' => 'Stock Report',
+        'not-lifted-dos-setup' => 'Not Lifted D.O’s (Set)',
+        'stock-not-lifted' => 'Stock Not Lifted (Report)',
     ];
 
     public function show(Request $request, string $report): View
@@ -39,6 +42,20 @@ class AccountsReportController extends Controller
             ->when($from, fn ($q) => $q->whereDate('entry_date','>=',$from->toDateString()))
             ->when($to, fn ($q) => $q->whereDate('entry_date','<=',$to->toDateString()));
         $entries = (clone $entriesQuery)->latest('entry_date')->latest()->get();
+        if (in_array($report, ['stock-report','not-lifted-dos-setup','stock-not-lifted'], true)) {
+            $movements = BusinessEntry::whereIn('page',['purchase-order','purchase-voucher','bags-purchase','sale-voucher','delivery-order','bags-sale'])->with('party')->orderBy('id')->get();
+            $movementGroups = $movements->groupBy(fn ($entry) => $entry->reference ? 'ref:'.$entry->reference : 'entry:'.$entry->id);
+            $stockRows = $movementGroups->map(function ($group) {
+                $entry = $group->first(fn ($row) => in_array($row->page,['bags-purchase','bags-sale'],true))
+                    ?? $group->first(fn ($row) => in_array($row->page,['purchase-order','delivery-order'],true))
+                    ?? $group->first();
+                $in = in_array($entry->page,['purchase-order','purchase-voucher','bags-purchase'],true);
+                $entry->setAttribute('stock_direction',$in ? 'IN' : 'OUT');
+                return $entry;
+            })->values();
+            $pendingDos = BusinessEntry::whereIn('page',['delivery-order','sale-voucher'])->where('lifted',false)->with('party')->orderBy('entry_date')->get();
+            return view('reports.stock', ['reportKey'=>$report,'title'=>self::REPORTS[$report],'stockRows'=>$stockRows,'pendingDos'=>$pendingDos]);
+        }
         $partyRows = $parties->map(function (Party $party) use ($entries) {
             $partyEntries = $entries->where('party_id',$party->id);
             $sales = (float) $partyEntries->where('page','sale-voucher')->sum('amount');
