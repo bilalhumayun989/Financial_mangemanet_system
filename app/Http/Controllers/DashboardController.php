@@ -58,3 +58,4 @@ class DashboardController extends Controller
         return view('dashboard', compact('range','sale','purchase','cashBalance','stock','stockTypes','pendingDos','pendingAmount','receivable','payable','months','monthlySale','monthlyPurchase','monthlyProfit','topBuyers','recent','duePayments','yearEntries','hasSale','hasPurchase','cashEntries','hasReceivable','hasPayable','effective'));
     }
 }
+

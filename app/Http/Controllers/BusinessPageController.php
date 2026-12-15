@@ -19,7 +19,7 @@ class BusinessPageController extends Controller
         abort_unless($config, 404);
 
         $entries = BusinessEntry::when($page !== 'searching-program', fn ($q) => $q->where('page', $page))
-            ->when($page === 'cash-payment', fn ($q) => $q->whereNotNull('voucher_number'))
+            ->when(in_array($page, ['cash-payment','cash-receipt'], true), fn ($q) => $q->whereNotNull('voucher_number'))
             ->when($request->filled('search'), fn ($q) => $q->where(fn ($sub) => $sub->where('reference', 'like', '%'.$request->search.'%')->orWhere('voucher_number', 'like', '%'.$request->search.'%')->orWhere('delivery_order_number', 'like', '%'.$request->search.'%')->orWhere('yarn_type', 'like', '%'.$request->search.'%')->orWhere('description', 'like', '%'.$request->search.'%')->orWhere('notes', 'like', '%'.$request->search.'%')->orWhereHas('party', fn ($party) => $party->where('name', 'like', '%'.$request->search.'%'))->orWhereHas('broker', fn ($broker) => $broker->where('name', 'like', '%'.$request->search.'%'))))
             ->with(['party','broker'])->latest('entry_date')->latest()->get();
 
@@ -46,14 +46,14 @@ class BusinessPageController extends Controller
             $contract->setAttribute('issued_quantity', (float) $issued);
             $contract->setAttribute('remaining_quantity', max(0, (float) $contract->quantity - (float) $issued));
         });
-        $cashVouchers = $page === 'cash-payment' ? $entries->groupBy('voucher_number')->map(fn ($lines) => ['header'=>$lines->first(),'lines'=>$lines,'total'=>(float)$lines->sum('amount')])->values() : collect();
+        $cashVouchers = in_array($page, ['cash-payment','cash-receipt'], true) ? $entries->groupBy('voucher_number')->map(fn ($lines) => ['header'=>$lines->first(),'lines'=>$lines,'total'=>(float)$lines->sum('amount')])->values() : collect();
         return view('business.page', ['pageKey' => $page, 'title' => $config[0], 'group' => $config[1], 'shortcut' => $config[2], 'effect' => $config[3], 'entries' => $entries, 'parties' => $parties, 'brokers' => $parties->where('type', 'Broker'), 'buyers' => $parties->where('type', 'Buyer'), 'suppliers' => $parties->where('type', 'Supplier'), 'saleContracts' => $saleContracts, 'cashVouchers' => $cashVouchers, 'totals' => $totals]);
     }
 
     public function store(Request $request, string $page): RedirectResponse
     {
         $config = config("business.pages.{$page}"); abort_unless($config, 404);
-        if ($page === 'cash-payment') return $this->saveCashPayment($request);
+        if (in_array($page, ['cash-payment','cash-receipt'], true)) return $this->saveCashVoucher($request, $page);
         $data = $this->validated($request, $config[3]);
         $data['page'] = $page;
         $data = $this->prepareVoucher($data, $page);
@@ -65,7 +65,7 @@ class BusinessPageController extends Controller
     public function update(Request $request, string $page, BusinessEntry $entry): RedirectResponse
     {
         abort_unless(config("business.pages.{$page}") && $entry->page === $page, 404);
-        if ($page === 'cash-payment') return $this->saveCashPayment($request, $entry);
+        if (in_array($page, ['cash-payment','cash-receipt'], true)) return $this->saveCashVoucher($request, $page, $entry);
         $data = $this->validated($request, config("business.pages.{$page}")[3]);
         $data = $this->prepareVoucher($data, $page);
         if ($page === 'sale-contract') {
@@ -81,9 +81,9 @@ class BusinessPageController extends Controller
     public function destroy(string $page, BusinessEntry $entry): RedirectResponse
     {
         abort_unless(config("business.pages.{$page}") && $entry->page === $page, 404);
-        if ($page === 'cash-payment') {
+        if (in_array($page, ['cash-payment','cash-receipt'], true)) {
             BusinessEntry::where('page',$page)->where('voucher_number',$entry->voucher_number)->delete();
-            return redirect()->route('business.page',$page)->with('success','Cash payment voucher deleted.');
+            return redirect()->route('business.page',$page)->with('success',config("business.pages.{$page}")[0].' voucher deleted.');
         }
         if ($page === 'sale-contract' && BusinessEntry::where('page','sale-voucher')->where('contract_number',$entry->contract_number)->exists()) {
             throw ValidationException::withMessages(['contract_number' => 'This contract has issued delivery orders and cannot be deleted.']);
@@ -158,7 +158,7 @@ class BusinessPageController extends Controller
         if ((float) ($data['quantity'] ?? 0) > $available) throw ValidationException::withMessages(['quantity' => "Only {$available} bags are currently in stock."]);
     }
 
-    private function saveCashPayment(Request $request, ?BusinessEntry $editing = null): RedirectResponse
+    private function saveCashVoucher(Request $request, string $page, ?BusinessEntry $editing = null): RedirectResponse
     {
         $data = $request->validate([
             'voucher_number' => ['required','string','max:60'], 'entry_date' => ['required','date'],
@@ -168,25 +168,26 @@ class BusinessPageController extends Controller
             'lines.*.inventory_number' => ['nullable','string','max:60'], 'lines.*.line_narration' => ['nullable','string','max:200'],
             'lines.*.broker_id' => ['nullable','exists:parties,id'], 'lines.*.amount' => ['required','numeric','gt:0'],
         ]);
-        $duplicate = BusinessEntry::where('page','cash-payment')->where('voucher_number',$data['voucher_number'])
+        $duplicate = BusinessEntry::where('page',$page)->where('voucher_number',$data['voucher_number'])
             ->when($editing, fn ($query) => $query->where('voucher_number','!=',$editing->voucher_number))->exists();
         if ($duplicate) throw ValidationException::withMessages(['voucher_number'=>'This voucher number is already saved.']);
 
-        DB::transaction(function () use ($data, $editing) {
-            if ($editing) BusinessEntry::where('page','cash-payment')->where('voucher_number',$editing->voucher_number)->delete();
+        DB::transaction(function () use ($data, $editing, $page) {
+            if ($editing) BusinessEntry::where('page',$page)->where('voucher_number',$editing->voucher_number)->delete();
             foreach ($data['lines'] as $line) {
                 $party = Party::findOrFail($line['party_id']);
                 BusinessEntry::create([
-                    'page'=>'cash-payment','voucher_number'=>$data['voucher_number'],'entry_date'=>$data['entry_date'],
+                    'page'=>$page,'voucher_number'=>$data['voucher_number'],'entry_date'=>$data['entry_date'],
                     'reference'=>$data['reference'] ?? null,'notes'=>$data['notes'] ?? null,'party_id'=>$party->id,
-                    'broker_id'=>$line['broker_id'] ?? null,'entry_type'=>'Cash Out','description'=>$line['line_narration'] ?: 'Cash payment',
+                    'broker_id'=>$line['broker_id'] ?? null,'entry_type'=>$page === 'cash-payment' ? 'Cash Out' : 'Cash In','description'=>$line['line_narration'] ?: ($page === 'cash-payment' ? 'Cash payment' : 'Cash receipt'),
                     'booking_ref'=>$line['booking_ref'] ?? null,'contract_number'=>$line['contract_number'] ?? null,
                     'inventory_number'=>$line['inventory_number'] ?? null,'line_narration'=>$line['line_narration'] ?? null,
                     'amount'=>$line['amount'],'quantity'=>null,
                 ]);
             }
         });
-        return redirect()->route('business.page','cash-payment')->with('success',($editing ? 'Cash payment voucher updated.' : 'Cash payment voucher saved.'));
+        $label = $page === 'cash-payment' ? 'Cash payment' : 'Cash receipt';
+        return redirect()->route('business.page',$page)->with('success',$label.($editing ? ' voucher updated.' : ' voucher saved.'));
     }
 
     private function inventoryBalance(): float
