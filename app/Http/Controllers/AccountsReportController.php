@@ -24,6 +24,7 @@ class AccountsReportController extends Controller
         'not-lifted-dos-setup' => 'Not Lifted D.O’s (Set)',
         'stock-not-lifted' => 'Stock Not Lifted (Report)',
         'daily-sale-paper' => 'Daily Sale Paper',
+        'purchase-paper' => 'Purchase Paper',
     ];
 
     public function show(Request $request, string $report): View
@@ -71,19 +72,22 @@ class AccountsReportController extends Controller
             })->sortBy('type')->values();
             return view('reports.stock', ['reportKey'=>$report,'title'=>self::REPORTS[$report],'stockRows'=>$stockRows,'pendingDos'=>$pendingDos,'stockSummary'=>$stockSummary,'upTo'=>$upTo,'liftedFilter'=>$lifted,'showRate'=>$showRate,'stockPreview'=>$request->boolean('preview')]);
         }
-        if ($report === 'daily-sale-paper') {
+        if (in_array($report, ['daily-sale-paper','purchase-paper'], true)) {
             $from ??= now()->subYear()->endOfYear();
             $to ??= now();
             $quality = trim((string) $request->query('quality',''));
             $buyerId = $request->integer('buyer_id') ?: null;
             $rate = trim((string) $request->query('rate','%'));
-            $qualities = BusinessEntry::where('page','sale-voucher')->whereNotNull('yarn_type')->distinct()->orderBy('yarn_type')->pluck('yarn_type');
-            $saleRows = BusinessEntry::where('page','sale-voucher')->whereDate('entry_date','>=',$from->toDateString())->whereDate('entry_date','<=',$to->toDateString())
+            $isSalePaper = $report === 'daily-sale-paper';
+            $entryPage = $isSalePaper ? 'sale-voucher' : 'purchase-voucher';
+            $partyType = $isSalePaper ? 'Buyer' : 'Supplier';
+            $qualities = BusinessEntry::where('page',$entryPage)->whereNotNull('yarn_type')->distinct()->orderBy('yarn_type')->pluck('yarn_type');
+            $saleRows = BusinessEntry::where('page',$entryPage)->whereDate('entry_date','>=',$from->toDateString())->whereDate('entry_date','<=',$to->toDateString())
                 ->when($quality !== '' && $quality !== '%', fn ($q) => $q->where(fn ($sub) => $sub->where('yarn_type','like','%'.$quality.'%')->orWhere('quality_code','like','%'.$quality.'%')))
                 ->when($buyerId, fn ($q) => $q->where('party_id',$buyerId))
                 ->when($rate !== '' && $rate !== '%', fn ($q) => $q->where('unit_price','like','%'.$rate.'%'))
                 ->with(['party','broker'])->orderBy('entry_date')->orderBy('id')->get();
-            return view('reports.daily-sale-paper', ['title'=>self::REPORTS[$report],'parties'=>$parties->where('type','Buyer')->values(),'qualities'=>$qualities,'from'=>$from,'to'=>$to,'quality'=>$quality,'buyerId'=>$buyerId,'rate'=>$rate,'saleRows'=>$saleRows,'preview'=>$request->boolean('preview')]);
+            return view('reports.daily-sale-paper', ['title'=>self::REPORTS[$report],'partyType'=>$partyType,'parties'=>$parties->where('type',$partyType)->values(),'qualities'=>$qualities,'from'=>$from,'to'=>$to,'quality'=>$quality,'buyerId'=>$buyerId,'rate'=>$rate,'saleRows'=>$saleRows,'preview'=>$request->boolean('preview'),'isSalePaper'=>$isSalePaper]);
         }
         $partyRows = $parties->map(function (Party $party) use ($entries) {
             $partyEntries = $entries->where('party_id',$party->id);
