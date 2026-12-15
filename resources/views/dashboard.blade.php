@@ -513,20 +513,42 @@ button{font:inherit}
         </div>
         <div class="qa-grid">
           @foreach([
-            ['Add Party','1','parties'],
-            ['Sale Voucher','8','sale-voucher'],
-            ['Purchase Voucher','4','purchase-voucher'],
-            ['Sale Contract','7','sale-contract'],
-            ['Delivery Order','9','delivery-order'],
-            ['Cash Payment','','cash-payment'],
-            ['Cash Receipt','','cash-receipt'],
-            ['Day Book','','day-book'],
-            ['Selected Ledger','','selected-ledger'],
-            ['Search','P','searching-program'],
-          ] as [$label,$key,$slug])
-          <a class="qa-btn" href="{{ $slug==='parties'?route('parties.index'):(in_array($slug,['day-book','selected-ledger'],true)?route('accounts.report',$slug):route('business.page',$slug)) }}">
+            ['Add Party','1','parties','party'],
+            ['Cash Detail','2','cash-detail','business'],
+            ['Capital Tracking','3','capital-tracking','business'],
+            ['Drawings','4','drawings','business'],
+            ['Cash Payment','5','cash-payment','business'],
+            ['Cash Receipt','6','cash-receipt','business'],
+            ['Journal Voucher','7','journal-voucher','business'],
+            ['Purchase Contract','8','purchase-contract','business'],
+            ['Purchase Voucher','9','purchase-voucher','business'],
+            ['Sale Contract','Q','sale-contract','business'],
+            ['Sale Voucher','W','sale-voucher','business'],
+            ['Delivery Order','E','delivery-order','business'],
+            ['Inventory Management','R','inventory-management','business'],
+            ['Invoice Parties','T','invoice-parties','business'],
+            ['Income Statement','Y','income-statement','report'],
+            ['Balance Sheet','U','balance-sheet','report'],
+            ['Asset Management','I','asset-management','report'],
+            ['Chart of A/C','O','chart-of-accounts','report'],
+            ['Index','P','account-index','report'],
+            ['Trial Balance','A','trial-balance','report'],
+            ['Ledger Summary','S','ledger-summary','report'],
+            ['Selected Ledger','D','selected-ledger','report'],
+            ['Selected Ledger (Cash Flow)','F','selected-ledger-cash-flow','report'],
+            ['Day Book','G','day-book','report'],
+            ['Recovery Report','H','recovery-report','report'],
+            ['Monthly Brokerage','J','monthly-brokerage','report'],
+            ['Daily Sale Paper','K','daily-sale-paper','report'],
+            ['Purchase Paper','L','purchase-paper','report'],
+            ['Stock Report','Z','stock-report','report'],
+            ["Not Lifted D.O's (Set)",'X','not-lifted-dos-setup','report'],
+            ['Stock Not Lifted','C','stock-not-lifted','report'],
+            ['Search Entries','V','searching-program','business'],
+          ] as [$label,$key,$slug,$kind])
+          <a class="qa-btn" href="{{ $kind==='party'?route('parties.index'):($kind==='report'?route('accounts.report',$slug):route('business.page',$slug)) }}" data-shortcut="{{ $key }}">
             <span>{{ $label }}</span>
-            @if($key)<kbd>⇧{{ $key }}</kbd>@endif
+            <kbd>Shift+{{ $key }}</kbd>
           </a>
           @endforeach
         </div>

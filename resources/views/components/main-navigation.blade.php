@@ -139,12 +139,12 @@
           <div class="nav-drop-heading">Accounts</div>
           @foreach([
             ['Add Party / Buyer','1','parties'],
-            ['Cash Detail','R','cash-detail'],
-            ['Capital Tracking','T','capital-tracking'],
-            ['Drawings','Y','drawings'],
-            ['Cash Payment','','cash-payment'],
-            ['Cash Receipt','','cash-receipt'],
-            ['Journal Voucher','','journal-voucher'],
+            ['Cash Detail','2','cash-detail'],
+            ['Capital Tracking','3','capital-tracking'],
+            ['Drawings','4','drawings'],
+            ['Cash Payment','5','cash-payment'],
+            ['Cash Receipt','6','cash-receipt'],
+            ['Journal Voucher','7','journal-voucher'],
           ] as [$item,$key,$slug])
           <a class="nav-drop-item" role="menuitem"
              href="{{ $slug==='parties'?route('parties.index'):route('business.page',$slug) }}"
@@ -164,10 +164,8 @@
         <div class="nav-dropdown" role="menu">
           <div class="nav-drop-heading">Purchase</div>
           @foreach([
-            ['Purchase Order','2','purchase-order'],
-            ['Purchase Contract','3','purchase-contract'],
-            ['Purchase Voucher','4','purchase-voucher'],
-            ['Bags Purchase','5','bags-purchase'],
+            ['Purchase Contract','8','purchase-contract'],
+            ['Purchase Voucher','9','purchase-voucher'],
           ] as [$item,$key,$slug])
           <a class="nav-drop-item" role="menuitem"
              href="{{ route('business.page',$slug) }}"
@@ -187,11 +185,9 @@
         <div class="nav-dropdown" role="menu">
           <div class="nav-drop-heading">Sale</div>
           @foreach([
-            ['Sales Order','6','sales-order'],
-            ['Sale Contract','7','sale-contract'],
-            ['Sale Voucher / D.O.','8','sale-voucher'],
-            ['DO (Delivery Order)','9','delivery-order'],
-            ['Bags Sale','Q','bags-sale'],
+            ['Sale Contract','Q','sale-contract'],
+            ['Sale Voucher / D.O.','W','sale-voucher'],
+            ['DO (Delivery Order)','E','delivery-order'],
           ] as [$item,$key,$slug])
           <a class="nav-drop-item" role="menuitem"
              href="{{ route('business.page',$slug) }}"
@@ -211,8 +207,8 @@
         <div class="nav-dropdown" role="menu">
           <div class="nav-drop-heading">Stock</div>
           @foreach([
-            ['Inventory Management','W','inventory-management'],
-            ['Invoice Parties','E','invoice-parties'],
+            ['Inventory Management','R','inventory-management'],
+            ['Invoice Parties','T','invoice-parties'],
           ] as [$item,$key,$slug])
           <a class="nav-drop-item" role="menuitem"
              href="{{ route('business.page',$slug) }}"
@@ -232,16 +228,16 @@
         <div class="nav-dropdown" role="menu" style="min-width:280px">
           <div class="nav-drop-heading">Main Reports</div>
           @foreach([
-            ['Income Statement','U','income-statement'],
-            ['Balance Sheet','I','balance-sheet'],
-            ['Asset Management','O','asset-management'],
-            ['Chart of A/C','','chart-of-accounts'],
-            ['Index','','account-index'],
-            ['Trial Balance','','trial-balance'],
-            ['Ledger Summary','','ledger-summary'],
-            ['Selected Ledger','','selected-ledger'],
-            ['Selected Ledger (Cash Flow)','','selected-ledger-cash-flow'],
-            ['Day Book','','day-book'],
+            ['Income Statement','Y','income-statement'],
+            ['Balance Sheet','U','balance-sheet'],
+            ['Asset Management','I','asset-management'],
+            ['Chart of A/C','O','chart-of-accounts'],
+            ['Index','P','account-index'],
+            ['Trial Balance','A','trial-balance'],
+            ['Ledger Summary','S','ledger-summary'],
+            ['Selected Ledger','D','selected-ledger'],
+            ['Selected Ledger (Cash Flow)','F','selected-ledger-cash-flow'],
+            ['Day Book','G','day-book'],
           ] as [$item,$key,$slug])
           <a class="nav-drop-item" role="menuitem"
              href="{{ route('accounts.report',$slug) }}"
@@ -253,21 +249,21 @@
 
           <hr class="nav-drop-divider">
           <div class="nav-sub-heading">Recovery</div>
-          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','recovery-report') }}">Recovery Report</a>
+          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','recovery-report') }}" data-shortcut="H"><span>Recovery Report</span><span class="nav-drop-shortcut">Shift+H</span></a>
 
           <div class="nav-sub-heading">Brokerage</div>
-          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','monthly-brokerage') }}">Monthly Brokerage</a>
+          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','monthly-brokerage') }}" data-shortcut="J"><span>Monthly Brokerage</span><span class="nav-drop-shortcut">Shift+J</span></a>
 
           <div class="nav-sub-heading">Sales</div>
-          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','daily-sale-paper') }}">Daily Sale Paper</a>
+          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','daily-sale-paper') }}" data-shortcut="K"><span>Daily Sale Paper</span><span class="nav-drop-shortcut">Shift+K</span></a>
 
           <div class="nav-sub-heading">Purchase</div>
-          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','purchase-paper') }}">Purchase Paper</a>
+          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','purchase-paper') }}" data-shortcut="L"><span>Purchase Paper</span><span class="nav-drop-shortcut">Shift+L</span></a>
 
           <div class="nav-sub-heading">Stock</div>
-          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','stock-report') }}">Stock Report</a>
-          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','not-lifted-dos-setup') }}">Not Lifted D.O's (Set)</a>
-          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','stock-not-lifted') }}">Stock Not Lifted</a>
+          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','stock-report') }}" data-shortcut="Z"><span>Stock Report</span><span class="nav-drop-shortcut">Shift+Z</span></a>
+          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','not-lifted-dos-setup') }}" data-shortcut="X"><span>Not Lifted D.O's (Set)</span><span class="nav-drop-shortcut">Shift+X</span></a>
+          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','stock-not-lifted') }}" data-shortcut="C"><span>Stock Not Lifted</span><span class="nav-drop-shortcut">Shift+C</span></a>
         </div>
       </div>
 
@@ -280,9 +276,9 @@
           <div class="nav-drop-heading">Search</div>
           <a class="nav-drop-item" role="menuitem"
              href="{{ route('business.page','searching-program') }}"
-             data-shortcut="P">
+             data-shortcut="V">
             <span>Search Entries</span>
-            <span class="nav-drop-shortcut">Shift+P</span>
+            <span class="nav-drop-shortcut">Shift+V</span>
           </a>
         </div>
       </div>
