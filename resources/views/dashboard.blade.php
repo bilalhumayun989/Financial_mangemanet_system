@@ -56,45 +56,73 @@ button{font:inherit}
   grid-template-columns:repeat(4,minmax(0,1fr));
   gap:14px;margin-bottom:22px;
 }
-.metric-card{
-  background:#fff;border-radius:16px;padding:18px 20px 16px;
-  border:1px solid #e8ecf0;
-  box-shadow:0 1px 4px rgba(0,0,0,.05);
-  text-decoration:none;display:block;position:relative;overflow:hidden;
-  transition:transform .18s,box-shadow .18s;
-}
-.metric-card::before{
-  content:'';position:absolute;top:0;left:0;right:0;height:3px;
-  background:var(--mc,#e2e8f0);
-}
-.metric-card:hover{transform:translateY(-3px);box-shadow:0 8px 28px rgba(0,0,0,.1)}
-.metric-card.cyan{--mc:#8DFFF9}
-.metric-card.dark{--mc:#0a0f1a}
-.metric-card.red{--mc:#ef4444}
-.metric-card.green{--mc:#22c55e}
-.metric-icon{
-  width:38px;height:38px;border-radius:10px;
-  display:grid;place-items:center;margin-bottom:12px;
-  background:var(--mi,#f1f5f9);
-}
-.metric-icon svg{width:18px;height:18px;stroke:var(--mic,#64748b);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.metric-card.cyan .metric-icon{background:rgba(141,255,249,.15);--mic:#00C9C0}
-.metric-card.dark .metric-icon{background:rgba(10,15,26,.08);--mic:#0a0f1a}
-.metric-card.red .metric-icon{background:#fef2f2;--mic:#ef4444}
-.metric-card.green .metric-icon{background:#f0fdf4;--mic:#16a34a}
-.metric-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#94a3b8;margin-bottom:6px}
-.metric-value{font-size:22px;font-weight:800;letter-spacing:-.5px;color:#0a0f1a;line-height:1}
-.metric-card.red .metric-value{color:#dc2626}
-.metric-unit{font-size:11px;font-weight:600;color:#94a3b8;margin-left:3px}
-.metric-nodata{font-size:13px;color:#94a3b8;font-weight:500}
-.metric-footer{margin-top:10px;font-size:11px;color:#94a3b8;display:flex;align-items:center;gap:5px}
-.metric-footer .pill{padding:2px 7px;border-radius:20px;background:#f1f5f9;font-size:10px;font-weight:700}
-
 /* second row of 4 metrics */
 .metrics-row-2{
   display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
   gap:14px;margin-bottom:22px;
 }
+
+/* ── NEW KPI CARD STYLE (image-matched) ── */
+.metric-card{
+  background:#fff;border-radius:18px;padding:20px 20px 16px;
+  border:1px solid rgba(0,0,0,.06);
+  box-shadow:0 2px 8px rgba(0,0,0,.06);
+  text-decoration:none;display:flex;flex-direction:column;
+  position:relative;overflow:hidden;
+  transition:transform .2s,box-shadow .2s;
+  min-height:148px;
+}
+.metric-card:hover{transform:translateY(-4px);box-shadow:0 12px 32px rgba(0,0,0,.12)}
+
+/* gradient accent backgrounds per color */
+.metric-card.mc-blue{background:linear-gradient(135deg,#eef4ff 0%,#f8f9ff 60%,#ffffff 100%)}
+.metric-card.mc-teal{background:linear-gradient(135deg,#e6fdf9 0%,#f0fffe 60%,#ffffff 100%)}
+.metric-card.mc-purple{background:linear-gradient(135deg,#f3eeff 0%,#f9f5ff 60%,#ffffff 100%)}
+.metric-card.mc-green{background:linear-gradient(135deg,#e8fdf0 0%,#f4fff8 60%,#ffffff 100%)}
+.metric-card.mc-dark{background:linear-gradient(135deg,#eef2f8 0%,#f5f7fc 60%,#ffffff 100%)}
+.metric-card.mc-red{background:linear-gradient(135deg,#fff0f0 0%,#fff5f5 60%,#ffffff 100%)}
+.metric-card.mc-cyan{background:linear-gradient(135deg,#e6fffe 0%,#f0ffff 60%,#ffffff 100%)}
+.metric-card.mc-orange{background:linear-gradient(135deg,#fff4e6 0%,#fff9f2 60%,#ffffff 100%)}
+
+/* icon circle */
+.metric-icon{
+  width:42px;height:42px;border-radius:12px;
+  display:grid;place-items:center;margin-bottom:14px;flex-shrink:0;
+}
+.metric-icon svg{width:20px;height:20px;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+.mc-blue   .metric-icon{background:rgba(99,130,255,.14)} .mc-blue   .metric-icon svg{stroke:#4f6ef7}
+.mc-teal   .metric-icon{background:rgba(0,201,192,.14)}  .mc-teal   .metric-icon svg{stroke:#00C9C0}
+.mc-purple .metric-icon{background:rgba(140,100,255,.14)}.mc-purple .metric-icon svg{stroke:#8c64ff}
+.mc-green  .metric-icon{background:rgba(34,197,94,.14)}  .mc-green  .metric-icon svg{stroke:#16a34a}
+.mc-dark   .metric-icon{background:rgba(10,15,26,.10)}   .mc-dark   .metric-icon svg{stroke:#0a0f1a}
+.mc-red    .metric-icon{background:rgba(239,68,68,.12)}  .mc-red    .metric-icon svg{stroke:#ef4444}
+.mc-cyan   .metric-icon{background:rgba(6,182,212,.14)}  .mc-cyan   .metric-icon svg{stroke:#06b6d4}
+.mc-orange .metric-icon{background:rgba(249,115,22,.12)} .mc-orange .metric-icon svg{stroke:#ea580c}
+
+/* text */
+.metric-label{font-size:15px;font-weight:700;color:#0a0f1a;margin-bottom:4px;line-height:1.3}
+.metric-value{font-size:13px;font-weight:500;color:#64748b;line-height:1.4;flex:1}
+.metric-nodata{font-size:13px;color:#94a3b8;font-weight:500}
+.metric-unit{font-size:11px;font-weight:600;color:#94a3b8;margin-left:3px}
+.metric-amt{font-size:13px;color:#0a0f1a;font-weight:700}
+.metric-amt.red-val{color:#dc2626}
+
+/* bottom row: sub-label + arrow */
+.metric-footer{
+  margin-top:12px;display:flex;align-items:center;
+  justify-content:space-between;
+}
+.metric-footer .sub-label{font-size:11px;color:#94a3b8;font-weight:500}
+.metric-arrow{
+  width:30px;height:30px;border-radius:50%;
+  background:rgba(255,255,255,.8);border:1px solid rgba(0,0,0,.08);
+  display:grid;place-items:center;
+  box-shadow:0 1px 4px rgba(0,0,0,.06);
+  transition:background .15s,box-shadow .15s;
+}
+.metric-card:hover .metric-arrow{background:#fff;box-shadow:0 3px 10px rgba(0,0,0,.12)}
+.metric-arrow svg{width:13px;height:13px;stroke:#374151;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 
 /* ── MAIN BODY: LEFT (charts) + RIGHT (actions + table) ── */
 .dash-body{
@@ -269,59 +297,68 @@ button{font:inherit}
   <div class="metrics-row" role="region" aria-label="Financial summary">
 
     {{-- Total Sales --}}
-    <a class="metric-card cyan" href="{{ route('business.page','sale-voucher') }}">
+    <a class="metric-card mc-blue" href="{{ route('business.page','sale-voucher') }}">
       <div class="metric-icon">
         <svg viewBox="0 0 20 20"><path d="M3 3h14l-2 9H5L3 3z"/><circle cx="8" cy="17" r="1"/><circle cx="13" cy="17" r="1"/><path d="M1 1h2l.5 2"/></svg>
       </div>
       <div class="metric-label">Total Sales</div>
       <div class="metric-value">
-        @if($hasSale){{ number_format((float)$sale,2) }}<span class="metric-unit">Rs</span>
+        @if($hasSale)<span class="metric-amt">{{ number_format((float)$sale,2) }} Rs</span>
         @else<span class="metric-nodata">No data</span>@endif
       </div>
-      <div class="metric-footer"><span class="pill">{{ ucfirst($range) }}</span> period</div>
+      <div class="metric-footer">
+        <span class="sub-label">{{ ucfirst($range) }} &middot; period</span>
+        <span class="metric-arrow"><svg viewBox="0 0 14 14"><path d="M2 7h10M8 3l4 4-4 4"/></svg></span>
+      </div>
     </a>
 
     {{-- Total Purchase --}}
-    <a class="metric-card dark" href="{{ route('business.page','purchase-voucher') }}">
+    <a class="metric-card mc-teal" href="{{ route('business.page','purchase-voucher') }}">
       <div class="metric-icon">
         <svg viewBox="0 0 20 20"><path d="M2 2h2.5l3 10h8l1.5-6H6"/><circle cx="8.5" cy="15.5" r="1.5"/><circle cx="13.5" cy="15.5" r="1.5"/></svg>
       </div>
       <div class="metric-label">Total Purchase</div>
       <div class="metric-value">
-        @if($hasPurchase){{ number_format((float)$purchase,2) }}<span class="metric-unit">Rs</span>
+        @if($hasPurchase)<span class="metric-amt">{{ number_format((float)$purchase,2) }} Rs</span>
         @else<span class="metric-nodata">No data</span>@endif
       </div>
-      <div class="metric-footer"><span class="pill">{{ ucfirst($range) }}</span> period</div>
+      <div class="metric-footer">
+        <span class="sub-label">{{ ucfirst($range) }} &middot; period</span>
+        <span class="metric-arrow"><svg viewBox="0 0 14 14"><path d="M2 7h10M8 3l4 4-4 4"/></svg></span>
+      </div>
     </a>
 
     {{-- Net Profit --}}
-    <a class="metric-card {{ ($sale-$purchase) >= 0 ? 'green' : 'red' }}" href="{{ route('accounts.report','income-statement') }}">
+    <a class="metric-card {{ ($sale-$purchase) >= 0 ? 'mc-green' : 'mc-red' }}" href="{{ route('accounts.report','income-statement') }}">
       <div class="metric-icon">
         <svg viewBox="0 0 20 20"><path d="M3 15l4-5 4 2 6-7"/><path d="M15 5h3v3"/></svg>
       </div>
       <div class="metric-label">Net Profit / Loss</div>
-      <div class="metric-value" style="{{ ($sale-$purchase)<0?'color:#dc2626':'' }}">
-        @if($hasSale||$hasPurchase){{ number_format(abs((float)($sale-$purchase)),2) }}<span class="metric-unit">Rs</span>
+      <div class="metric-value">
+        @if($hasSale||$hasPurchase)
+          <span class="metric-amt {{ ($sale-$purchase)<0?'red-val':'' }}">{{ number_format(abs((float)($sale-$purchase)),2) }} Rs</span>
         @else<span class="metric-nodata">No data</span>@endif
       </div>
       <div class="metric-footer">
-        @if($hasSale||$hasPurchase)
-          <span class="pill" style="{{ ($sale-$purchase)>=0?'background:#f0fdf4;color:#166534':'background:#fef2f2;color:#dc2626' }}">{{ ($sale-$purchase)>=0?'Profit':'Loss' }}</span>
-        @endif
+        <span class="sub-label">{{ ($sale-$purchase)>=0?'Profit':'Loss' }}</span>
+        <span class="metric-arrow"><svg viewBox="0 0 14 14"><path d="M2 7h10M8 3l4 4-4 4"/></svg></span>
       </div>
     </a>
 
     {{-- Stock in Hand --}}
-    <a class="metric-card cyan" href="{{ route('business.page','inventory-management') }}">
+    <a class="metric-card mc-purple" href="{{ route('business.page','inventory-management') }}">
       <div class="metric-icon">
         <svg viewBox="0 0 20 20"><rect x="3" y="10" width="14" height="7" rx="1"/><path d="M5 10V7a5 5 0 0 1 10 0v3"/><path d="M8 14h4"/></svg>
       </div>
       <div class="metric-label">Stock in Hand</div>
       <div class="metric-value">
-        @if($effective->isNotEmpty()){{ number_format((float)$stock,0) }}<span class="metric-unit">bags</span>
+        @if($effective->isNotEmpty())<span class="metric-amt">{{ number_format((float)$stock,0) }} bags</span>
         @else<span class="metric-nodata">No data</span>@endif
       </div>
-      <div class="metric-footer"><span class="pill">Inventory</span> bags</div>
+      <div class="metric-footer">
+        <span class="sub-label">Inventory</span>
+        <span class="metric-arrow"><svg viewBox="0 0 14 14"><path d="M2 7h10M8 3l4 4-4 4"/></svg></span>
+      </div>
     </a>
   </div>
 
@@ -329,57 +366,65 @@ button{font:inherit}
   <div class="metrics-row-2">
 
     {{-- Cash Balance --}}
-    <a class="metric-card dark" href="{{ route('business.page','cash-detail') }}">
+    <a class="metric-card mc-dark" href="{{ route('business.page','cash-detail') }}">
       <div class="metric-icon">
         <svg viewBox="0 0 20 20"><rect x="1" y="5" width="18" height="12" rx="2"/><path d="M5 9h2M13 9h2M10 9v6M7 12h6"/></svg>
       </div>
       <div class="metric-label">Cash Balance</div>
       <div class="metric-value">
-        @if($cashEntries->isNotEmpty()){{ number_format((float)$cashBalance,2) }}<span class="metric-unit">Rs</span>
+        @if($cashEntries->isNotEmpty())<span class="metric-amt">{{ number_format((float)$cashBalance,2) }} Rs</span>
         @else<span class="metric-nodata">No data</span>@endif
       </div>
-      <div class="metric-footer"><span class="pill">Cash</span> ledger</div>
+      <div class="metric-footer">
+        <span class="sub-label">Cash &middot; ledger</span>
+        <span class="metric-arrow"><svg viewBox="0 0 14 14"><path d="M2 7h10M8 3l4 4-4 4"/></svg></span>
+      </div>
     </a>
 
     {{-- Receivable --}}
-    <a class="metric-card green" href="{{ route('accounts.report','balance-sheet') }}">
+    <a class="metric-card mc-green" href="{{ route('accounts.report','balance-sheet') }}">
       <div class="metric-icon">
         <svg viewBox="0 0 20 20"><path d="M2 10h16M10 2l8 8-8 8"/></svg>
       </div>
       <div class="metric-label">Receivable</div>
       <div class="metric-value">
-        @if($hasReceivable){{ number_format((float)$receivable,2) }}<span class="metric-unit">Rs</span>
+        @if($hasReceivable)<span class="metric-amt">{{ number_format((float)$receivable,2) }} Rs</span>
         @else<span class="metric-nodata">No data</span>@endif
       </div>
-      <div class="metric-footer"><span class="pill">From buyers</span></div>
+      <div class="metric-footer">
+        <span class="sub-label">From buyers</span>
+        <span class="metric-arrow"><svg viewBox="0 0 14 14"><path d="M2 7h10M8 3l4 4-4 4"/></svg></span>
+      </div>
     </a>
 
     {{-- Payable --}}
-    <a class="metric-card red" href="{{ route('accounts.report','balance-sheet') }}">
+    <a class="metric-card mc-red" href="{{ route('accounts.report','balance-sheet') }}">
       <div class="metric-icon">
         <svg viewBox="0 0 20 20"><path d="M18 10H2M10 18l-8-8 8-8"/></svg>
       </div>
       <div class="metric-label">Payable</div>
       <div class="metric-value">
-        @if($hasPayable){{ number_format((float)$payable,2) }}<span class="metric-unit">Rs</span>
+        @if($hasPayable)<span class="metric-amt">{{ number_format((float)$payable,2) }} Rs</span>
         @else<span class="metric-nodata">No data</span>@endif
       </div>
-      <div class="metric-footer"><span class="pill">To suppliers</span></div>
+      <div class="metric-footer">
+        <span class="sub-label">To suppliers</span>
+        <span class="metric-arrow"><svg viewBox="0 0 14 14"><path d="M2 7h10M8 3l4 4-4 4"/></svg></span>
+      </div>
     </a>
 
     {{-- Pending DOs --}}
-    <a class="metric-card {{ $pendingDos->isNotEmpty()?'red':'' }}" href="{{ route('business.page','delivery-order') }}">
+    <a class="metric-card {{ $pendingDos->isNotEmpty()?'mc-red':'mc-cyan' }}" href="{{ route('business.page','delivery-order') }}">
       <div class="metric-icon">
         <svg viewBox="0 0 20 20"><path d="M2 4h16v2l-5 4v7l-6-2V10L2 6V4z"/></svg>
       </div>
       <div class="metric-label">Pending DOs</div>
       <div class="metric-value">
-        {{ $pendingDos->count() }}<span class="metric-unit">orders</span>
+        <span class="metric-amt {{ $pendingDos->isNotEmpty()?'red-val':'' }}">{{ $pendingDos->count() }} orders</span>
       </div>
       <div class="metric-footer">
-        <span class="pill" style="{{ $pendingDos->isNotEmpty()?'background:#fef2f2;color:#dc2626':'' }}">
-          {{ $pendingDos->isNotEmpty()?'Action needed':'All clear' }}
-        </span>
+        <span class="sub-label">{{ $pendingDos->isNotEmpty()?'Action needed':'All clear' }}</span>
+        <span class="metric-arrow"><svg viewBox="0 0 14 14"><path d="M2 7h10M8 3l4 4-4 4"/></svg></span>
       </div>
     </a>
   </div>
