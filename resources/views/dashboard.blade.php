@@ -291,10 +291,8 @@ button{font:inherit}
   {{-- ═══ TOP BAR ═══ --}}
   <div class="dash-topbar">
     <div class="dash-title-group">
-      <div class="dash-logo" aria-hidden="true">FM</div>
       <div class="dash-title">
         <h1>Financial Management</h1>
-        <p>Yarn Finance · Dashboard Overview</p>
       </div>
     </div>
     <div class="dash-controls">
