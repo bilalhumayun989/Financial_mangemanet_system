@@ -168,22 +168,35 @@ button{font:inherit}
 .right-col{display:flex;flex-direction:column;gap:14px}
 
 /* Quick Actions */
-.qa-card{background:#0a0f1a;border-radius:16px;padding:18px 18px 16px;border:1px solid #0a0f1a}
+.qa-card{
+  background:#EEF2F8;
+  border-radius:16px;padding:18px 18px 16px;
+  border:1px solid rgba(99,130,255,.18);
+  box-shadow:0 4px 20px rgba(99,130,255,.12),0 1px 4px rgba(10,15,26,.06);
+}
 .qa-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
-.qa-title{font-size:13px;font-weight:700;color:#fff}
-.qa-sub{font-size:11px;color:#8DFFF9;opacity:.7}
+.qa-title{font-size:13px;font-weight:700;color:#0a0f1a}
+.qa-sub{font-size:11px;color:#6482c0;opacity:.8}
 .qa-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .qa-btn{
   display:flex;align-items:center;justify-content:space-between;gap:6px;
-  padding:9px 11px;border-radius:9px;border:1px solid rgba(255,255,255,.08);
-  background:rgba(255,255,255,.05);color:#e2e8f0;
+  padding:9px 11px;border-radius:9px;
+  border:1px solid rgba(255,255,255,.9);
+  background:rgba(255,255,255,.7);
+  color:#0a0f1a;
   font-size:11.5px;font-weight:600;transition:all .15s;
+  box-shadow:0 1px 3px rgba(10,15,26,.07);
 }
-.qa-btn:hover{background:rgba(141,255,249,.12);border-color:rgba(141,255,249,.3);color:#8DFFF9}
+.qa-btn:hover{
+  background:#fff;
+  border-color:rgba(141,255,249,.5);
+  box-shadow:0 4px 12px rgba(141,255,249,.25),0 1px 3px rgba(10,15,26,.08);
+  color:#0a0f1a;
+}
 .qa-btn kbd{
   font:9.5px inherit;padding:2px 6px;border-radius:4px;
-  background:rgba(141,255,249,.12);color:#8DFFF9;
-  border:1px solid rgba(141,255,249,.2);white-space:nowrap;
+  background:rgba(10,15,26,.07);color:#64748b;
+  border:1px solid rgba(10,15,26,.1);white-space:nowrap;
 }
 
 /* Recent table card */
@@ -219,11 +232,13 @@ button{font:inherit}
 
 /* At a glance card */
 .glance-card{
-  background:linear-gradient(145deg,#0a0f1a 0%,#1e293b 100%);
-  border-radius:16px;padding:20px 20px 18px;border:none;
+  background:#EEF2F8;
+  border-radius:16px;padding:20px 20px 18px;
+  border:1px solid rgba(99,130,255,.18);
+  box-shadow:0 4px 20px rgba(99,130,255,.12),0 1px 4px rgba(10,15,26,.06);
 }
-.glance-card h3{font-size:13px;font-weight:700;color:#8DFFF9;margin-bottom:10px}
-.glance-card p{font-size:11.5px;color:#94a3b8;line-height:1.65;margin-bottom:8px}
+.glance-card h3{font-size:13px;font-weight:700;color:#0a0f1a;margin-bottom:10px}
+.glance-card p{font-size:11.5px;color:#64748b;line-height:1.65;margin-bottom:8px}
 .glance-card p:last-child{margin-bottom:0}
 
 /* Notes card */
