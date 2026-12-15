@@ -39,8 +39,8 @@ class AccountsReportController extends Controller
             $partyEntries = $entries->where('party_id',$party->id);
             $sales = (float) $partyEntries->where('page','sale-voucher')->sum('amount');
             $purchases = (float) $partyEntries->where('page','purchase-voucher')->sum('amount');
-            $cashIn = (float) $partyEntries->where('page','cash-detail')->filter(fn ($e) => in_array(strtolower((string)$e->entry_type), ['cash in','receipt','deposit'], true))->sum('amount');
-            $cashOut = (float) $partyEntries->where('page','cash-detail')->filter(fn ($e) => in_array(strtolower((string)$e->entry_type), ['cash out','payment','withdrawal'], true))->sum('amount');
+            $cashIn = (float) $partyEntries->whereIn('page',['cash-detail','cash-receipt'])->filter(fn ($e) => in_array($e->page,['cash-receipt']) || in_array(strtolower((string)$e->entry_type), ['cash in','receipt','deposit'], true))->sum('amount');
+            $cashOut = (float) $partyEntries->whereIn('page',['cash-detail','cash-payment'])->filter(fn ($e) => in_array($e->page,['cash-payment']) || in_array(strtolower((string)$e->entry_type), ['cash out','payment','withdrawal'], true))->sum('amount');
             $opening = (float) $party->opening_balance;
             $balance = match ($party->type) {
                 'Supplier' => -($opening + $purchases - $cashOut),
@@ -63,12 +63,14 @@ class AccountsReportController extends Controller
         $running = $selectedParty?->type === 'Supplier' ? -(float) $selectedParty->opening_balance : (float) ($selectedParty?->opening_balance ?? 0);
         if ($selectedParty) {
             $ledgerEntries = $entries->where('party_id',$selectedParty->id)
-                ->when($report === 'selected-ledger-cash-flow', fn ($rows) => $rows->where('page','cash-detail'))
+                ->when($report === 'selected-ledger-cash-flow', fn ($rows) => $rows->whereIn('page',['cash-detail','cash-payment','cash-receipt']))
                 ->sortBy(fn ($entry) => [$entry->entry_date->format('Y-m-d'),$entry->id])->values()->map(function ($entry) use (&$running, $selectedParty) {
                     $amount = (float) $entry->amount;
                     $effect = match ($entry->page) {
                         'sale-voucher' => $selectedParty->type === 'Buyer' ? $amount : 0,
                         'purchase-voucher' => $selectedParty->type === 'Supplier' ? -$amount : 0,
+                        'cash-receipt' => -$amount,
+                        'cash-payment' => $amount,
                         'cash-detail' => in_array(strtolower((string)$entry->entry_type), ['cash in','receipt','deposit'], true) ? -$amount : (in_array(strtolower((string)$entry->entry_type), ['cash out','payment','withdrawal'], true) ? $amount : 0),
                         default => 0,
                     };
@@ -79,7 +81,7 @@ class AccountsReportController extends Controller
                 });
         }
 
-        $cashNet = (float) $entries->where('page','cash-detail')->sum(fn ($entry) => in_array(strtolower((string)$entry->entry_type), ['cash out','payment','withdrawal'], true) ? -(float)$entry->amount : (float)$entry->amount);
+        $cashNet = (float) $entries->whereIn('page',['cash-detail','cash-payment','cash-receipt'])->sum(fn ($entry) => $entry->page==='cash-payment' || in_array(strtolower((string)$entry->entry_type), ['cash out','payment','withdrawal'], true) ? -(float)$entry->amount : (float)$entry->amount);
         $sales = (float) $entries->where('page','sale-voucher')->sum('amount');
         $purchases = (float) $entries->where('page','purchase-voucher')->sum('amount');
         $expenses = (float) $entries->where('page','expenses')->sum('amount');

@@ -27,8 +27,8 @@ class DashboardController extends Controller
         $purchase = (float) $filtered()->whereIn('page', $purchasePages)->sum('amount');
         $hasSale = $filtered()->whereIn('page', $salePages)->exists();
         $hasPurchase = $filtered()->whereIn('page', $purchasePages)->exists();
-        $cashEntries = $filtered()->where('page','cash-detail')->get();
-        $cashBalance = (float) $cashEntries->sum(fn ($e) => (in_array(strtolower((string)$e->entry_type), ['cash out','withdrawal','payment'], true) ? -1 : 1) * (float)$e->amount);
+        $cashEntries = $filtered()->whereIn('page',['cash-detail','cash-payment','cash-receipt'])->get();
+        $cashBalance = (float) $cashEntries->sum(fn ($e) => (in_array($e->page,['cash-payment']) || in_array(strtolower((string)$e->entry_type), ['cash out','withdrawal','payment'], true) ? -1 : 1) * (float)$e->amount);
         $movements = BusinessEntry::whereIn('page', ['purchase-order','purchase-voucher','bags-purchase','sale-voucher','delivery-order','bags-sale'])->whereBetween('entry_date', [$from->toDateString(), $to->toDateString()])->orderBy('id')->get();
         $movementGroups = $movements->groupBy(fn ($entry) => $entry->reference ? 'ref:'.$entry->reference : 'entry:'.$entry->id);
         $effective = $movementGroups->map(function ($group) {
