@@ -92,6 +92,7 @@ class AccountsReportController extends Controller
         }
         if ($report === 'recovery-report') {
             $asOf = $request->date('as_of') ?? now();
+            $ledgerFrom = $asOf->copy()->subYear()->endOfYear();
             $status = in_array($request->query('status'), ['all','overdue'], true) ? $request->query('status') : 'overdue';
             $buyers = Party::where('type','Buyer')->orderBy('name')->get();
             $sales = BusinessEntry::where('page','sale-voucher')->whereDate('entry_date','<=',$asOf->toDateString())->with(['party','broker'])->orderBy('party_id')->orderBy('entry_date')->orderBy('id')->get();
@@ -110,7 +111,7 @@ class AccountsReportController extends Controller
                     return $invoice;
                 })->filter(fn ($invoice) => $invoice->recovery_outstanding > 0 && ($status === 'all' || $invoice->recovery_due_date->lte($asOf)));
             })->sortBy(fn ($invoice) => [$invoice->party?->name, $invoice->recovery_due_date->format('Y-m-d')])->values();
-            return view('reports.recovery', ['title'=>self::REPORTS[$report],'asOf'=>$asOf,'status'=>$status,'recoveryRows'=>$recoveryRows,'buyers'=>$buyers,'recoveryTotal'=>(float)$recoveryRows->sum('recovery_outstanding'),'preview'=>$request->boolean('preview')]);
+            return view('reports.recovery', ['title'=>self::REPORTS[$report],'asOf'=>$asOf,'ledgerFrom'=>$ledgerFrom,'status'=>$status,'recoveryRows'=>$recoveryRows,'buyers'=>$buyers,'recoveryTotal'=>(float)$recoveryRows->sum('recovery_outstanding'),'preview'=>$request->boolean('preview')]);
         }
         $partyRows = $parties->map(function (Party $party) use ($entries) {
             $partyEntries = $entries->where('party_id',$party->id);
