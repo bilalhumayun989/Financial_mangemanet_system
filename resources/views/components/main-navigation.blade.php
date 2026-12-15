@@ -323,11 +323,30 @@
       menus.forEach(m=>{m.classList.remove('open');m.querySelector('.nav-menu-btn').setAttribute('aria-expanded','false')})
     }
   });
+  const shortcutKey=e=>{
+    if(e.code?.startsWith('Digit'))return e.code.slice(5);
+    if(e.code?.startsWith('Numpad'))return e.code.slice(6);
+    return e.key.length===1?e.key.toUpperCase():'';
+  };
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape'){menus.forEach(m=>{m.classList.remove('open');m.querySelector('.nav-menu-btn').setAttribute('aria-expanded','false')})}
     if(!e.shiftKey||e.ctrlKey||e.altKey||e.metaKey||e.isComposing||e.repeat)return;
-    if(e.target.matches('input,textarea,select,[contenteditable]'))return;
-    const link=document.querySelector(`[data-shortcut="${e.key.toUpperCase()}"]`);
+    const focused=e.target.closest('input,textarea,select,[contenteditable="true"]');
+    if(focused){
+      const hasDraft=focused.closest('form[data-dirty="true"]')||document.querySelector('main form[data-dirty="true"]');
+      const isEdited=focused.dataset.shortcutEdited==='true';
+      const hasTypedValue=isEdited|| (focused.matches('[contenteditable="true"]')
+        ? focused.textContent.trim().length>0
+        : (focused.type==='date'&&focused.value===focused.defaultValue?false:focused.value.trim().length>0));
+      if(hasDraft||hasTypedValue)return;
+    }
+    const key=shortcutKey(e);
+    if(!key)return;
+    if(focused&&!e.code?.startsWith('Digit')&&!e.code?.startsWith('Numpad')){
+      focused.dataset.shortcutEdited='true';
+      return;
+    }
+    const link=[...document.querySelectorAll('[data-shortcut]')].find(item=>item.dataset.shortcut.toUpperCase()===key);
     if(link){e.preventDefault();location.href=link.href}
   });
 })();

@@ -2,10 +2,12 @@
 <style>
 /* ===== PAGE TOOLBAR ===== */
 .page-toolbar{
-  background:#0a0f1a;
-  border-bottom:2px solid #8DFFF9;
+  background:#fff;
+  border-bottom:1px solid #e2e8f0;
+  border-top:1px solid #e2e8f0;
   display:flex;align-items:stretch;
   gap:0;position:relative;z-index:50;
+  box-shadow:0 1px 4px rgba(0,0,0,.05);
 }
 .ptb-menu-strip{
   display:flex;align-items:stretch;
@@ -13,43 +15,58 @@
 }
 .ptb-menu{position:relative}
 .ptb-menu>button{
-  height:34px;padding:0 12px;border:0;border-right:1px solid #1e293b;
-  background:transparent;color:#94a3b8;
-  font-size:11.5px;font-weight:600;cursor:pointer;
+  height:36px;padding:0 14px;border:0;
+  border-right:1px solid #f1f5f9;
+  background:transparent;color:#374151;
+  font-size:12.5px;font-weight:600;cursor:pointer;
   transition:color .12s,background .12s;white-space:nowrap;
+  letter-spacing:.01em;
 }
-.ptb-menu>button:hover,.ptb-menu:focus-within>button,.ptb-menu.open>button{
-  background:#1e293b;color:#8DFFF9;
+.ptb-menu>button:hover,
+.ptb-menu:focus-within>button,
+.ptb-menu.open>button{
+  background:#EEF2F8;color:#0a0f1a;
 }
+/* dropdown */
 .ptb-pop{
-  display:none;position:absolute;left:0;top:34px;
-  min-width:188px;padding:5px 0;
-  background:#0f172a;border:1px solid #1e293b;
-  box-shadow:0 12px 32px rgba(0,0,0,.35);
+  display:none;position:absolute;left:0;top:36px;
+  min-width:180px;padding:5px;
+  background:#fff;
+  border:1px solid #e2e8f0;
+  border-radius:10px;
+  box-shadow:0 8px 28px rgba(0,0,0,.10);
   z-index:200;
 }
-.ptb-menu.open .ptb-pop,.ptb-menu:focus-within .ptb-pop{display:block}
+.ptb-menu.open .ptb-pop,
+.ptb-menu:focus-within .ptb-pop{display:block}
 .ptb-pop button{
-  display:block;width:100%;padding:8px 14px;border:0;
-  background:transparent;text-align:left;color:#cbd5e1;
-  font-size:12px;cursor:pointer;
+  display:block;width:100%;padding:7px 11px;border:0;
+  background:transparent;text-align:left;color:#374151;
+  font-size:12.5px;font-weight:400;cursor:pointer;
+  border-radius:7px;
 }
-.ptb-pop button:hover,.ptb-pop button:focus-visible{background:#1e293b;color:#8DFFF9;outline:none}
-.ptb-pop button:disabled{color:#475569;cursor:default}
-/* Icons strip */
+.ptb-pop button:hover,
+.ptb-pop button:focus-visible{background:#EEF2F8;color:#0a0f1a;outline:none}
+.ptb-pop button:disabled{color:#cbd5e1;cursor:default}
+
+/* icons strip */
 .ptb-icons{
   display:flex;align-items:center;gap:1px;
-  padding:0 8px;border-left:1px solid #1e293b;
+  padding:0 8px;border-left:1px solid #f1f5f9;
 }
 .ptb-icon{
-  width:32px;height:34px;display:grid;place-items:center;
-  border:0;background:transparent;color:#94a3b8;cursor:pointer;
-  border-radius:0;transition:color .12s,background .12s;
+  width:34px;height:36px;display:grid;place-items:center;
+  border:0;background:transparent;color:#64748b;cursor:pointer;
+  border-radius:7px;transition:color .12s,background .12s;
 }
-.ptb-icon:hover,.ptb-icon:focus-visible{background:#1e293b;color:#8DFFF9;outline:none}
-.ptb-icon:disabled{opacity:.35;cursor:default}
-.ptb-icon svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.ptb-sep{width:1px;height:20px;background:#1e293b;margin:0 3px}
+.ptb-icon:hover,
+.ptb-icon:focus-visible{background:#EEF2F8;color:#0a0f1a;outline:none}
+.ptb-icon:disabled{opacity:.3;cursor:default}
+.ptb-icon svg{
+  width:16px;height:16px;fill:none;stroke:currentColor;
+  stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;
+}
+.ptb-sep{width:1px;height:20px;background:#e2e8f0;margin:0 3px}
 </style>
 <div class="page-toolbar" role="toolbar" aria-label="Page actions">
   <div class="ptb-menu-strip">
@@ -110,7 +127,7 @@
       const a=button.dataset.toolAction;
       button.disabled=(a==='save'&&!hasAnyForm)||(a==='new'&&!hasNew&&!hasAnyForm)||((a==='delete'||a==='delete-row')&&!hasDelete)||(a==='edit'&&!hasRows)||(a==='add-line'&&!add)||(a==='remove-line'&&!add)||(a==='clear-search'&&!hasSearch)||(['first','last','previous','next'].includes(a)&&!hasRows)||(a==='next-field'||a==='previous-field')&&!focusFields().length;
     });
-    if(action==='save'){if(form)form.requestSubmit();else document.querySelector('main form')?.requestSubmit()}
+  if(action==='save'){if(form)form.requestSubmit();else document.querySelector('main form')?.requestSubmit()}
     if(action==='new'){if(newButton)newButton.click();else document.querySelector('main form[method="get"]')?.reset()}
     if(action==='delete'){if(del&&!del.hidden)del.click();else document.querySelector('.delete-entry,.purchase-delete,.cash-remove')?.click()}
     if(action==='delete-row'){del&&!del.hidden?del.click():document.querySelector('.delete-entry,.purchase-delete,.cash-remove,.party')?.click()}
