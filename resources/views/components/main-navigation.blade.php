@@ -1,4 +1,4 @@
-﻿@include('components.design-system')
+@include('components.design-system')
 <style>
 /* ===== TOP NAV ===== */
 .app-nav{
@@ -133,7 +133,7 @@
       {{-- ACCOUNTS --}}
       <div class="nav-menu" role="none">
         <button class="nav-menu-btn" type="button" aria-haspopup="true" aria-expanded="false" role="menuitem">
-          ACCOUNTS<span class="chevron" aria-hidden="true">▾</span>
+          ACCOUNTS<span class="chevron" aria-hidden="true">?</span>
         </button>
         <div class="nav-dropdown" role="menu">
           <div class="nav-drop-heading">Accounts</div>
@@ -150,7 +150,7 @@
              href="{{ $slug==='parties'?route('parties.index'):route('business.page',$slug) }}"
              @if($key) data-shortcut="{{ $key }}" @endif>
             <span>{{ $item }}</span>
-            @if($key)<span class="nav-drop-shortcut">Shift+{{ $key }}</span>@endif
+            @if($key)<span class="nav-drop-shortcut">Alt+{{ $key }}</span>@endif
           </a>
           @endforeach
         </div>
@@ -159,7 +159,7 @@
       {{-- PURCHASE --}}
       <div class="nav-menu" role="none">
         <button class="nav-menu-btn" type="button" aria-haspopup="true" aria-expanded="false" role="menuitem">
-          PURCHASE<span class="chevron" aria-hidden="true">▾</span>
+          PURCHASE<span class="chevron" aria-hidden="true">?</span>
         </button>
         <div class="nav-dropdown" role="menu">
           <div class="nav-drop-heading">Purchase</div>
@@ -171,7 +171,7 @@
              href="{{ route('business.page',$slug) }}"
              @if($key) data-shortcut="{{ $key }}" @endif>
             <span>{{ $item }}</span>
-            @if($key)<span class="nav-drop-shortcut">Shift+{{ $key }}</span>@endif
+            @if($key)<span class="nav-drop-shortcut">Alt+{{ $key }}</span>@endif
           </a>
           @endforeach
         </div>
@@ -180,7 +180,7 @@
       {{-- SALE --}}
       <div class="nav-menu" role="none">
         <button class="nav-menu-btn" type="button" aria-haspopup="true" aria-expanded="false" role="menuitem">
-          SALE<span class="chevron" aria-hidden="true">▾</span>
+          SALE<span class="chevron" aria-hidden="true">?</span>
         </button>
         <div class="nav-dropdown" role="menu">
           <div class="nav-drop-heading">Sale</div>
@@ -193,7 +193,7 @@
              href="{{ route('business.page',$slug) }}"
              @if($key) data-shortcut="{{ $key }}" @endif>
             <span>{{ $item }}</span>
-            @if($key)<span class="nav-drop-shortcut">Shift+{{ $key }}</span>@endif
+            @if($key)<span class="nav-drop-shortcut">Alt+{{ $key }}</span>@endif
           </a>
           @endforeach
         </div>
@@ -202,7 +202,7 @@
       {{-- STOCK --}}
       <div class="nav-menu" role="none">
         <button class="nav-menu-btn" type="button" aria-haspopup="true" aria-expanded="false" role="menuitem">
-          STOCK<span class="chevron" aria-hidden="true">▾</span>
+          STOCK<span class="chevron" aria-hidden="true">?</span>
         </button>
         <div class="nav-dropdown" role="menu">
           <div class="nav-drop-heading">Stock</div>
@@ -214,7 +214,7 @@
              href="{{ route('business.page',$slug) }}"
              @if($key) data-shortcut="{{ $key }}" @endif>
             <span>{{ $item }}</span>
-            @if($key)<span class="nav-drop-shortcut">Shift+{{ $key }}</span>@endif
+            @if($key)<span class="nav-drop-shortcut">Alt+{{ $key }}</span>@endif
           </a>
           @endforeach
         </div>
@@ -223,7 +223,7 @@
       {{-- REPORTS — all items flat, no fly-out --}}
       <div class="nav-menu" role="none">
         <button class="nav-menu-btn" type="button" aria-haspopup="true" aria-expanded="false" role="menuitem">
-          REPORTS<span class="chevron" aria-hidden="true">▾</span>
+          REPORTS<span class="chevron" aria-hidden="true">?</span>
         </button>
         <div class="nav-dropdown" role="menu" style="min-width:280px">
           <div class="nav-drop-heading">Main Reports</div>
@@ -243,34 +243,34 @@
              href="{{ route('accounts.report',$slug) }}"
              @if($key) data-shortcut="{{ $key }}" @endif>
             <span>{{ $item }}</span>
-            @if($key)<span class="nav-drop-shortcut">Shift+{{ $key }}</span>@endif
+            @if($key)<span class="nav-drop-shortcut">Alt+{{ $key }}</span>@endif
           </a>
           @endforeach
 
           <hr class="nav-drop-divider">
           <div class="nav-sub-heading">Recovery</div>
-          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','recovery-report') }}" data-shortcut="H"><span>Recovery Report</span><span class="nav-drop-shortcut">Shift+H</span></a>
+          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','recovery-report') }}" data-shortcut="H"><span>Recovery Report</span><span class="nav-drop-shortcut">Alt+H</span></a>
 
           <div class="nav-sub-heading">Brokerage</div>
-          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','monthly-brokerage') }}" data-shortcut="J"><span>Monthly Brokerage</span><span class="nav-drop-shortcut">Shift+J</span></a>
+          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','monthly-brokerage') }}" data-shortcut="J"><span>Monthly Brokerage</span><span class="nav-drop-shortcut">Alt+J</span></a>
 
           <div class="nav-sub-heading">Sales</div>
-          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','daily-sale-paper') }}" data-shortcut="K"><span>Daily Sale Paper</span><span class="nav-drop-shortcut">Shift+K</span></a>
+          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','daily-sale-paper') }}" data-shortcut="K"><span>Daily Sale Paper</span><span class="nav-drop-shortcut">Alt+K</span></a>
 
           <div class="nav-sub-heading">Purchase</div>
-          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','purchase-paper') }}" data-shortcut="L"><span>Purchase Paper</span><span class="nav-drop-shortcut">Shift+L</span></a>
+          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','purchase-paper') }}" data-shortcut="L"><span>Purchase Paper</span><span class="nav-drop-shortcut">Alt+L</span></a>
 
           <div class="nav-sub-heading">Stock</div>
-          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','stock-report') }}" data-shortcut="Z"><span>Stock Report</span><span class="nav-drop-shortcut">Shift+Z</span></a>
-          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','not-lifted-dos-setup') }}" data-shortcut="X"><span>Not Lifted D.O's (Set)</span><span class="nav-drop-shortcut">Shift+X</span></a>
-          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','stock-not-lifted') }}" data-shortcut="C"><span>Stock Not Lifted</span><span class="nav-drop-shortcut">Shift+C</span></a>
+          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','stock-report') }}" data-shortcut="Z"><span>Stock Report</span><span class="nav-drop-shortcut">Alt+Z</span></a>
+          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','not-lifted-dos-setup') }}" data-shortcut="X"><span>Not Lifted D.O's (Set)</span><span class="nav-drop-shortcut">Alt+X</span></a>
+          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','stock-not-lifted') }}" data-shortcut="C"><span>Stock Not Lifted</span><span class="nav-drop-shortcut">Alt+C</span></a>
         </div>
       </div>
 
       {{-- SEARCH --}}
       <div class="nav-menu" role="none">
         <button class="nav-menu-btn" type="button" aria-haspopup="true" aria-expanded="false" role="menuitem">
-          SEARCH<span class="chevron" aria-hidden="true">▾</span>
+          SEARCH<span class="chevron" aria-hidden="true">?</span>
         </button>
         <div class="nav-dropdown" role="menu">
           <div class="nav-drop-heading">Search</div>
@@ -278,7 +278,7 @@
              href="{{ route('business.page','searching-program') }}"
              data-shortcut="V">
             <span>Search Entries</span>
-            <span class="nav-drop-shortcut">Shift+V</span>
+            <span class="nav-drop-shortcut">Alt+V</span>
           </a>
         </div>
       </div>
@@ -323,6 +323,23 @@
       menus.forEach(m=>{m.classList.remove('open');m.querySelector('.nav-menu-btn').setAttribute('aria-expanded','false')})
     }
   });
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Escape')return;
+    const openMenu=menus.find(menu=>menu.classList.contains('open'));
+    if(openMenu){
+      e.preventDefault();e.stopImmediatePropagation();
+      menus.forEach(menu=>{menu.classList.remove('open');menu.querySelector('.nav-menu-btn').setAttribute('aria-expanded','false')});
+      return;
+    }
+    const active=document.activeElement;
+    if(active?.matches('input,textarea,select,[contenteditable="true"]')){
+      e.preventDefault();e.stopImmediatePropagation();active.blur();return;
+    }
+    e.preventDefault();e.stopImmediatePropagation();
+    const dirty=[...document.querySelectorAll('form[data-dirty="true"]')].some(form=>form.isConnected);
+    if(dirty&&!window.confirm('Discard unsaved changes and return to the dashboard?'))return;
+    window.location.href='{{ route('dashboard') }}';
+  },true);
   const shortcutKey=e=>{
     if(e.code?.startsWith('Digit'))return e.code.slice(5);
     if(e.code?.startsWith('Numpad'))return e.code.slice(6);
@@ -330,7 +347,7 @@
   };
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape'){menus.forEach(m=>{m.classList.remove('open');m.querySelector('.nav-menu-btn').setAttribute('aria-expanded','false')})}
-    if(!e.shiftKey||e.ctrlKey||e.altKey||e.metaKey||e.isComposing||e.repeat)return;
+    if(!e.altKey||e.ctrlKey||e.shiftKey||e.metaKey||e.isComposing||e.repeat)return;
     const focused=e.target.closest('input,textarea,select,[contenteditable="true"]');
     if(focused){
       const hasDraft=focused.closest('form[data-dirty="true"]')||document.querySelector('main form[data-dirty="true"]');

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>{{ $title }} · Financial Management System</title>
+  <title>{{ $title }} Â· Financial Management System</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
@@ -68,7 +68,7 @@
   <header class="bp-header">
     <div class="bp-header-left">
       <h1>{{ $title }}</h1>
-      <p>{{ $group }}@if($shortcut) · Shortcut: Shift+{{ $shortcut }}@endif</p>
+      <p>{{ $group }}@if($shortcut) Â· Shortcut: Alt+{{ $shortcut }}@endif</p>
     </div>
   </header>
 
@@ -141,7 +141,7 @@
     <div class="bp-table-header">
       <div class="bp-table-title">Saved Entries ({{ $entries->count() }})</div>
       <form class="bp-table-search" method="get">
-        <input name="search" type="search" placeholder="Search reference, description…" value="{{ request('search') }}">
+        <input name="search" type="search" placeholder="Search reference, descriptionâ€¦" value="{{ request('search') }}">
         <button class="bp-btn">Search</button>
       </form>
     </div>
@@ -152,10 +152,10 @@
           @forelse($entries as $entry)
           <tr>
             <td>{{ $entry->entry_date->format('Y-m-d') }}</td>
-            <td>{{ $entry->reference ?: '—' }}</td>
+            <td>{{ $entry->reference ?: 'â€”' }}</td>
             <td>{{ $entry->description }}</td>
-            <td>{{ optional($parties->firstWhere('id',$entry->party_id))->name ?: '—' }}</td>
-            <td>{{ $entry->quantity ?? '—' }}</td>
+            <td>{{ optional($parties->firstWhere('id',$entry->party_id))->name ?: 'â€”' }}</td>
+            <td>{{ $entry->quantity ?? 'â€”' }}</td>
             <td>Rs {{ number_format((float)$entry->amount,2) }}</td>
             <td style="display:flex;gap:10px">
               <button type="button" class="bp-rowbtn edit-entry" data-entry='@json($entry)'>Edit</button>
