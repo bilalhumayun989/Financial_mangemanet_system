@@ -146,8 +146,11 @@ button{font:inherit}
 .chart-legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:#64748b}
 .chart-legend-dot{width:8px;height:8px;border-radius:2px}
 .chart-body{padding:12px 18px 16px}
-.chart-empty{height:160px;display:grid;place-items:center;color:#94a3b8;font-size:13px;font-style:italic}
-.svg-chart{width:100%;height:160px;display:block}
+.chart-empty{height:180px;display:grid;place-items:center;color:#94a3b8;font-size:13px;font-style:italic}
+.svg-chart{width:100%;display:block}
+/* ensure chart divs have width before JS measures */
+#chart-sales,#chart-profit,#chart-buyers{width:100%;min-height:180px}
+#chart-stock{width:100%}
 
 /* donut chart */
 .donut-layout{display:flex;align-items:center;gap:22px;padding:16px 20px 18px}
@@ -644,42 +647,41 @@ const PAL=[DARK,CYAN,'#1e293b','#6bf5ef','#475569','#a7f3ef'];
 function barChart(el,a,b){
   const hasData=a.some(Number)||b.some(Number);
   if(!hasData){el.innerHTML='<div class="chart-empty">No data yet</div>';return}
-  const W=560,H=160,L=42,R=10,T=6,B=26,plot=H-T-B;
+  const W=el.clientWidth||el.offsetWidth||600;
+  const H=180,L=46,R=12,T=8,B=28,plot=H-T-B;
   const max=Math.max(...a,...b,1);
   const step=(W-L-R)/a.length;
-  const bw=Math.min(13,step*.26);
-  let s=`<svg class="svg-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly bar chart">`;
-  /* grid lines */
+  const bw=Math.min(14,step*.28);
+  let s=`<svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Monthly bar chart">`;
   for(let j=0;j<4;j++){
     const y=T+plot*j/3;
     s+=`<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="#f1f5f9" stroke-width="1"/>`;
-    s+=`<text x="${L-5}" y="${y+3.5}" text-anchor="end" font-size="8.5" fill="#94a3b8">${(max*(1-j/3)/1000).toFixed(0)}k</text>`;
+    s+=`<text x="${L-6}" y="${y+4}" text-anchor="end" font-size="9" fill="#94a3b8">${(max*(1-j/3)/1000).toFixed(0)}k</text>`;
   }
-  /* bars */
   a.forEach((v,i)=>{
     const cx=L+i*step+step/2;
-    const ha=v/max*plot, hb=(b[i]||0)/max*plot;
-    s+=`<rect x="${cx-bw-1.5}" y="${T+plot-ha}" width="${bw}" height="${ha}" rx="2.5" fill="${DARK}"/>`;
-    s+=`<rect x="${cx+1.5}" y="${T+plot-hb}" width="${bw}" height="${hb}" rx="2.5" fill="${CYAN}"/>`;
-    s+=`<text x="${cx}" y="${H-6}" text-anchor="middle" font-size="8.5" fill="#94a3b8">${months[i]}</text>`;
+    const ha=Math.max(v/max*plot,0), hb=Math.max((b[i]||0)/max*plot,0);
+    s+=`<rect x="${cx-bw-2}" y="${T+plot-ha}" width="${bw}" height="${ha}" rx="3" fill="${DARK}"/>`;
+    s+=`<rect x="${cx+2}" y="${T+plot-hb}" width="${bw}" height="${hb}" rx="3" fill="${CYAN}"/>`;
+    s+=`<text x="${cx}" y="${H-7}" text-anchor="middle" font-size="9" fill="#94a3b8">${months[i]}</text>`;
   });
   el.innerHTML=s+'</svg>';
 }
 
 /* ── LINE CHART (Profit) ── */
 function lineChart(el,data){
-  if(!data.some(Number)){el.innerHTML='<div class="chart-empty">No data</div>';return}
-  const W=280,H=160,L=38,R=8,T=10,B=26,plot=H-T-B;
+  if(!data.some(v=>v!==0)){el.innerHTML='<div class="chart-empty">No data</div>';return}
+  const W=el.clientWidth||el.offsetWidth||400;
+  const H=180,L=42,R=10,T=12,B=28,plot=H-T-B;
   const max=Math.max(...data.map(Math.abs),1);
-  const step=(W-L-R)/(data.length-1);
+  const step=(W-L-R)/(data.length-1||1);
   const zero=T+plot/2;
-  const pts=data.map((v,i)=>`${L+i*step},${zero-v/max*plot*.44}`).join(' ');
-  /* gradient fill area */
+  const pts=data.map((v,i)=>`${L+i*step},${zero-v/max*plot*.46}`).join(' ');
   const fillPts=`${L},${zero} ${pts} ${L+(data.length-1)*step},${zero}`;
-  let s=`<svg class="svg-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly profit">
+  let s=`<svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Monthly profit">
     <defs>
       <linearGradient id="lg1" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="${TEAL}" stop-opacity=".25"/>
+        <stop offset="0%" stop-color="${TEAL}" stop-opacity=".22"/>
         <stop offset="100%" stop-color="${TEAL}" stop-opacity="0"/>
       </linearGradient>
     </defs>
@@ -687,9 +689,9 @@ function lineChart(el,data){
     <line x1="${L}" y1="${zero}" x2="${W-R}" y2="${zero}" stroke="#e2e8f0" stroke-width="1"/>
     <polyline points="${pts}" fill="none" stroke="${TEAL}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
   data.forEach((v,i)=>{
-    const x=L+i*step, y=zero-v/max*plot*.44;
+    const x=L+i*step, y=zero-v/max*plot*.46;
     s+=`<circle cx="${x}" cy="${y}" r="3" fill="${TEAL}"/>`;
-    s+=`<text x="${x}" y="${H-6}" text-anchor="middle" font-size="8" fill="#94a3b8">${months[i]}</text>`;
+    s+=`<text x="${x}" y="${H-7}" text-anchor="middle" font-size="9" fill="#94a3b8">${months[i]}</text>`;
   });
   el.innerHTML=s+'</svg>';
 }
@@ -705,7 +707,7 @@ function donutChart(el,data){
     <div class="donut-legend-row">
       <div class="donut-legend-left">
         <span class="donut-legend-dot" style="background:${PAL[i%PAL.length]}"></span>
-        <span>${name.length>12?name.slice(0,12)+'…':name}</span>
+        <span>${name.length>14?name.slice(0,14)+'…':name}</span>
       </div>
       <span class="donut-legend-val">${Number(v).toLocaleString()}</span>
     </div>`).join('');
@@ -720,23 +722,32 @@ function donutChart(el,data){
 /* ── BUYERS HORIZONTAL BAR ── */
 function buyersChart(el,data){
   if(!data.length||!data.some(x=>x.total)){el.innerHTML='<div class="chart-empty">No data</div>';return}
-  const W=560,H=160,L=130,R=50,row=28,max=Math.max(...data.map(x=>x.total),1);
-  let s=`<svg class="svg-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Top buyers">`;
+  const W=el.clientWidth||el.offsetWidth||600;
+  const rowH=30,L=140,R=60,T=6;
+  const H=T+data.length*rowH+10;
+  const max=Math.max(...data.map(x=>x.total),1);
+  let s=`<svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Top buyers">`;
   data.forEach((x,i)=>{
-    const y=8+i*row, w=Math.max(4,(W-L-R)*x.total/max);
-    s+=`<text x="${L-10}" y="${y+16}" text-anchor="end" font-size="11" fill="#374151">${x.name.slice(0,18)}</text>`;
-    s+=`<rect x="${L}" y="${y}" width="${w}" height="20" rx="4" fill="${i%2===0?DARK:CYAN}"/>`;
-    const lx=L+w+6;
-    s+=`<text x="${Math.min(lx,W-10)}" y="${y+14}" font-size="10" fill="#64748b">${x.total>=1000?(x.total/1000).toFixed(1)+'k':x.total}</text>`;
+    const y=T+i*rowH;
+    const w=Math.max(4,(W-L-R)*x.total/max);
+    s+=`<text x="${L-10}" y="${y+18}" text-anchor="end" font-size="11.5" fill="#374151">${x.name.slice(0,20)}</text>`;
+    s+=`<rect x="${L}" y="${y+2}" width="${w}" height="20" rx="4" fill="${i%2===0?DARK:CYAN}"/>`;
+    s+=`<text x="${L+w+8}" y="${y+16}" font-size="10" fill="#64748b">${x.total>=1000?(x.total/1000).toFixed(1)+'k':x.total}</text>`;
   });
   el.innerHTML=s+'</svg>';
 }
 
-/* ── RENDER ── */
-barChart(document.getElementById('chart-sales'),sales,purchases);
-lineChart(document.getElementById('chart-profit'),profits);
-donutChart(document.getElementById('chart-stock'),stockTypes);
-buyersChart(document.getElementById('chart-buyers'),buyers);
+/* ── RENDER — wait for layout then draw ── */
+function renderAll(){
+  barChart(document.getElementById('chart-sales'),sales,purchases);
+  lineChart(document.getElementById('chart-profit'),profits);
+  donutChart(document.getElementById('chart-stock'),stockTypes);
+  buyersChart(document.getElementById('chart-buyers'),buyers);
+}
+/* render after paint so clientWidth is correct */
+requestAnimationFrame(()=>requestAnimationFrame(renderAll));
+/* re-render on resize */
+let _rt;window.addEventListener('resize',()=>{clearTimeout(_rt);_rt=setTimeout(renderAll,120)});
 
 /* ── NOTES ── */
 const notesEl=document.getElementById('dash-notes');
