@@ -25,6 +25,7 @@ class AccountsReportController extends Controller
         'stock-not-lifted' => 'Stock Not Lifted (Report)',
         'daily-sale-paper' => 'Daily Sale Paper',
         'purchase-paper' => 'Purchase Paper',
+        'recovery-report' => 'Recovery Report',
     ];
 
     public function show(Request $request, string $report): View
@@ -88,6 +89,28 @@ class AccountsReportController extends Controller
                 ->when($rate !== '' && $rate !== '%', fn ($q) => $q->where('unit_price','like','%'.$rate.'%'))
                 ->with(['party','broker'])->orderBy('entry_date')->orderBy('id')->get();
             return view('reports.daily-sale-paper', ['title'=>self::REPORTS[$report],'partyType'=>$partyType,'parties'=>$parties->where('type',$partyType)->values(),'qualities'=>$qualities,'from'=>$from,'to'=>$to,'quality'=>$quality,'buyerId'=>$buyerId,'rate'=>$rate,'saleRows'=>$saleRows,'preview'=>$request->boolean('preview'),'isSalePaper'=>$isSalePaper]);
+        }
+        if ($report === 'recovery-report') {
+            $asOf = $request->date('as_of') ?? now();
+            $status = in_array($request->query('status'), ['all','overdue'], true) ? $request->query('status') : 'overdue';
+            $buyers = Party::where('type','Buyer')->orderBy('name')->get();
+            $sales = BusinessEntry::where('page','sale-voucher')->whereDate('entry_date','<=',$asOf->toDateString())->with(['party','broker'])->orderBy('party_id')->orderBy('entry_date')->orderBy('id')->get();
+            $receipts = BusinessEntry::where('page','cash-receipt')->whereDate('entry_date','<=',$asOf->toDateString())->get()->groupBy('party_id')->map(fn ($rows) => (float)$rows->sum('amount'));
+            $recoveryRows = $sales->groupBy('party_id')->flatMap(function ($invoices, $partyId) use ($receipts, $asOf, $status) {
+                $availableCredit = (float) ($receipts[$partyId] ?? 0);
+                return $invoices->map(function ($invoice) use (&$availableCredit, $asOf, $status) {
+                    $amount = (float) $invoice->amount;
+                    $applied = min($availableCredit, $amount);
+                    $availableCredit -= $applied;
+                    $due = $invoice->due_date ?: $invoice->entry_date;
+                    $outstanding = max(0, $amount - $applied);
+                    $invoice->setAttribute('recovery_due_date', $due);
+                    $invoice->setAttribute('recovery_outstanding', $outstanding);
+                    $invoice->setAttribute('recovery_overdue_days', max(0, $due->diffInDays($asOf, false)));
+                    return $invoice;
+                })->filter(fn ($invoice) => $invoice->recovery_outstanding > 0 && ($status === 'all' || $invoice->recovery_due_date->lte($asOf)));
+            })->sortBy(fn ($invoice) => [$invoice->party?->name, $invoice->recovery_due_date->format('Y-m-d')])->values();
+            return view('reports.recovery', ['title'=>self::REPORTS[$report],'asOf'=>$asOf,'status'=>$status,'recoveryRows'=>$recoveryRows,'buyers'=>$buyers,'recoveryTotal'=>(float)$recoveryRows->sum('recovery_outstanding'),'preview'=>$request->boolean('preview')]);
         }
         $partyRows = $parties->map(function (Party $party) use ($entries) {
             $partyEntries = $entries->where('party_id',$party->id);
