@@ -28,6 +28,9 @@ class AccountsReportController extends Controller
         $from = $request->date('from');
         $to = $request->date('to');
         $parties = Party::orderBy('type')->orderBy('name')->get();
+        $startCode = max(1,(int) $request->query('start_code',1));
+        $endCode = max($startCode,(int) $request->query('end_code',9999));
+        $chartPreview = $request->boolean('preview');
         $entriesQuery = BusinessEntry::with(['party','broker'])
             ->when($from, fn ($q) => $q->whereDate('entry_date','>=',$from->toDateString()))
             ->when($to, fn ($q) => $q->whereDate('entry_date','<=',$to->toDateString()));
@@ -47,6 +50,13 @@ class AccountsReportController extends Controller
 
             return ['party'=>$party,'opening'=>$opening,'sales'=>$sales,'purchases'=>$purchases,'cash_in'=>$cashIn,'cash_out'=>$cashOut,'balance'=>$balance,'debit'=>max(0,$balance),'credit'=>max(0,-$balance)];
         });
+        if ($report === 'chart-of-accounts') {
+            $partyRows = $partyRows->filter(function ($row) use ($startCode, $endCode) {
+                $code = is_numeric($row['party']->account_code) ? (int) $row['party']->account_code : $row['party']->id;
+                return $code >= $startCode && $code <= $endCode;
+            })->sortBy(fn ($row) => is_numeric($row['party']->account_code) ? (int)$row['party']->account_code : $row['party']->id)->values();
+            return view('reports.chart-of-accounts', compact('partyRows','startCode','endCode','chartPreview'));
+        }
 
         $selectedParty = $request->filled('party_id') ? $parties->firstWhere('id',(int)$request->party_id) : null;
         $ledgerEntries = collect();
@@ -89,6 +99,7 @@ class AccountsReportController extends Controller
         return view('reports.accounts', [
             'reportKey'=>$report,'title'=>self::REPORTS[$report],'parties'=>$parties,'partyRows'=>$partyRows,
             'entries'=>$entries,'ledgerEntries'=>$ledgerEntries,'selectedParty'=>$selectedParty,'from'=>$from,'to'=>$to,'totals'=>$totals,
+            'startCode'=>$startCode,'endCode'=>$endCode,'chartPreview'=>$chartPreview,
         ]);
     }
 }

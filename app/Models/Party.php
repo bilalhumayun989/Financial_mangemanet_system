@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Party extends Model
 {
-    protected $fillable = ['type', 'name', 'phone', 'address', 'city', 'opening_balance', 'notes'];
+    protected $fillable = ['type', 'name', 'account_code', 'phone', 'address', 'city', 'opening_balance', 'notes'];
 
     protected function casts(): array
     {

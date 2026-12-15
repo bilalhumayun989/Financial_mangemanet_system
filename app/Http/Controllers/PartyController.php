@@ -14,7 +14,7 @@ class PartyController extends Controller
         $parties = Party::query()
             ->when($request->string('search')->trim()->isNotEmpty(), function ($query) use ($request) {
                 $term = '%'.$request->string('search')->trim().'%';
-                $query->where(fn ($q) => $q->where('name', 'like', $term)->orWhere('phone', 'like', $term)->orWhere('city', 'like', $term));
+                $query->where(fn ($q) => $q->where('name', 'like', $term)->orWhere('account_code', 'like', $term)->orWhere('phone', 'like', $term)->orWhere('city', 'like', $term));
             })
             ->orderBy('name')->get();
 
@@ -45,6 +45,7 @@ class PartyController extends Controller
         return $request->validate([
             'type' => ['required', 'in:Buyer,Broker,Supplier'],
             'name' => ['required', 'string', 'max:150'],
+            'account_code' => ['nullable','string','max:20','unique:parties,account_code'.($request->route('party') ? ','.$request->route('party')->id : '')],
             'phone' => ['nullable', 'string', 'max:40'],
             'address' => ['nullable', 'string', 'max:500'],
             'city' => ['nullable', 'string', 'max:100'],
