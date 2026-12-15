@@ -43,7 +43,10 @@ class AccountsReportController extends Controller
             ->when($to, fn ($q) => $q->whereDate('entry_date','<=',$to->toDateString()));
         $entries = (clone $entriesQuery)->latest('entry_date')->latest()->get();
         if (in_array($report, ['stock-report','not-lifted-dos-setup','stock-not-lifted'], true)) {
-            $movements = BusinessEntry::whereIn('page',['purchase-order','purchase-voucher','bags-purchase','sale-voucher','delivery-order','bags-sale'])->with('party')->orderBy('id')->get();
+            $upTo = $request->date('up_to') ?? now()->toDateString();
+            $lifted = in_array($request->query('lifted'), ['yes','no'], true) ? $request->query('lifted') : 'all';
+            $showRate = $request->query('show_rate') === 'yes';
+            $movements = BusinessEntry::whereIn('page',['purchase-order','purchase-voucher','bags-purchase','sale-voucher','delivery-order','bags-sale'])->whereDate('entry_date','<=',$upTo)->with('party')->orderBy('id')->get();
             $movementGroups = $movements->groupBy(fn ($entry) => $entry->reference ? 'ref:'.$entry->reference : 'entry:'.$entry->id);
             $stockRows = $movementGroups->map(function ($group) {
                 $entry = $group->first(fn ($row) => in_array($row->page,['bags-purchase','bags-sale'],true))
@@ -53,8 +56,19 @@ class AccountsReportController extends Controller
                 $entry->setAttribute('stock_direction',$in ? 'IN' : 'OUT');
                 return $entry;
             })->values();
-            $pendingDos = BusinessEntry::whereIn('page',['delivery-order','sale-voucher'])->where('lifted',false)->with('party')->orderBy('entry_date')->get();
-            return view('reports.stock', ['reportKey'=>$report,'title'=>self::REPORTS[$report],'stockRows'=>$stockRows,'pendingDos'=>$pendingDos]);
+            $pendingQuery = BusinessEntry::whereIn('page',['delivery-order','sale-voucher'])->whereDate('entry_date','<=',$upTo)->with('party');
+            if ($lifted === 'yes') $pendingQuery->where('lifted',true);
+            if ($lifted === 'no') $pendingQuery->where('lifted',false);
+            $pendingDos = $pendingQuery->orderBy('entry_date')->get();
+            $stockSummary = $stockRows->groupBy(fn ($entry) => $entry->yarn_type ?: $entry->description ?: 'Unspecified')->map(function ($rows, $type) use ($pendingDos) {
+                $inStock = (float) $rows->sum(fn ($row) => ($row->stock_direction === 'IN' ? 1 : -1) * (float) $row->quantity);
+                $incomingQty = (float) $rows->filter(fn ($row) => $row->stock_direction === 'IN')->sum('quantity');
+                $incomingValue = (float) $rows->filter(fn ($row) => $row->stock_direction === 'IN')->sum('amount');
+                $avgRate = $incomingQty > 0 ? $incomingValue / $incomingQty : 0;
+                $notLifted = (float) $pendingDos->filter(fn ($entry) => ($entry->yarn_type ?: $entry->description ?: 'Unspecified') === $type)->sum('quantity');
+                return ['type'=>$type,'code'=>$rows->first(fn ($row) => $row->quality_code)?->quality_code ?: '—','in_stock'=>$inStock,'not_lifted'=>$notLifted,'godown'=>$inStock,'avg_rate'=>$avgRate,'estimated_value'=>$inStock * $avgRate];
+            })->sortBy('type')->values();
+            return view('reports.stock', ['reportKey'=>$report,'title'=>self::REPORTS[$report],'stockRows'=>$stockRows,'pendingDos'=>$pendingDos,'stockSummary'=>$stockSummary,'upTo'=>$upTo,'liftedFilter'=>$lifted,'showRate'=>$showRate,'stockPreview'=>$request->boolean('preview')]);
         }
         $partyRows = $parties->map(function (Party $party) use ($entries) {
             $partyEntries = $entries->where('party_id',$party->id);
