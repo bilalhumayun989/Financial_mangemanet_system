@@ -26,6 +26,7 @@ class AccountsReportController extends Controller
         'daily-sale-paper' => 'Daily Sale Paper',
         'purchase-paper' => 'Purchase Paper',
         'recovery-report' => 'Recovery Report',
+        'monthly-brokerage' => 'Monthly Brokerage',
     ];
 
     public function show(Request $request, string $report): View
@@ -112,6 +113,36 @@ class AccountsReportController extends Controller
                 })->filter(fn ($invoice) => $invoice->recovery_outstanding > 0 && ($status === 'all' || $invoice->recovery_due_date->lte($asOf)));
             })->sortBy(fn ($invoice) => [$invoice->party?->name, $invoice->recovery_due_date->format('Y-m-d')])->values();
             return view('reports.recovery', ['title'=>self::REPORTS[$report],'asOf'=>$asOf,'ledgerFrom'=>$ledgerFrom,'status'=>$status,'recoveryRows'=>$recoveryRows,'buyers'=>$buyers,'recoveryTotal'=>(float)$recoveryRows->sum('recovery_outstanding'),'preview'=>$request->boolean('preview')]);
+        }
+        if ($report === 'monthly-brokerage') {
+            $from ??= now()->startOfYear();
+            $to ??= now();
+            $brokerId = $request->integer('broker_id') ?: null;
+            $paidFilter = in_array($request->query('paid'), ['yes','no','all'], true) ? $request->query('paid') : 'no';
+            $contracts = BusinessEntry::where('page','sale-contract')->whereNotNull('contract_number')->get()->keyBy('contract_number');
+            $brokerageRows = BusinessEntry::where('page','sale-voucher')->whereBetween('entry_date',[$from->toDateString(),$to->toDateString()])
+                ->whereNotNull('broker_id')->when($brokerId, fn ($q) => $q->where('broker_id',$brokerId))
+                ->with(['party','broker'])->orderBy('broker_id')->orderBy('entry_date')->orderBy('id')->get()
+                ->map(function ($entry) use ($contracts) {
+                    $contract = $contracts->get($entry->contract_number);
+                    $rate = (float) ($contract?->brokerage ?? 0);
+                    $entry->setAttribute('brokerage_rate',$rate);
+                    $entry->setAttribute('brokerage_amount',(float)$entry->quantity * $rate);
+                    $entry->setAttribute('brokerage_paid',0.0);
+                    return $entry;
+                });
+            $paidThrough = BusinessEntry::where('page','cash-payment')->whereDate('entry_date','<=',$to->toDateString())->whereIn('party_id',$parties->where('type','Broker')->pluck('id'))->get()->groupBy('party_id')->map(fn ($rows)=>(float)$rows->sum('amount'));
+            $brokerageRows->groupBy('broker_id')->each(function ($rows,$id) use ($paidThrough) {
+                $remaining = (float) ($paidThrough[$id] ?? 0);
+                foreach ($rows as $row) {
+                    $applied = min($remaining,(float)$row->brokerage_amount);
+                    $remaining -= $applied;
+                    $row->setAttribute('brokerage_paid',$applied);
+                    $row->setAttribute('brokerage_due',max(0,(float)$row->brokerage_amount-$applied));
+                }
+            });
+            $brokerageRows = $brokerageRows->filter(fn ($row) => $paidFilter === 'all' || ($paidFilter === 'yes' ? $row->brokerage_due <= 0 : $row->brokerage_due > 0))->values();
+            return view('reports.monthly-brokerage', ['title'=>self::REPORTS[$report],'brokers'=>$parties->where('type','Broker')->values(),'brokerId'=>$brokerId,'from'=>$from,'to'=>$to,'paidFilter'=>$paidFilter,'brokerageRows'=>$brokerageRows,'brokerageTotal'=>(float)$brokerageRows->sum('brokerage_amount'),'dueTotal'=>(float)$brokerageRows->sum('brokerage_due'),'preview'=>$request->boolean('preview')]);
         }
         $partyRows = $parties->map(function (Party $party) use ($entries) {
             $partyEntries = $entries->where('party_id',$party->id);
