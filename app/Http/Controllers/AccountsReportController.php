@@ -27,6 +27,10 @@ class AccountsReportController extends Controller
         abort_unless(isset(self::REPORTS[$report]), 404);
         $from = $request->date('from');
         $to = $request->date('to');
+        if (in_array($report, ['selected-ledger','selected-ledger-cash-flow'], true)) {
+            $from ??= now()->subYear()->endOfYear();
+            $to ??= now();
+        }
         $parties = Party::orderBy('type')->orderBy('name')->get();
         $startCode = max(1,(int) $request->query('start_code',1));
         $endCode = max($startCode,(int) $request->query('end_code',9999));
@@ -79,6 +83,29 @@ class AccountsReportController extends Controller
                     $entry->setAttribute('running_balance',$running);
                     return $entry;
                 });
+        }
+
+        if (in_array($report, ['selected-ledger','selected-ledger-cash-flow'], true)) {
+            $openingBalance = $selectedParty?->type === 'Supplier' ? -(float) $selectedParty->opening_balance : (float) ($selectedParty?->opening_balance ?? 0);
+            if ($selectedParty && $from) {
+                $before = BusinessEntry::where('party_id',$selectedParty->id)->whereDate('entry_date','<',$from->toDateString())->get();
+                foreach ($before as $entry) {
+                    $amount = (float) $entry->amount;
+                    $openingBalance += match ($entry->page) {
+                        'sale-voucher' => $selectedParty->type === 'Buyer' ? $amount : 0,
+                        'purchase-voucher' => $selectedParty->type === 'Supplier' ? -$amount : 0,
+                        'cash-receipt' => -$amount,
+                        'cash-payment' => $amount,
+                        'cash-detail' => in_array(strtolower((string)$entry->entry_type), ['cash in','receipt','deposit'], true) ? -$amount : (in_array(strtolower((string)$entry->entry_type), ['cash out','payment','withdrawal'], true) ? $amount : 0),
+                        default => 0,
+                    };
+                }
+            }
+            return view('reports.selected-ledger', [
+                'reportKey'=>$report,'title'=>self::REPORTS[$report],'parties'=>$parties,
+                'selectedParty'=>$selectedParty,'from'=>$from,'to'=>$to,'ledgerEntries'=>$ledgerEntries,
+                'ledgerPreview'=>$request->boolean('preview'),'openingBalance'=>$openingBalance,
+            ]);
         }
 
         $cashNet = (float) $entries->whereIn('page',['cash-detail','cash-payment','cash-receipt'])->sum(fn ($entry) => $entry->page==='cash-payment' || in_array(strtolower((string)$entry->entry_type), ['cash out','payment','withdrawal'], true) ? -(float)$entry->amount : (float)$entry->amount);
