@@ -1,5 +1,116 @@
-﻿<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ $title }} · Financial Management System</title><style>
-:root{font-family:Arial,Helvetica,sans-serif;color:#27384c;background:#f1f3f6}*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}.brokerage-page{width:100%;min-height:calc(100vh - 64px);padding:22px clamp(12px,2vw,32px) 40px}.brokerage-head{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:18px}.brokerage-head h1{margin:0 0 5px;color:#193653;font-size:24px}.brokerage-head p{margin:0;color:#758398;font-size:12px}.brokerage-actions{display:flex;gap:8px;flex-wrap:wrap}.brokerage-actions a,.brokerage-actions button{border:1px solid #d4dce5;background:#fff;color:#34506d;padding:9px 13px;border-radius:4px;text-decoration:none;cursor:pointer;font-size:12px}.brokerage-params{width:min(100%,850px);padding:26px 30px;background:#e7e8ea;border:1px solid #cbd0d5;box-shadow:0 5px 18px #1d304014}.brokerage-params h2{text-align:center;margin:0;color:#28394f;font-size:22px;letter-spacing:4px}.brokerage-params>p{text-align:center;color:#596879;font-weight:600;margin:10px 0 25px}.brokerage-fields{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px}.brokerage-field{display:flex;flex-direction:column;gap:6px;min-width:0}.brokerage-field label{color:#314b69;font-size:12px;font-weight:700}.brokerage-field input,.brokerage-field select{height:41px;padding:0 10px;border:1px solid #b9c3ce;background:#fff;color:#26374b}.brokerage-field.broker{grid-column:1/-1}.brokerage-submit{display:flex;justify-content:flex-end;margin-top:22px}.brokerage-submit button{border:1px solid #24517d;background:#24517d;color:#fff;padding:10px 17px;border-radius:4px;cursor:pointer}.brokerage-summary{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:13px}.brokerage-stat{padding:12px 16px;background:#eaf0f6;border:1px solid #d9e3ed;color:#52647a;font-size:12px}.brokerage-stat strong{display:block;margin-top:5px;color:#20476c;font-size:20px}.brokerage-paper{background:#fff;border:1px solid #d6dce3;padding:22px clamp(12px,2vw,28px);box-shadow:0 5px 18px #1d304014}.brokerage-paper-head{text-align:center;margin-bottom:14px}.brokerage-paper-head h2{margin:0 0 6px;font-family:Georgia,serif;font-size:20px;color:#222}.brokerage-paper-head p{margin:0;color:#5d6977;font-size:12px}.brokerage-scroll{overflow:auto}table{width:100%;min-width:980px;border-collapse:collapse;font-size:11px}th{text-align:left;padding:8px 7px;border:1px solid #9fa9b4;background:#f2f3f4;color:#26323d;font-size:10px;text-transform:uppercase}td{padding:7px;border:1px solid #c3cad1;color:#334254}.num{text-align:right;font-variant-numeric:tabular-nums}.broker-group td{background:#edf1f5;font-weight:700;color:#263f5c}.brokerage-amount{font-weight:700;color:#345f4a}.brokerage-foot td{font-weight:700;background:#f4f5f6}.empty{text-align:center!important;padding:30px!important;color:#788595!important}.brokerage-page :focus-visible{outline:2px solid #6b93bb;outline-offset:2px}@media(max-width:620px){.brokerage-page{padding:16px 9px 26px}.brokerage-head{align-items:flex-start;flex-direction:column}.brokerage-params{padding:21px 14px}.brokerage-fields{grid-template-columns:1fr}.brokerage-field.broker{grid-column:auto}}@media print{body{background:#fff}.brokerage-page{padding:0}.brokerage-head,.brokerage-params,.brokerage-actions{display:none!important}.brokerage-paper{padding:5mm;border:0;box-shadow:none}.brokerage-scroll{overflow:visible}table{min-width:0;font-size:8pt}th,td{padding:5px}}
-</style></head><body>@include('components.main-navigation')<main class="brokerage-page"><header class="brokerage-head"><div><h1>{{ $title }}</h1><p>Brokerage calculated from saved sale vouchers and contract rates.</p></div><div class="brokerage-actions"><a href="{{ route('dashboard') }}">Dashboard</a>@if($preview)<button type="button" onclick="window.print()">Print Report</button><a href="{{ route('accounts.report','monthly-brokerage') }}">Change Parameters</a>@endif</div></header>
-@if(!$preview)<form class="brokerage-params" method="get"><input type="hidden" name="preview" value="1"><h2>MONTHLY BROKERAGE</h2><p>Enter values for the parameters</p><div class="brokerage-fields"><div class="brokerage-field"><label for="from">From</label><input id="from" type="date" name="from" value="{{ $from->toDateString() }}" required autofocus></div><div class="brokerage-field"><label for="to">To</label><input id="to" type="date" name="to" value="{{ $to->toDateString() }}" required></div><div class="brokerage-field broker"><label for="broker_id">Of (Broker)</label><select id="broker_id" name="broker_id"><option value="">All brokers</option>@foreach($brokers as $broker)<option value="{{ $broker->id }}" @selected($brokerId===$broker->id)>{{ $broker->name }} · {{ $broker->account_code ?: $broker->id }}</option>@endforeach</select></div><div class="brokerage-field"><label for="paid">Paid</label><select id="paid" name="paid"><option value="no" @selected($paidFilter==='no')>No · outstanding brokerage</option><option value="yes" @selected($paidFilter==='yes')>Yes · fully paid brokerage</option><option value="all">All</option></select></div></div><div class="brokerage-submit"><button type="submit">Preview Monthly Brokerage</button></div></form>
-@else<div class="brokerage-actions" style="justify-content:flex-end;margin-bottom:10px"><a href="{{ route('accounts.report','monthly-brokerage') }}">Change Parameters</a><a href="javascript:window.print()">Print</a></div><div class="brokerage-summary"><div class="brokerage-stat">Items<strong>{{ $brokerageRows->count() }}</strong></div><div class="brokerage-stat">Brokerage<strong>Rs {{ number_format($brokerageTotal,2) }}</strong></div><div class="brokerage-stat">Outstanding<strong>Rs {{ number_format($dueTotal,2) }}</strong></div></div><section class="brokerage-paper"><div class="brokerage-paper-head"><h2>BROKERAGE (PARTY WISE ITEM WISE)</h2><p>From {{ $from->format('d/m/Y') }} to {{ $to->format('d/m/Y') }} · {{ $paidFilter==='yes'?'Paid':'Outstanding' }}</p></div><div class="brokerage-scroll"><table><thead><tr><th>D.O. Date</th><th>Voucher</th><th>Party</th><th>LGR</th><th>Quality</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">@ / Bag</th><th class="num">Brokerage</th><th class="num">Paid</th><th class="num">Due</th></tr></thead><tbody>@forelse($brokerageRows as $entry)<tr class="broker-group"><td colspan="11">{{ $entry->broker?->account_code ?: $entry->broker_id }} · {{ $entry->broker?->name ?: 'Broker' }}</td></tr><tr><td>{{ $entry->entry_date->format('d/m/Y') }}</td><td>{{ $entry->delivery_order_number ?: $entry->voucher_number ?: $entry->reference ?: '—' }}</td><td>{{ $entry->party?->name ?: '—' }}</td><td>{{ $entry->party?->account_code ?: $entry->party_id ?: '—' }}</td><td>{{ $entry->yarn_type ?: $entry->quality_code ?: $entry->description }}</td><td class="num">{{ number_format((float)$entry->quantity,2) }}</td><td class="num">{{ number_format((float)$entry->unit_price,2) }}</td><td class="num">{{ number_format((float)$entry->brokerage_rate,2) }}</td><td class="num brokerage-amount">{{ number_format((float)$entry->brokerage_amount,2) }}</td><td class="num">{{ number_format((float)$entry->brokerage_paid,2) }}</td><td class="num">{{ number_format((float)$entry->brokerage_due,2) }}</td></tr>@empty<tr><td colspan="11" class="empty">No brokerage entries match these parameters.</td></tr>@endforelse</tbody>@if($brokerageRows->isNotEmpty())<tfoot><tr class="brokerage-foot"><td colspan="8">TOTAL</td><td class="num">{{ number_format($brokerageTotal,2) }}</td><td class="num">{{ number_format((float)$brokerageRows->sum('brokerage_paid'),2) }}</td><td class="num">{{ number_format($dueTotal,2) }}</td></tr></tfoot>@endif</table></div></section>@endif</main></body></html>
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{ $title }} · Financial Management System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+  body{background:#f7f9fc;font-family:Inter,system-ui,sans-serif;color:#0a0f1a;margin:0}*{box-sizing:border-box}
+  .rp-wrap{max-width:1600px;margin:0 auto;padding:26px clamp(14px,2.5vw,52px) 54px}
+  .rp-header{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:22px;flex-wrap:wrap}
+  .rp-header h1{font-size:24px;font-weight:800;letter-spacing:-.5px}
+  .rp-header p{font-size:12.5px;color:#64748b;margin-top:3px}
+  .rp-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .rp-btn{height:38px;padding:0 16px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;transition:all .12s;white-space:nowrap}
+  .rp-btn:hover{border-color:#8DFFF9;background:#f7fcfc}
+  .rp-btn.primary{background:#0a0f1a;color:#8DFFF9;border-color:#0a0f1a}
+  .rp-params{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:28px 32px;max-width:720px;box-shadow:0 4px 16px rgba(0,0,0,.07)}
+  .rp-params h2{font-size:20px;font-weight:800;margin-bottom:5px}
+  .rp-params>p{font-size:13px;color:#64748b;margin-bottom:22px}
+  .rp-p-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px}
+  .rp-p-grid .full{grid-column:1/-1}
+  .rp-p-field{display:flex;flex-direction:column;gap:5px}
+  .rp-p-field label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#64748b}
+  .rp-p-field input,.rp-p-field select{height:40px;padding:0 11px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;font-size:13px;transition:all .15s}
+  .rp-p-field input:focus,.rp-p-field select:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
+  .rp-params-submit{margin-top:22px;display:flex;justify-content:flex-end}
+  .rp-stats{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  .rp-stat{padding:14px 18px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;border-left:3px solid #8DFFF9;min-width:160px}
+  .rp-stat span{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#64748b}
+  .rp-stat strong{display:block;font-size:20px;font-weight:800;margin-top:5px}
+  .rp-paper{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:26px clamp(14px,2.5vw,32px);box-shadow:0 4px 16px rgba(0,0,0,.07)}
+  .rp-paper-head{text-align:center;margin-bottom:5px}
+  .rp-paper-head h2{font-size:22px;font-weight:800;letter-spacing:-.4px}
+  .rp-paper-head p{font-size:12.5px;color:#64748b;margin-bottom:16px}
+  .rp-divider{height:3px;background:linear-gradient(90deg,#8DFFF9,#0a0f1a);border-radius:2px;margin-bottom:16px}
+  .rp-scroll{overflow:auto}
+  .rp-table{width:100%;min-width:980px;border-collapse:collapse;font-size:12.5px}
+  .rp-table th{text-align:left;padding:10px 12px;background:#f8fafc;color:#94a3b8;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid #e2e8f0}
+  .rp-table td{padding:10px 12px;border-bottom:1px solid #f1f5f9;color:#374151}
+  .rp-table .num{text-align:right;font-variant-numeric:tabular-nums}
+  .rp-table .group-row td{background:#f0fdfc;font-weight:700;color:#0a0f1a;border-left:3px solid #8DFFF9}
+  .rp-table .amount{font-weight:700;color:#166534}
+  .rp-table tfoot td{font-weight:700;background:#f1f5f9;border-top:2px solid #e2e8f0}
+  .rp-table .empty-row td{text-align:center;padding:32px;color:#94a3b8;font-style:italic}
+  @media(max-width:650px){.rp-wrap{padding:18px 14px 36px}.rp-header{flex-direction:column;align-items:flex-start}.rp-params{padding:20px 16px}.rp-p-grid{grid-template-columns:1fr}.rp-p-grid .full{grid-column:auto}}
+  @media print{body{background:#fff}.rp-header,.rp-params,.rp-actions,.app-nav,.page-toolbar{display:none!important}.rp-wrap{padding:5mm}.rp-paper{border:0;box-shadow:none}.rp-scroll{overflow:visible}.rp-table{min-width:0;font-size:9pt}.rp-table th,.rp-table td{padding:5px}}
+  </style>
+</head>
+<body>
+@include('components.main-navigation')
+<main class="rp-wrap">
+  <header class="rp-header">
+    <div><h1>{{ $title }}</h1><p>Brokerage calculated from saved sale vouchers and contract rates.</p></div>
+    <div class="rp-actions">
+      <a class="rp-btn" href="{{ route('dashboard') }}">Dashboard</a>
+      @if($preview)<button class="rp-btn" onclick="window.print()">🖨 Print</button><a class="rp-btn" href="{{ route('accounts.report','monthly-brokerage') }}">Change Parameters</a>@endif
+    </div>
+  </header>
+  @if(!$preview)
+  <form class="rp-params" method="get">
+    <input type="hidden" name="preview" value="1">
+    <h2>Monthly Brokerage Parameters</h2><p>Enter values for the report</p>
+    <div class="rp-p-grid">
+      <div class="rp-p-field"><label>From</label><input type="date" name="from" value="{{ $from->toDateString() }}" required autofocus></div>
+      <div class="rp-p-field"><label>To</label><input type="date" name="to" value="{{ $to->toDateString() }}" required></div>
+      <div class="rp-p-field full"><label>Broker</label><select name="broker_id"><option value="">All brokers</option>@foreach($brokers as $broker)<option value="{{ $broker->id }}" @selected($brokerId===$broker->id)>{{ $broker->name }} · {{ $broker->account_code ?: $broker->id }}</option>@endforeach</select></div>
+      <div class="rp-p-field"><label>Paid</label><select name="paid"><option value="no" @selected($paidFilter==='no')>No · Outstanding</option><option value="yes" @selected($paidFilter==='yes')>Yes · Fully Paid</option><option value="all">All</option></select></div>
+    </div>
+    <div class="rp-params-submit"><button class="rp-btn primary" type="submit">Preview Monthly Brokerage</button></div>
+  </form>
+  @else
+  <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:14px">
+    <a class="rp-btn" href="{{ route('accounts.report','monthly-brokerage') }}">Change Parameters</a>
+    <button class="rp-btn" onclick="window.print()">🖨 Print</button>
+  </div>
+  <div class="rp-stats">
+    <div class="rp-stat"><span>Items</span><strong>{{ $brokerageRows->count() }}</strong></div>
+    <div class="rp-stat"><span>Total Brokerage</span><strong>Rs {{ number_format($brokerageTotal,2) }}</strong></div>
+    <div class="rp-stat"><span>Outstanding</span><strong>Rs {{ number_format($dueTotal,2) }}</strong></div>
+  </div>
+  <div class="rp-paper">
+    <div class="rp-paper-head">
+      <h2>BROKERAGE (PARTY WISE / ITEM WISE)</h2>
+      <p>From {{ $from->format('d/m/Y') }} to {{ $to->format('d/m/Y') }} · {{ $paidFilter==='yes'?'Paid':'Outstanding' }}</p>
+    </div>
+    <div class="rp-divider"></div>
+    <div class="rp-scroll"><table class="rp-table">
+      <thead><tr><th>D.O. Date</th><th>Voucher</th><th>Party</th><th>LGR</th><th>Quality</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">@ / Bag</th><th class="num">Brokerage</th><th class="num">Paid</th><th class="num">Due</th></tr></thead>
+      <tbody>
+        @forelse($brokerageRows as $entry)
+        <tr class="group-row"><td colspan="11">{{ $entry->broker?->account_code ?: $entry->broker_id }} · {{ $entry->broker?->name ?: 'Broker' }}</td></tr>
+        <tr>
+          <td>{{ $entry->entry_date->format('d/m/Y') }}</td>
+          <td>{{ $entry->delivery_order_number ?: $entry->voucher_number ?: $entry->reference ?: '—' }}</td>
+          <td>{{ $entry->party?->name ?: '—' }}</td>
+          <td>{{ $entry->party?->account_code ?: $entry->party_id ?: '—' }}</td>
+          <td>{{ $entry->yarn_type ?: $entry->quality_code ?: $entry->description }}</td>
+          <td class="num">{{ number_format((float)$entry->quantity,2) }}</td>
+          <td class="num">{{ number_format((float)$entry->unit_price,2) }}</td>
+          <td class="num">{{ number_format((float)$entry->brokerage_rate,2) }}</td>
+          <td class="num amount">{{ number_format((float)$entry->brokerage_amount,2) }}</td>
+          <td class="num">{{ number_format((float)$entry->brokerage_paid,2) }}</td>
+          <td class="num">{{ number_format((float)$entry->brokerage_due,2) }}</td>
+        </tr>
+        @empty
+        <tr class="empty-row"><td colspan="11">No brokerage entries match these parameters.</td></tr>
+        @endforelse
+      </tbody>
+      @if($brokerageRows->isNotEmpty())
+      <tfoot><tr><td colspan="8">TOTAL</td><td class="num">{{ number_format($brokerageTotal,2) }}</td><td class="num">{{ number_format((float)$brokerageRows->sum('brokerage_paid'),2) }}</td><td class="num">{{ number_format($dueTotal,2) }}</td></tr></tfoot>
+      @endif
+    </table></div>
+  </div>
+  @endif
+</main></body></html>

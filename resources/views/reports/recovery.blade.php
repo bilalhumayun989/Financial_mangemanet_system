@@ -1,6 +1,119 @@
-﻿<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ $title }} · Financial Management System</title><style>
-:root{font-family:Arial,Helvetica,sans-serif;color:#27384c;background:#f1f3f6}*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}.recovery-page{width:100%;min-height:calc(100vh - 64px);padding:22px clamp(12px,2vw,32px) 40px}.recovery-head{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:18px}.recovery-head h1{margin:0 0 5px;color:#193653;font-size:24px}.recovery-head p{margin:0;color:#758398;font-size:12px}.recovery-actions{display:flex;gap:8px;flex-wrap:wrap}.recovery-actions a,.recovery-actions button{border:1px solid #d4dce5;background:#fff;color:#34506d;padding:9px 13px;border-radius:4px;text-decoration:none;cursor:pointer;font-size:12px}.recovery-params{width:min(100%,760px);padding:26px 30px;background:#e7e8ea;border:1px solid #cbd0d5;box-shadow:0 5px 18px #1d304014}.recovery-params h2{text-align:center;margin:0;color:#28394f;font-size:21px}.recovery-params>p{text-align:center;color:#596879;font-weight:600;margin:10px 0 25px}.recovery-fields{display:grid;grid-template-columns:1fr 1fr;gap:16px}.recovery-field{display:flex;flex-direction:column;gap:6px}.recovery-field label{color:#314b69;font-size:12px;font-weight:700}.recovery-field input,.recovery-field select{height:41px;padding:0 10px;border:1px solid #b9c3ce;background:#fff;color:#26374b}.recovery-submit{display:flex;justify-content:flex-end;margin-top:22px}.recovery-submit button{border:1px solid #24517d;background:#24517d;color:#fff;padding:10px 17px;border-radius:4px;cursor:pointer}.recovery-summary{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:13px}.recovery-stat{padding:12px 16px;background:#eaf0f6;border:1px solid #d9e3ed;color:#52647a;font-size:12px}.recovery-stat strong{display:block;margin-top:5px;color:#20476c;font-size:20px}.recovery-paper{background:#fff;border:1px solid #d6dce3;padding:22px clamp(12px,2vw,28px);box-shadow:0 5px 18px #1d304014}.recovery-paper-head{text-align:center;margin-bottom:15px}.recovery-paper-head h2{margin:0 0 6px;font-family:Georgia,serif;font-size:24px;color:#222}.recovery-paper-head p{margin:0;color:#5d6977;font-size:12px}.recovery-scroll{overflow:auto}table{width:100%;min-width:940px;border-collapse:collapse;font-size:11px}th{text-align:left;padding:9px 7px;border:1px solid #9fa9b4;background:#f2f3f4;color:#26323d;font-size:10px;text-transform:uppercase}td{padding:8px 7px;border:1px solid #c3cad1;color:#334254}.num{text-align:right;font-variant-numeric:tabular-nums}.party-row td{background:#edf1f5;font-weight:700;color:#263f5c}.recovery-amount{font-weight:700;color:#9d444c}.recovery-ledger-link{display:inline-block;margin-left:9px;padding:2px 7px;border:1px solid #abb8c5;background:#fff;color:#284d72;text-decoration:none;font-size:10px;font-weight:700;letter-spacing:.4px}.recovery-ledger-link:hover,.recovery-ledger-link:focus-visible{background:#e0eaf3;outline:2px solid #7899b7;outline-offset:1px}.empty{text-align:center!important;padding:30px!important;color:#788595!important}.recovery-foot td{font-weight:700;background:#f4f5f6}.recovery-note{margin-top:12px;font-size:11px;color:#7d8997}.recovery-page :focus-visible{outline:2px solid #6b93bb;outline-offset:2px}@media(max-width:620px){.recovery-page{padding:16px 9px 26px}.recovery-head{align-items:flex-start;flex-direction:column}.recovery-params{padding:21px 14px}.recovery-fields{grid-template-columns:1fr}}@media print{body{background:#fff}.recovery-page{padding:0}.recovery-head,.recovery-params,.recovery-actions,.recovery-note{display:none!important}.recovery-paper{padding:5mm;border:0;box-shadow:none}.recovery-scroll{overflow:visible}table{min-width:0;font-size:8pt}th,td{padding:5px}}
-</style></head><body>@include('components.main-navigation')<main class="recovery-page"><header class="recovery-head"><div><h1>{{ $title }}</h1><p>Open buyer invoices and due amounts as of the selected date.</p></div><div class="recovery-actions"><a href="{{ route('dashboard') }}">Dashboard</a>@if($preview)<button type="button" onclick="window.print()">Print Report</button><a href="{{ route('accounts.report','recovery-report') }}">Change Parameters</a>@endif</div></header>
-@if(!$preview)<form class="recovery-params" method="get"><input type="hidden" name="preview" value="1"><h2>Recovery Report Parameters</h2><p>Enter values for the report</p><div class="recovery-fields"><div class="recovery-field"><label for="as_of">As on date</label><input id="as_of" name="as_of" type="date" value="{{ $asOf->toDateString() }}" required autofocus></div><div class="recovery-field"><label for="status">Invoice status</label><select id="status" name="status"><option value="overdue" @selected($status==='overdue')>Overdue only</option><option value="all" @selected($status==='all')>All outstanding</option></select></div></div><div class="recovery-submit"><button type="submit">Preview Recovery Report</button></div></form>
-@else<div class="recovery-actions" style="justify-content:flex-end;margin-bottom:10px"><a href="{{ route('accounts.report','recovery-report') }}">Change Parameters</a><a href="javascript:window.print()">Print</a></div><div class="recovery-summary"><div class="recovery-stat">Open invoices<strong>{{ $recoveryRows->count() }}</strong></div><div class="recovery-stat">Total to recover<strong>Rs {{ number_format($recoveryTotal,2) }}</strong></div></div><section class="recovery-paper"><div class="recovery-paper-head"><h2>RECOVERY REPORT</h2><p>As on {{ $asOf->format('d/m/Y') }} · {{ $status==='overdue'?'Overdue invoices':'All outstanding invoices' }}</p></div><div class="recovery-scroll"><table><thead><tr><th>Invoice Date</th><th>Due Date</th><th>Voucher / D.O.</th><th>Buyer / Ledger</th><th>Description</th><th class="num">Bags</th><th class="num">Rate (Rs)</th><th class="num">Invoice (Rs)</th><th class="num">Days Late</th><th class="num">To Recover (Rs)</th></tr></thead><tbody>@forelse($recoveryRows as $entry)<tr class="party-row"><td colspan="10">{{ $entry->party?->account_code ?: $entry->party_id }} · {{ $entry->party?->name ?: 'Buyer' }}<a class="recovery-ledger-link" href="{{ route('accounts.report',['report'=>'selected-ledger','party_id'=>$entry->party_id,'from'=>$ledgerFrom->toDateString(),'to'=>$asOf->toDateString()]) }}" aria-label="Open selected ledger for {{ $entry->party?->name ?: 'Buyer' }}">LGR</a></td></tr><tr><td>{{ $entry->entry_date->format('d/m/Y') }}</td><td>{{ $entry->recovery_due_date->format('d/m/Y') }}</td><td>{{ $entry->voucher_number ?: $entry->delivery_order_number ?: $entry->reference ?: '—' }}</td><td>{{ $entry->party?->name ?: '—' }}</td><td>{{ $entry->yarn_type ?: $entry->description }}</td><td class="num">{{ number_format((float)$entry->quantity,3) }}</td><td class="num">{{ number_format((float)$entry->unit_price,2) }}</td><td class="num">{{ number_format((float)$entry->amount,2) }}</td><td class="num">{{ $entry->recovery_overdue_days }}</td><td class="num recovery-amount">{{ number_format($entry->recovery_outstanding,2) }}</td></tr>@empty<tr><td colspan="10" class="empty">No outstanding invoices for these parameters.</td></tr>@endforelse</tbody>@if($recoveryRows->isNotEmpty())<tfoot><tr class="recovery-foot"><td colspan="9">TOTAL TO RECOVER</td><td class="num">{{ number_format($recoveryTotal,2) }}</td></tr></tfoot>@endif</table></div><p class="recovery-note">Recorded cash receipts are applied to each buyer’s oldest invoices first when calculating estimated amounts due.</p></section>@endif</main></body></html>
-
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{ $title }} · Financial Management System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+  body{background:#f7f9fc;font-family:Inter,system-ui,sans-serif;color:#0a0f1a;margin:0}*{box-sizing:border-box}
+  .rp-wrap{max-width:1600px;margin:0 auto;padding:26px clamp(14px,2.5vw,52px) 54px}
+  .rp-header{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:22px;flex-wrap:wrap}
+  .rp-header h1{font-size:24px;font-weight:800;letter-spacing:-.5px}
+  .rp-header p{font-size:12.5px;color:#64748b;margin-top:3px}
+  .rp-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .rp-btn{height:38px;padding:0 16px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;transition:all .12s;white-space:nowrap}
+  .rp-btn:hover{border-color:#8DFFF9;background:#f7fcfc}
+  .rp-btn.primary{background:#0a0f1a;color:#8DFFF9;border-color:#0a0f1a}
+  .rp-params{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:28px 32px;max-width:620px;box-shadow:0 4px 16px rgba(0,0,0,.07)}
+  .rp-params h2{font-size:20px;font-weight:800;margin-bottom:5px}
+  .rp-params>p{font-size:13px;color:#64748b;margin-bottom:22px}
+  .rp-p-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px}
+  .rp-p-field{display:flex;flex-direction:column;gap:5px}
+  .rp-p-field label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#64748b}
+  .rp-p-field input,.rp-p-field select{height:40px;padding:0 11px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;font-size:13px;transition:all .15s}
+  .rp-p-field input:focus,.rp-p-field select:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
+  .rp-params-submit{margin-top:22px;display:flex;justify-content:flex-end}
+  .rp-stats{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  .rp-stat{padding:14px 18px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;border-left:3px solid #8DFFF9;min-width:160px}
+  .rp-stat span{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#64748b}
+  .rp-stat strong{display:block;font-size:20px;font-weight:800;margin-top:5px}
+  .rp-paper{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:26px clamp(14px,2.5vw,32px);box-shadow:0 4px 16px rgba(0,0,0,.07)}
+  .rp-paper-head{text-align:center;margin-bottom:5px}
+  .rp-paper-head h2{font-size:22px;font-weight:800;letter-spacing:-.4px}
+  .rp-paper-head p{font-size:12.5px;color:#64748b;margin-bottom:16px}
+  .rp-divider{height:3px;background:linear-gradient(90deg,#8DFFF9,#0a0f1a);border-radius:2px;margin-bottom:16px}
+  .rp-scroll{overflow:auto}
+  .rp-table{width:100%;min-width:960px;border-collapse:collapse;font-size:12.5px}
+  .rp-table th{text-align:left;padding:10px 12px;background:#f8fafc;color:#94a3b8;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid #e2e8f0}
+  .rp-table td{padding:10px 12px;border-bottom:1px solid #f1f5f9;color:#374151}
+  .rp-table .num{text-align:right;font-variant-numeric:tabular-nums}
+  .rp-table .group-row td{background:#f0fdfc;font-weight:700;color:#0a0f1a;border-left:3px solid #8DFFF9}
+  .rp-table .amount{font-weight:700;color:#dc2626}
+  .rp-table tfoot td{font-weight:700;background:#f1f5f9;border-top:2px solid #e2e8f0}
+  .rp-table .empty-row td{text-align:center;padding:32px;color:#94a3b8;font-style:italic}
+  .lgr-link{padding:2px 8px;border:1px solid #d1d9e0;border-radius:5px;background:#fff;color:#0a0f1a;font-size:10.5px;font-weight:700;text-decoration:none;margin-left:8px;transition:all .12s}
+  .lgr-link:hover{background:#f0fdfc;border-color:#8DFFF9}
+  .rp-hint{font-size:11.5px;color:#94a3b8;margin-top:12px;padding:10px 14px;background:#f8fafc;border-radius:7px}
+  @media(max-width:650px){.rp-wrap{padding:18px 14px 36px}.rp-header{flex-direction:column;align-items:flex-start}.rp-params{padding:20px 16px}.rp-p-grid{grid-template-columns:1fr}}
+  @media print{body{background:#fff}.rp-header,.rp-params,.rp-actions,.rp-hint,.app-nav,.page-toolbar{display:none!important}.rp-wrap{padding:5mm}.rp-paper{border:0;box-shadow:none}.rp-scroll{overflow:visible}.rp-table{min-width:0;font-size:9pt}.rp-table th,.rp-table td{padding:5px}}
+  </style>
+</head>
+<body>
+@include('components.main-navigation')
+<main class="rp-wrap">
+  <header class="rp-header">
+    <div><h1>{{ $title }}</h1><p>Open buyer invoices and due amounts as of the selected date.</p></div>
+    <div class="rp-actions">
+      <a class="rp-btn" href="{{ route('dashboard') }}">Dashboard</a>
+      @if($preview)<button class="rp-btn" onclick="window.print()">🖨 Print</button><a class="rp-btn" href="{{ route('accounts.report','recovery-report') }}">Change Parameters</a>@endif
+    </div>
+  </header>
+  @if(!$preview)
+  <form class="rp-params" method="get">
+    <input type="hidden" name="preview" value="1">
+    <h2>Recovery Report Parameters</h2><p>Enter values for the report</p>
+    <div class="rp-p-grid">
+      <div class="rp-p-field"><label>As on Date</label><input name="as_of" type="date" value="{{ $asOf->toDateString() }}" required autofocus></div>
+      <div class="rp-p-field"><label>Invoice Status</label><select name="status"><option value="overdue" @selected($status==='overdue')>Overdue only</option><option value="all" @selected($status==='all')>All outstanding</option></select></div>
+    </div>
+    <div class="rp-params-submit"><button class="rp-btn primary" type="submit">Preview Recovery Report</button></div>
+  </form>
+  @else
+  <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:14px">
+    <a class="rp-btn" href="{{ route('accounts.report','recovery-report') }}">Change Parameters</a>
+    <button class="rp-btn" onclick="window.print()">🖨 Print</button>
+  </div>
+  <div class="rp-stats">
+    <div class="rp-stat"><span>Open Invoices</span><strong>{{ $recoveryRows->count() }}</strong></div>
+    <div class="rp-stat"><span>Total to Recover</span><strong>Rs {{ number_format($recoveryTotal,2) }}</strong></div>
+  </div>
+  <div class="rp-paper">
+    <div class="rp-paper-head">
+      <h2>RECOVERY REPORT</h2>
+      <p>As on {{ $asOf->format('d/m/Y') }} · {{ $status==='overdue'?'Overdue invoices':'All outstanding invoices' }}</p>
+    </div>
+    <div class="rp-divider"></div>
+    <div class="rp-scroll"><table class="rp-table">
+      <thead><tr><th>Invoice Date</th><th>Due Date</th><th>Voucher / D.O.</th><th>Buyer / Ledger</th><th>Description</th><th class="num">Bags</th><th class="num">Rate (Rs)</th><th class="num">Invoice (Rs)</th><th class="num">Days Late</th><th class="num">To Recover (Rs)</th></tr></thead>
+      <tbody>
+        @forelse($recoveryRows as $entry)
+        <tr class="group-row">
+          <td colspan="10">{{ $entry->party?->account_code ?: $entry->party_id }} · {{ $entry->party?->name ?: 'Buyer' }}
+            <a class="lgr-link" href="{{ route('accounts.report',['report'=>'selected-ledger','party_id'=>$entry->party_id,'from'=>$ledgerFrom->toDateString(),'to'=>$asOf->toDateString()]) }}" aria-label="Open ledger for {{ $entry->party?->name ?: 'Buyer' }}">LGR</a>
+          </td>
+        </tr>
+        <tr>
+          <td>{{ $entry->entry_date->format('d/m/Y') }}</td>
+          <td>{{ $entry->recovery_due_date->format('d/m/Y') }}</td>
+          <td>{{ $entry->voucher_number ?: $entry->delivery_order_number ?: $entry->reference ?: '—' }}</td>
+          <td>{{ $entry->party?->name ?: '—' }}</td>
+          <td>{{ $entry->yarn_type ?: $entry->description }}</td>
+          <td class="num">{{ number_format((float)$entry->quantity,3) }}</td>
+          <td class="num">{{ number_format((float)$entry->unit_price,2) }}</td>
+          <td class="num">{{ number_format((float)$entry->amount,2) }}</td>
+          <td class="num">{{ $entry->recovery_overdue_days }}</td>
+          <td class="num amount">{{ number_format($entry->recovery_outstanding,2) }}</td>
+        </tr>
+        @empty
+        <tr class="empty-row"><td colspan="10">No outstanding invoices for these parameters.</td></tr>
+        @endforelse
+      </tbody>
+      @if($recoveryRows->isNotEmpty())
+      <tfoot><tr><td colspan="9">TOTAL TO RECOVER</td><td class="num">{{ number_format($recoveryTotal,2) }}</td></tr></tfoot>
+      @endif
+    </table></div>
+    <p class="rp-hint">Recorded cash receipts are applied to each buyer's oldest invoices first when calculating estimated amounts due.</p>
+  </div>
+  @endif
+</main></body></html>

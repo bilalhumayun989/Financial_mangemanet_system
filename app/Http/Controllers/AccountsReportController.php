@@ -29,6 +29,12 @@ class AccountsReportController extends Controller
         'monthly-brokerage' => 'Monthly Brokerage',
     ];
 
+    public function toggleDayBookPosted(BusinessEntry $entry): \Illuminate\Http\RedirectResponse
+    {
+        $entry->update(['posted' => ! $entry->posted]);
+        return redirect()->back()->with('success', $entry->posted ? 'Entry marked as posted.' : 'Entry marked as unposted.');
+    }
+
     public function show(Request $request, string $report): View
     {
         abort_unless(isset(self::REPORTS[$report]), 404);
@@ -45,7 +51,32 @@ class AccountsReportController extends Controller
         $entriesQuery = BusinessEntry::with(['party','broker'])
             ->when($from, fn ($q) => $q->whereDate('entry_date','>=',$from->toDateString()))
             ->when($to, fn ($q) => $q->whereDate('entry_date','<=',$to->toDateString()));
-        $entries = (clone $entriesQuery)->latest('entry_date')->latest()->get();
+        $entries = $report === 'day-book' ? collect() : (clone $entriesQuery)->latest('entry_date')->latest()->get();
+        if ($report === 'day-book') {
+            $from ??= now()->startOfDay();
+            $to ??= now()->endOfDay();
+            $transaction = (string) $request->query('transaction','*');
+            $voucherFrom = max(0,(int)$request->query('voucher_from',1));
+            $voucherTo = max($voucherFrom,(int)$request->query('voucher_to',99999));
+            $posted = in_array($request->query('posted'), ['yes','no'], true) ? $request->query('posted') : 'no';
+            $transactionOptions = [
+                'cash-payment'=>'Cash Payment','cash-receipt'=>'Cash Receipt','cash-detail'=>'Cash Detail',
+                'purchase-order'=>'Purchase Order','purchase-contract'=>'Purchase Contract','purchase-voucher'=>'Purchase Voucher',
+                'bags-purchase'=>'Bags Purchase','sales-order'=>'Sales Order','sale-contract'=>'Sale Contract',
+                'sale-voucher'=>'Sale Voucher','delivery-order'=>'Delivery Order','bags-sale'=>'Bags Sale',
+                'capital-tracking'=>'Capital Tracking','drawings'=>'Drawings','journal-voucher'=>'Journal Voucher',
+            ];
+            $dayEntries = BusinessEntry::with(['party','broker'])->whereBetween('entry_date',[$from->toDateString(),$to->toDateString()])
+                ->when($transaction !== '*', fn ($q) => $q->where('page',$transaction))
+                ->where('posted',$posted==='yes')->orderBy('entry_date')->orderBy('id')->get()
+                ->filter(function ($entry) use ($voucherFrom,$voucherTo) {
+                    $identifier=(string)($entry->voucher_number ?: $entry->delivery_order_number ?: $entry->reference ?: '');
+                    if (!preg_match('/(\\d+)\\s*$/',$identifier,$match)) return true;
+                    $number=(int)$match[1];
+                    return $number >= $voucherFrom && $number <= $voucherTo;
+                })->values();
+            return view('reports.day-book', ['title'=>self::REPORTS[$report],'from'=>$from,'to'=>$to,'transaction'=>$transaction,'transactionOptions'=>$transactionOptions,'voucherFrom'=>$voucherFrom,'voucherTo'=>$voucherTo,'posted'=>$posted,'dayEntries'=>$dayEntries,'preview'=>$request->boolean('preview')]);
+        }
         if (in_array($report, ['stock-report','not-lifted-dos-setup','stock-not-lifted'], true)) {
             $upTo = $request->date('up_to') ?? now()->toDateString();
             $lifted = in_array($request->query('lifted'), ['yes','no'], true) ? $request->query('lifted') : 'all';

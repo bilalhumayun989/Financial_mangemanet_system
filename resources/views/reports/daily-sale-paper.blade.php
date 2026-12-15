@@ -1,8 +1,121 @@
-﻿<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ $title }} · Financial Management System</title><style>
-:root{font-family:Arial,Helvetica,sans-serif;color:#27384c;background:#f1f3f6}*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}.sale-paper-page{width:100%;min-height:calc(100vh - 64px);padding:22px clamp(12px,2vw,32px) 40px}.sale-paper-head{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:18px}.sale-paper-head h1{margin:0 0 5px;color:#193653;font-size:24px}.sale-paper-head p{margin:0;color:#758398;font-size:12px}.sale-paper-actions{display:flex;gap:8px;flex-wrap:wrap}.sale-paper-actions a,.sale-paper-actions button{border:1px solid #d3dbe4;background:#fff;color:#344d68;padding:9px 13px;text-decoration:none;border-radius:4px;cursor:pointer;font-size:12px}.sale-parameters{width:min(100%,790px);padding:26px 30px;background:#e7e8ea;border:1px solid #cbd0d5;box-shadow:0 5px 18px #1d304014}.sale-parameters h2{text-align:center;margin:0;color:#28394f;font-size:20px}.sale-parameters>p{text-align:center;color:#596879;font-weight:600;margin:12px 0 25px}.sale-fields{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px}.sale-field{display:flex;flex-direction:column;gap:6px;min-width:0}.sale-field label{color:#304b6b;font-size:12px;font-weight:700}.sale-field input,.sale-field select{width:100%;height:41px;padding:0 10px;border:1px solid #b9c3ce;background:#fff;color:#26374b;border-radius:2px}.sale-field.full{grid-column:1/-1}.sale-submit{display:flex;justify-content:flex-end;margin-top:23px}.sale-submit button{border:1px solid #24517d;background:#24517d;color:#fff;padding:10px 17px;border-radius:4px;cursor:pointer}.sale-paper{background:#fff;border:1px solid #d4dce4;padding:24px clamp(12px,2vw,28px);box-shadow:0 5px 18px #1d304014}.sale-report-title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px}.sale-report-title h2{flex:1;text-align:center;margin:0;color:#202b37;font-family:Georgia,serif;font-size:23px}.sale-report-title span{font-size:11px;color:#4d5b6b;white-space:nowrap}.sale-report-scroll{overflow:auto}.sale-report-table{width:100%;min-width:1050px;border-collapse:collapse;font-size:11px}.sale-report-table th{padding:8px 6px;text-align:center;background:#f2f3f4;color:#252e38;border:1px solid #929ca7;font-size:10px;text-transform:uppercase}.sale-report-table td{padding:7px 6px;border:1px solid #aeb7c0;color:#303d4c}.sale-report-table tfoot td{font-weight:700;background:#f5f6f7}.num{text-align:right;font-variant-numeric:tabular-nums}.empty{text-align:center!important;padding:24px!important;color:#778596!important}.sale-paper-page :focus-visible{outline:2px solid #6b93bb;outline-offset:2px}@media(max-width:620px){.sale-paper-page{padding:16px 9px 26px}.sale-paper-head{align-items:flex-start;flex-direction:column}.sale-parameters{padding:21px 14px}.sale-fields{grid-template-columns:1fr}.sale-field.full{grid-column:auto}.sale-report-title{align-items:flex-start;flex-direction:column}.sale-report-title h2{text-align:left}}@media print{body{background:#fff}.sale-paper-page{padding:0}.sale-paper-head,.sale-parameters,.sale-paper-actions{display:none!important}.sale-paper{padding:5mm;border:0;box-shadow:none}.sale-report-table{min-width:0;font-size:8pt}.sale-report-table th,.sale-report-table td{padding:4px}}
-</style></head><body>@include('components.main-navigation')<main class="sale-paper-page"><header class="sale-paper-head"><div><h1>{{ $title }}</h1><p>Filter saved {{ $isSalePaper ? 'sales' : 'purchases' }} by date, quality, {{ strtolower($partyType) }}, and rate.</p></div><div class="sale-paper-actions"><a href="{{ route('dashboard') }}">Dashboard</a>@if($preview)<button type="button" onclick="window.print()">Print</button><a href="{{ route('accounts.report',$isSalePaper ? 'daily-sale-paper' : 'purchase-paper') }}">Change parameters</a>@endif</div></header>
-@if(!$preview)<form class="sale-parameters" method="get"><input type="hidden" name="preview" value="1"><h2>{{ $isSalePaper ? 'Daily Sale Paper' : 'Purchase Paper' }} Parameters</h2><p>Enter values for the parameters</p><div class="sale-fields"><div class="sale-field"><label for="from">Start Date</label><input id="from" type="date" name="from" value="{{ $from->toDateString() }}" required autofocus></div><div class="sale-field"><label for="to">End Date</label><input id="to" type="date" name="to" value="{{ $to->toDateString() }}" required></div><div class="sale-field"><label for="quality">Quality</label><input id="quality" name="quality" list="qualities" value="{{ $quality }}" placeholder="All qualities (%)"><datalist id="qualities">@foreach($qualities as $savedQuality)<option value="{{ $savedQuality }}">@endforeach</datalist></div><div class="sale-field"><label for="buyer_id">{{ $partyType }}</label><select id="buyer_id" name="buyer_id"><option value="">All {{ strtolower($partyType) }}s</option>@foreach($parties as $buyer)<option value="{{ $buyer->id }}" @selected($buyerId===$buyer->id)>{{ $buyer->name }} · {{ $buyer->account_code ?: $buyer->id }}</option>@endforeach</select></div><div class="sale-field full"><label for="rate">Rate</label><input id="rate" name="rate" value="{{ $rate }}" placeholder="% for all rates"></div></div><div class="sale-submit"><button type="submit">Preview {{ $isSalePaper ? 'Daily Sale Paper' : 'Purchase Paper' }}</button></div></form>
-@else<section class="sale-paper"><div class="sale-report-title"><span>Financial Management System</span><h2>{{ strtoupper($isSalePaper ? 'DAILY SALE PAPER' : 'PURCHASE DETAIL') }}</h2><span>Page 1</span></div><div class="sale-report-title"><span>FROM {{ $from->format('d/m/Y') }}</span><span>TO {{ $to->format('d/m/Y') }}</span></div><div class="sale-report-scroll"><table class="sale-report-table"><thead><tr><th>Date</th><th>V #</th><th>{{ $partyType }}</th><th>LGR</th>@if($isSalePaper)<th>Rate</th><th>Qty</th><th>Amount</th><th>Quality</th><th>LGR</th><th>Broker</th>@else<th>Quality</th><th>Qty</th><th>Rate</th><th>Amount</th><th>LGR</th><th>Invoice Name</th>@endif</tr></thead><tbody>@forelse($saleRows as $entry)<tr><td>{{ $entry->entry_date->format('d/m/Y') }}</td><td>{{ $entry->voucher_number ?: $entry->delivery_order_number ?: $entry->reference ?: '—' }}</td><td>{{ $entry->party?->name ?: '—' }}</td><td>{{ $entry->party?->account_code ?: $entry->party_id ?: '—' }}</td>@if($isSalePaper)<td class="num">{{ number_format((float)$entry->unit_price,2) }}</td><td class="num">{{ number_format((float)$entry->quantity,3) }}</td><td class="num">{{ number_format((float)$entry->amount,2) }}</td><td>{{ $entry->yarn_type ?: $entry->quality_code ?: '—' }}</td><td>{{ $entry->broker?->account_code ?: $entry->broker_id ?: '—' }}</td><td>{{ $entry->broker?->name ?: '—' }}</td>@else<td>{{ $entry->yarn_type ?: $entry->quality_code ?: '—' }}</td><td class="num">{{ number_format((float)$entry->quantity,3) }}</td><td class="num">{{ number_format((float)$entry->unit_price,2) }}</td><td class="num">{{ number_format((float)$entry->amount,2) }}</td><td>{{ $entry->broker?->account_code ?: $entry->broker_id ?: '—' }}</td><td>{{ $entry->invoice_name ?: '—' }}</td>@endif</tr>@empty<tr><td class="empty" colspan="10">No {{ strtolower($isSalePaper ? 'sales' : 'purchases') }} match these parameters.</td></tr>@endforelse</tbody><tfoot><tr><td colspan="5">TOTAL</td><td class="num">{{ number_format((float)$saleRows->sum('quantity'),3) }}</td><td class="num">{{ number_format((float)$saleRows->sum('amount'),2) }}</td><td colspan="3"></td></tr></tfoot></table></div></section>@endif</main></body></html>
-
-
-
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{ $title }} · Financial Management System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+  body{background:#f7f9fc;font-family:Inter,system-ui,sans-serif;color:#0a0f1a;margin:0}*{box-sizing:border-box}
+  .rp-wrap{max-width:1600px;margin:0 auto;padding:26px clamp(14px,2.5vw,52px) 54px}
+  .rp-header{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:22px;flex-wrap:wrap}
+  .rp-header h1{font-size:24px;font-weight:800;letter-spacing:-.5px}
+  .rp-header p{font-size:12.5px;color:#64748b;margin-top:3px}
+  .rp-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .rp-btn{height:38px;padding:0 16px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;transition:all .12s;white-space:nowrap}
+  .rp-btn:hover{border-color:#8DFFF9;background:#f7fcfc}
+  .rp-btn.primary{background:#0a0f1a;color:#8DFFF9;border-color:#0a0f1a}
+  .rp-params{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:28px 32px;max-width:720px;box-shadow:0 4px 16px rgba(0,0,0,.07)}
+  .rp-params h2{font-size:20px;font-weight:800;margin-bottom:5px}
+  .rp-params>p{font-size:13px;color:#64748b;margin-bottom:22px}
+  .rp-p-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px}
+  .rp-p-grid .full{grid-column:1/-1}
+  .rp-p-field{display:flex;flex-direction:column;gap:5px}
+  .rp-p-field label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#64748b}
+  .rp-p-field input,.rp-p-field select{height:40px;padding:0 11px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;font-size:13px;transition:all .15s}
+  .rp-p-field input:focus,.rp-p-field select:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
+  .rp-params-submit{margin-top:22px;display:flex;justify-content:flex-end}
+  .rp-paper{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:26px clamp(14px,2.5vw,32px);box-shadow:0 4px 16px rgba(0,0,0,.07)}
+  .rp-paper-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:5px}
+  .rp-paper-head h2{font-size:20px;font-weight:800;flex:1;text-align:center}
+  .rp-paper-head .meta{font-size:11.5px;color:#64748b;white-space:nowrap}
+  .rp-date-row{display:flex;justify-content:space-between;font-size:12px;color:#64748b;margin-bottom:16px}
+  .rp-divider{height:3px;background:linear-gradient(90deg,#8DFFF9,#0a0f1a);border-radius:2px;margin-bottom:16px}
+  .rp-scroll{overflow:auto}
+  .rp-table{width:100%;min-width:1050px;border-collapse:collapse;font-size:12.5px}
+  .rp-table th{padding:10px 12px;text-align:left;background:#f8fafc;color:#94a3b8;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid #e2e8f0}
+  .rp-table td{padding:10px 12px;border-bottom:1px solid #f1f5f9;color:#374151}
+  .rp-table .num{text-align:right;font-variant-numeric:tabular-nums}
+  .rp-table tfoot td{font-weight:700;background:#f1f5f9;border-top:2px solid #e2e8f0}
+  .rp-table .empty-row td{text-align:center;padding:32px;color:#94a3b8;font-style:italic}
+  @media(max-width:650px){.rp-wrap{padding:18px 14px 36px}.rp-header{flex-direction:column;align-items:flex-start}.rp-params{padding:20px 16px}.rp-p-grid{grid-template-columns:1fr}.rp-p-grid .full{grid-column:auto}.rp-paper-head{flex-direction:column}.rp-paper-head h2{text-align:left}}
+  @media print{body{background:#fff}.rp-header,.rp-params,.rp-actions,.app-nav,.page-toolbar{display:none!important}.rp-wrap{padding:5mm}.rp-paper{border:0;box-shadow:none}.rp-scroll{overflow:visible}.rp-table{min-width:0;font-size:9pt}.rp-table th,.rp-table td{padding:4px}}
+  </style>
+</head>
+<body>
+@include('components.main-navigation')
+<main class="rp-wrap">
+  <header class="rp-header">
+    <div><h1>{{ $title }}</h1><p>Filter saved {{ $isSalePaper?'sales':'purchases' }} by date, quality, {{ strtolower($partyType) }}, and rate.</p></div>
+    <div class="rp-actions">
+      <a class="rp-btn" href="{{ route('dashboard') }}">Dashboard</a>
+      @if($preview)<button class="rp-btn" onclick="window.print()">🖨 Print</button><a class="rp-btn" href="{{ route('accounts.report',$isSalePaper?'daily-sale-paper':'purchase-paper') }}">Change Parameters</a>@endif
+    </div>
+  </header>
+  @if(!$preview)
+  <form class="rp-params" method="get">
+    <input type="hidden" name="preview" value="1">
+    <h2>{{ $isSalePaper?'Daily Sale Paper':'Purchase Paper' }} Parameters</h2>
+    <p>Enter values for the parameters</p>
+    <div class="rp-p-grid">
+      <div class="rp-p-field"><label>Start Date</label><input type="date" name="from" value="{{ $from->toDateString() }}" required autofocus></div>
+      <div class="rp-p-field"><label>End Date</label><input type="date" name="to" value="{{ $to->toDateString() }}" required></div>
+      <div class="rp-p-field"><label>Quality</label><input name="quality" list="qualities" value="{{ $quality }}" placeholder="All qualities (%)"><datalist id="qualities">@foreach($qualities as $q)<option value="{{ $q }}">@endforeach</datalist></div>
+      <div class="rp-p-field"><label>{{ $partyType }}</label>
+        <select name="buyer_id"><option value="">All {{ strtolower($partyType) }}s</option>@foreach($parties as $buyer)<option value="{{ $buyer->id }}" @selected($buyerId===$buyer->id)>{{ $buyer->name }} · {{ $buyer->account_code ?: $buyer->id }}</option>@endforeach</select>
+      </div>
+      <div class="rp-p-field full"><label>Rate</label><input name="rate" value="{{ $rate }}" placeholder="% for all rates"></div>
+    </div>
+    <div class="rp-params-submit"><button class="rp-btn primary" type="submit">Preview {{ $isSalePaper?'Daily Sale Paper':'Purchase Paper' }}</button></div>
+  </form>
+  @else
+  <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:14px">
+    <a class="rp-btn" href="{{ route('accounts.report',$isSalePaper?'daily-sale-paper':'purchase-paper') }}">Change Parameters</a>
+    <button class="rp-btn" onclick="window.print()">🖨 Print</button>
+  </div>
+  <div class="rp-paper">
+    <div class="rp-paper-head">
+      <div class="meta">Financial Management System</div>
+      <h2>{{ strtoupper($isSalePaper?'DAILY SALE PAPER':'PURCHASE DETAIL') }}</h2>
+      <div class="meta">Page 1</div>
+    </div>
+    <div class="rp-date-row"><span>FROM {{ $from->format('d/m/Y') }}</span><span>TO {{ $to->format('d/m/Y') }}</span></div>
+    <div class="rp-divider"></div>
+    <div class="rp-scroll"><table class="rp-table">
+      <thead><tr>
+        <th>Date</th><th>V #</th><th>{{ $partyType }}</th><th>LGR</th>
+        @if($isSalePaper)<th class="num">Rate</th><th class="num">Qty</th><th class="num">Amount</th><th>Quality</th><th>LGR (Broker)</th><th>Broker</th>
+        @else<th>Quality</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th><th>LGR</th><th>Invoice Name</th>@endif
+      </tr></thead>
+      <tbody>
+        @forelse($saleRows as $entry)
+        <tr>
+          <td>{{ $entry->entry_date->format('d/m/Y') }}</td>
+          <td>{{ $entry->voucher_number ?: $entry->delivery_order_number ?: $entry->reference ?: '—' }}</td>
+          <td>{{ $entry->party?->name ?: '—' }}</td>
+          <td>{{ $entry->party?->account_code ?: $entry->party_id ?: '—' }}</td>
+          @if($isSalePaper)
+          <td class="num">{{ number_format((float)$entry->unit_price,2) }}</td>
+          <td class="num">{{ number_format((float)$entry->quantity,3) }}</td>
+          <td class="num">{{ number_format((float)$entry->amount,2) }}</td>
+          <td>{{ $entry->yarn_type ?: $entry->quality_code ?: '—' }}</td>
+          <td>{{ $entry->broker?->account_code ?: $entry->broker_id ?: '—' }}</td>
+          <td>{{ $entry->broker?->name ?: '—' }}</td>
+          @else
+          <td>{{ $entry->yarn_type ?: $entry->quality_code ?: '—' }}</td>
+          <td class="num">{{ number_format((float)$entry->quantity,3) }}</td>
+          <td class="num">{{ number_format((float)$entry->unit_price,2) }}</td>
+          <td class="num">{{ number_format((float)$entry->amount,2) }}</td>
+          <td>{{ $entry->broker?->account_code ?: $entry->broker_id ?: '—' }}</td>
+          <td>{{ $entry->invoice_name ?: '—' }}</td>
+          @endif
+        </tr>
+        @empty
+        <tr class="empty-row"><td colspan="10">No {{ strtolower($isSalePaper?'sales':'purchases') }} match these parameters.</td></tr>
+        @endforelse
+      </tbody>
+      <tfoot><tr><td colspan="5">TOTAL</td><td class="num">{{ number_format((float)$saleRows->sum('quantity'),3) }}</td><td class="num">{{ number_format((float)$saleRows->sum('amount'),2) }}</td><td colspan="3"></td></tr></tfoot>
+    </table></div>
+  </div>
+  @endif
+</main></body></html>

@@ -1,0 +1,165 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{ $title }} · Financial Management System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+  body{background:#f7f9fc}
+  .db-wrap{max-width:1600px;margin:0 auto;padding:26px clamp(14px,2.5vw,52px) 54px}
+  .db-header{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:22px;flex-wrap:wrap}
+  .db-header h1{font-size:24px;font-weight:800;letter-spacing:-.5px;color:#0a0f1a}
+  .db-header p{font-size:12.5px;color:#64748b;margin-top:3px}
+  .db-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .db-btn{height:38px;padding:0 16px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;transition:all .12s;white-space:nowrap}
+  .db-btn:hover{border-color:#8DFFF9;background:#f7fcfc}
+  .db-btn.primary{background:#0a0f1a;color:#8DFFF9;border-color:#0a0f1a}
+  .db-flash{padding:12px 16px;border-radius:8px;font-size:13px;border:1px solid #86efac;background:#f0fdf4;color:#166534;margin-bottom:16px}
+
+  /* Params form */
+  .db-params{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:28px 32px;max-width:720px;box-shadow:0 4px 16px rgba(0,0,0,.07)}
+  .db-params h2{font-size:20px;font-weight:800;color:#0a0f1a;margin-bottom:5px}
+  .db-params>p{font-size:13px;color:#64748b;margin-bottom:22px}
+  .db-params-top{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px}
+  .db-params-top .full{grid-column:1/-1}
+  .db-p-field{display:flex;flex-direction:column;gap:5px}
+  .db-p-field label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#64748b}
+  .db-p-field input,.db-p-field select{height:40px;padding:0 11px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:13px;transition:all .15s}
+  .db-p-field input:focus,.db-p-field select:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
+  .db-params-submit{margin-top:22px;display:flex;justify-content:flex-end}
+
+  /* Paper / preview */
+  .db-paper{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:26px clamp(14px,2.5vw,32px);box-shadow:0 4px 16px rgba(0,0,0,.07)}
+  .db-paper-head{display:grid;grid-template-columns:1fr 2fr 1fr;align-items:start;margin-bottom:18px;gap:10px}
+  .db-paper-head h2{text-align:center;font-size:22px;font-weight:800;color:#0a0f1a;letter-spacing:-.4px}
+  .db-paper-head .meta{font-size:11.5px;color:#64748b;text-align:right}
+  .db-paper-head .meta-left{font-size:11.5px;color:#64748b}
+  .db-paper-divider{height:3px;background:linear-gradient(90deg,#8DFFF9,#0a0f1a);border-radius:2px;margin-bottom:16px}
+
+  .db-scroll{overflow:auto}
+  .db-table{width:100%;min-width:960px;border-collapse:collapse;font-size:12.5px}
+  .db-table th{text-align:left;padding:10px 12px;background:#f8fafc;color:#94a3b8;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid #e2e8f0}
+  .db-table td{padding:10px 12px;border-bottom:1px solid #f1f5f9;color:#374151}
+  .db-table tbody tr:hover{background:#fafcff}
+  .db-table .num{text-align:right;font-variant-numeric:tabular-nums}
+  .db-table tfoot td{font-weight:700;background:#f1f5f9;border-top:2px solid #e2e8f0}
+  .db-table .empty-row td{text-align:center;padding:32px;color:#94a3b8;font-style:italic}
+
+  /* Post status */
+  .db-post-status{display:inline-flex;align-items:center;gap:7px}
+  .db-posted-y{font-weight:700;color:#166534}
+  .db-posted-n{color:#94a3b8}
+  .db-post-btn{height:26px;padding:0 10px;border:1px solid #d1d9e0;border-radius:5px;background:#fff;color:#374151;font-size:11px;font-weight:600;cursor:pointer;transition:all .12s}
+  .db-post-btn:hover{border-color:#8DFFF9;background:#f7fcfc}
+
+  @media(max-width:650px){.db-wrap{padding:18px 14px 36px}.db-header{flex-direction:column;align-items:flex-start}.db-params{padding:20px 16px}.db-params-top{grid-template-columns:1fr}.db-params-top .full{grid-column:auto}.db-paper-head{grid-template-columns:1fr;gap:5px}.db-paper-head h2{text-align:left}.db-paper-head .meta{text-align:left}}
+  @media print{body{background:#fff}.db-header,.db-params,.db-actions,.db-post-btn,.db-flash,.app-nav,.page-toolbar{display:none!important}.db-wrap{padding:5mm}.db-paper{border:0;box-shadow:none;border-radius:0}.db-scroll{overflow:visible}.db-table{min-width:0;font-size:9pt}.db-table th,.db-table td{padding:5px}}
+  </style>
+</head>
+<body>
+@include('components.main-navigation')
+
+<main class="db-wrap">
+  <header class="db-header">
+    <div>
+      <h1>{{ $title }}</h1>
+      <p>Saved transactions for the selected dates and voucher range.</p>
+    </div>
+    <div class="db-actions">
+      <a class="db-btn" href="{{ route('dashboard') }}">Dashboard</a>
+      @if($preview)
+        <button class="db-btn" onclick="window.print()">🖨 Print Day Book</button>
+        <a class="db-btn" href="{{ route('accounts.report','day-book') }}">Change Parameters</a>
+      @endif
+    </div>
+  </header>
+
+  @if(session('success'))<div class="db-flash">{{ session('success') }}</div>@endif
+
+  @if(!$preview)
+  <form class="db-params" method="get">
+    <input type="hidden" name="preview" value="1">
+    <h2>Report Parameters</h2>
+    <p>Enter values for the Day Book report</p>
+    <div class="db-params-top">
+      <div class="db-p-field"><label for="from">From Date</label><input id="from" name="from" type="date" value="{{ $from->toDateString() }}" required autofocus></div>
+      <div class="db-p-field"><label for="to">To Date</label><input id="to" name="to" type="date" value="{{ $to->toDateString() }}" required></div>
+      <div class="db-p-field full"><label for="transaction">Transaction</label>
+        <select id="transaction" name="transaction">
+          <option value="*">All transactions (%)</option>
+          @foreach($transactionOptions as $key=>$label)<option value="{{ $key }}" @selected($transaction===$key)>{{ $label }}</option>@endforeach
+        </select>
+      </div>
+      <div class="db-p-field"><label for="voucher_from">Voucher # From</label><input id="voucher_from" name="voucher_from" type="number" min="0" value="{{ $voucherFrom }}" required></div>
+      <div class="db-p-field"><label for="voucher_to">Voucher # To</label><input id="voucher_to" name="voucher_to" type="number" min="0" value="{{ $voucherTo }}" required></div>
+      <div class="db-p-field"><label for="posted">Posted</label>
+        <select id="posted" name="posted">
+          <option value="no" @selected($posted==='no')>N · Not posted</option>
+          <option value="yes" @selected($posted==='yes')>Y · Posted</option>
+        </select>
+      </div>
+    </div>
+    <div class="db-params-submit">
+      <button class="db-btn primary" type="submit">Preview Day Book</button>
+    </div>
+  </form>
+
+  @else
+  <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:14px">
+    <a class="db-btn" href="{{ route('accounts.report','day-book') }}">Change Parameters</a>
+    <button class="db-btn" onclick="window.print()">🖨 Print</button>
+  </div>
+
+  <div class="db-paper">
+    <div class="db-paper-head">
+      <div class="meta-left">LGR</div>
+      <h2>DAY BOOK</h2>
+      <div class="meta">{{ $from->format('d/m/Y') }} &nbsp; TO &nbsp; {{ $to->format('d/m/Y') }}<br>Printed {{ now()->format('d/m/Y') }}</div>
+    </div>
+    <div class="db-paper-divider"></div>
+    <div class="db-scroll">
+      <table class="db-table">
+        <thead><tr><th>Date</th><th>Voucher #</th><th>Transaction</th><th>Party</th><th>Description</th><th class="num">Debit (Rs)</th><th class="num">Credit (Rs)</th><th>Posted</th></tr></thead>
+        <tbody>
+          @php($debitTotal=0.0)
+          @php($creditTotal=0.0)
+          @forelse($dayEntries as $entry)
+            @php($isDebit=in_array($entry->page,['cash-payment','purchase-voucher','purchase-order','bags-purchase','drawings'],true))
+            @php($debitAmount=$isDebit?(float)$entry->amount:0.0)
+            @php($creditAmount=$isDebit?0.0:(float)$entry->amount)
+            @php($debitTotal+=$debitAmount)
+            @php($creditTotal+=$creditAmount)
+            <tr>
+              <td>{{ $entry->entry_date->format('d/m/Y') }}</td>
+              <td>{{ $entry->voucher_number ?: $entry->delivery_order_number ?: $entry->reference ?: $entry->id }}</td>
+              <td>{{ $transactionOptions[$entry->page] ?? str($entry->page)->replace('-',' ')->title() }}</td>
+              <td>{{ $entry->party?->name ?: '—' }}</td>
+              <td>{{ $entry->line_narration ?: $entry->description }}</td>
+              <td class="num">{{ $debitAmount?number_format($debitAmount,2):'—' }}</td>
+              <td class="num">{{ $creditAmount?number_format($creditAmount,2):'—' }}</td>
+              <td>
+                <span class="db-post-status">
+                  <span class="{{ $entry->posted?'db-posted-y':'db-posted-n' }}">{{ $entry->posted?'Y':'N' }}</span>
+                  <form method="post" action="{{ route('reports.day-book.toggle-posted',$entry) }}" style="display:inline">
+                    @csrf
+                    <button class="db-post-btn" type="submit">{{ $entry->posted?'Unpost':'Post' }}</button>
+                  </form>
+                </span>
+              </td>
+            </tr>
+          @empty
+          <tr class="empty-row"><td colspan="8">No transactions match these parameters.</td></tr>
+          @endforelse
+        </tbody>
+        <tfoot>
+          <tr><td colspan="5">Grand Total</td><td class="num">{{ number_format($debitTotal,2) }}</td><td class="num">{{ number_format($creditTotal,2) }}</td><td></td></tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+  @endif
+</main>
+</body>
+</html>

@@ -1,35 +1,375 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Financial_mangemanet_system | Yarn Finance</title><style>
-:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#15243a;background:#f5f7fa;font-synthesis:none}*{box-sizing:border-box}body{margin:0;background:#f5f7fa}a{color:inherit}.topmenu{height:54px;background:#fff;border-bottom:1px solid #e3e8ef;display:flex;align-items:center;gap:3px;padding:0 max(24px,calc((100vw - 1400px)/2));position:sticky;top:0;z-index:5;white-space:nowrap;overflow-x:auto}.menu-link{padding:10px 13px;border-radius:7px;text-decoration:none;color:#526174;font-size:13px;font-weight:600}.menu-link:hover,.menu-link:focus-visible{background:#f0f3f8;color:#172c48;outline:2px solid #a7b5c8}.wrap{max-width:1400px;margin:auto;padding:24px 30px 45px}.header{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:20px}.brand{display:flex;align-items:center;gap:13px}.mark{width:44px;height:44px;background:#17365d;color:#fff;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:18px;letter-spacing:-1px}.brand h1{font-size:22px;margin:0 0 4px;letter-spacing:-.45px}.brand p{margin:0;color:#778499;font-size:12px}.filter{display:flex;align-items:center;gap:8px;color:#617087;font-size:12px}.filter a{padding:8px 11px;border:1px solid #dfe5ec;border-radius:7px;background:white;text-decoration:none;color:#536178;font-weight:600}.filter a.active{background:#17365d;color:white;border-color:#17365d}.today{margin-left:8px;color:#728097;font-size:12px}.summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.metric{min-height:112px;padding:16px 17px;background:#fff;border:1px solid #e5e9ef;border-radius:11px;text-decoration:none;box-shadow:0 2px 6px #17365d08;transition:transform .15s,border-color .15s}.metric:hover,.metric:focus-visible{transform:translateY(-2px);border-color:#b4c2d3;outline:none}.metric-label{display:flex;align-items:center;gap:8px;color:#6c798d;font-size:12px;font-weight:600}.dot{width:8px;height:8px;border-radius:50%;background:#1e4776}.metric.red .dot{background:#c94b54}.metric-value{display:block;margin-top:12px;font-size:24px;font-weight:750;letter-spacing:-.5px;color:#172c48}.metric.red .metric-value{color:#bd424d}.metric-unit{margin-left:5px;font-size:12px;font-weight:600;color:#8290a2}.grid2{display:grid;grid-template-columns:1.3fr 1fr;gap:13px;margin-top:14px}.chart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:13px}.card{background:#fff;border:1px solid #e5e9ef;border-radius:11px;padding:16px 17px;min-width:0}.card-title{display:flex;justify-content:space-between;align-items:center;margin:0 0 12px;font-size:13px;font-weight:700;color:#243852}.card-sub{font-size:11px;color:#8a96a7;font-weight:500}.actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.action{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px;padding:9px 11px;border:1px solid #e1e6ed;border-radius:8px;text-decoration:none;color:#263b57;font-size:12px;font-weight:650;background:white}.action:hover,.action:focus-visible{outline:2px solid #aab9cd;background:#f8fafc}.action kbd{font:10px inherit;padding:4px 5px;border-radius:5px;background:#f0f3f7;color:#5d6c80;white-space:nowrap}.quick{margin-top:14px}.svg-chart{height:195px;width:100%;display:block}.chart-empty{height:195px;display:grid;place-items:center;color:#98a3b0;font-size:13px}.donut-wrap{display:flex;align-items:center;justify-content:center;gap:22px;min-height:195px}.donut{width:148px;height:148px;border-radius:50%;position:relative;background:#edf0f4}.donut:after{content:'';position:absolute;inset:34px;border-radius:50%;background:#fff}.legend{display:flex;flex-direction:column;gap:9px;font-size:11px;color:#66748a}.legend-row{display:flex;align-items:center;gap:7px}.legend-color{width:8px;height:8px;border-radius:2px}.tables{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:13px;margin-top:13px}.table-card{overflow:hidden}.table-title{padding:0 0 11px;margin:0;font-size:13px;color:#243852}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:11px;white-space:nowrap}th{text-align:left;color:#8490a0;font-weight:600;padding:8px 7px;background:#f7f8fa}td{padding:9px 7px;border-top:1px solid #edf0f4;color:#4c5a6e}.empty{text-align:center;padding:24px 8px;color:#99a3b0;font-size:12px}.notes{min-height:140px;resize:vertical;width:100%;padding:10px;border:1px solid #e1e6ed;border-radius:7px;color:#43536a;font:12px inherit}.notes:focus{outline:2px solid #aab9cd;border-color:#879bb4}.note-status{font-size:10px;color:#929dad;margin-top:6px}.lower{display:grid;grid-template-columns:2fr 1fr;gap:13px;margin-top:13px}.footer{margin-top:15px;text-align:right;color:#8995a5;font-size:10px}.no-data{font-size:12px;color:#98a3b0}.dateicon{color:#a3adba;margin-right:3px}@media(max-width:1000px){.summary{grid-template-columns:repeat(2,minmax(0,1fr))}.tables{grid-template-columns:1fr 1fr}.tables>.table-card:first-child{grid-column:span 2}.wrap{padding:20px}}@media(max-width:700px){.header{align-items:flex-start;flex-direction:column}.grid2,.chart-grid,.lower{grid-template-columns:1fr}.actions{grid-template-columns:repeat(2,minmax(0,1fr))}.tables{grid-template-columns:1fr}.tables>.table-card:first-child{grid-column:auto}.wrap{padding:15px 11px}.brand h1{font-size:18px}.filter{flex-wrap:wrap}.today{width:100%;margin:0}}@media(max-width:400px){.summary{grid-template-columns:1fr 1fr;gap:8px}.metric{padding:12px;min-height:100px}.metric-value{font-size:20px}.metric-label{font-size:11px}}
-</style><style>
-.app-titlebar{height:29px;display:flex;align-items:center;gap:7px;padding:0 9px;background:#fff;border-bottom:1px solid #d5dbe2;color:#344256;font-size:12px;font-weight:600}.brand-icon{width:18px;height:18px;display:inline-grid;place-items:center;border:1px solid #9aa7b6;background:linear-gradient(135deg,#f9fbfd,#e1e8f0);border-radius:3px}.brand-icon svg{width:14px;height:14px}.topmenu{height:35px;background:#f1f3f5;border-bottom:1px solid #bdc7d2;display:flex;align-items:stretch;padding:0 7px;position:relative;z-index:5;white-space:nowrap;overflow:visible!important;flex-wrap:wrap;min-height:35px}.menu{position:relative;display:flex;align-items:stretch;z-index:6}.menu-button{height:34px;border:0;background:transparent;padding:0 11px;color:#263447;font-size:12px;font-weight:550;cursor:pointer}.menu:hover>.menu-button,.menu:focus-within>.menu-button,.menu.open>.menu-button{background:#dce6f0;color:#193b65}.menu-button:focus-visible{outline:2px solid #718ba9;outline-offset:-2px}.dropdown{display:none;position:absolute;left:0;top:34px;min-width:260px;padding:4px 0;background:#f9fafb;border:1px solid #9faebb;box-shadow:2px 5px 13px #13243b3b;z-index:20}.menu:hover>.dropdown,.menu:focus-within>.dropdown,.menu.open>.dropdown{display:block}.drop-item{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:7px 13px;text-decoration:none;color:#29394d;font-size:12px;white-space:nowrap}.drop-item:hover,.drop-item:focus-visible{background:#d9e7f4;color:#16385f;outline:none}.drop-shortcut{color:#7a8797;font-size:10px}
-</style><style>
-.wrap{width:min(100%,2200px);max-width:none;margin:0 auto;padding:clamp(20px,2.2vw,42px) clamp(18px,2.8vw,58px) 48px}.header{margin-bottom:24px}.summary{gap:14px}.metric{min-width:0}.metric-label{line-height:1.45}.chart-grid,.tables,.lower{gap:15px}.card{min-width:0}.table-wrap{max-width:100%}.topmenu{padding-inline:clamp(8px,1.5vw,24px)}
-@media(min-width:1600px){.summary{grid-template-columns:repeat(4,minmax(0,1fr))}.chart-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.svg-chart{height:230px}.chart-empty{height:230px}.donut-wrap{min-height:230px}.tables{grid-template-columns:1.25fr 1fr 1fr}}
-@media(min-width:2050px){.summary{grid-template-columns:repeat(8,minmax(0,1fr))}.metric{min-height:126px;padding:18px 16px}.metric-label{font-size:12px}.metric-value{font-size:clamp(20px,1.2vw,29px)}.actions{grid-template-columns:repeat(8,minmax(0,1fr))}}
-@media(max-width:1000px){.wrap{padding:20px 18px 36px}.chart-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:700px){.wrap{padding:15px 11px 28px}.summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.chart-grid,.tables,.lower{grid-template-columns:1fr}.tables>.table-card:first-child{grid-column:auto}.actions{grid-template-columns:repeat(2,minmax(0,1fr))}.topmenu{flex-wrap:nowrap;overflow-x:auto!important}.dropdown{position:fixed;top:64px;left:8px;max-width:calc(100vw - 16px)}}
-@media(max-width:380px){.summary{grid-template-columns:1fr}.metric{min-height:88px}.actions{grid-template-columns:1fr}.filter{gap:5px}.filter a{padding:7px 8px}}
-</style></head><body>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Dashboard · Financial Management System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
 @include('components.main-navigation')
-<main class="wrap"><header class="header"><div class="brand"><div class="mark" aria-hidden="true">FM</div><div><h1>Financial_mangemanet_system</h1><p>Yarn Financial Management · Dashboard</p></div></div><div class="filter"><span class="dateicon">▦</span><a class="{{ $range==='today'?'active':'' }}" href="{{ route('dashboard',['range'=>'today']) }}">Today</a><a class="{{ $range==='month'?'active':'' }}" href="{{ route('dashboard',['range'=>'month']) }}">Month</a><a class="{{ $range==='year'?'active':'' }}" href="{{ route('dashboard',['range'=>'year']) }}">Year</a><span class="today">{{ now()->format('D, d M Y') }}</span></div></header>
-<section class="summary" aria-label="Financial summary">
-@php($metrics = [
- ['Total Sale',$sale,'Rs','sale-voucher',false,$hasSale],['Total Purchase',$purchase,'Rs','purchase-voucher',false,$hasPurchase],['Net Profit / Loss',$sale-$purchase,'Rs','income-statement',true,$hasSale||$hasPurchase],['Stock in Hand',$stock,'bags','inventory-management',false,$effective->isNotEmpty()],['Cash Balance',$cashBalance,'Rs','cash-detail',false,$cashEntries->isNotEmpty()],['Receivable (from buyers)',$receivable,'Rs','balance-sheet',false,$hasReceivable],['Payable (to suppliers)',$payable,'Rs','balance-sheet',false,$hasPayable],['Pending DOs (not lifted)',$pendingDos->count(),'orders','delivery-order',true,$pendingDos->isNotEmpty()],
-])
-@foreach($metrics as [$label,$value,$unit,$slug,$red,$hasData])<a class="metric {{ $red?'red':'' }}" href="{{ route('business.page',$slug) }}"><span class="metric-label"><i class="dot"></i>{{ $label }}</span><strong class="metric-value">@if(!$hasData)<span class="no-data">No data yet</span>@else @if($unit==='Rs'){{ number_format((float)$value,2) }}@else{{ number_format((float)$value,0) }}@endif<span class="metric-unit">{{ $unit==='Rs'?'Rs':$unit }}</span>@endif</strong></a>@endforeach
-</section>
-<section class="card quick"><h2 class="card-title">Quick actions <span class="card-sub">Open a frequently used page</span></h2><div class="actions">@foreach([['Add Party','1','parties'],['Purchase Order','2','purchase-order'],['Purchase Voucher','4','purchase-voucher'],['Sales Order','6','sales-order'],['Sale Voucher','8','sale-voucher'],['DO / Delivery Order','9','delivery-order'],['Cash Detail','R','cash-detail'],['Search','P','searching-program']] as [$label,$key,$slug])<a class="action" href="{{ $slug==='parties'?route('parties.index'):route('business.page',$slug) }}"><span>{{ $label }}</span><kbd>Shift+{{ $key }}</kbd></a>@endforeach</div></section>
-<section class="chart-grid"><article class="card"><h2 class="card-title">Sale vs Purchase <span class="card-sub">Monthly · {{ now()->year }}</span></h2><div id="sales-chart" class="svg-chart"></div></article><article class="card"><h2 class="card-title">Profit by month <span class="card-sub">Sale less purchase</span></h2><div id="profit-chart" class="svg-chart"></div></article><article class="card"><h2 class="card-title">Stock by yarn type <span class="card-sub">Bags in hand</span></h2><div id="stock-chart" class="donut-wrap"></div></article><article class="card"><h2 class="card-title">Top 5 buyers <span class="card-sub">By sale amount</span></h2><div id="buyers-chart" class="svg-chart"></div></article></section>
-<section class="tables"><article class="card table-card"><h2 class="table-title">Recent sales and purchases</h2><div class="table-wrap"><table><thead><tr><th>Date</th><th>Type</th><th>Party</th><th>Reference</th><th>Amount</th></tr></thead><tbody>@forelse($recent as $entry)<tr><td>{{ $entry->entry_date->format('d M Y') }}</td><td>{{ $entry->page==='sale-voucher'?'Sale':'Purchase' }}</td><td>{{ $entry->party?->name ?? '—' }}</td><td>{{ $entry->reference ?? '—' }}</td><td>Rs {{ number_format((float)$entry->amount,2) }}</td></tr>@empty<tr><td colspan="5" class="empty">No data yet</td></tr>@endforelse</tbody></table></div></article><article class="card table-card"><h2 class="table-title">Pending DOs</h2><div class="table-wrap"><table><thead><tr><th>Date</th><th>Reference</th><th>Buyer</th><th>Bags</th></tr></thead><tbody>@forelse($pendingDos as $entry)<tr><td>{{ $entry->entry_date->format('d M Y') }}</td><td>{{ $entry->reference ?? '—' }}</td><td>{{ $entry->party?->name ?? '—' }}</td><td>{{ number_format((float)$entry->quantity,0) }}</td></tr>@empty<tr><td colspan="4" class="empty">No data yet</td></tr>@endforelse</tbody></table></div></article><article class="card table-card"><h2 class="table-title">Payments due</h2><div class="table-wrap"><table><thead><tr><th>Date</th><th>Party</th><th>Type</th><th>Amount</th></tr></thead><tbody>@forelse($duePayments as $entry)<tr><td>{{ $entry->entry_date->format('d M Y') }}</td><td>{{ $entry->party?->name ?? '—' }}</td><td>{{ $entry->page==='sale-voucher'?'Receivable':'Payable' }}</td><td>Rs {{ number_format((float)$entry->amount,2) }}</td></tr>@empty<tr><td colspan="4" class="empty">No data yet</td></tr>@endforelse</tbody></table></div></article></section>
-<section class="lower"><article class="card table-card"><h2 class="table-title">At a glance</h2><p class="card-sub">Summary figures reflect the selected date range. Graphs show this calendar year.</p><p class="card-sub">Net profit/loss is calculated from saved sale vouchers less saved purchase vouchers.</p></article><article class="card"><h2 class="table-title">Notes</h2><textarea class="notes" id="notes" placeholder="Add a reminder..." aria-label="Dashboard notes"></textarea><div class="note-status" id="note-status">Notes save in this browser.</div></article></section><footer class="footer">Keyboard: Tab / arrow keys move · Enter opens · Esc goes back</footer></main>
+
+<style>
+/* Dashboard-specific styles built on design-system */
+body{background:#f7f9fc}
+.db-wrap{max-width:1600px;margin:0 auto;padding:30px clamp(14px,2.5vw,52px) 56px}
+
+/* Page header */
+.db-header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:28px;flex-wrap:wrap}
+.db-brand{display:flex;align-items:center;gap:14px}
+.db-logo{width:48px;height:48px;background:#0a0f1a;color:#8DFFF9;border-radius:14px;display:grid;place-items:center;font-size:14px;font-weight:900;letter-spacing:-1px;flex-shrink:0}
+.db-brand h1{font-size:22px;font-weight:800;letter-spacing:-.5px;margin-bottom:3px;color:#0a0f1a}
+.db-brand p{font-size:12px;color:#64748b;margin:0}
+.db-filter{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.db-filter-btn{
+  height:36px;padding:0 14px;border-radius:8px;
+  border:1px solid #e2e8f0;background:#fff;
+  color:#374151;font-size:12.5px;font-weight:600;text-decoration:none;
+  display:inline-flex;align-items:center;transition:all .12s;
+}
+.db-filter-btn:hover{border-color:#8DFFF9;color:#0a0f1a}
+.db-filter-btn.active{background:#0a0f1a;color:#8DFFF9;border-color:#0a0f1a}
+.db-date{font-size:12px;color:#94a3b8;white-space:nowrap}
+
+/* Stats grid */
+.db-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:22px}
+.db-stat{
+  padding:20px 22px;border-radius:14px;background:#fff;
+  border:1px solid #e2e8f0;box-shadow:0 2px 8px rgba(0,0,0,0.05);
+  text-decoration:none;transition:all .2s;display:block;
+}
+.db-stat:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(0,0,0,.1);border-color:#8DFFF9}
+.db-stat-label{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#64748b;margin-bottom:12px}
+.db-stat-dot{width:8px;height:8px;border-radius:50%;background:#8DFFF9}
+.db-stat.red .db-stat-dot{background:#ef4444}
+.db-stat-value{font-size:24px;font-weight:800;letter-spacing:-.6px;color:#0a0f1a}
+.db-stat.red .db-stat-value{color:#dc2626}
+.db-stat-unit{font-size:12px;font-weight:600;color:#94a3b8;margin-left:5px}
+.db-stat-nodata{font-size:13px;font-weight:500;color:#94a3b8}
+
+/* Quick actions */
+.db-quick-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:20px 22px;margin-bottom:22px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.db-card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.db-card-title{font-size:14px;font-weight:700;color:#0a0f1a}
+.db-card-sub{font-size:12px;color:#94a3b8}
+.db-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.db-action{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:12px 14px;border:1px solid #e2e8f0;border-radius:10px;
+  background:#fff;text-decoration:none;color:#0a0f1a;
+  font-size:12.5px;font-weight:600;transition:all .15s;
+}
+.db-action:hover{background:#f7f9fc;border-color:#8DFFF9;transform:translateY(-1px)}
+.db-action kbd{font:10.5px inherit;padding:3px 7px;border-radius:5px;background:#f1f5f9;color:#64748b;border:1px solid #e2e8f0}
+
+/* Charts grid */
+.db-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:22px}
+.db-chart-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:20px 22px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.db-chart-title{font-size:14px;font-weight:700;color:#0a0f1a;margin-bottom:4px}
+.db-chart-sub{font-size:12px;color:#94a3b8;margin-bottom:16px}
+.db-svg-chart{height:200px;width:100%;display:block}
+.db-chart-empty{height:200px;display:grid;place-items:center;color:#94a3b8;font-size:13px}
+.db-donut-wrap{display:flex;align-items:center;justify-content:center;gap:24px;min-height:200px}
+.db-donut{width:140px;height:140px;border-radius:50%;position:relative;flex-shrink:0}
+.db-donut::after{content:'';position:absolute;inset:34px;border-radius:50%;background:#fff}
+.db-legend{display:flex;flex-direction:column;gap:9px;font-size:12px;color:#374151}
+.db-legend-row{display:flex;align-items:center;gap:8px}
+.db-legend-dot{width:9px;height:9px;border-radius:3px;flex-shrink:0}
+
+/* Tables row */
+.db-tables{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:14px;margin-bottom:22px}
+.db-table-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.db-table-header{padding:16px 20px 14px;border-bottom:1px solid #f1f5f9}
+.db-table-title{font-size:13.5px;font-weight:700;color:#0a0f1a}
+.db-table-scroll{overflow:auto}
+.db-mini-table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}
+.db-mini-table th{text-align:left;padding:9px 14px;background:#f8fafc;color:#94a3b8;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.db-mini-table td{padding:10px 14px;border-top:1px solid #f1f5f9;color:#374151}
+.db-mini-table .empty-row td{text-align:center;padding:24px;color:#94a3b8;font-style:italic}
+
+/* Notes */
+.db-lower{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:22px}
+.db-info-card{background:linear-gradient(135deg,#0a0f1a,#1e293b);border-radius:14px;padding:22px 24px;color:#fff;border:1px solid #0a0f1a}
+.db-info-card h3{font-size:15px;font-weight:700;margin-bottom:10px;color:#8DFFF9}
+.db-info-card p{font-size:12.5px;color:#94a3b8;margin-bottom:8px;line-height:1.6}
+.db-info-card p:last-child{margin-bottom:0}
+.db-notes-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:20px 22px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.db-notes-textarea{width:100%;border:1px solid #e2e8f0;border-radius:8px;padding:12px;min-height:130px;resize:vertical;font-size:13px;color:#0a0f1a;line-height:1.5}
+.db-notes-textarea:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
+.db-notes-status{font-size:11px;color:#94a3b8;margin-top:6px}
+
+/* Footer */
+.db-footer{text-align:right;font-size:11px;color:#94a3b8;margin-top:8px}
+
+/* Accent stripe on stat cards */
+.db-stat{border-top:3px solid transparent}
+.db-stat:nth-child(4n+1){border-top-color:#8DFFF9}
+.db-stat:nth-child(4n+2){border-top-color:#0a0f1a}
+.db-stat:nth-child(4n+3){border-top-color:#8DFFF9}
+.db-stat:nth-child(4n+4){border-top-color:#0a0f1a}
+
+@media(max-width:1200px){.db-charts{grid-template-columns:1fr 1fr}.db-tables{grid-template-columns:1fr 1fr}.db-tables .db-table-card:first-child{grid-column:span 2}}
+@media(max-width:900px){.db-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.db-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.db-lower{grid-template-columns:1fr}}
+@media(max-width:650px){.db-header{flex-direction:column;align-items:flex-start}.db-charts{grid-template-columns:1fr}.db-tables{grid-template-columns:1fr}.db-tables .db-table-card:first-child{grid-column:auto}}
+@media(max-width:420px){.db-stats{grid-template-columns:1fr}.db-actions{grid-template-columns:1fr}}
+</style>
+
+<main class="db-wrap">
+  <!-- Header -->
+  <header class="db-header">
+    <div class="db-brand">
+      <div class="db-logo" aria-hidden="true">FM</div>
+      <div>
+        <h1>Financial Management System</h1>
+        <p>Yarn Finance · Dashboard</p>
+      </div>
+    </div>
+    <div class="db-filter">
+      <span class="db-date">📅 {{ now()->format('D, d M Y') }}</span>
+      <a class="db-filter-btn {{ $range==='today'?'active':'' }}" href="{{ route('dashboard',['range'=>'today']) }}">Today</a>
+      <a class="db-filter-btn {{ $range==='month'?'active':'' }}" href="{{ route('dashboard',['range'=>'month']) }}">Month</a>
+      <a class="db-filter-btn {{ $range==='year'?'active':'' }}" href="{{ route('dashboard',['range'=>'year']) }}">Year</a>
+    </div>
+  </header>
+
+  <!-- Stats -->
+  <section class="db-stats" aria-label="Financial summary">
+    @php($metrics = [
+      ['Total Sales',$sale,'Rs','sale-voucher',false,$hasSale],
+      ['Total Purchase',$purchase,'Rs','purchase-voucher',false,$hasPurchase],
+      ['Net Profit / Loss',$sale-$purchase,'Rs','income-statement',true,$hasSale||$hasPurchase],
+      ['Stock in Hand',$stock,'bags','inventory-management',false,$effective->isNotEmpty()],
+      ['Cash Balance',$cashBalance,'Rs','cash-detail',false,$cashEntries->isNotEmpty()],
+      ['Receivable',$receivable,'Rs','balance-sheet',false,$hasReceivable],
+      ['Payable',$payable,'Rs','balance-sheet',false,$hasPayable],
+      ['Pending DOs',$pendingDos->count(),'orders','delivery-order',true,$pendingDos->isNotEmpty()],
+    ])
+    @foreach($metrics as [$label,$value,$unit,$slug,$red,$hasData])
+    <a class="db-stat {{ $red?'red':'' }}" href="{{ route('business.page',$slug) }}">
+      <div class="db-stat-label"><span class="db-stat-dot"></span>{{ $label }}</div>
+      <div class="db-stat-value">
+        @if(!$hasData)
+          <span class="db-stat-nodata">No data</span>
+        @elseif($unit==='Rs')
+          {{ number_format((float)$value,2) }}<span class="db-stat-unit">Rs</span>
+        @else
+          {{ number_format((float)$value,0) }}<span class="db-stat-unit">{{ $unit }}</span>
+        @endif
+      </div>
+    </a>
+    @endforeach
+  </section>
+
+  <!-- Quick Actions -->
+  <div class="db-quick-card">
+    <div class="db-card-header">
+      <div class="db-card-title">Quick Actions</div>
+      <div class="db-card-sub">Jump to any screen fast</div>
+    </div>
+    <div class="db-actions">
+      @foreach([
+        ['Add Party','1','parties'],
+        ['Purchase Order','2','purchase-order'],
+        ['Purchase Voucher','4','purchase-voucher'],
+        ['Sales Order','6','sales-order'],
+        ['Sale Voucher','8','sale-voucher'],
+        ['Delivery Order','9','delivery-order'],
+        ['Cash Detail','R','cash-detail'],
+        ['Search','P','searching-program'],
+      ] as [$label,$key,$slug])
+      <a class="db-action" href="{{ $slug==='parties'?route('parties.index'):route('business.page',$slug) }}">
+        <span>{{ $label }}</span>
+        <kbd>⇧{{ $key }}</kbd>
+      </a>
+      @endforeach
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="db-charts">
+    <div class="db-chart-card">
+      <div class="db-chart-title">Sale vs Purchase</div>
+      <div class="db-chart-sub">Monthly · {{ now()->year }}</div>
+      <div id="chart-sales" class="db-svg-chart"></div>
+    </div>
+    <div class="db-chart-card">
+      <div class="db-chart-title">Profit by Month</div>
+      <div class="db-chart-sub">Sale less purchase · {{ now()->year }}</div>
+      <div id="chart-profit" class="db-svg-chart"></div>
+    </div>
+    <div class="db-chart-card">
+      <div class="db-chart-title">Stock by Yarn Type</div>
+      <div class="db-chart-sub">Bags currently in hand</div>
+      <div id="chart-stock" class="db-donut-wrap"></div>
+    </div>
+    <div class="db-chart-card">
+      <div class="db-chart-title">Top 5 Buyers</div>
+      <div class="db-chart-sub">By sale amount</div>
+      <div id="chart-buyers" class="db-svg-chart"></div>
+    </div>
+  </div>
+
+  <!-- Tables -->
+  <div class="db-tables">
+    <div class="db-table-card">
+      <div class="db-table-header"><div class="db-table-title">Recent Sales &amp; Purchases</div></div>
+      <div class="db-table-scroll">
+        <table class="db-mini-table">
+          <thead><tr><th>Date</th><th>Type</th><th>Party</th><th>Ref</th><th>Amount</th></tr></thead>
+          <tbody>
+            @forelse($recent as $entry)
+            <tr>
+              <td>{{ $entry->entry_date->format('d M Y') }}</td>
+              <td>{{ $entry->page==='sale-voucher'?'Sale':'Purchase' }}</td>
+              <td>{{ $entry->party?->name ?? '—' }}</td>
+              <td>{{ $entry->reference ?? '—' }}</td>
+              <td>Rs {{ number_format((float)$entry->amount,2) }}</td>
+            </tr>
+            @empty
+            <tr class="empty-row"><td colspan="5">No data yet</td></tr>
+            @endforelse
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="db-table-card">
+      <div class="db-table-header"><div class="db-table-title">Pending DOs</div></div>
+      <div class="db-table-scroll">
+        <table class="db-mini-table">
+          <thead><tr><th>Date</th><th>Ref</th><th>Buyer</th><th>Bags</th></tr></thead>
+          <tbody>
+            @forelse($pendingDos as $entry)
+            <tr>
+              <td>{{ $entry->entry_date->format('d M Y') }}</td>
+              <td>{{ $entry->reference ?? '—' }}</td>
+              <td>{{ $entry->party?->name ?? '—' }}</td>
+              <td>{{ number_format((float)$entry->quantity,0) }}</td>
+            </tr>
+            @empty
+            <tr class="empty-row"><td colspan="4">No pending DOs</td></tr>
+            @endforelse
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="db-table-card">
+      <div class="db-table-header"><div class="db-table-title">Payments Due</div></div>
+      <div class="db-table-scroll">
+        <table class="db-mini-table">
+          <thead><tr><th>Date</th><th>Party</th><th>Type</th><th>Amount</th></tr></thead>
+          <tbody>
+            @forelse($duePayments as $entry)
+            <tr>
+              <td>{{ $entry->entry_date->format('d M Y') }}</td>
+              <td>{{ $entry->party?->name ?? '—' }}</td>
+              <td>{{ $entry->page==='sale-voucher'?'Recv':'Payable' }}</td>
+              <td>Rs {{ number_format((float)$entry->amount,2) }}</td>
+            </tr>
+            @empty
+            <tr class="empty-row"><td colspan="4">No payments due</td></tr>
+            @endforelse
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lower: Info + Notes -->
+  <div class="db-lower">
+    <div class="db-info-card">
+      <h3>At a Glance</h3>
+      <p>Summary figures reflect the selected date range (Today / Month / Year). Graphs show the full calendar year.</p>
+      <p>Net profit/loss is calculated from saved sale vouchers less saved purchase vouchers. Stock counts are in bags, not rupees.</p>
+      <p>Use the Quick Actions above or keyboard shortcuts (Shift + key) to jump to any screen instantly.</p>
+    </div>
+    <div class="db-notes-card">
+      <div class="db-card-header" style="margin-bottom:12px">
+        <div class="db-card-title">Notes &amp; Reminders</div>
+      </div>
+      <textarea class="db-notes-textarea" id="dashboard-notes" placeholder="Add a reminder or note…" aria-label="Dashboard notes"></textarea>
+      <div class="db-notes-status" id="notes-status">Notes save in this browser.</div>
+    </div>
+  </div>
+
+  <footer class="db-footer">Tab / arrow keys to navigate · Enter to open · Esc to go back</footer>
+</main>
+
 <script>
-const months=@json($months),sales=@json($monthlySale),purchases=@json($monthlyPurchase),profits=@json($monthlyProfit),stockTypes=@json($stockTypes),buyers=@json($topBuyers->map(fn ($b) => ['name' => $b->party?->name ?? 'Buyer', 'total' => (float) $b->total])->values());
-const colors=['#173f70','#c34a53','#5086b2','#db8b91','#8aa6c1','#9d5d65'];
-function empty(el){el.innerHTML='<div class="chart-empty">No data yet</div>'}
-function groupedBars(el,a,b){if(!a.some(Number)||!b.some(Number)){empty(el);return}const W=520,H=195,L=34,R=8,T=8,B=28,plot=H-T-B,max=Math.max(...a,...b,1),step=(W-L-R)/a.length,bw=Math.min(10,step*.27);let s=`<svg class="svg-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly sale and purchase bar chart">`;for(let j=0;j<4;j++){let y=T+plot*j/3;s+=`<path d="M${L} ${y}H${W-R}" stroke="#edf0f4"/><text x="${L-5}" y="${y+4}" text-anchor="end" font-size="9" fill="#8894a4">${Math.round(max*(1-j/3)/1000)}k</text>`}a.forEach((v,i)=>{const x=L+i*step+step/2;for(const [n,val,col] of [[0,v,colors[0]],[1,b[i],colors[1]]]){let h=val/max*plot;s+=`<rect x="${x+(n?2:-bw-2)}" y="${T+plot-h}" width="${bw}" height="${h}" rx="2" fill="${col}"/>`}s+=`<text x="${x}" y="${H-7}" text-anchor="middle" font-size="9" fill="#8995a4">${months[i]}</text>`});s+='</svg>';el.innerHTML=s}
-function lineChart(el,data){if(!data.some(Number)){empty(el);return}const W=520,H=195,L=35,R=8,T=10,B=27,plot=H-T-B,max=Math.max(...data.map(Math.abs),1),step=(W-L-R)/(data.length-1),zero=T+plot/2,pts=data.map((v,i)=>`${L+i*step},${zero-v/max*plot*.46}`).join(' ');let s=`<svg class="svg-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly profit line chart"><path d="M${L} ${zero}H${W-R}" stroke="#e8ecf1"/><polyline points="${pts}" fill="none" stroke="#c34a53" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;data.forEach((v,i)=>{let x=L+i*step,y=zero-v/max*plot*.46;s+=`<circle cx="${x}" cy="${y}" r="3" fill="#c34a53"/><text x="${x}" y="${H-7}" text-anchor="middle" font-size="9" fill="#8995a4">${months[i]}</text>`});el.innerHTML=s+'</svg>'}
-function donut(el,data){const entries=Object.entries(data).filter(([,v])=>Number(v)>0);if(!entries.length){el.innerHTML='<div class="chart-empty">No data yet</div>';return}const total=entries.reduce((s,[,v])=>s+Number(v),0);let angle=0;const stops=entries.map(([,v],i)=>{const start=angle;angle+=Number(v)/total*360;return `${colors[i%colors.length]} ${start}deg ${angle}deg`}).join(',');el.innerHTML=`<div class="donut" style="background:conic-gradient(${stops})"></div><div class="legend">${entries.slice(0,6).map(([name,v],i)=>`<div class="legend-row"><i class="legend-color" style="background:${colors[i%colors.length]}"></i>${name} <b>${Number(v).toLocaleString()}</b></div>`).join('')}</div>`}
-function buyersBars(el,data){if(!data.length||!data.some(x=>x.total)){empty(el);return}const W=520,H=195,L=105,R=25,row=31,max=Math.max(...data.map(x=>x.total),1);let s=`<svg class="svg-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Top buyers by sales">`;data.forEach((x,i)=>{let y=15+i*row,w=(W-L-R)*x.total/max;s+=`<text x="${L-8}" y="${y+13}" text-anchor="end" font-size="10" fill="#68768a">${x.name.slice(0,16)}</text><rect x="${L}" y="${y}" width="${w}" height="18" rx="4" fill="${colors[i%2]}"/><text x="${Math.min(L+w+5,W-35)}" y="${y+13}" font-size="9" fill="#69768a">${Math.round(x.total/1000)}k</text>`});el.innerHTML=s+'</svg>'}
-groupedBars(document.getElementById('sales-chart'),sales,purchases);lineChart(document.getElementById('profit-chart'),profits);donut(document.getElementById('stock-chart'),stockTypes);buyersBars(document.getElementById('buyers-chart'),buyers);
-const notes=document.getElementById('notes'),status=document.getElementById('note-status');notes.value=localStorage.getItem('yarn-dashboard-notes')||'';let saveTimer;notes.addEventListener('input',()=>{status.textContent='Saving…';clearTimeout(saveTimer);saveTimer=setTimeout(()=>{localStorage.setItem('yarn-dashboard-notes',notes.value);status.textContent='Saved'},250)});
-</script></body></html>
+const months=@json($months),
+      sales=@json($monthlySale),
+      purchases=@json($monthlyPurchase),
+      profits=@json($monthlyProfit),
+      stockTypes=@json($stockTypes),
+      buyers=@json($topBuyers->map(fn($b)=>['name'=>$b->party?->name??'Buyer','total'=>(float)$b->total])->values());
+
+const C1='#0a0f1a', C2='#8DFFF9', C3='#64748b', C4='#00C9C0';
+const colors=[C1,C2,'#1e293b','#6bf5ef','#334155','#a7f3ef'];
+
+function emptyChart(el){el.innerHTML='<div class="db-chart-empty">No data yet</div>'}
+
+function barChart(el,a,b){
+  if(!a.some(Number)&&!b.some(Number)){emptyChart(el);return}
+  const W=520,H=200,L=38,R=8,T=8,B=28,plot=H-T-B;
+  const max=Math.max(...a,...b,1),step=(W-L-R)/a.length,bw=Math.min(12,step*.28);
+  let s=`<svg class="db-svg-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly sales bar chart">`;
+  for(let j=0;j<4;j++){const y=T+plot*j/3;s+=`<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="#f1f5f9" stroke-width="1"/><text x="${L-5}" y="${y+4}" text-anchor="end" font-size="9" fill="#94a3b8">${Math.round(max*(1-j/3)/1000)}k</text>`}
+  a.forEach((v,i)=>{const x=L+i*step+step/2;
+    [[0,v,C1],[1,b[i],C2]].forEach(([n,val,col])=>{const h=val/max*plot;s+=`<rect x="${x+(n?2:-bw-2)}" y="${T+plot-h}" width="${bw}" height="${h}" rx="2" fill="${col}"/>`});
+    s+=`<text x="${x}" y="${H-7}" text-anchor="middle" font-size="9" fill="#94a3b8">${months[i]}</text>`;
+  });
+  el.innerHTML=s+'</svg>';
+}
+
+function lineChart(el,data){
+  if(!data.some(Number)){emptyChart(el);return}
+  const W=520,H=200,L=38,R=8,T=10,B=28,plot=H-T-B;
+  const max=Math.max(...data.map(Math.abs),1),step=(W-L-R)/(data.length-1),zero=T+plot/2;
+  const pts=data.map((v,i)=>`${L+i*step},${zero-v/max*plot*.46}`).join(' ');
+  let s=`<svg class="db-svg-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly profit line chart">
+    <line x1="${L}" y1="${zero}" x2="${W-R}" y2="${zero}" stroke="#e2e8f0" stroke-width="1.5"/>
+    <polyline points="${pts}" fill="none" stroke="${C4}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  data.forEach((v,i)=>{const x=L+i*step,y=zero-v/max*plot*.46;s+=`<circle cx="${x}" cy="${y}" r="3.5" fill="${C4}"/><text x="${x}" y="${H-7}" text-anchor="middle" font-size="9" fill="#94a3b8">${months[i]}</text>`});
+  el.innerHTML=s+'</svg>';
+}
+
+function donutChart(el,data){
+  const entries=Object.entries(data).filter(([,v])=>Number(v)>0);
+  if(!entries.length){el.innerHTML='<div class="db-chart-empty">No data yet</div>';return}
+  const total=entries.reduce((s,[,v])=>s+Number(v),0);
+  let angle=0;
+  const stops=entries.map(([,v],i)=>{const start=angle;angle+=Number(v)/total*360;return `${colors[i%colors.length]} ${start}deg ${angle}deg`}).join(',');
+  el.innerHTML=`<div class="db-donut" style="background:conic-gradient(${stops})" aria-hidden="true"></div><div class="db-legend">${entries.slice(0,5).map(([name,v],i)=>`<div class="db-legend-row"><span class="db-legend-dot" style="background:${colors[i%colors.length]}"></span><span>${name} · <strong>${Number(v).toLocaleString()}</strong></span></div>`).join('')}</div>`;
+}
+
+function buyersChart(el,data){
+  if(!data.length||!data.some(x=>x.total)){emptyChart(el);return}
+  const W=520,H=200,L=120,R=30,row=36,max=Math.max(...data.map(x=>x.total),1);
+  let s=`<svg class="db-svg-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Top buyers chart">`;
+  data.forEach((x,i)=>{const y=14+i*row,w=(W-L-R)*x.total/max;
+    s+=`<text x="${L-10}" y="${y+15}" text-anchor="end" font-size="11" fill="#374151">${x.name.slice(0,18)}</text>`;
+    s+=`<rect x="${L}" y="${y}" width="${w}" height="22" rx="4" fill="${i%2===0?C1:C2}"/>`;
+    s+=`<text x="${Math.min(L+w+6,W-20)}" y="${y+15}" font-size="10" fill="#64748b">${Math.round(x.total/1000)}k</text>`;
+  });
+  el.innerHTML=s+'</svg>';
+}
+
+barChart(document.getElementById('chart-sales'),sales,purchases);
+lineChart(document.getElementById('chart-profit'),profits);
+donutChart(document.getElementById('chart-stock'),stockTypes);
+buyersChart(document.getElementById('chart-buyers'),buyers);
+
+// Notes persistence
+const notesEl=document.getElementById('dashboard-notes');
+const statusEl=document.getElementById('notes-status');
+notesEl.value=localStorage.getItem('fm-dash-notes')||'';
+let saveTimer;
+notesEl.addEventListener('input',()=>{
+  statusEl.textContent='Saving…';
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>{localStorage.setItem('fm-dash-notes',notesEl.value);statusEl.textContent='Saved ✓'},300);
+});
+</script>
+</body>
+</html>

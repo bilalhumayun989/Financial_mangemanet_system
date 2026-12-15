@@ -1,9 +1,147 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ $title }} · Financial Management System</title><style>
-:root{font-family:Arial,Helvetica,sans-serif;color:#26364b;background:#f2f4f7}*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}.ledger-page{width:100%;min-height:calc(100vh - 64px);padding:22px clamp(12px,2vw,32px) 38px}.ledger-top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:18px}.ledger-top h1{margin:0 0 5px;font-size:24px;color:#193653}.ledger-top p{margin:0;font-size:12px;color:#718095}.ledger-actions{display:flex;gap:8px;flex-wrap:wrap}.ledger-actions a,.ledger-actions button,.ledger-submit button{border:1px solid #d2d9e2;background:#fff;color:#344c67;border-radius:4px;padding:9px 13px;text-decoration:none;cursor:pointer}.ledger-actions button.primary,.ledger-submit button{background:#24517d;border-color:#24517d;color:#fff}.ledger-params{width:min(100%,780px);padding:25px 28px;background:#e8e9eb;border:1px solid #c9cdd2;box-shadow:0 5px 18px #1c304012}.ledger-params h2{text-align:center;margin:0;color:#25374e;font-size:20px}.ledger-params>p{text-align:center;margin:8px 0 24px;color:#5f6b79;font-size:13px}.ledger-fields{display:grid;grid-template-columns:1fr 1fr;gap:16px 18px}.ledger-field{display:flex;flex-direction:column;gap:6px;min-width:0}.ledger-field label{font-size:12px;font-weight:700;color:#314b6b}.ledger-field input,.ledger-field select{height:40px;width:100%;padding:0 10px;border:1px solid #bdc6d0;background:white;color:#26364b;border-radius:2px}.ledger-field.full{grid-column:1/-1}.ledger-submit{display:flex;justify-content:flex-end;margin-top:22px}.ledger-paper{background:#fff;border:1px solid #d5dce4;padding:25px clamp(14px,2vw,30px);box-shadow:0 5px 18px #1c304012}.paper-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;border-bottom:2px solid #46566a;padding-bottom:13px;margin-bottom:13px}.paper-heading h2{margin:0;text-align:center;flex:1;font-family:Georgia,serif;font-size:22px;color:#1f3045}.paper-heading small{color:#5e6d80;text-align:right}.paper-account{font-size:15px;font-weight:700;color:#23364d;margin:10px 0 15px}.paper-account span{font-weight:400;margin-left:7px}.ledger-scroll{overflow:auto}table{border-collapse:collapse;width:100%;min-width:900px;font-size:12px}th{background:#edf0f3;color:#39495c;font-size:11px;text-align:left;padding:9px 8px;border:1px solid #aeb8c3}td{padding:8px;border:1px solid #c3cad2;color:#344255}td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}.ledger-total td{font-weight:700;background:#f5f6f8}.ledger-empty{text-align:center;padding:30px;color:#78869a}.ledger-help{font-size:11px;color:#7d8998;margin-top:12px}.ledger-page :focus-visible{outline:2px solid #6693bd;outline-offset:2px}@media(max-width:650px){.ledger-page{padding:16px 9px 25px}.ledger-top{align-items:flex-start;flex-direction:column}.ledger-params{padding:20px 14px}.ledger-fields{grid-template-columns:1fr}.ledger-field.full{grid-column:auto}.paper-heading{flex-direction:column}.paper-heading h2{text-align:left}}
-@media print{body{background:white}.ledger-page{padding:0}.ledger-top,.ledger-params,.ledger-actions,.ledger-help,header.app-titlebar,.topmenu{display:none!important}.ledger-paper{border:0;box-shadow:none;padding:5mm}.ledger-scroll{overflow:visible}table{min-width:0;font-size:9pt}th,td{padding:5px}.paper-heading{break-after:avoid}}
-</style></head><body>@include('components.main-navigation')<main class="ledger-page"><header class="ledger-top"><div><h1>{{ $title }}</h1><p>Choose an account and date range to open its ledger.</p></div><div class="ledger-actions"><a href="{{ route('dashboard') }}">Dashboard</a>@if($ledgerPreview)<button type="button" onclick="window.print()">Print ledger</button><a href="{{ route('accounts.report',$reportKey) }}">Change parameters</a>@endif</div></header>
-@if(!$ledgerPreview)<form class="ledger-params" method="get"><input type="hidden" name="preview" value="1"><h2>Ledger Report</h2><p>Enter values for the parameters</p><div class="ledger-fields"><div class="ledger-field full"><label for="party_id">Account / Start Code</label><select id="party_id" name="party_id" required autofocus><option value="">Select account</option>@foreach($parties as $party)<option value="{{ $party->id }}" @selected($selectedParty?->id===$party->id)>{{ $party->name }} — {{ $party->account_code ?: $party->id }}</option>@endforeach</select></div><div class="ledger-field"><label for="from">Start Date</label><input id="from" name="from" type="date" value="{{ $from->toDateString() }}" required></div><div class="ledger-field"><label for="to">End Date</label><input id="to" name="to" type="date" value="{{ $to->toDateString() }}" required></div></div><div class="ledger-submit"><button type="submit">Preview Ledger</button></div></form>
-@else<section class="ledger-paper"><div class="paper-heading"><small>Statement of Account<br>From {{ $from->format('d/m/Y') }} to {{ $to->format('d/m/Y') }}</small><h2>{{ strtoupper($reportKey==='selected-ledger-cash-flow'?'SELECTED LEDGER · CASH FLOW':'SELECTED LEDGER') }}</h2><small>Printed {{ now()->format('d/m/Y') }}</small></div>@if($selectedParty)<div class="paper-account">A/C {{ $selectedParty->account_code ?: $selectedParty->id }} <span>{{ $selectedParty->name }} · {{ $selectedParty->type }}</span></div><div class="ledger-scroll"><table><thead><tr><th>Date</th><th>Voucher</th><th>Description</th><th class="num">Debit (Rs)</th><th class="num">Credit (Rs)</th><th class="num">Balance (Rs)</th></tr></thead><tbody>@php($balance=$openingBalance)<tr><td>{{ $from->format('d/m/Y') }}</td><td>Opening</td><td>Opening balance brought forward</td><td class="num">—</td><td class="num">—</td><td class="num">{{ number_format(abs($balance),2) }} {{ $balance<0?'Cr':'Dr' }}</td></tr>@forelse($ledgerEntries as $entry)@php($balance += (float)$entry->ledger_effect)<tr><td>{{ $entry->entry_date->format('d/m/Y') }}</td><td>{{ $entry->voucher_number ?: $entry->reference ?: '—' }}</td><td>{{ $entry->line_narration ?: $entry->description }}</td><td class="num">{{ $entry->ledger_effect>0?number_format((float)$entry->ledger_effect,2):'—' }}</td><td class="num">{{ $entry->ledger_effect<0?number_format(abs((float)$entry->ledger_effect),2):'—' }}</td><td class="num">{{ number_format(abs($balance),2) }} {{ $balance<0?'Cr':'Dr' }}</td></tr>@empty<tr><td colspan="6" class="ledger-empty">No account activity in this date range.</td></tr>@endforelse<tr class="ledger-total"><td colspan="3">Closing Balance</td><td class="num">—</td><td class="num">—</td><td class="num">{{ number_format(abs($balance),2) }} {{ $balance<0?'Cr':'Dr' }}</td></tr></tbody></table></div>@else<div class="ledger-empty">Choose an account to show its ledger.</div>@endif</section>@endif</main></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{ $title }} Â· Financial Management System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+  body{background:#f7f9fc}
+  .sl-wrap{max-width:1600px;margin:0 auto;padding:26px clamp(14px,2.5vw,52px) 54px}
+  .sl-header{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:22px;flex-wrap:wrap}
+  .sl-header h1{font-size:24px;font-weight:800;letter-spacing:-.5px;color:#0a0f1a}
+  .sl-header p{font-size:12.5px;color:#64748b;margin-top:3px}
+  .sl-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .sl-btn{height:38px;padding:0 16px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;transition:all .12s;white-space:nowrap}
+  .sl-btn:hover{border-color:#8DFFF9;background:#f7fcfc}
+  .sl-btn.primary{background:#0a0f1a;color:#8DFFF9;border-color:#0a0f1a}
 
+  .sl-params{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:28px 32px;max-width:620px;box-shadow:0 4px 16px rgba(0,0,0,.07)}
+  .sl-params h2{font-size:20px;font-weight:800;color:#0a0f1a;margin-bottom:5px}
+  .sl-params>p{font-size:13px;color:#64748b;margin-bottom:22px}
+  .sl-fields{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px}
+  .sl-fields .full{grid-column:1/-1}
+  .sl-field{display:flex;flex-direction:column;gap:5px}
+  .sl-field label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#64748b}
+  .sl-field input,.sl-field select{height:40px;padding:0 11px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:13px;transition:all .15s}
+  .sl-field input:focus,.sl-field select:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
+  .sl-submit{margin-top:22px;display:flex;justify-content:flex-end}
 
+  .sl-paper{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:26px clamp(14px,2.5vw,32px);box-shadow:0 4px 16px rgba(0,0,0,.07)}
+  .sl-paper-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding-bottom:14px;border-bottom:3px solid;border-image:linear-gradient(90deg,#8DFFF9,#0a0f1a) 1;margin-bottom:16px}
+  .sl-paper-head h2{font-size:20px;font-weight:800;color:#0a0f1a;text-align:center;flex:1}
+  .sl-paper-head .meta{font-size:11.5px;color:#64748b;text-align:right;white-space:nowrap}
+  .sl-party-row{font-size:14px;font-weight:700;color:#0a0f1a;padding:12px 16px;background:#f0fdfc;border:1px solid rgba(141,255,249,.4);border-radius:8px;margin-bottom:14px}
+  .sl-party-row span{font-weight:400;color:#64748b;margin-left:8px}
+  .sl-scroll{overflow:auto}
+  .sl-table{width:100%;min-width:820px;border-collapse:collapse;font-size:12.5px}
+  .sl-table th{text-align:left;padding:10px 12px;background:#f8fafc;color:#94a3b8;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid #e2e8f0}
+  .sl-table td{padding:10px 12px;border-bottom:1px solid #f1f5f9;color:#374151}
+  .sl-table .num{text-align:right;font-variant-numeric:tabular-nums}
+  .sl-table .positive{color:#166534}
+  .sl-table .negative{color:#dc2626}
+  .sl-table .empty-row td{text-align:center;padding:32px;color:#94a3b8;font-style:italic}
+  .sl-table tfoot td{font-weight:700;background:#f1f5f9;border-top:2px solid #e2e8f0}
+  .sl-hint{font-size:11.5px;color:#94a3b8;margin-top:12px}
+
+  @media(max-width:650px){.sl-wrap{padding:18px 14px 36px}.sl-header{flex-direction:column;align-items:flex-start}.sl-params{padding:20px 16px}.sl-fields{grid-template-columns:1fr}.sl-fields .full{grid-column:auto}.sl-paper-head{flex-direction:column}.sl-paper-head h2{text-align:left}.sl-paper-head .meta{text-align:left}}
+  @media print{body{background:#fff}.sl-header,.sl-params,.sl-actions,.app-nav,.page-toolbar{display:none!important}.sl-wrap{padding:5mm}.sl-paper{border:0;box-shadow:none;border-radius:0}.sl-scroll{overflow:visible}.sl-table{min-width:0;font-size:9pt}.sl-table th,.sl-table td{padding:5px}}
+  </style>
+</head>
+<body>
+@include('components.main-navigation')
+
+<main class="sl-wrap">
+  <header class="sl-header">
+    <div>
+      <h1>{{ $title }}</h1>
+      <p>Choose an account and date range to open its ledger.</p>
+    </div>
+    <div class="sl-actions">
+      <a class="sl-btn" href="{{ route('dashboard') }}">Dashboard</a>
+      @if($ledgerPreview)
+        <button class="sl-btn" onclick="window.print()">ðŸ–¨ Print Ledger</button>
+        <a class="sl-btn" href="{{ route('accounts.report',$reportKey) }}">Change Parameters</a>
+      @endif
+    </div>
+  </header>
+
+  @if(!$ledgerPreview)
+  <form class="sl-params" method="get">
+    <input type="hidden" name="preview" value="1">
+    <h2>Ledger Report</h2>
+    <p>Enter values for the parameters</p>
+    <div class="sl-fields">
+      <div class="sl-field full">
+        <label for="party_id">Account / Start Code</label>
+        <select id="party_id" name="party_id" required autofocus>
+          <option value="">Select account</option>
+          @foreach($parties as $party)<option value="{{ $party->id }}" @selected($selectedParty?->id===$party->id)>{{ $party->name }} Â· {{ $party->account_code ?: $party->id }}</option>@endforeach
+        </select>
+      </div>
+      <div class="sl-field"><label for="from">Start Date</label><input id="from" name="from" type="date" value="{{ $from->toDateString() }}" required></div>
+      <div class="sl-field"><label for="to">End Date</label><input id="to" name="to" type="date" value="{{ $to->toDateString() }}" required></div>
+    </div>
+    <div class="sl-submit"><button class="sl-btn primary" type="submit">Preview Ledger</button></div>
+  </form>
+
+  @else
+  <div class="sl-paper">
+    <div class="sl-paper-head">
+      <div style="font-size:11.5px;color:#64748b">Statement of Account<br>From {{ $from->format('d/m/Y') }} to {{ $to->format('d/m/Y') }}</div>
+      <h2>{{ strtoupper($reportKey==='selected-ledger-cash-flow'?'SELECTED LEDGER â€“ CASH FLOW':'SELECTED LEDGER') }}</h2>
+      <div class="meta">Printed {{ now()->format('d/m/Y') }}</div>
+    </div>
+
+    @if($selectedParty)
+    <div class="sl-party-row">
+      A/C {{ $selectedParty->account_code ?: $selectedParty->id }}
+      <span>{{ $selectedParty->name }} Â· {{ $selectedParty->type }} Â· Opening Balance Rs {{ number_format((float)$selectedParty->opening_balance,2) }}</span>
+    </div>
+    <div class="sl-scroll">
+      <table class="sl-table">
+        <thead><tr><th>Date</th><th>Voucher</th><th>Description</th><th class="num">Debit (Rs)</th><th class="num">Credit (Rs)</th><th class="num">Balance (Rs)</th></tr></thead>
+        <tbody>
+          @php($balance=$openingBalance)
+          <tr>
+            <td>{{ $from->format('d/m/Y') }}</td>
+            <td>Opening</td>
+            <td>Opening balance brought forward</td>
+            <td class="num">â€”</td>
+            <td class="num">â€”</td>
+            <td class="num {{ $balance<0?'negative':'positive' }}">{{ number_format(abs($balance),2) }} {{ $balance<0?'Cr':'Dr' }}</td>
+          </tr>
+          @forelse($ledgerEntries as $entry)
+            @php($balance += (float)$entry->ledger_effect)
+            <tr>
+              <td>{{ $entry->entry_date->format('d/m/Y') }}</td>
+              <td>{{ $entry->voucher_number ?: $entry->reference ?: 'â€”' }}</td>
+              <td>{{ $entry->line_narration ?: $entry->description }}</td>
+              <td class="num">{{ $entry->ledger_effect>0?number_format((float)$entry->ledger_effect,2):'â€”' }}</td>
+              <td class="num">{{ $entry->ledger_effect<0?number_format(abs((float)$entry->ledger_effect),2):'â€”' }}</td>
+              <td class="num {{ $balance<0?'negative':'positive' }}">{{ number_format(abs($balance),2) }} {{ $balance<0?'Cr':'Dr' }}</td>
+            </tr>
+          @empty
+          <tr class="empty-row"><td colspan="6">No account activity in this date range.</td></tr>
+          @endforelse
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="3">Closing Balance</td>
+            <td class="num">â€”</td>
+            <td class="num">â€”</td>
+            <td class="num {{ $balance<0?'negative':'positive' }}">{{ number_format(abs($balance),2) }} {{ $balance<0?'Cr':'Dr' }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <p class="sl-hint">Debit = amount owed by party Â· Credit = amount owed to party Â· Dr/Cr indicates the closing position.</p>
+    @else
+    <div style="text-align:center;color:#94a3b8;font-style:italic;padding:40px">Choose an account to show its ledger.</div>
+    @endif
+  </div>
+  @endif
+</main>
+</body>
+</html>

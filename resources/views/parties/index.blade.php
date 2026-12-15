@@ -1,22 +1,219 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Add Party · Ledger Desk</title><style>
-:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#182723;background:#f3f6f3}*{box-sizing:border-box}body{margin:0}button,input,select,textarea{font:inherit}.shell{max-width:1350px;margin:auto;padding:32px 42px 50px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}.brand{font-weight:730;font-size:17px}.logo{display:inline-grid;place-items:center;width:36px;height:36px;margin-right:9px;background:#156e56;color:white;border-radius:11px;vertical-align:middle}.back{color:#5d6b65;text-decoration:none;font-size:14px}.back:focus-visible{outline:3px solid #99cfb9;outline-offset:3px}.heading{margin-bottom:24px}.eyebrow{font-size:12px;letter-spacing:1.3px;text-transform:uppercase;color:#16805e;font-weight:700}.heading h1{font-size:34px;letter-spacing:-1px;margin:7px 0}.heading p{color:#77837d;margin:0}.layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(310px,.8fr);gap:20px;align-items:start}.panel{background:white;border:1px solid #e4e9e5;border-radius:13px;padding:24px}.panel-title{font-size:17px;font-weight:700;margin:0 0 20px}.types{display:flex;gap:9px;margin-bottom:19px}.type-option{cursor:pointer}.type-option input{position:absolute;opacity:0}.type-option span{display:block;padding:9px 15px;border:1px solid #dce5df;border-radius:8px;font-size:14px;color:#596861}.type-option input:checked+span{border-color:#318467;background:#eaf4ee;color:#19694f;font-weight:650}.type-option input:focus-visible+span{outline:3px solid #a3d2bf}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.field{display:flex;flex-direction:column;gap:7px}.field.full{grid-column:1/-1}.field label{font-size:13px;font-weight:650;color:#43534c}.field input,.field textarea{width:100%;border:1px solid #dce4de;border-radius:8px;padding:11px 12px;color:#182723;background:#fff;outline:none}.field input{height:43px}.field textarea{min-height:90px;resize:vertical}.field input:focus,.field textarea:focus,.field input:focus-visible,.field textarea:focus-visible{border-color:#218363;box-shadow:0 0 0 3px #e0f0e8}.actions{display:flex;gap:9px;margin-top:21px;align-items:center}.btn{height:40px;padding:0 16px;border:1px solid #dce4de;border-radius:8px;background:white;color:#33433c;font-weight:650;cursor:pointer}.btn:focus-visible{outline:3px solid #a3d2bf;outline-offset:2px}.btn.primary{background:#176e53;color:#fff;border-color:#176e53}.btn.danger{color:#b64747}.notice{padding:11px 14px;background:#eaf4ee;color:#19694f;border-radius:8px;margin-bottom:16px;font-size:14px}.error{color:#b64747;font-size:12px}.search{display:flex;gap:8px;margin-bottom:13px}.search input{flex:1;min-width:0;height:41px;padding:0 11px;border:1px solid #dce4de;border-radius:8px;outline:none}.search input:focus{border-color:#218363;box-shadow:0 0 0 3px #e0f0e8}.search button{padding:0 12px;border:1px solid #dce4de;background:#fff;border-radius:8px;cursor:pointer}.list{display:flex;flex-direction:column;gap:7px;max-height:520px;overflow:auto}.party{width:100%;text-align:left;display:flex;justify-content:space-between;gap:10px;padding:12px;border:1px solid transparent;border-radius:9px;background:#f6f8f6;cursor:pointer;color:inherit}.party:hover,.party:focus-visible,.party.selected{border-color:#91c8ae;background:#eff7f2;outline:none}.party strong{display:block;font-size:14px}.party small{display:block;margin-top:4px;color:#78867f;font-size:12px}.badge{align-self:center;border-radius:20px;padding:4px 8px;background:#e7eee9;color:#567064;font-size:11px}.empty{color:#849089;text-align:center;padding:28px 10px;font-size:14px}.hint{margin-top:16px;padding-top:13px;border-top:1px solid #e8ece9;color:#8a9690;font-size:12px}.hint kbd{font:inherit;color:#52635b;padding:3px 5px;border:1px solid #dfe6e1;border-radius:4px}.error-summary{margin:0 0 15px;padding:12px 15px;color:#a33333;background:#fff0ed;border-radius:8px;font-size:13px}.error-summary ul{margin:5px 0 0;padding-left:20px}@media(max-width:850px){.layout{grid-template-columns:1fr}.list{max-height:300px}}@media(max-width:550px){.shell{padding:22px 14px}.panel{padding:18px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.heading h1{font-size:29px}}
-</style></head>
-<body>@include('components.main-navigation')<main class="shell"><header class="top"><div class="brand"><span class="logo">L</span>Ledger Desk</div><a class="back" href="{{ route('dashboard') }}">← Dashboard <span style="color:#89958f">(Esc)</span></a></header><section class="heading"><div class="eyebrow">People</div><h1>Add Party</h1><p>Create and manage buyer and broker records.</p></section>
-@if(session('success'))<div class="notice" role="status">{{ session('success') }}</div>@endif
-@if($errors->any())<div class="error-summary" role="alert"><strong>Please check these details:</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
-<div class="layout"><section class="panel" aria-labelledby="form-title"><h2 class="panel-title" id="form-title">Party details</h2><form id="party-form" method="post" action="{{ route('parties.store') }}">@csrf<div class="types" aria-label="Party type"><label class="type-option"><input type="radio" name="type" value="Buyer" @checked(old('type','Buyer')==='Buyer')><span>Buyer</span></label><label class="type-option"><input type="radio" name="type" value="Broker" @checked(old('type')==='Broker')><span>Broker</span></label><label class="type-option"><input type="radio" name="type" value="Supplier" @checked(old('type')==='Supplier')><span>Supplier</span></label></div><input type="hidden" name="_method" id="method-field" value="POST"><input type="hidden" name="party_id" id="party-id"><div class="form-grid">
-<div class="field full"><label for="name">Name <span style="color:#b64747">*</span></label><input id="name" name="name" required maxlength="150" value="{{ old('name') }}" autocomplete="name">@error('name')<span class="error">{{ $message }}</span>@enderror</div><div class="field"><label for="account_code">Account code</label><input id="account_code" name="account_code" maxlength="20" value="{{ old('account_code') }}" placeholder="Optional chart code"></div>
-<div class="field"><label for="phone">Phone</label><input id="phone" name="phone" type="tel" maxlength="40" value="{{ old('phone') }}" autocomplete="tel"></div><div class="field"><label for="city">City</label><input id="city" name="city" maxlength="100" value="{{ old('city') }}" autocomplete="address-level2"></div>
-<div class="field full"><label for="address">Address</label><input id="address" name="address" maxlength="500" value="{{ old('address') }}" autocomplete="street-address"></div>
-<div class="field"><label for="opening_balance">Opening balance</label><input id="opening_balance" name="opening_balance" type="number" step="0.01" value="{{ old('opening_balance','0.00') }}" inputmode="decimal"></div>
-<div class="field full"><label for="notes">Notes</label><textarea id="notes" name="notes" maxlength="2000">{{ old('notes') }}</textarea></div></div><div class="actions"><button type="submit" class="btn primary" id="save-button">Save party</button><button type="button" class="btn" id="new-button">New</button><button type="button" class="btn danger" id="delete-button" hidden>Delete</button></div></form><form id="delete-form" method="post" hidden>@csrf @method('DELETE')</form></section>
-<aside class="panel" aria-labelledby="list-title"><h2 class="panel-title" id="list-title">Saved parties <span style="font-size:13px;color:#849089;font-weight:500">({{ $parties->count() }})</span></h2><form class="search" method="get" action="{{ route('parties.index') }}"><input id="party-search" name="search" type="search" placeholder="Search name, phone, city…" value="{{ request('search') }}" aria-label="Search saved parties"><button type="submit">Search</button></form><div class="list" id="party-list" aria-label="Saved parties">@forelse($parties as $party)<button type="button" class="party" data-party='@json($party)' aria-label="Edit {{ $party->name }}, {{ $party->type }}"><span><strong>{{ $party->name }}</strong><small>{{ $party->phone ?: 'No phone' }}{{ $party->city ? ' · '.$party->city : '' }}</small></span><span class="badge">{{ $party->type }}</span></button>@empty<div class="empty">No saved parties yet.<br>Add your first buyer or broker.</div>@endforelse</div><div class="hint"><kbd>Enter</kbd> moves through fields · <kbd>Esc</kbd> leaves a field; press again to go back</div></aside></div></main>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Parties · Financial Management System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+  body{background:#f7f9fc}
+  .pt-wrap{max-width:1400px;margin:0 auto;padding:28px clamp(14px,2.5vw,52px) 54px}
+  .pt-header{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:24px;flex-wrap:wrap}
+  .pt-header h1{font-size:26px;font-weight:800;letter-spacing:-.5px;color:#0a0f1a}
+  .pt-header p{font-size:12.5px;color:#64748b;margin-top:3px}
+  .pt-flash{padding:12px 16px;border-radius:8px;font-size:13px;border:1px solid #86efac;background:#f0fdf4;color:#166534;margin-bottom:16px}
+  .pt-error-summary{padding:12px 16px;border-radius:8px;font-size:13px;border:1px solid #fca5a5;background:#fef2f2;color:#991b1b;margin-bottom:16px}
+  .pt-error-summary ul{margin:5px 0 0;padding-left:20px}
+
+  .pt-layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,.8fr);gap:20px;align-items:start}
+
+  /* Form panel */
+  .pt-form-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.07)}
+  .pt-form-stripe{height:3px;background:linear-gradient(90deg,#8DFFF9,#0a0f1a)}
+  .pt-form-inner{padding:22px 26px}
+  .pt-form-title{font-size:16px;font-weight:700;color:#0a0f1a;margin-bottom:18px}
+  .pt-chips{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+  .pt-chip input{position:absolute;opacity:0;width:0;height:0}
+  .pt-chip span{display:block;padding:7px 18px;border:1.5px solid #d1d9e0;border-radius:20px;font-size:13px;font-weight:500;cursor:pointer;transition:all .12s}
+  .pt-chip input:checked+span{background:#0a0f1a;color:#8DFFF9;border-color:#0a0f1a}
+  .pt-chip input:focus-visible+span{outline:2px solid #8DFFF9;outline-offset:2px}
+
+  .pt-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .pt-form-grid .full{grid-column:1/-1}
+  .pt-field{display:flex;flex-direction:column;gap:5px}
+  .pt-field label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#64748b}
+  .pt-input{width:100%;height:40px;padding:0 11px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:13px;transition:all .15s}
+  .pt-input:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
+  .pt-textarea{width:100%;padding:11px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:13px;min-height:88px;resize:vertical;transition:all .15s}
+  .pt-textarea:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
+  .pt-err{font-size:12px;color:#dc2626}
+
+  .pt-actions{display:flex;gap:9px;margin-top:20px;flex-wrap:wrap}
+  .pt-btn{height:40px;padding:0 18px;border:1px solid #d1d9e0;border-radius:8px;background:#fff;color:#0a0f1a;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;white-space:nowrap}
+  .pt-btn:hover{background:#f7f9fc;border-color:#00C9C0}
+  .pt-btn:focus-visible{outline:2px solid #8DFFF9;outline-offset:2px}
+  .pt-btn.primary{background:#0a0f1a;color:#8DFFF9;border-color:#0a0f1a}
+  .pt-btn.primary:hover{background:#1e293b}
+  .pt-btn.danger{color:#dc2626;border-color:#fca5a5}
+  .pt-btn.danger:hover{background:#fef2f2}
+
+  /* List panel */
+  .pt-list-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.07)}
+  .pt-list-header{padding:16px 20px;border-bottom:1px solid #f1f5f9}
+  .pt-list-title{font-size:14px;font-weight:700;color:#0a0f1a;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+  .pt-list-count{font-size:12px;color:#94a3b8;font-weight:400}
+  .pt-search{display:flex;gap:8px}
+  .pt-search input{flex:1;min-width:0;height:36px;padding:0 11px;border:1px solid #d1d9e0;border-radius:7px;font-size:12.5px;color:#0a0f1a}
+  .pt-search input:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
+
+  .pt-list-scroll{max-height:520px;overflow-y:auto;padding:8px}
+  .pt-party{
+    width:100%;text-align:left;display:flex;justify-content:space-between;gap:10px;
+    padding:12px 14px;border:1.5px solid transparent;border-radius:9px;
+    background:#f8fafc;cursor:pointer;color:inherit;margin-bottom:5px;
+    transition:all .15s;
+  }
+  .pt-party:hover,.pt-party:focus-visible{background:#f0fdfc;border-color:#8DFFF9;outline:none}
+  .pt-party.selected{background:#f0fdfc;border-color:#00C9C0}
+  .pt-party strong{display:block;font-size:13.5px;font-weight:700;color:#0a0f1a}
+  .pt-party small{display:block;margin-top:3px;color:#64748b;font-size:12px}
+  .pt-badge{align-self:center;border-radius:20px;padding:4px 10px;background:#0a0f1a;color:#8DFFF9;font-size:10.5px;font-weight:700;white-space:nowrap}
+  .pt-empty{color:#94a3b8;text-align:center;padding:28px 10px;font-size:13.5px;font-style:italic}
+  .pt-hint{margin:12px 20px;padding:10px 14px;border-radius:7px;background:#f8fafc;border:1px solid #f1f5f9;font-size:11.5px;color:#94a3b8}
+  .pt-hint kbd{font:inherit;color:#374151;padding:2px 6px;border:1px solid #d1d9e0;border-radius:4px;background:#fff}
+
+  @media(max-width:900px){.pt-layout{grid-template-columns:1fr}}
+  @media(max-width:520px){.pt-wrap{padding:18px 14px 36px}.pt-form-inner{padding:18px}.pt-form-grid{grid-template-columns:1fr}.pt-form-grid .full{grid-column:auto}.pt-list-scroll{max-height:300px}}
+  </style>
+</head>
+<body>
+@include('components.main-navigation')
+
+<main class="pt-wrap">
+  <header class="pt-header">
+    <div>
+      <h1>Add Party</h1>
+      <p>Create and manage buyer, broker, and supplier records.</p>
+    </div>
+  </header>
+
+  @if(session('success'))<div class="pt-flash" role="status">{{ session('success') }}</div>@endif
+  @if($errors->any())
+  <div class="pt-error-summary" role="alert">
+    <strong>Please check these details:</strong>
+    <ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+  </div>
+  @endif
+
+  <div class="pt-layout">
+    <!-- Form -->
+    <section aria-labelledby="form-title">
+      <div class="pt-form-card">
+        <div class="pt-form-stripe"></div>
+        <div class="pt-form-inner">
+          <div class="pt-form-title" id="form-title">Party Details</div>
+          <form id="party-form" method="post" action="{{ route('parties.store') }}">
+            @csrf
+            <div class="pt-chips" aria-label="Party type">
+              <label class="pt-chip"><input type="radio" name="type" value="Buyer" @checked(old('type','Buyer')==='Buyer')><span>Buyer</span></label>
+              <label class="pt-chip"><input type="radio" name="type" value="Broker" @checked(old('type')==='Broker')><span>Broker</span></label>
+              <label class="pt-chip"><input type="radio" name="type" value="Supplier" @checked(old('type')==='Supplier')><span>Supplier</span></label>
+            </div>
+            <input type="hidden" name="_method" id="method-field" value="POST">
+            <input type="hidden" name="party_id" id="party-id">
+            <div class="pt-form-grid">
+              <div class="pt-field full">
+                <label for="name">Name <span style="color:#dc2626">*</span></label>
+                <input class="pt-input" id="name" name="name" required maxlength="150" value="{{ old('name') }}" autocomplete="name">
+                @error('name')<span class="pt-err">{{ $message }}</span>@enderror
+              </div>
+              <div class="pt-field">
+                <label for="account_code">Account Code</label>
+                <input class="pt-input" id="account_code" name="account_code" maxlength="20" value="{{ old('account_code') }}" placeholder="Chart code (optional)">
+              </div>
+              <div class="pt-field">
+                <label for="phone">Phone</label>
+                <input class="pt-input" id="phone" name="phone" type="tel" maxlength="40" value="{{ old('phone') }}" autocomplete="tel">
+              </div>
+              <div class="pt-field">
+                <label for="city">City</label>
+                <input class="pt-input" id="city" name="city" maxlength="100" value="{{ old('city') }}" autocomplete="address-level2">
+              </div>
+              <div class="pt-field full">
+                <label for="address">Address</label>
+                <input class="pt-input" id="address" name="address" maxlength="500" value="{{ old('address') }}" autocomplete="street-address">
+              </div>
+              <div class="pt-field">
+                <label for="opening_balance">Opening Balance</label>
+                <input class="pt-input" id="opening_balance" name="opening_balance" type="number" step="0.01" value="{{ old('opening_balance','0.00') }}" inputmode="decimal">
+              </div>
+              <div class="pt-field full">
+                <label for="notes">Notes</label>
+                <textarea class="pt-textarea" id="notes" name="notes" maxlength="2000">{{ old('notes') }}</textarea>
+              </div>
+            </div>
+            <div class="pt-actions">
+              <button type="submit" class="pt-btn primary" id="save-button">Save Party</button>
+              <button type="button" class="pt-btn" id="new-button">New</button>
+              <button type="button" class="pt-btn danger" id="delete-button" hidden>Delete</button>
+            </div>
+          </form>
+          <form id="delete-form" method="post" hidden>@csrf @method('DELETE')</form>
+        </div>
+      </div>
+    </section>
+
+    <!-- List -->
+    <aside aria-labelledby="list-title">
+      <div class="pt-list-card">
+        <div class="pt-list-header">
+          <div class="pt-list-title">
+            Saved Parties
+            <span class="pt-list-count">{{ $parties->count() }} total</span>
+          </div>
+          <form class="pt-search" method="get" action="{{ route('parties.index') }}">
+            <input id="party-search" name="search" type="search" placeholder="Search name, phone, city…" value="{{ request('search') }}" aria-label="Search saved parties">
+            <button class="pt-btn">Search</button>
+          </form>
+        </div>
+        <div class="pt-list-scroll" id="party-list" aria-label="Saved parties">
+          @forelse($parties as $party)
+          <button type="button" class="pt-party" data-party='@json($party)' aria-label="Edit {{ $party->name }}, {{ $party->type }}">
+            <span>
+              <strong>{{ $party->name }}</strong>
+              <small>{{ $party->phone ?: 'No phone' }}{{ $party->city ? ' · '.$party->city : '' }}</small>
+            </span>
+            <span class="pt-badge">{{ $party->type }}</span>
+          </button>
+          @empty
+          <div class="pt-empty">No saved parties yet.<br>Add your first buyer or broker.</div>
+          @endforelse
+        </div>
+        <div class="pt-hint"><kbd>Enter</kbd> moves through fields · <kbd>Esc</kbd> goes back</div>
+      </div>
+    </aside>
+  </div>
+</main>
+
 <script>
-const form=document.getElementById('party-form'),methodField=document.getElementById('method-field'),partyId=document.getElementById('party-id'),saveButton=document.getElementById('save-button'),deleteButton=document.getElementById('delete-button'),deleteForm=document.getElementById('delete-form');const fields=['name','account_code','phone','city','address','opening_balance','notes'].map(id=>document.getElementById(id));let selectedParty=null;let focusedField=null;let suppressEscape=false;
-function clearParty(){selectedParty=null;form.action='{{ route('parties.store') }}';methodField.value='POST';partyId.value='';saveButton.textContent='Save party';deleteButton.hidden=true;fields.forEach(f=>f.value=f.id==='opening_balance'?'0.00':'');document.querySelector('input[name="type"][value="Buyer"]').checked=true;document.querySelectorAll('.party').forEach(b=>b.classList.remove('selected'));fields[0].focus()}
-document.querySelectorAll('.party').forEach(button=>button.addEventListener('click',()=>{const p=JSON.parse(button.dataset.party);selectedParty=p;document.querySelectorAll('.party').forEach(b=>b.classList.remove('selected'));button.classList.add('selected');form.action=`{{ url('/parties') }}/${p.id}`;methodField.value='PUT';partyId.value=p.id;saveButton.textContent='Update party';deleteButton.hidden=false;for(const f of fields)f.value=p[f.id]??(f.id==='opening_balance'?'0.00':'');document.querySelector(`input[name="type"][value="${p.type}"]`).checked=true;fields[0].focus()}));
-document.getElementById('new-button').addEventListener('click',clearParty);deleteButton.addEventListener('click',()=>{if(selectedParty&&confirm(`Delete ${selectedParty.name}?`)){deleteForm.action=`{{ url('/parties') }}/${selectedParty.id}`;deleteForm.requestSubmit()}});
+const form=document.getElementById('party-form'),methodField=document.getElementById('method-field'),partyId=document.getElementById('party-id'),saveButton=document.getElementById('save-button'),deleteButton=document.getElementById('delete-button'),deleteForm=document.getElementById('delete-form');
+const fields=['name','account_code','phone','city','address','opening_balance','notes'].map(id=>document.getElementById(id));
+let selectedParty=null,focusedField=null,suppressEscape=false;
+
+function clearParty(){selectedParty=null;form.action='{{ route('parties.store') }}';methodField.value='POST';partyId.value='';saveButton.textContent='Save Party';deleteButton.hidden=true;fields.forEach(f=>f.value=f.id==='opening_balance'?'0.00':'');document.querySelector('input[name="type"][value="Buyer"]').checked=true;document.querySelectorAll('.pt-party').forEach(b=>b.classList.remove('selected'));fields[0].focus()}
+
+document.querySelectorAll('.pt-party').forEach(button=>button.addEventListener('click',()=>{
+  const p=JSON.parse(button.dataset.party);selectedParty=p;
+  document.querySelectorAll('.pt-party').forEach(b=>b.classList.remove('selected'));
+  button.classList.add('selected');
+  form.action=`{{ url('/parties') }}/${p.id}`;methodField.value='PUT';partyId.value=p.id;
+  saveButton.textContent='Update Party';deleteButton.hidden=false;
+  for(const f of fields)f.value=p[f.id]??(f.id==='opening_balance'?'0.00':'');
+  document.querySelector(`input[name="type"][value="${p.type}"]`).checked=true;
+  fields[0].focus();
+}));
+
+document.getElementById('new-button').addEventListener('click',clearParty);
+deleteButton.addEventListener('click',()=>{if(selectedParty&&confirm(`Delete ${selectedParty.name}?`)){deleteForm.action=`{{ url('/parties') }}/${selectedParty.id}`;deleteForm.requestSubmit()}});
+
 fields.forEach((field,index)=>field.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();if(index<fields.length-1)fields[index+1].focus();else form.requestSubmit()}}));
-document.addEventListener('focusin',event=>{const el=event.target;if(el.matches('input:not([type=hidden]),textarea,select'))focusedField=el});document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;if(suppressEscape){suppressEscape=false;return}if(focusedField&&document.activeElement===focusedField){event.preventDefault();focusedField.blur();suppressEscape=true;setTimeout(()=>suppressEscape=false,900);return}event.preventDefault();if(form.dataset.dirty==='true'&&!confirm('Discard unsaved changes and go back?'))return;location.href='{{ route('dashboard') }}'});form.addEventListener('input',()=>form.dataset.dirty='true');form.addEventListener('change',()=>form.dataset.dirty='true');document.getElementById('party-search').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.target.blur();suppressEscape=true;setTimeout(()=>suppressEscape=false,900)}});const selectedId={{ (int) session('selected_party', 0) }};if(selectedId){const selected=[...document.querySelectorAll('.party')].find(b=>JSON.parse(b.dataset.party).id===selectedId);if(selected)selected.click();form.dataset.dirty='false'}else fields[0].focus();
-</script></body></html>
+document.addEventListener('focusin',e=>{const el=e.target;if(el.matches('input:not([type=hidden]),textarea,select'))focusedField=el});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(suppressEscape){suppressEscape=false;return}if(focusedField&&document.activeElement===focusedField){e.preventDefault();focusedField.blur();suppressEscape=true;setTimeout(()=>suppressEscape=false,900);return}e.preventDefault();if(form.dataset.dirty==='true'&&!confirm('Discard unsaved changes?'))return;location.href='{{ route('dashboard') }}'});
+form.addEventListener('input',()=>form.dataset.dirty='true');form.addEventListener('change',()=>form.dataset.dirty='true');
+document.getElementById('party-search').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.target.blur();suppressEscape=true;setTimeout(()=>suppressEscape=false,900)}});
+const selectedId={{ (int) session('selected_party', 0) }};
+if(selectedId){const sel=[...document.querySelectorAll('.pt-party')].find(b=>JSON.parse(b.dataset.party).id===selectedId);if(sel)sel.click();form.dataset.dirty='false'}else fields[0].focus();
+</script>
+</body>
+</html>

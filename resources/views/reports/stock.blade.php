@@ -1,10 +1,111 @@
-﻿<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ $title }} · Financial Management System</title><style>
-:root{font-family:Arial,Helvetica,sans-serif;color:#26364b;background:#f2f4f7}*{box-sizing:border-box}body{margin:0}button,a{font:inherit}.stock-page{width:100%;min-height:calc(100vh - 64px);padding:22px clamp(12px,2vw,32px) 40px}.stock-head{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:18px}.stock-head h1{margin:0 0 5px;color:#193653;font-size:24px}.stock-head p{margin:0;color:#718095;font-size:12px}.stock-actions{display:flex;gap:8px;flex-wrap:wrap}.stock-actions a{padding:9px 12px;background:#fff;border:1px solid #d5dce4;color:#34516e;text-decoration:none;border-radius:4px;font-size:12px}.stock-card{background:white;border:1px solid #d9e0e8;padding:16px;box-shadow:0 4px 14px #21344d0a}.stock-summary{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}.stock-stat{background:#eaf0f6;border:1px solid #d9e3ed;padding:12px 16px;color:#52647a;font-size:12px}.stock-stat strong{display:block;color:#20476c;font-size:20px;margin-top:5px}.stock-scroll{overflow:auto}table{border-collapse:collapse;width:100%;min-width:760px;font-size:12px}th{text-align:left;background:#edf1f5;color:#45576c;padding:10px;border:1px solid #cbd4de;font-size:11px;text-transform:uppercase}td{padding:9px;border:1px solid #d5dce4;color:#3c4e63}.num{text-align:right;font-variant-numeric:tabular-nums}.in{color:#287550;font-weight:700}.out{color:#a34b53;font-weight:700}.empty{text-align:center;padding:32px;color:#7d8a99}.stock-page :focus-visible{outline:2px solid #6e94b8;outline-offset:2px}@media(max-width:620px){.stock-page{padding:15px 9px 26px}.stock-head{align-items:flex-start;flex-direction:column}.stock-card{padding:10px}}
-@media print{body{background:#fff}.stock-page{padding:0}.stock-head,.stock-actions{display:none}.stock-card{border:0;box-shadow:none;padding:0}}
-.stock-parameters{width:min(100%,760px);padding:26px 30px;background:#e8e9eb}.stock-parameters h2{text-align:center;margin:0;color:#26384e;font-size:21px}.stock-parameters>p{text-align:center;margin:9px 0 24px;color:#647184;font-size:13px}.stock-parameter-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.stock-parameter-grid label{display:flex;flex-direction:column;gap:6px;color:#314b69;font-size:12px;font-weight:700}.stock-parameter-grid input,.stock-parameter-grid select{height:40px;padding:0 9px;border:1px solid #bac4cf;background:#fff;color:#27384d}.stock-parameter-actions{display:flex;justify-content:flex-end;margin-top:22px}.stock-parameter-actions button{border:1px solid #24517d;background:#24517d;color:#fff;padding:10px 16px;border-radius:4px;cursor:pointer}.stock-report-actions{justify-content:flex-end;margin-bottom:10px}.stock-paper{padding:22px clamp(12px,2vw,28px)}.stock-report-title{text-align:center;margin:0 0 15px}.stock-report-title h2{margin:0 0 5px;font-family:Georgia,serif;font-size:25px;color:#222}.stock-report-title span{font-size:12px;color:#5c6671}.stock-report-table{min-width:760px}.stock-report-table th,.stock-report-table td{padding:7px 8px;border:1px solid #aeb6c0}.stock-report-table th{background:#f5f6f7;color:#202a34;text-transform:none}.stock-report-table tfoot th{background:#f0f1f2;font-weight:700}@media(max-width:650px){.stock-parameters{padding:20px 14px}.stock-parameter-grid{grid-template-columns:1fr}}@media print{.stock-report-actions{display:none!important}.stock-report-table{min-width:0;font-size:10pt}.stock-report-table th,.stock-report-table td{padding:5px}}\n</style></head><body>@include('components.main-navigation')<main class="stock-page"><header class="stock-head"><div><h1>{{ $title }}</h1><p>Stock movements and delivery orders calculated from saved entries.</p></div><div class="stock-actions"><a href="{{ route('dashboard') }}">Dashboard</a><a href="{{ route('business.page','inventory-management') }}">Inventory Management</a><a href="javascript:window.print()">Print</a></div></header>
-@if($reportKey==='stock-report')
-@if(!$stockPreview)<form class="stock-card stock-parameters" method="get"><input type="hidden" name="preview" value="1"><h2>Report Parameters</h2><p>Choose the stock report options</p><div class="stock-parameter-grid"><label>Up to date<input type="date" name="up_to" value="{{ $upTo }}" required autofocus></label><label>Lifted<select name="lifted"><option value="all" @selected($liftedFilter==='all')>All (%)</option><option value="yes" @selected($liftedFilter==='yes')>Lifted</option><option value="no" @selected($liftedFilter==='no')>Not lifted</option></select></label><label>Show rate<select name="show_rate"><option value="no" @selected(!$showRate)>No</option><option value="yes" @selected($showRate)>Yes</option></select></label></div><div class="stock-parameter-actions"><button type="submit">Preview Stock Report</button></div></form>
-@else<div class="stock-actions stock-report-actions"><a href="{{ route('accounts.report','stock-report') }}">Change parameters</a><a href="javascript:window.print()">Print report</a></div><section class="stock-card stock-paper"><div class="stock-report-title"><h2>STOCK REPORT</h2><span>Stock as on {{ \Illuminate\Support\Carbon::parse($upTo)->format('d/m/Y') }}</span></div><div class="stock-scroll"><table class="stock-report-table"><thead><tr><th>Code</th><th>A/C Title</th><th class="num">In Stock</th><th class="num">Not Lifted</th><th class="num">Godown Stk</th>@if($showRate)<th class="num">Avg Rate</th><th class="num">Estimated Avg. Value</th>@endif</tr></thead><tbody>@forelse($stockSummary as $row)<tr><td>{{ $row['code'] }}</td><td>{{ $row['type'] }}</td><td class="num">{{ number_format($row['in_stock'],3) }}</td><td class="num">{{ number_format($row['not_lifted'],3) }}</td><td class="num">{{ number_format($row['godown'],3) }}</td>@if($showRate)<td class="num">{{ number_format($row['avg_rate'],2) }}</td><td class="num">{{ number_format($row['estimated_value'],2) }}</td>@endif</tr>@empty<tr><td class="empty" colspan="{{ $showRate?7:5 }}">No stock data yet.</td></tr>@endforelse</tbody>@if($stockSummary->isNotEmpty())<tfoot><tr><th colspan="2">Total</th><th class="num">{{ number_format($stockSummary->sum('in_stock'),3) }}</th><th class="num">{{ number_format($stockSummary->sum('not_lifted'),3) }}</th><th class="num">{{ number_format($stockSummary->sum('godown'),3) }}</th>@if($showRate)<th></th><th class="num">{{ number_format($stockSummary->sum('estimated_value'),2) }}</th>@endif</tr></tfoot>@endif</table></div></section>@endif
-@else<section class="stock-card"><div class="stock-scroll"><table><thead><tr><th>Date</th><th>D.O. / Reference</th><th>Buyer</th><th>Contract</th><th>Yarn Type</th><th class="num">Ordered (Bags)</th><th>Status</th></tr></thead><tbody>@forelse($pendingDos as $entry)<tr><td>{{ $entry->entry_date->format('d/m/Y') }}</td><td>{{ $entry->delivery_order_number ?: $entry->reference ?: $entry->voucher_number ?: '—' }}</td><td>{{ $entry->party?->name ?: '—' }}</td><td>{{ $entry->contract_number ?: '—' }}</td><td>{{ $entry->yarn_type ?: $entry->description }}</td><td class="num">{{ number_format((float)$entry->quantity,3) }}</td><td>Not lifted</td></tr>@empty<tr><td class="empty" colspan="7">No pending delivery orders.</td></tr>@endforelse</tbody></table></div></section>@endif</main></body></html>
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{ $title }} · Financial Management System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+  body{background:#f7f9fc;font-family:Inter,system-ui,sans-serif;color:#0a0f1a;margin:0}*{box-sizing:border-box}
+  .rp-wrap{max-width:1600px;margin:0 auto;padding:26px clamp(14px,2.5vw,52px) 54px}
+  .rp-header{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:22px;flex-wrap:wrap}
+  .rp-header h1{font-size:24px;font-weight:800;letter-spacing:-.5px}
+  .rp-header p{font-size:12.5px;color:#64748b;margin-top:3px}
+  .rp-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .rp-btn{height:38px;padding:0 16px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;transition:all .12s;white-space:nowrap}
+  .rp-btn:hover{border-color:#8DFFF9;background:#f7fcfc}
+  .rp-btn.primary{background:#0a0f1a;color:#8DFFF9;border-color:#0a0f1a}
+  .rp-params{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:28px 32px;max-width:620px;box-shadow:0 4px 16px rgba(0,0,0,.07)}
+  .rp-params h2{font-size:20px;font-weight:800;margin-bottom:5px}
+  .rp-params>p{font-size:13px;color:#64748b;margin-bottom:22px}
+  .rp-p-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 20px}
+  .rp-p-field{display:flex;flex-direction:column;gap:5px}
+  .rp-p-field label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#64748b}
+  .rp-p-field input,.rp-p-field select{height:40px;padding:0 11px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;font-size:13px;transition:all .15s}
+  .rp-p-field input:focus,.rp-p-field select:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
+  .rp-params-submit{margin-top:22px;display:flex;justify-content:flex-end}
+  .rp-paper{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:26px clamp(14px,2.5vw,32px);box-shadow:0 4px 16px rgba(0,0,0,.07)}
+  .rp-paper-head{text-align:center;margin-bottom:5px}
+  .rp-paper-head h2{font-size:22px;font-weight:800;letter-spacing:-.4px}
+  .rp-paper-head p{font-size:12.5px;color:#64748b;margin-bottom:16px}
+  .rp-divider{height:3px;background:linear-gradient(90deg,#8DFFF9,#0a0f1a);border-radius:2px;margin-bottom:16px}
+  .rp-scroll{overflow:auto}
+  .rp-table{width:100%;min-width:760px;border-collapse:collapse;font-size:12.5px}
+  .rp-table th{text-align:left;padding:10px 12px;background:#f8fafc;color:#94a3b8;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid #e2e8f0}
+  .rp-table td{padding:10px 12px;border-bottom:1px solid #f1f5f9;color:#374151}
+  .rp-table .num{text-align:right;font-variant-numeric:tabular-nums}
+  .rp-table .in{color:#166534;font-weight:700}
+  .rp-table .out{color:#dc2626;font-weight:700}
+  .rp-table tfoot td,.rp-table tfoot th{font-weight:700;background:#f1f5f9;border-top:2px solid #e2e8f0}
+  .rp-table .empty-row td{text-align:center;padding:32px;color:#94a3b8;font-style:italic}
+  @media(max-width:650px){.rp-wrap{padding:18px 14px 36px}.rp-header{flex-direction:column;align-items:flex-start}.rp-params{padding:20px 16px}.rp-p-grid{grid-template-columns:1fr}}
+  @media print{body{background:#fff}.rp-header,.rp-params,.rp-actions,.app-nav,.page-toolbar{display:none!important}.rp-wrap{padding:5mm}.rp-paper{border:0;box-shadow:none}.rp-scroll{overflow:visible}.rp-table{min-width:0;font-size:9pt}.rp-table th,.rp-table td{padding:5px}}
+  </style>
+</head>
+<body>
+@include('components.main-navigation')
+<main class="rp-wrap">
+  <header class="rp-header">
+    <div><h1>{{ $title }}</h1><p>Stock movements and delivery orders calculated from saved entries.</p></div>
+    <div class="rp-actions">
+      <a class="rp-btn" href="{{ route('dashboard') }}">Dashboard</a>
+      <a class="rp-btn" href="{{ route('business.page','inventory-management') }}">Inventory Management</a>
+      <button class="rp-btn" onclick="window.print()">🖨 Print</button>
+    </div>
+  </header>
 
-
+  @if($reportKey==='stock-report')
+    @if(!$stockPreview)
+    <form class="rp-params" method="get">
+      <input type="hidden" name="preview" value="1">
+      <h2>Stock Report Parameters</h2><p>Choose the stock report options</p>
+      <div class="rp-p-grid">
+        <div class="rp-p-field"><label>Up to Date</label><input type="date" name="up_to" value="{{ $upTo }}" required autofocus></div>
+        <div class="rp-p-field"><label>Lifted</label><select name="lifted"><option value="all" @selected($liftedFilter==='all')>All (%)</option><option value="yes" @selected($liftedFilter==='yes')>Lifted</option><option value="no" @selected($liftedFilter==='no')>Not Lifted</option></select></div>
+        <div class="rp-p-field"><label>Show Rate</label><select name="show_rate"><option value="no" @selected(!$showRate)>No</option><option value="yes" @selected($showRate)>Yes</option></select></div>
+      </div>
+      <div class="rp-params-submit"><button class="rp-btn primary" type="submit">Preview Stock Report</button></div>
+    </form>
+    @else
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:14px">
+      <a class="rp-btn" href="{{ route('accounts.report','stock-report') }}">Change Parameters</a>
+      <button class="rp-btn" onclick="window.print()">🖨 Print</button>
+    </div>
+    <div class="rp-paper">
+      <div class="rp-paper-head">
+        <h2>STOCK REPORT</h2>
+        <p>Stock as on {{ \Illuminate\Support\Carbon::parse($upTo)->format('d/m/Y') }}</p>
+      </div>
+      <div class="rp-divider"></div>
+      <div class="rp-scroll"><table class="rp-table">
+        <thead><tr><th>Code</th><th>A/C Title</th><th class="num">In Stock</th><th class="num">Not Lifted</th><th class="num">Godown Stock</th>@if($showRate)<th class="num">Avg Rate</th><th class="num">Est. Avg. Value</th>@endif</tr></thead>
+        <tbody>
+          @forelse($stockSummary as $row)
+          <tr><td>{{ $row['code'] }}</td><td>{{ $row['type'] }}</td><td class="num">{{ number_format($row['in_stock'],3) }}</td><td class="num">{{ number_format($row['not_lifted'],3) }}</td><td class="num">{{ number_format($row['godown'],3) }}</td>@if($showRate)<td class="num">{{ number_format($row['avg_rate'],2) }}</td><td class="num">{{ number_format($row['estimated_value'],2) }}</td>@endif</tr>
+          @empty
+          <tr class="empty-row"><td colspan="{{ $showRate?7:5 }}">No stock data yet.</td></tr>
+          @endforelse
+        </tbody>
+        @if($stockSummary->isNotEmpty())
+        <tfoot><tr><th colspan="2">Total</th><th class="num">{{ number_format($stockSummary->sum('in_stock'),3) }}</th><th class="num">{{ number_format($stockSummary->sum('not_lifted'),3) }}</th><th class="num">{{ number_format($stockSummary->sum('godown'),3) }}</th>@if($showRate)<th></th><th class="num">{{ number_format($stockSummary->sum('estimated_value'),2) }}</th>@endif</tr></tfoot>
+        @endif
+      </table></div>
+    </div>
+    @endif
+  @else
+  <div class="rp-paper">
+    <div class="rp-paper-head"><h2>{{ strtoupper($title) }}</h2><p>Delivery orders and stock status</p></div>
+    <div class="rp-divider"></div>
+    <div class="rp-scroll"><table class="rp-table">
+      <thead><tr><th>Date</th><th>D.O. / Reference</th><th>Buyer</th><th>Contract</th><th>Yarn Type</th><th class="num">Ordered (Bags)</th><th>Status</th></tr></thead>
+      <tbody>
+        @forelse($pendingDos as $entry)
+        <tr><td>{{ $entry->entry_date->format('d/m/Y') }}</td><td>{{ $entry->delivery_order_number ?: $entry->reference ?: $entry->voucher_number ?: '—' }}</td><td>{{ $entry->party?->name ?: '—' }}</td><td>{{ $entry->contract_number ?: '—' }}</td><td>{{ $entry->yarn_type ?: $entry->description }}</td><td class="num">{{ number_format((float)$entry->quantity,3) }}</td><td>Not lifted</td></tr>
+        @empty
+        <tr class="empty-row"><td colspan="7">No pending delivery orders.</td></tr>
+        @endforelse
+      </tbody>
+    </table></div>
+  </div>
+  @endif
+</main></body></html>

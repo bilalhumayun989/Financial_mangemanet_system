@@ -1,20 +1,192 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ $title }} - Ledger Desk</title><style>
-:root{font-family:Arial,Helvetica,sans-serif;color:#26352e;background:#edf0ed}*{box-sizing:border-box}body{margin:0}button,input,select,textarea{font:inherit}.bar{height:32px;background:#fff;border-bottom:1px solid #cbd2cd;padding:7px 12px;font-size:13px;font-weight:bold}.nav{height:38px;background:#f0f2f0;border-bottom:1px solid #c7cec9;padding:0 10px;display:flex;align-items:center;gap:0}.nav a{padding:11px 12px;color:#344139;text-decoration:none;font-size:13px}.nav a:hover,.nav a:focus{background:#dce8e0;outline:none}.wrap{max-width:1200px;margin:auto;padding:25px 28px}.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}.head h1{font-size:23px;margin:0 0 5px}.head p{font-size:12px;color:#77837b;margin:0}.panel{background:#fff;border:1px solid #d6ddd8;padding:18px;margin-bottom:14px}.stats{display:flex;gap:12px;margin-bottom:14px}.stat{background:#edf3ef;border:1px solid #d9e4dc;padding:9px 13px;font-size:12px;color:#637068}.stat strong{color:#294d39;font-size:15px;margin-left:6px}.formgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}.field{display:flex;flex-direction:column;gap:5px}.field.wide{grid-column:span 2}.field label{font-size:12px;color:#526158;font-weight:bold}.field input,.field select,.field textarea{width:100%;border:1px solid #cfd8d2;background:#fff;padding:9px 10px;min-height:38px;border-radius:2px}.field input:focus,.field select:focus,.field textarea:focus{outline:2px solid #83a790;border-color:#668c72}.actions{display:flex;gap:8px;margin-top:13px}.btn{border:1px solid #bfcac2;background:#f2f4f2;padding:8px 15px;cursor:pointer;color:#304137}.btn.primary{background:#527b61;color:#fff;border-color:#456d54}.btn.danger{color:#a43e36}.btn:focus-visible{outline:2px solid #739a7e}.flash{padding:9px 12px;background:#e0eee4;color:#315f42;margin-bottom:12px;font-size:13px}.error{padding:9px;background:#fff0ed;color:#a03a34;margin-bottom:12px}.search{display:flex;gap:7px;margin-bottom:9px}.search input{height:36px;padding:0 10px;border:1px solid #cfd8d2;flex:1}.list{border-collapse:collapse;width:100%;font-size:12px}.list th,.list td{text-align:left;padding:9px;border-bottom:1px solid #e2e7e3}.list th{background:#f0f3f0;color:#617067;font-weight:bold}.rowbtn{border:0;background:transparent;padding:2px;cursor:pointer;color:#345b42;text-decoration:underline}.small{color:#7c8880}.hint{margin-top:10px;font-size:11px;color:#7c8880}.hint kbd{background:#f1f3f1;border:1px solid #d5dcd7;padding:2px 4px}@media(max-width:800px){.formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{padding:16px 12px}.tablewrap{overflow:auto}}@media(max-width:480px){.formgrid{grid-template-columns:1fr}.field.wide{grid-column:auto}.nav{overflow:auto}.head{align-items:flex-start}}
-</style></head><body>@include('components.main-navigation')<main @class(['wrap', 'purchase-voucher-layout' => $pageKey === 'purchase-voucher', 'sale-contract-layout' => $pageKey === 'sale-contract', 'cash-payment-layout' => $pageKey === 'cash-payment', 'cash-receipt-layout' => $pageKey === 'cash-receipt'])><header class="head"><div><h1>{{ $title }}</h1><p>{{ $group }}@if($shortcut) · Shortcut: Shift+{{ $shortcut }}@endif</p></div><a href="{{ route('dashboard') }}" class="small">Back to Dashboard (Esc)</a></header>
-@if(session('success'))<div class="flash">{{ session('success') }}</div>@endif @if($errors->any())<div class="error">Please correct the highlighted entry: {{ $errors->first() }}</div>@endif
-@if($pageKey==='sale-voucher') @include('business.sale-voucher') @elseif($pageKey==='purchase-voucher') @include('business.purchase-voucher') @elseif($pageKey==='sale-contract') @include('business.sale-contract') @elseif(in_array($pageKey,['cash-payment','cash-receipt'],true)) @include('business.cash-payment') @else
-<div class="stats"><div class="stat">Inventory movement balance <strong>{{ number_format((float)$totals['inventory'],3) }} units</strong></div><div class="stat">Capital after drawings <strong>{{ number_format((float)$totals['capital'],2) }}</strong></div></div>
-<section class="panel"><form id="entry-form" method="post" action="{{ route('business.store',$pageKey) }}">@csrf<input type="hidden" id="method-field" name="_method" value="POST"><div class="formgrid">
-<div class="field"><label for="entry_date">Date *</label><input id="entry_date" name="entry_date" type="date" required value="{{ old('entry_date',now()->toDateString()) }}"></div><div class="field"><label for="reference">Reference</label><input id="reference" name="reference" maxlength="100" value="{{ old('reference') }}" placeholder="Use same reference to link documents"></div>
-<div class="field"><label for="party_id">Party</label><select id="party_id" name="party_id"><option value="">Choose party</option>@foreach($parties as $party)<option value="{{ $party->id }}">{{ $party->name }} ({{ $party->type }})</option>@endforeach</select></div><div class="field"><label for="entry_type">Entry type</label><select id="entry_type" name="entry_type"><option value="">Select type</option>@foreach(['Inward','Credit Slip','Debit Slip','Outward','Cash In','Cash Out','Deposit','Withdrawal','Asset','Liability','Income','Expense'] as $type)<option>{{ $type }}</option>@endforeach</select></div>
-<div class="field wide"><label for="description">Description *</label><input id="description" name="description" maxlength="200" required value="{{ old('description') }}"></div><div class="field"><label for="yarn_type">Yarn type</label><input id="yarn_type" name="yarn_type" maxlength="100" value="{{ old('yarn_type') }}" placeholder="e.g. 30s Cotton"></div><div class="field"><label for="quantity">Quantity / bags</label><input id="quantity" name="quantity" type="number" step="0.001" min="0" value="{{ old('quantity') }}"></div><div class="field"><label for="unit_price">Unit price</label><input id="unit_price" name="unit_price" type="number" step="0.01" min="0" value="{{ old('unit_price') }}"></div>
-<div class="field"><label for="amount">Amount</label><input id="amount" name="amount" type="number" step="0.01" min="0" value="{{ old('amount','0.00') }}"></div>@if($pageKey==='delivery-order')<div class="field"><label for="lifted">Delivery status</label><select id="lifted" name="lifted" value="0"><option value="0">Pending / not lifted</option><option value="1">Lifted</option></select></div>@else<input type="hidden" id="lifted" name="lifted" value="0">@endif<div class="field wide"><label for="notes">Notes</label><input id="notes" name="notes" maxlength="2000" value="{{ old('notes') }}"></div></div><div class="actions"><button class="btn primary" id="save-button">Save</button><button class="btn" type="button" id="new-button">New</button><button class="btn danger" type="button" id="delete-button" hidden>Delete</button></div></form><form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form><div class="hint">Enter moves to the next field; Enter on the last field saves. Esc leaves a field first. Same reference links an order / contract / voucher movement and prevents counting it twice.</div></section>
-<section class="panel"><h2 style="font-size:15px;margin:0 0 11px">Saved entries ({{ $entries->count() }})</h2><form class="search" method="get"><input name="search" type="search" placeholder="Search reference, description or notes" value="{{ request('search') }}"><button class="btn">Search</button></form><div class="tablewrap"><table class="list"><thead><tr><th>Date</th><th>Reference</th><th>Description</th><th>Party</th><th>Quantity</th><th>Amount</th><th>Action</th></tr></thead><tbody>@forelse($entries as $entry)<tr><td>{{ $entry->entry_date->format('Y-m-d') }}</td><td>{{ $entry->reference ?: '—' }}</td><td>{{ $entry->description }}</td><td>{{ optional($parties->firstWhere('id',$entry->party_id))->name ?: '—' }}</td><td>{{ $entry->quantity ?? '—' }}</td><td>{{ number_format((float)$entry->amount,2) }}</td><td><button type="button" class="rowbtn edit-entry" data-entry='@json($entry)'>Edit</button> · <button type="button" class="rowbtn delete-entry" data-id="{{ $entry->id }}">Delete</button></td></tr>@empty<tr><td colspan="7" class="small">No entries saved yet.</td></tr>@endforelse</tbody></table></div></section>@endif</main>
-@if(!in_array($pageKey,['sale-voucher','purchase-voucher','sale-contract','cash-payment','cash-receipt'],true))<script>
-const form=document.getElementById('entry-form'),method=document.getElementById('method-field'),save=document.getElementById('save-button'),del=document.getElementById('delete-button'),deleteForm=document.getElementById('delete-form'),fields=['entry_date','reference','party_id','entry_type','description','yarn_type','quantity','unit_price','amount','lifted','notes'].map(id=>document.getElementById(id)).filter(Boolean);let selected=null,escapeLeft=false;
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{ $title }} · Financial Management System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+  body{background:#f7f9fc}
+  /* Generic page styles built on design-system */
+  .bp-wrap{max-width:1600px;margin:0 auto;padding:26px clamp(14px,2.5vw,52px) 54px}
+  .bp-wrap.full-width{max-width:none;padding-left:clamp(14px,2vw,36px);padding-right:clamp(14px,2vw,36px)}
+  .bp-header{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:22px;flex-wrap:wrap}
+  .bp-header-left h1{font-size:24px;font-weight:800;letter-spacing:-.5px;color:#0a0f1a}
+  .bp-header-left p{font-size:12.5px;color:#64748b;margin-top:3px}
+  .bp-flash{padding:12px 16px;border-radius:8px;font-size:13px;border:1px solid;margin-bottom:16px;background:#f0fdf4;color:#166534;border-color:#86efac}
+  .bp-error{padding:12px 16px;border-radius:8px;font-size:13px;border:1px solid;margin-bottom:16px;background:#fef2f2;color:#991b1b;border-color:#fca5a5}
+  /* Entry form card */
+  .bp-form-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:22px 26px;margin-bottom:18px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+  .bp-form-card .accent-stripe{height:3px;background:linear-gradient(90deg,#8DFFF9,#0a0f1a);border-radius:2px 2px 0 0;margin:-22px -26px 20px;border-radius:14px 14px 0 0}
+  .bp-form-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+  .bp-form-grid .span2{grid-column:span 2}
+  .bp-form-grid .span3{grid-column:span 3}
+  .bp-form-grid .span4{grid-column:1/-1}
+  .bp-field{display:flex;flex-direction:column;gap:5px}
+  .bp-field label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#64748b}
+  .bp-input{width:100%;height:40px;padding:0 11px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:13px;transition:all .15s}
+  .bp-input:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
+  .bp-select{width:100%;height:40px;padding:0 11px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:13px;cursor:pointer;transition:all .15s}
+  .bp-select:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
+  .bp-actions{display:flex;gap:9px;margin-top:20px;flex-wrap:wrap}
+  .bp-btn{height:40px;padding:0 18px;border:1px solid #d1d9e0;border-radius:8px;background:#fff;color:#0a0f1a;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;white-space:nowrap}
+  .bp-btn:hover{background:#f7f9fc;border-color:#00C9C0}
+  .bp-btn:focus-visible{outline:2px solid #8DFFF9;outline-offset:2px}
+  .bp-btn.primary{background:#0a0f1a;color:#8DFFF9;border-color:#0a0f1a}
+  .bp-btn.primary:hover{background:#1e293b}
+  .bp-btn.danger{color:#dc2626;border-color:#fca5a5}
+  .bp-btn.danger:hover{background:#fef2f2}
+  /* Stats bar */
+  .bp-stats{display:flex;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+  .bp-stat{padding:10px 16px;background:#fff;border:1px solid #e2e8f0;border-radius:9px;font-size:12px;color:#64748b;border-left:3px solid #8DFFF9}
+  .bp-stat strong{color:#0a0f1a;font-size:15px;margin-left:6px}
+  /* Entry table */
+  .bp-table-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+  .bp-table-header{padding:16px 22px;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .bp-table-title{font-size:14px;font-weight:700;color:#0a0f1a}
+  .bp-table-search{display:flex;gap:8px}
+  .bp-table-search input{height:36px;padding:0 11px;border:1px solid #d1d9e0;border-radius:7px;min-width:220px;font-size:13px;color:#0a0f1a}
+  .bp-table-search input:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
+  .bp-table-scroll{overflow:auto}
+  .bp-table{width:100%;border-collapse:collapse;font-size:12.5px;white-space:nowrap}
+  .bp-table th{padding:10px 14px;background:#f8fafc;color:#94a3b8;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid #f1f5f9;text-align:left}
+  .bp-table td{padding:10px 14px;border-bottom:1px solid #f8fafc;color:#374151}
+  .bp-table tbody tr:hover{background:#fafcff}
+  .bp-table .empty-row td{text-align:center;padding:32px;color:#94a3b8;font-style:italic}
+  .bp-rowbtn{border:0;background:transparent;color:#00C9C0;font-size:12px;font-weight:600;cursor:pointer;text-decoration:underline;padding:0}
+  .bp-rowbtn.danger{color:#dc2626}
+  .bp-hint{font-size:11.5px;color:#94a3b8;margin-top:12px;padding:10px 14px;background:#f8fafc;border-radius:7px}
+  @media(max-width:900px){.bp-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bp-wrap{padding:18px 14px 36px}}
+  @media(max-width:520px){.bp-form-grid{grid-template-columns:1fr}.bp-form-grid .span2,.bp-form-grid .span3,.bp-form-grid .span4{grid-column:auto}.bp-header{align-items:flex-start;flex-direction:column}}
+  </style>
+</head>
+<body>
+@include('components.main-navigation')
+
+<main @class(['bp-wrap', 'full-width' => in_array($pageKey,['purchase-voucher','sale-contract','cash-payment','cash-receipt','sale-voucher'])])>
+  <header class="bp-header">
+    <div class="bp-header-left">
+      <h1>{{ $title }}</h1>
+      <p>{{ $group }}@if($shortcut) · Shortcut: Shift+{{ $shortcut }}@endif</p>
+    </div>
+  </header>
+
+  @if(session('success'))<div class="bp-flash" role="status">{{ session('success') }}</div>@endif
+  @if($errors->any())<div class="bp-error" role="alert">{{ $errors->first() }}</div>@endif
+
+  @if($pageKey==='sale-voucher')
+    @include('business.sale-voucher')
+  @elseif($pageKey==='purchase-voucher')
+    @include('business.purchase-voucher')
+  @elseif($pageKey==='sale-contract')
+    @include('business.sale-contract')
+  @elseif(in_array($pageKey,['cash-payment','cash-receipt'],true))
+    @include('business.cash-payment')
+  @else
+  {{-- Generic entry page --}}
+  <div class="bp-stats">
+    <div class="bp-stat">Inventory balance <strong>{{ number_format((float)$totals['inventory'],3) }} units</strong></div>
+    <div class="bp-stat">Capital after drawings <strong>Rs {{ number_format((float)$totals['capital'],2) }}</strong></div>
+  </div>
+
+  <div class="bp-form-card">
+    <div class="accent-stripe"></div>
+    <form id="entry-form" method="post" action="{{ route('business.store',$pageKey) }}">
+      @csrf
+      <input type="hidden" id="method-field" name="_method" value="POST">
+      <div class="bp-form-grid">
+        <div class="bp-field"><label for="entry_date">Date *</label><input class="bp-input" id="entry_date" name="entry_date" type="date" required value="{{ old('entry_date',now()->toDateString()) }}"></div>
+        <div class="bp-field"><label for="reference">Reference</label><input class="bp-input" id="reference" name="reference" maxlength="100" value="{{ old('reference') }}" placeholder="Links documents"></div>
+        <div class="bp-field"><label for="party_id">Party</label>
+          <select class="bp-select" id="party_id" name="party_id">
+            <option value="">Choose party</option>
+            @foreach($parties as $party)<option value="{{ $party->id }}">{{ $party->name }} ({{ $party->type }})</option>@endforeach
+          </select>
+        </div>
+        <div class="bp-field"><label for="entry_type">Entry Type</label>
+          <select class="bp-select" id="entry_type" name="entry_type">
+            <option value="">Select type</option>
+            @foreach(['Inward','Credit Slip','Debit Slip','Outward','Cash In','Cash Out','Deposit','Withdrawal','Asset','Liability','Income','Expense'] as $type)<option>{{ $type }}</option>@endforeach
+          </select>
+        </div>
+        <div class="bp-field span2"><label for="description">Description *</label><input class="bp-input" id="description" name="description" maxlength="200" required value="{{ old('description') }}"></div>
+        <div class="bp-field"><label for="yarn_type">Yarn Type</label><input class="bp-input" id="yarn_type" name="yarn_type" maxlength="100" value="{{ old('yarn_type') }}" placeholder="e.g. 30s Cotton"></div>
+        <div class="bp-field"><label for="quantity">Quantity / Bags</label><input class="bp-input" id="quantity" name="quantity" type="number" step="0.001" min="0" value="{{ old('quantity') }}"></div>
+        <div class="bp-field"><label for="unit_price">Unit Price</label><input class="bp-input" id="unit_price" name="unit_price" type="number" step="0.01" min="0" value="{{ old('unit_price') }}"></div>
+        <div class="bp-field"><label for="amount">Amount</label><input class="bp-input" id="amount" name="amount" type="number" step="0.01" min="0" value="{{ old('amount','0.00') }}"></div>
+        @if($pageKey==='delivery-order')
+          <div class="bp-field"><label for="lifted">Delivery Status</label>
+            <select class="bp-select" id="lifted" name="lifted">
+              <option value="0">Pending / not lifted</option>
+              <option value="1">Lifted</option>
+            </select>
+          </div>
+        @else
+          <input type="hidden" id="lifted" name="lifted" value="0">
+        @endif
+        <div class="bp-field span2"><label for="notes">Notes</label><input class="bp-input" id="notes" name="notes" maxlength="2000" value="{{ old('notes') }}"></div>
+      </div>
+      <div class="bp-actions">
+        <button class="bp-btn primary" id="save-button">Save</button>
+        <button class="bp-btn" type="button" id="new-button">New</button>
+        <button class="bp-btn danger" type="button" id="delete-button" hidden>Delete</button>
+      </div>
+    </form>
+    <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
+    <p class="bp-hint">Enter moves to the next field; Enter on the last field saves. Esc leaves a field. Same reference links an order/contract/voucher movement.</p>
+  </div>
+
+  <div class="bp-table-card">
+    <div class="bp-table-header">
+      <div class="bp-table-title">Saved Entries ({{ $entries->count() }})</div>
+      <form class="bp-table-search" method="get">
+        <input name="search" type="search" placeholder="Search reference, description…" value="{{ request('search') }}">
+        <button class="bp-btn">Search</button>
+      </form>
+    </div>
+    <div class="bp-table-scroll">
+      <table class="bp-table">
+        <thead><tr><th>Date</th><th>Reference</th><th>Description</th><th>Party</th><th>Qty</th><th>Amount</th><th>Actions</th></tr></thead>
+        <tbody>
+          @forelse($entries as $entry)
+          <tr>
+            <td>{{ $entry->entry_date->format('Y-m-d') }}</td>
+            <td>{{ $entry->reference ?: '—' }}</td>
+            <td>{{ $entry->description }}</td>
+            <td>{{ optional($parties->firstWhere('id',$entry->party_id))->name ?: '—' }}</td>
+            <td>{{ $entry->quantity ?? '—' }}</td>
+            <td>Rs {{ number_format((float)$entry->amount,2) }}</td>
+            <td style="display:flex;gap:10px">
+              <button type="button" class="bp-rowbtn edit-entry" data-entry='@json($entry)'>Edit</button>
+              <button type="button" class="bp-rowbtn danger delete-entry" data-id="{{ $entry->id }}">Delete</button>
+            </td>
+          </tr>
+          @empty
+          <tr class="empty-row"><td colspan="7">No entries saved yet.</td></tr>
+          @endforelse
+        </tbody>
+      </table>
+    </div>
+  </div>
+  @endif
+</main>
+
+@if(!in_array($pageKey,['sale-voucher','purchase-voucher','sale-contract','cash-payment','cash-receipt'],true))
+<script>
+const form=document.getElementById('entry-form'),method=document.getElementById('method-field'),save=document.getElementById('save-button'),del=document.getElementById('delete-button'),deleteForm=document.getElementById('delete-form');
+const fields=['entry_date','reference','party_id','entry_type','description','yarn_type','quantity','unit_price','amount','lifted','notes'].map(id=>document.getElementById(id)).filter(Boolean);
+let selected=null,escapeLeft=false;
 function fresh(){selected=null;form.action='{{ route('business.store',$pageKey) }}';method.value='POST';save.textContent='Save';del.hidden=true;fields.forEach((f,i)=>f.value=i===0?'{{ now()->toDateString() }}':f.id==='amount'?'0.00':f.id==='lifted'?'0':'');form.dataset.dirty='false';fields[0].focus()}
 document.querySelectorAll('.edit-entry').forEach(b=>b.addEventListener('click',()=>{const e=JSON.parse(b.dataset.entry);selected=e;form.action=`{{ url('/business/'.$pageKey) }}/${e.id}`;method.value='PUT';save.textContent='Update';del.hidden=false;for(const f of fields)f.value=e[f.id]??(f.id==='amount'?'0.00':'');form.dataset.dirty='false';fields[0].focus()}));
-document.querySelectorAll('.delete-entry').forEach(b=>b.addEventListener('click',()=>{if(confirm('Delete this entry?')){deleteForm.action=`{{ url('/business/'.$pageKey) }}/${b.dataset.id}`;deleteForm.requestSubmit()}}));document.getElementById('new-button').addEventListener('click',fresh);del.addEventListener('click',()=>{if(selected&&confirm('Delete this entry?')){deleteForm.action=`{{ url('/business/'.$pageKey) }}/${selected.id}`;deleteForm.requestSubmit()}});
-fields.forEach((f,i)=>f.addEventListener('keydown',e=>{if(e.key==='Enter'&&f.tagName!=='TEXTAREA'){e.preventDefault();i===fields.length-1?form.requestSubmit():fields[i+1].focus()}}));document.addEventListener('input',e=>{if(form.contains(e.target))form.dataset.dirty='true'});document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(document.activeElement.matches('input,select,textarea')){e.preventDefault();document.activeElement.blur();escapeLeft=true;setTimeout(()=>escapeLeft=false,800);return}if(escapeLeft){escapeLeft=false;return}if(form.dataset.dirty==='true'&&!confirm('Discard unsaved changes and go back?'))return;location.href='{{ route('dashboard') }}'});fields[0].focus();
-</script>@endif</body></html>
-
+document.querySelectorAll('.delete-entry').forEach(b=>b.addEventListener('click',()=>{if(confirm('Delete this entry?')){deleteForm.action=`{{ url('/business/'.$pageKey) }}/${b.dataset.id}`;deleteForm.requestSubmit()}}));
+document.getElementById('new-button').addEventListener('click',fresh);
+del.addEventListener('click',()=>{if(selected&&confirm('Delete this entry?')){deleteForm.action=`{{ url('/business/'.$pageKey) }}/${selected.id}`;deleteForm.requestSubmit()}});
+fields.forEach((f,i)=>f.addEventListener('keydown',e=>{if(e.key==='Enter'&&f.tagName!=='TEXTAREA'){e.preventDefault();i===fields.length-1?form.requestSubmit():fields[i+1].focus()}}));
+document.addEventListener('input',e=>{if(form.contains(e.target))form.dataset.dirty='true'});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(document.activeElement.matches('input,select,textarea')){e.preventDefault();document.activeElement.blur();escapeLeft=true;setTimeout(()=>escapeLeft=false,800);return}if(escapeLeft){escapeLeft=false;return}if(form.dataset.dirty==='true'&&!confirm('Discard unsaved changes?'))return;location.href='{{ route('dashboard') }}'});
+fields[0].focus();
+</script>
+@endif
+</body>
+</html>
