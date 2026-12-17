@@ -142,7 +142,7 @@
       <input type="hidden" id="notes" name="notes" value="">
 
       <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:14px;flex-wrap:wrap">
-        <label class="sv-lifted-row"><input class="voucher-focus" id="lifted-check" type="checkbox" value="1"> Lifted / Dispatched</label>
+        <label class="sv-lifted-row"><input class="voucher-focus" id="lifted-check" type="checkbox" value="1"> D.O. lifted / dispatched</label>
         <div class="sv-total-box"><div class="label">Invoice Total</div><div class="amount" id="total-text">—</div></div>
       </div>
 
@@ -159,7 +159,7 @@
 <!-- Ledger -->
 <div class="sv-ledger" id="sv-ledger">
   <div class="sv-ledger-header">
-    <div class="sv-ledger-title">Saved Sale Vouchers ({{ $entries->count() }})</div>
+    <div class="sv-ledger-title">Saved Sale Vouchers / D.O.s ({{ $entries->count() }})</div>
     <form class="sv-search" method="get">
       <input name="search" type="search" placeholder="Search voucher, buyer, D.O. or yarn quality" value="{{ request('search') }}">
       <button class="sv-btn">Search</button>

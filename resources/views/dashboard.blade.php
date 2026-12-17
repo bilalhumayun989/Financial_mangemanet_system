@@ -430,7 +430,7 @@ button{font:inherit}
     </a>
 
     {{-- Pending DOs --}}
-    <a class="metric-card {{ $pendingDos->isNotEmpty()?'mc-red':'mc-cyan' }}" href="{{ route('business.page','delivery-order') }}">
+    <a class="metric-card {{ $pendingDos->isNotEmpty()?'mc-red':'mc-cyan' }}" href="{{ route('business.page','sale-voucher') }}">
       <div class="metric-icon">
         <svg viewBox="0 0 20 20"><path d="M2 4h16v2l-5 4v7l-6-2V10L2 6V4z"/></svg>
       </div>
@@ -515,8 +515,7 @@ button{font:inherit}
           @foreach([
             ['Add Party','1','parties','party'],
             ['Purchase Voucher','9','purchase-voucher','business'],
-            ['Sale Voucher','W','sale-voucher','business'],
-            ['Delivery Order','E','delivery-order','business'],
+            ['Sale Voucher / D.O.','W','sale-voucher','business'],
             ['Cash Payment','5','cash-payment','business'],
             ['Cash Receipt','6','cash-receipt','business'],
             ['Day Book','G','day-book','report'],

@@ -200,7 +200,6 @@
           @foreach([
             ['Sale Contract','Q','sale-contract'],
             ['Sale Voucher / D.O.','W','sale-voucher'],
-            ['DO (Delivery Order)','E','delivery-order'],
           ] as [$item,$key,$slug])
           <a class="nav-drop-item" role="menuitem"
              href="{{ route('business.page',$slug) }}"

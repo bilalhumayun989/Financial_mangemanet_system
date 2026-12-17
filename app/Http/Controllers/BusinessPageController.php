@@ -15,11 +15,15 @@ class BusinessPageController extends Controller
 {
     public function show(Request $request, string $page): View|RedirectResponse
     {
+        if ($page === 'delivery-order') {
+            return redirect()->route('business.page','sale-voucher')->with('success','Delivery Orders are now managed from Sale Voucher / D.O.');
+        }
         $config = config("business.pages.{$page}");
         abort_unless($config, 404);
 
         $searchablePages = ['cash-payment','cash-receipt','journal-voucher','cash-detail','capital-tracking','drawings','purchase-contract','purchase-voucher','sale-contract','sale-voucher','delivery-order','inventory-management','invoice-parties'];
-        $entries = BusinessEntry::when($page !== 'searching-program', fn ($q) => $q->where('page', $page))
+        $entries = BusinessEntry::when(! in_array($page,['searching-program','sale-voucher'],true), fn ($q) => $q->where('page', $page))
+            ->when($page === 'sale-voucher', fn ($q) => $q->whereIn('page',['sale-voucher','delivery-order']))
             ->when($page === 'searching-program', fn ($q) => $q->whereIn('page',$searchablePages))
             ->when(in_array($page, ['cash-payment','cash-receipt'], true), fn ($q) => $q->whereNotNull('voucher_number'))
             ->when($request->filled('search'), fn ($q) => $q->where(fn ($sub) => $sub->where('reference', 'like', '%'.$request->search.'%')->orWhere('voucher_number', 'like', '%'.$request->search.'%')->orWhere('delivery_order_number', 'like', '%'.$request->search.'%')->orWhere('yarn_type', 'like', '%'.$request->search.'%')->orWhere('description', 'like', '%'.$request->search.'%')->orWhere('notes', 'like', '%'.$request->search.'%')->orWhereHas('party', fn ($party) => $party->where('name', 'like', '%'.$request->search.'%'))->orWhereHas('broker', fn ($broker) => $broker->where('name', 'like', '%'.$request->search.'%'))))
@@ -65,7 +69,8 @@ class BusinessPageController extends Controller
 
     public function update(Request $request, string $page, BusinessEntry $entry): RedirectResponse
     {
-        abort_unless(config("business.pages.{$page}") && $entry->page === $page, 404);
+        $legacyDeliveryOrder = $page === 'sale-voucher' && $entry->page === 'delivery-order';
+        abort_unless(config("business.pages.{$page}") && ($entry->page === $page || $legacyDeliveryOrder), 404);
         if (in_array($page, ['cash-payment','cash-receipt'], true)) return $this->saveCashVoucher($request, $page, $entry);
         $data = $this->validated($request, config("business.pages.{$page}")[3]);
         $data = $this->prepareVoucher($data, $page);
@@ -86,13 +91,15 @@ class BusinessPageController extends Controller
             if ((float) ($data['quantity'] ?? 0) < $issued) throw ValidationException::withMessages(['quantity' => "At least {$issued} bags are already issued against this contract."]);
         }
         $this->ensureSaleDispatchAvailable($data, $page, $entry);
+        if ($legacyDeliveryOrder) $data['page'] = 'sale-voucher';
         $entry->update($data);
         return redirect()->route('business.page', $page)->with('success', 'Entry updated.')->with('selected_entry', $entry->id);
     }
 
     public function destroy(string $page, BusinessEntry $entry): RedirectResponse
     {
-        abort_unless(config("business.pages.{$page}") && $entry->page === $page, 404);
+        $legacyDeliveryOrder = $page === 'sale-voucher' && $entry->page === 'delivery-order';
+        abort_unless(config("business.pages.{$page}") && ($entry->page === $page || $legacyDeliveryOrder), 404);
         if (in_array($page, ['cash-payment','cash-receipt'], true)) {
             BusinessEntry::where('page',$page)->where('voucher_number',$entry->voucher_number)->delete();
             return redirect()->route('business.page',$page)->with('success',config("business.pages.{$page}")[0].' voucher deleted.');
