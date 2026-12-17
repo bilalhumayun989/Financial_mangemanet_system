@@ -7,8 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
-  body{background:#f7f9fc}
-  .pt-wrap{max-width:1400px;margin:0 auto;padding:28px clamp(14px,2.5vw,52px) 54px}
+  body{background:#f7f9fc;min-height:100vh}
+  .pt-wrap{width:100%;max-width:none;min-height:calc(100vh - 64px);margin:0;padding:28px clamp(18px,3vw,56px) 40px;display:flex;flex-direction:column}
   .pt-header{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:24px;flex-wrap:wrap}
   .pt-header h1{font-size:26px;font-weight:800;letter-spacing:-.5px;color:#0a0f1a}
   .pt-header p{font-size:12.5px;color:#64748b;margin-top:3px}
@@ -16,18 +16,21 @@
   .pt-error-summary{padding:12px 16px;border-radius:8px;font-size:13px;border:1px solid #fca5a5;background:#fef2f2;color:#991b1b;margin-bottom:16px}
   .pt-error-summary ul{margin:5px 0 0;padding-left:20px}
 
-  .pt-layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,.8fr);gap:20px;align-items:start}
+  .pt-layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(340px,.8fr);gap:22px;align-items:stretch;flex:1}
+  .pt-layout>section,.pt-layout>aside{min-width:0}
+  .pt-layout>section,.pt-layout>aside,.pt-form-card,.pt-list-card{height:100%}
 
   /* Form panel */
   .pt-form-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.07)}
   .pt-form-stripe{height:3px;background:linear-gradient(90deg,#8DFFF9,#0a0f1a)}
-  .pt-form-inner{padding:22px 26px}
+  .pt-form-inner{padding:clamp(22px,2.2vw,38px) clamp(24px,3vw,52px)}
   .pt-form-title{font-size:16px;font-weight:700;color:#0a0f1a;margin-bottom:18px}
   .pt-chips{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
   .pt-chip input{position:absolute;opacity:0;width:0;height:0}
   .pt-chip span{display:block;padding:7px 18px;border:1.5px solid #d1d9e0;border-radius:20px;font-size:13px;font-weight:500;cursor:pointer;transition:all .12s}
   .pt-chip input:checked+span{background:#0a0f1a;color:#8DFFF9;border-color:#0a0f1a}
   .pt-chip input:focus-visible+span{outline:2px solid #8DFFF9;outline-offset:2px}
+  .pt-chip span:hover{border-color:#00C9C0;background:#f0fdfc}
 
   .pt-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
   .pt-form-grid .full{grid-column:1/-1}
@@ -49,7 +52,7 @@
   .pt-btn.danger:hover{background:#fef2f2}
 
   /* List panel */
-  .pt-list-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.07)}
+  .pt-list-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.07);display:flex;flex-direction:column}
   .pt-list-header{padding:16px 20px;border-bottom:1px solid #f1f5f9}
   .pt-list-title{font-size:14px;font-weight:700;color:#0a0f1a;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
   .pt-list-count{font-size:12px;color:#94a3b8;font-weight:400}
@@ -57,7 +60,7 @@
   .pt-search input{flex:1;min-width:0;height:36px;padding:0 11px;border:1px solid #d1d9e0;border-radius:7px;font-size:12.5px;color:#0a0f1a}
   .pt-search input:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
 
-  .pt-list-scroll{max-height:520px;overflow-y:auto;padding:8px}
+  .pt-list-scroll{flex:1;min-height:220px;overflow-y:auto;padding:8px}
   .pt-party{
     width:100%;text-align:left;display:flex;justify-content:space-between;gap:10px;
     padding:12px 14px;border:1.5px solid transparent;border-radius:9px;
@@ -73,7 +76,7 @@
   .pt-hint{margin:12px 20px;padding:10px 14px;border-radius:7px;background:#f8fafc;border:1px solid #f1f5f9;font-size:11.5px;color:#94a3b8}
   .pt-hint kbd{font:inherit;color:#374151;padding:2px 6px;border:1px solid #d1d9e0;border-radius:4px;background:#fff}
 
-  @media(max-width:900px){.pt-layout{grid-template-columns:1fr}}
+  @media(max-width:900px){.pt-wrap{min-height:auto}.pt-layout{grid-template-columns:1fr}.pt-layout>section,.pt-layout>aside,.pt-form-card,.pt-list-card{height:auto}.pt-list-scroll{max-height:42vh}}
   @media(max-width:520px){.pt-wrap{padding:18px 14px 36px}.pt-form-inner{padding:18px}.pt-form-grid{grid-template-columns:1fr}.pt-form-grid .full{grid-column:auto}.pt-list-scroll{max-height:300px}}
   </style>
 </head>
@@ -105,7 +108,7 @@
           <div class="pt-form-title" id="form-title">Party Details</div>
           <form id="party-form" method="post" action="{{ route('parties.store') }}">
             @csrf
-            <div class="pt-chips" aria-label="Party type">
+            <div class="pt-chips" aria-label="Party type" role="group">
               <label class="pt-chip"><input type="radio" name="type" value="Buyer" @checked(old('type',$typeFilter ?? 'Buyer')==='Buyer')><span>Buyer</span></label>
               <label class="pt-chip"><input type="radio" name="type" value="Broker" @checked(old('type',$typeFilter ?? 'Buyer')==='Broker')><span>Broker</span></label>
               <label class="pt-chip"><input type="radio" name="type" value="Supplier" @checked(old('type',$typeFilter ?? 'Buyer')==='Supplier')><span>Supplier</span></label>
@@ -206,6 +209,12 @@ document.querySelectorAll('.pt-party').forEach(button=>button.addEventListener('
 }));
 
 document.getElementById('new-button').addEventListener('click',clearParty);
+document.querySelectorAll('.pt-chip input[name="type"]').forEach(input=>input.addEventListener('change',()=>{
+  const params=new URLSearchParams(window.location.search);
+  params.set('type',input.value);
+  params.delete('search');
+  window.location.assign(`${window.location.pathname}?${params.toString()}`);
+}));
 deleteButton.addEventListener('click',()=>{if(selectedParty&&confirm(`Delete ${selectedParty.name}?`)){deleteForm.action=`{{ url('/parties') }}/${selectedParty.id}`;deleteForm.requestSubmit()}});
 
 fields.forEach((field,index)=>field.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();if(index<fields.length-1)fields[index+1].focus();else form.requestSubmit()}}));
