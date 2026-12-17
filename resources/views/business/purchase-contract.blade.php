@@ -121,9 +121,9 @@
           <div class="pc-section-label">Yarn and pricing</div>
           <div class="bp-field span2"><label for="description">Contract Description *</label><input class="bp-input" id="description" name="description" maxlength="200" required value="{{ old('description') }}" placeholder="Yarn type, quality, or purchase terms"></div>
           <div class="bp-field"><label for="yarn_type">Yarn Quality</label><input class="bp-input" id="yarn_type" name="yarn_type" maxlength="100" value="{{ old('yarn_type') }}" placeholder="e.g. 30/1 Cotton"></div>
-          <div class="bp-field"><label for="quantity">Contract Bags *</label><input class="bp-input" id="quantity" name="quantity" type="number" step="0.001" min="0.001" required value="{{ old('quantity') }}" placeholder="0.000"></div>
-          <div class="bp-field"><label for="unit_price">Rate per Bag (Rs) *</label><input class="bp-input" id="unit_price" name="unit_price" type="number" step="0.01" min="0.01" required value="{{ old('unit_price') }}" placeholder="0.00"></div>
-          <div class="bp-field"><label for="amount">Contract Amount</label><div class="pc-amount-wrap"><input class="bp-input" id="amount" name="amount" type="number" step="0.01" min="0" readonly value="{{ old('amount','0.00') }}"></div></div>
+          <div class="bp-field"><label for="quantity">Contract Bags *</label><input class="bp-input" id="quantity" name="quantity" type="number" step="0.001" min="0.001" required value="{{ old('quantity') }}" placeholder="Enter bag quantity"></div>
+          <div class="bp-field"><label for="unit_price">Rate per Bag (Rs) *</label><input class="bp-input" id="unit_price" name="unit_price" type="number" step="0.01" min="0.01" required value="{{ old('unit_price') }}" placeholder="Enter rate"></div>
+          <div class="bp-field"><label for="amount">Contract Amount</label><div class="pc-amount-wrap"><input class="bp-input" id="amount" name="amount" type="number" step="0.01" min="0" readonly value="{{ old('amount') }}" placeholder="Auto-calculated"></div></div>
           <div class="bp-field span2"><label for="notes">Notes / Terms</label><input class="bp-input" id="notes" name="notes" maxlength="2000" value="{{ old('notes') }}" placeholder="Optional delivery or payment terms"></div>
         </div>
         <div class="bp-actions"><button class="bp-btn primary" id="save-button">Save Contract</button><button class="bp-btn" type="button" id="new-button">New Contract</button><button class="bp-btn danger" type="button" id="delete-button" hidden>Delete Contract</button></div>

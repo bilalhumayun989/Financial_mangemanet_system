@@ -123,15 +123,15 @@
         <div class="sc-field"><label>Qty Narration *</label><input class="contract-focus" id="description" name="description" maxlength="200" required value="{{ old('description') }}" placeholder="Contracted yarn details"></div>
         <div class="sc-field"><label>Qty (bags) *</label><input class="contract-focus contract-calc" id="quantity" name="quantity" type="number" min="0.001" step="0.001" required value="{{ old('quantity') }}"></div>
         <div class="sc-field"><label>Ex-Rate *</label><input class="contract-focus contract-calc" id="unit_price" name="unit_price" type="number" min="0" step="0.01" required value="{{ old('unit_price') }}"></div>
-        <div class="sc-field"><label>Tax %</label><input class="contract-focus contract-calc" id="tax_percent" name="tax_percent" type="number" min="0" max="100" step="0.01" value="{{ old('tax_percent','0') }}"></div>
+        <div class="sc-field"><label>Tax %</label><input class="contract-focus contract-calc" id="tax_percent" name="tax_percent" type="number" min="0" max="100" step="0.01" value="{{ old('tax_percent') }}" placeholder="Optional"></div>
       </div>
 
       <div class="sc-bottom-grid">
         <div class="sc-field"><label>Other Terms</label><textarea class="contract-focus" id="remarks_box" maxlength="2000" aria-label="Additional contract terms">{{ old('remarks') }}</textarea></div>
         <div class="sc-rate-grid">
           <div class="sc-field"><label>Tax Rate</label><input class="contract-focus" id="tax_rate" name="tax_rate" type="number" min="0" step="0.01" value="{{ old('tax_rate') }}"></div>
-          <div class="sc-field"><label>Contract Amount</label><input class="contract-focus" id="amount" name="amount" type="number" readonly value="0.00"></div>
-          <div class="sc-total-box"><div class="label">Total Contract Value</div><div class="amount" id="contract-total-text">Rs 0.00</div></div>
+          <div class="sc-field"><label>Contract Amount</label><input class="contract-focus" id="amount" name="amount" type="number" readonly value="" placeholder="Auto"></div>
+          <div class="sc-total-box"><div class="label">Total Contract Value</div><div class="amount" id="contract-total-text">—</div></div>
         </div>
       </div>
 
@@ -192,9 +192,9 @@
   const form=document.getElementById('entry-form'),method=document.getElementById('method-field'),save=document.getElementById('save-button'),del=document.getElementById('delete-button'),deleteForm=document.getElementById('delete-form');
   const focusFields=[...document.querySelectorAll('.contract-focus')],calcFields=[...document.querySelectorAll('.contract-calc')];
   let selected=null;
-  function calc(){const q=Number(document.getElementById('quantity').value)||0,p=Number(document.getElementById('unit_price').value)||0,t=Number(document.getElementById('tax_percent').value)||0,total=q*p*(1+t/100);document.getElementById('amount').value=total.toFixed(2);document.getElementById('contract-total-text').textContent='Rs '+total.toFixed(2)}
+  function calc(){const q=document.getElementById('quantity').value,p=document.getElementById('unit_price').value;if(!q||!p){document.getElementById('amount').value='';document.getElementById('contract-total-text').textContent='—';return}const t=Number(document.getElementById('tax_percent').value)||0,total=(Number(q)||0)*(Number(p)||0)*(1+t/100);document.getElementById('amount').value=total.toFixed(2);document.getElementById('contract-total-text').textContent='Rs '+total.toFixed(2)}
   calcFields.forEach(f=>f.addEventListener('input',calc));
-  function clear(){selected=null;form.action='{{ route('business.store',$pageKey) }}';method.value='POST';save.textContent='Save Contract';del.hidden=true;form.reset();document.getElementById('entry_date').value='{{ now()->toDateString() }}';document.getElementById('tax_percent').value='0';calc();form.dataset.dirty='false';focusFields[0]?.focus()}
+  function clear(){selected=null;form.action='{{ route('business.store',$pageKey) }}';method.value='POST';save.textContent='Save Contract';del.hidden=true;form.reset();document.getElementById('entry_date').value='{{ now()->toDateString() }}';document.getElementById('tax_percent').value='';calc();form.dataset.dirty='false';focusFields[0]?.focus()}
   window.addEventListener('storage',event=>{
     if(event.key!=='fm-party-updated'||!event.newValue)return;
     let party;try{party=JSON.parse(event.newValue)}catch{return}

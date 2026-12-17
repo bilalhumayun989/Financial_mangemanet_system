@@ -144,7 +144,7 @@
               </div>
               <div class="pt-field">
                 <label for="opening_balance">Opening Balance</label>
-                <input class="pt-input" id="opening_balance" name="opening_balance" type="number" step="0.01" value="{{ old('opening_balance','0.00') }}" inputmode="decimal">
+                <input class="pt-input" id="opening_balance" name="opening_balance" type="number" step="0.01" value="{{ old('opening_balance') }}" inputmode="decimal" placeholder="Optional">
               </div>
               <div class="pt-field full">
                 <label for="notes">Notes</label>
@@ -206,7 +206,7 @@ const form=document.getElementById('party-form'),methodField=document.getElement
 const fields=['name','account_code','phone','city','address','opening_balance','notes'].map(id=>document.getElementById(id));
 let selectedParty=null,focusedField=null,suppressEscape=false;
 
-function clearParty(){selectedParty=null;form.action='{{ route('parties.store') }}';methodField.value='POST';partyId.value='';saveButton.textContent='Save Party';deleteButton.hidden=true;fields.forEach(f=>f.value=f.id==='opening_balance'?'0.00':'');document.querySelector('input[name="type"][value="{{ $typeFilter ?? 'Buyer' }}"]').checked=true;document.querySelectorAll('.pt-party').forEach(b=>b.classList.remove('selected'));fields[0].focus()}
+function clearParty(){selectedParty=null;form.action='{{ route('parties.store') }}';methodField.value='POST';partyId.value='';saveButton.textContent='Save Party';deleteButton.hidden=true;fields.forEach(f=>f.value='');document.querySelector('input[name="type"][value="{{ $typeFilter ?? 'Buyer' }}"]').checked=true;document.querySelectorAll('.pt-party').forEach(b=>b.classList.remove('selected'));fields[0].focus()}
 
 document.querySelectorAll('.pt-party').forEach(button=>button.addEventListener('click',()=>{
   const p=JSON.parse(button.dataset.party);selectedParty=p;
@@ -214,7 +214,7 @@ document.querySelectorAll('.pt-party').forEach(button=>button.addEventListener('
   button.classList.add('selected');
   form.action=`{{ url('/parties') }}/${p.id}`;methodField.value='PUT';partyId.value=p.id;
   saveButton.textContent='Update Party';deleteButton.hidden=false;
-  for(const f of fields)f.value=p[f.id]??(f.id==='opening_balance'?'0.00':'');
+  for(const f of fields)f.value=f.id==='opening_balance'&&Number(p[f.id]||0)===0?'':(p[f.id]??'');
   document.querySelector(`input[name="type"][value="${p.type}"]`).checked=true;
   fields[0].focus();
 }));

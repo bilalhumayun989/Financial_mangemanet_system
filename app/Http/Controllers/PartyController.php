@@ -44,7 +44,7 @@ class PartyController extends Controller
 
     private function validated(Request $request): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'type' => ['required', 'in:Buyer,Broker,Supplier'],
             'name' => ['required', 'string', 'max:150'],
             'account_code' => ['nullable','string','max:20','unique:parties,account_code'.($request->route('party') ? ','.$request->route('party')->id : '')],
@@ -54,5 +54,7 @@ class PartyController extends Controller
             'opening_balance' => ['nullable', 'numeric', 'min:-999999999', 'max:999999999'],
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);
+        $data['opening_balance'] = $data['opening_balance'] ?? 0;
+        return $data;
     }
 }

@@ -93,7 +93,7 @@
         <div class="cv-field"><label>Voucher No *</label><input class="cash-focus" id="cash-voucher-number" name="voucher_number" maxlength="60" required value="{{ old('voucher_number') }}" autofocus></div>
         <div class="cv-field"><label>Date *</label><input class="cash-focus" id="cash-date" name="entry_date" type="date" required value="{{ old('entry_date',now()->toDateString()) }}"></div>
         <div class="cv-field"><label>ID</label><input class="cash-focus" id="cash-id" name="reference" maxlength="100" value="{{ old('reference') }}"></div>
-        <div class="cv-field"><label>Voucher Total (Rs)</label><input id="cash-total-display" readonly value="0.00"></div>
+        <div class="cv-field"><label>Voucher Total (Rs)</label><input id="cash-total-display" readonly value="" placeholder="Auto"></div>
         <div class="cv-field span2"><label>Remarks</label><input class="cash-focus" id="cash-remarks" name="notes" maxlength="2000" value="{{ old('notes') }}"></div>
       </div>
     </div>
@@ -121,7 +121,7 @@
       </div>
       <div class="cv-totalbar">
         <span style="font-size:12.5px;color:#64748b">Credit Total</span>
-        <div class="cv-total-box"><div class="label">Voucher Amount</div><div class="amount" id="cash-total-text">Rs 0.00</div></div>
+        <div class="cv-total-box"><div class="label">Voucher Amount</div><div class="amount" id="cash-total-text">—</div></div>
       </div>
       <div class="cv-actions">
         <button class="cv-btn primary" id="cash-save">Save {{ $pageKey==='cash-receipt'?'Receipt':'Payment' }} Voucher</button>
@@ -192,7 +192,7 @@
     calc();return row;
   }
 
-  function calc(){const total=[...tbody.querySelectorAll('.cash-credit')].reduce((s,inp)=>s+(Number(inp.value)||0),0);document.getElementById('cash-total-display').value=total.toFixed(2);document.getElementById('cash-total-text').textContent='Rs '+total.toFixed(2)}
+  function calc(){const amounts=[...tbody.querySelectorAll('.cash-credit')],hasAmount=amounts.some(inp=>inp.value.trim()!=='');if(!hasAmount){document.getElementById('cash-total-display').value='';document.getElementById('cash-total-text').textContent='—';return}const total=amounts.reduce((s,inp)=>s+(Number(inp.value)||0),0);document.getElementById('cash-total-display').value=total.toFixed(2);document.getElementById('cash-total-text').textContent='Rs '+total.toFixed(2)}
   function focusables(){return [...form.querySelectorAll('.cash-focus')].filter(e=>!e.disabled&&!e.readOnly)}
 
   function clearForm(){selected=null;form.action='{{ route('business.store',$pageKey) }}';method.value='POST';save.textContent='Save {{ $pageKey==='cash-receipt'?'Receipt':'Payment' }} Voucher';removeButton.hidden=true;lineNumber=0;tbody.innerHTML='';form.reset();document.getElementById('cash-date').value='{{ now()->toDateString() }}';addLine();form.dataset.dirty='false';focusables()[0]?.focus()}

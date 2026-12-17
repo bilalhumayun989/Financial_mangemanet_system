@@ -114,21 +114,21 @@
         <div class="pv-field"><label>Narration *</label><input class="purchase-focus" id="description" name="description" maxlength="200" required value="{{ old('description') }}"></div>
         <div class="pv-field"><label>Qty *</label><input class="purchase-focus purchase-calc" id="quantity" name="quantity" type="number" step="0.001" min="0" required value="{{ old('quantity') }}"></div>
         <div class="pv-field"><label>X-Price *</label><input class="purchase-focus purchase-calc" id="unit_price" name="unit_price" type="number" step="0.01" min="0" required value="{{ old('unit_price') }}"></div>
-        <div class="pv-field"><label>X-Amount</label><input id="purchase-line-amount" readonly value="0.00"></div>
+        <div class="pv-field"><label>X-Amount</label><input id="purchase-line-amount" readonly value="" placeholder="Auto"></div>
       </div>
 
       <div class="pv-summary">
-        <div class="pv-field"><label>Tax %</label><input class="purchase-focus purchase-calc" id="tax_percent" name="tax_percent" type="number" step="0.01" min="0" max="100" value="{{ old('tax_percent','0') }}"></div>
+        <div class="pv-field"><label>Tax %</label><input class="purchase-focus purchase-calc" id="tax_percent" name="tax_percent" type="number" step="0.01" min="0" max="100" value="{{ old('tax_percent') }}" placeholder="Optional"></div>
         <div class="pv-field"><label>Rate</label><input class="purchase-focus" id="tax_rate" name="tax_rate" type="number" step="0.01" min="0" value="{{ old('tax_rate') }}"></div>
-        <div class="pv-field"><label>Sales Tax</label><input id="sales_tax_display" readonly value="0.00"></div>
-        <div class="pv-field"><label>Incl. Amount</label><input class="purchase-focus" id="amount" name="amount" readonly value="0.00"></div>
+        <div class="pv-field"><label>Sales Tax</label><input id="sales_tax_display" readonly value="" placeholder="Auto"></div>
+        <div class="pv-field"><label>Incl. Amount</label><input class="purchase-focus" id="amount" name="amount" readonly value="" placeholder="Auto"></div>
         <label class="pv-check"><input type="hidden" name="freight" value="0"><input class="purchase-focus" id="freight" name="freight" type="checkbox" value="1"> Freight</label>
         <label class="pv-check"><input type="hidden" name="invoice_sold" value="0"><input class="purchase-focus" id="invoice_sold" name="invoice_sold" type="checkbox" value="1"> Invoice Sold</label>
       </div>
 
       <div class="pv-summary" style="margin-top:12px">
         <div class="pv-field span3"><label>Remarks</label><input class="purchase-focus" id="remarks" name="remarks" maxlength="2000" value="{{ old('remarks') }}"></div>
-        <div class="pv-total-box"><div class="label">Invoice Total</div><div class="amount" id="purchase-total-text">Rs 0.00</div></div>
+        <div class="pv-total-box"><div class="label">Invoice Total</div><div class="amount" id="purchase-total-text">—</div></div>
       </div>
 
       <input type="hidden" id="entry_type" name="entry_type" value="Inward">
@@ -186,9 +186,9 @@
   const form=document.getElementById('entry-form'),method=document.getElementById('method-field'),save=document.getElementById('save-button'),del=document.getElementById('delete-button'),delForm=document.getElementById('delete-form');
   const focusFields=[...document.querySelectorAll('.purchase-focus')],amount=document.getElementById('amount');
   let selected=null;
-  function calc(){const base=(Number(document.getElementById('quantity').value)||0)*(Number(document.getElementById('unit_price').value)||0),pct=Number(document.getElementById('tax_percent').value)||0,tax=Math.round(base*pct)/100;document.getElementById('purchase-line-amount').value=base.toFixed(2);document.getElementById('sales_tax_display').value=tax.toFixed(2);amount.value=(base+tax).toFixed(2);document.getElementById('purchase-total-text').textContent='Rs '+amount.value}
+  function calc(){const q=document.getElementById('quantity').value,p=document.getElementById('unit_price').value;if(!q||!p){document.getElementById('purchase-line-amount').value='';document.getElementById('sales_tax_display').value='';amount.value='';document.getElementById('purchase-total-text').textContent='—';return}const base=(Number(q)||0)*(Number(p)||0),pct=Number(document.getElementById('tax_percent').value)||0,tax=Math.round(base*pct)/100;document.getElementById('purchase-line-amount').value=base.toFixed(2);document.getElementById('sales_tax_display').value=tax.toFixed(2);amount.value=(base+tax).toFixed(2);document.getElementById('purchase-total-text').textContent='Rs '+amount.value}
   document.querySelectorAll('.purchase-calc').forEach(e=>e.addEventListener('input',calc));
-  function clear(){selected=null;form.action='{{ route('business.store',$pageKey) }}';method.value='POST';save.textContent='Save Purchase Voucher';del.hidden=true;form.reset();document.getElementById('entry_date').value='{{ now()->toDateString() }}';document.getElementById('tax_percent').value='0';calc();form.dataset.dirty='false';focusFields[0]?.focus()}
+  function clear(){selected=null;form.action='{{ route('business.store',$pageKey) }}';method.value='POST';save.textContent='Save Purchase Voucher';del.hidden=true;form.reset();document.getElementById('entry_date').value='{{ now()->toDateString() }}';document.getElementById('tax_percent').value='';calc();form.dataset.dirty='false';focusFields[0]?.focus()}
   document.getElementById('new-purchase').addEventListener('click',clear);
   document.getElementById('new-purchase-bottom').addEventListener('click',clear);
   function remove(id){if(confirm('Delete this purchase voucher?')){delForm.action=`{{ url('/business/'.$pageKey) }}/${id}`;delForm.requestSubmit()}}

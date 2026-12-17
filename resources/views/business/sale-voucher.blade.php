@@ -127,14 +127,14 @@
         <div class="sv-field"><label>Narration</label><input class="voucher-focus" id="line_narration" name="line_narration" maxlength="200" value="{{ old('line_narration') }}"></div>
         <div class="sv-field"><label>Qty *</label><input class="voucher-focus calc" id="quantity" name="quantity" type="number" step="0.001" min="0" required value="{{ old('quantity') }}"></div>
         <div class="sv-field"><label>X-Price *</label><input class="voucher-focus calc" id="unit_price" name="unit_price" type="number" step="0.01" min="0" required value="{{ old('unit_price') }}"></div>
-        <div class="sv-field"><label>X-Amount</label><input id="line_amount" type="number" readonly value="0.00"></div>
+        <div class="sv-field"><label>X-Amount</label><input id="line_amount" type="number" readonly value="" placeholder="Auto"></div>
       </div>
 
       <div class="sv-summary">
-        <div class="sv-field"><label>Tax %</label><input class="voucher-focus calc" id="tax_percent" name="tax_percent" type="number" step="0.01" min="0" max="100" value="{{ old('tax_percent','0') }}"></div>
+        <div class="sv-field"><label>Tax %</label><input class="voucher-focus calc" id="tax_percent" name="tax_percent" type="number" step="0.01" min="0" max="100" value="{{ old('tax_percent') }}" placeholder="Optional"></div>
         <div class="sv-field"><label>Rate</label><input class="voucher-focus" id="tax_rate" name="tax_rate" type="number" step="0.01" min="0" value="{{ old('tax_rate') }}"></div>
-        <div class="sv-field"><label>Sales Tax</label><input id="sales_tax_display" type="number" readonly value="0.00"></div>
-        <div class="sv-field"><label>Incl. Amount</label><input class="voucher-focus" id="amount" name="amount" type="number" readonly value="0.00"></div>
+        <div class="sv-field"><label>Sales Tax</label><input id="sales_tax_display" type="number" readonly value="" placeholder="Auto"></div>
+        <div class="sv-field"><label>Incl. Amount</label><input class="voucher-focus" id="amount" name="amount" type="number" readonly value="" placeholder="Auto"></div>
       </div>
 
       <input type="hidden" id="reference" name="reference" value="">
@@ -143,7 +143,7 @@
 
       <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:14px;flex-wrap:wrap">
         <label class="sv-lifted-row"><input class="voucher-focus" id="lifted-check" type="checkbox" value="1"> Lifted / Dispatched</label>
-        <div class="sv-total-box"><div class="label">Invoice Total</div><div class="amount" id="total-text">Rs 0.00</div></div>
+        <div class="sv-total-box"><div class="label">Invoice Total</div><div class="amount" id="total-text">—</div></div>
       </div>
 
       <div class="sv-actions">
@@ -201,8 +201,11 @@ const amountInput=document.getElementById('amount'),liftedHidden=document.getEle
 let selected=null;
 
 function calc(){
-  const qty=Number(document.getElementById('quantity').value)||0,
-        price=Number(document.getElementById('unit_price').value)||0,
+  const qtyValue=document.getElementById('quantity').value,
+        priceValue=document.getElementById('unit_price').value;
+  if(!qtyValue||!priceValue){document.getElementById('line_amount').value='';document.getElementById('sales_tax_display').value='';amountInput.value='';document.getElementById('total-text').textContent='—';return}
+  const qty=Number(qtyValue)||0,
+        price=Number(priceValue)||0,
         taxPct=Number(document.getElementById('tax_percent').value)||0,
         base=qty*price,tax=Math.round(base*taxPct)/100;
   document.getElementById('line_amount').value=base.toFixed(2);
@@ -217,7 +220,7 @@ function clearForm(){
   selected=null;form.action='{{ route('business.store',$pageKey) }}';method.value='POST';
   save.textContent='Save Voucher';del.hidden=true;form.reset();
   document.getElementById('entry_date').value='{{ now()->toDateString() }}';
-  document.getElementById('tax_percent').value='0';liftedHidden.value='0';
+  document.getElementById('tax_percent').value='';liftedHidden.value='0';
   calc();form.dataset.dirty='false';focusFields[0]?.focus();
 }
 document.getElementById('new-button').addEventListener('click',clearForm);
