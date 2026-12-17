@@ -96,6 +96,9 @@
   </form>
 
   @if(in_array($reportKey,['chart-of-accounts','account-index','trial-balance','ledger-summary']))
+  @if($reportKey==='trial-balance' && ($trialBalanceParty ?? null))
+  <p class="rp-hint">Trial Balance for {{ $trialBalanceParty->name }} · {{ $trialBalanceParty->type }}</p>
+  @endif
   <div class="rp-stats">
     <div class="rp-stat"><span>Accounts</span><strong>{{ $partyRows->count() }}</strong></div>
     <div class="rp-stat"><span>Total Debit Balance</span><strong>Rs {{ number_format($totals['debit'],2) }}</strong></div>
@@ -106,7 +109,7 @@
       <table class="rp-table">
         <thead><tr>
           @if($reportKey==='trial-balance')
-            <th>Account</th><th>Type</th><th class="num">Debit (Rs)</th><th class="num">Credit (Rs)</th>
+            <th>Account</th><th>Type</th><th class="num">Debit (Rs)</th><th class="num">Credit (Rs)</th><th class="num">Running Balance (Rs)</th>
           @elseif($reportKey==='ledger-summary')
             <th>Account</th><th>Type</th><th class="num">Sales</th><th class="num">Purchases</th><th class="num">Cash In</th><th class="num">Cash Out</th><th class="num">Balance</th>
           @elseif($reportKey==='account-index')
@@ -116,10 +119,12 @@
           @endif
         </tr></thead>
         <tbody>
+          @php($runningTrialBalance = 0)
           @forelse($partyRows as $row)
           <tr>
             @if($reportKey==='trial-balance')
-              <td>{{ $row['party']->name }}</td><td>{{ $row['party']->type }}</td><td class="num">{{ number_format($row['debit'],2) }}</td><td class="num">{{ number_format($row['credit'],2) }}</td>
+              @php($runningTrialBalance += $row['debit'] - $row['credit'])
+              <td>{{ $row['party']->name }}</td><td>{{ $row['party']->type }}</td><td class="num">{{ number_format($row['debit'],2) }}</td><td class="num">{{ number_format($row['credit'],2) }}</td><td class="num {{ $runningTrialBalance<0?'negative':'positive' }}">{{ number_format(abs($runningTrialBalance),2) }} {{ $runningTrialBalance<0?'Cr':'Dr' }}</td>
             @elseif($reportKey==='ledger-summary')
               <td>{{ $row['party']->name }}</td><td>{{ $row['party']->type }}</td><td class="num">{{ number_format($row['sales'],2) }}</td><td class="num">{{ number_format($row['purchases'],2) }}</td><td class="num">{{ number_format($row['cash_in'],2) }}</td><td class="num">{{ number_format($row['cash_out'],2) }}</td><td class="num {{ $row['balance']<0?'negative':'positive' }}">{{ number_format(abs($row['balance']),2) }} {{ $row['balance']<0?'Cr':'Dr' }}</td>
             @elseif($reportKey==='account-index')
@@ -133,7 +138,7 @@
           @endforelse
         </tbody>
         @if($reportKey==='trial-balance')
-        <tfoot><tr><td colspan="2">Total</td><td class="num">{{ number_format($totals['debit'],2) }}</td><td class="num">{{ number_format($totals['credit'],2) }}</td></tr></tfoot>
+        <tfoot><tr><td colspan="2">Total</td><td class="num">{{ number_format($totals['debit'],2) }}</td><td class="num">{{ number_format($totals['credit'],2) }}</td><td class="num">{{ number_format(abs($totals['debit']-$totals['credit']),2) }} {{ $totals['debit']<$totals['credit']?'Cr':'Dr' }}</td></tr></tfoot>
         @endif
       </table>
     </div>

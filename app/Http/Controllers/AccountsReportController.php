@@ -188,6 +188,12 @@ class AccountsReportController extends Controller
 
             return ['party'=>$party,'opening'=>$opening,'sales'=>$sales,'purchases'=>$purchases,'cash_in'=>$cashIn,'cash_out'=>$cashOut,'balance'=>$balance,'debit'=>max(0,$balance),'credit'=>max(0,-$balance)];
         });
+        $trialBalanceParty = $report === 'trial-balance' && $request->filled('party_id')
+            ? $parties->firstWhere('id',(int)$request->query('party_id'))
+            : null;
+        if ($trialBalanceParty) {
+            $partyRows = $partyRows->filter(fn ($row) => $row['party']->id === $trialBalanceParty->id)->values();
+        }
         if ($report === 'chart-of-accounts') {
             $partyRows = $partyRows->filter(function ($row) use ($startCode, $endCode) {
                 $code = is_numeric($row['party']->account_code) ? (int) $row['party']->account_code : $row['party']->id;
@@ -262,7 +268,7 @@ class AccountsReportController extends Controller
         return view('reports.accounts', [
             'reportKey'=>$report,'title'=>self::REPORTS[$report],'parties'=>$parties,'partyRows'=>$partyRows,
             'entries'=>$entries,'ledgerEntries'=>$ledgerEntries,'selectedParty'=>$selectedParty,'from'=>$from,'to'=>$to,'totals'=>$totals,
-            'startCode'=>$startCode,'endCode'=>$endCode,'chartPreview'=>$chartPreview,
+            'startCode'=>$startCode,'endCode'=>$endCode,'chartPreview'=>$chartPreview,'trialBalanceParty'=>$trialBalanceParty,
         ]);
     }
 }

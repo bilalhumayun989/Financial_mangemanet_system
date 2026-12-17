@@ -67,6 +67,11 @@
     background:#f8fafc;cursor:pointer;color:inherit;margin-bottom:5px;
     transition:all .15s;
   }
+  .pt-party-entry{padding:8px;border-radius:10px;background:#f8fafc;margin-bottom:7px}
+  .pt-party-entry .pt-party{margin:0;background:transparent}
+  .pt-party-links{display:flex;gap:7px;padding:3px 12px 7px}
+  .pt-party-links a{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border:1px solid #dbe3ed;border-radius:6px;background:#fff;color:#334155;text-decoration:none;font-size:11px;font-weight:650}
+  .pt-party-links a:hover,.pt-party-links a:focus-visible{border-color:#00a9a2;color:#087e78;outline:none}
   .pt-party:hover,.pt-party:focus-visible{background:#f0fdfc;border-color:#8DFFF9;outline:none}
   .pt-party.selected{background:#f0fdfc;border-color:#00C9C0}
   .pt-party strong{display:block;font-size:13.5px;font-weight:700;color:#0a0f1a}
@@ -173,6 +178,7 @@
         </div>
         <div class="pt-list-scroll" id="party-list" aria-label="Saved parties">
           @forelse($parties as $party)
+          <div class="pt-party-entry">
           <button type="button" class="pt-party" data-party='@json($party)' aria-label="Edit {{ $party->name }}, {{ $party->type }}">
             <span>
               <strong>{{ $party->name }}</strong>
@@ -180,6 +186,11 @@
             </span>
             <span class="pt-badge">{{ $party->type }}</span>
           </button>
+          <div class="pt-party-links" aria-label="Reports for {{ $party->name }}">
+            <a href="{{ route('accounts.report',['report'=>'selected-ledger','party_id'=>$party->id,'preview'=>1]) }}">Ledger</a>
+            <a href="{{ route('accounts.report',['report'=>'trial-balance','party_id'=>$party->id]) }}">Trial Balance</a>
+          </div>
+          </div>
           @empty
           <div class="pt-empty">No saved parties yet.<br>Add your first buyer or broker.</div>
           @endforelse
