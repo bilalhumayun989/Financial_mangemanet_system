@@ -67,11 +67,14 @@ class DatabaseSeeder extends Seeder
                 ]);
             }
 
-            // Twenty-three outward vouchers (delivery orders) linked to contracts.
+            $contractRemaining = collect($contracts)->map(fn ($contract) => (float) $contract->quantity)->all();
+            // Outward vouchers use only the remaining quantity on their saved contract.
             for ($i=0; $i<23; $i++) {
                 $contractIndex=$i%10; $contract=$contracts[$contractIndex]; $buyer=$buyers[$contractIndex%count($buyers)];
                 $broker=$brokers[$contractIndex%count($brokers)]; $quality=$qualities[$contractIndex%count($qualities)];
-                $qty=min(8+(($i*7)%15),max(1,(int)$contract->quantity-($i%2?10:0)));
+                $qty=min(8+(($i*7)%15),max(0,(int)$contractRemaining[$contractIndex]));
+                if($qty<=0) continue;
+                $contractRemaining[$contractIndex]-=$qty;
                 $rate=(float)$contract->unit_price + (($i%3)*250); $amount=round($qty*$rate,2);
                 $voucher='DEMO-SV-'.str_pad((string)($i+1),4,'0',STR_PAD_LEFT); $do='DEMO-DO-'.str_pad((string)($i+1),4,'0',STR_PAD_LEFT);
                 $entryDate=$date->copy()->addDays(12+$i*3);
@@ -96,25 +99,23 @@ class DatabaseSeeder extends Seeder
                 $this->voucherLine('cash-payment','DEMO-CP-'.str_pad((string)($i+1),4,'0',STR_PAD_LEFT),$date->copy()->addDays(20+$i*6),$party,$amount,'Cash Out',$party->type==='Broker'?'Brokerage payment':'Supplier payment');
             }
 
-            // Fifteen operational entries shared by cash detail, capital, drawings, bags, and journals.
+            // Supporting entries across active account and contract pages.
             $other=[
                 ['cash-detail',3,'Cash In','Counter cash received',null,0],['cash-detail',3,'Cash Out','Bank charges and loading',null,0],
                 ['capital-tracking',2,'Capital','Owner capital introduced',null,1850000],['drawings',2,'Drawing','Owner drawings',null,145000],
-                ['bags-purchase',3,'Inward','Packing bags received','Packing bags',0],['bags-sale',2,'Outward','Packing bags issued','Packing bags',0],
-                ['purchase-order',2,'Order','Cotton yarn purchase order','30/ S BHIMRA',0],['sales-order',2,'Order','Yarn customer order','52/ S PANDA',0],
                 ['purchase-contract',1,'Contract','Supplier cotton yarn contract','40/ S ALNASIR',0],['journal-voucher',1,'Journal','Monthly freight accrual',null,0],
             ];
             foreach ($other as $index=>[$page,$count,$type,$description,$yarn,$fixedAmount]) {
                 for($n=0;$n<$count;$n++) {
-                    $i=$index*3+$n; $party=$page==='purchase-order'||$page==='purchase-contract'?$suppliers[$n%count($suppliers)]:$buyers[$n%count($buyers)];
-                    $qty=$page==='bags-purchase'||$page==='bags-sale'?200+($i*25):($page==='purchase-order'||$page==='sales-order'?40+($i*5):null);
-                    $price=$qty?($page==='bags-purchase'||$page==='bags-sale'?65:58000+($i*750)):null;
+                    $i=$index*3+$n; $party=$page==='purchase-contract'?$suppliers[$n%count($suppliers)]:$buyers[$n%count($buyers)];
+                    $qty=$page==='purchase-contract'?50+($i*5):null;
+                    $price=$qty?54000+($i*750):null;
                     $amount=$fixedAmount?:($qty?round($qty*$price,2):($page==='cash-detail'?48000+($i*15500):($page==='journal-voucher'?32500:0)));
                     $ref='DEMO-'.strtoupper(Str::slug($page)).'-'.str_pad((string)($i+1),4,'0',STR_PAD_LEFT);
                     BusinessEntry::firstOrCreate(['page'=>$page,'reference'=>$ref], [
-                        'entry_date'=>$date->copy()->addDays($i*4)->toDateString(),'party_id'=>$party->id,'reference'=>$ref,
+                        'entry_date'=>$date->copy()->addDays($i*4)->toDateString(),'party_id'=>$party->id,'broker_id'=>$page==='purchase-contract'?$brokers[$n%count($brokers)]->id:null,'reference'=>$ref,
                         'entry_type'=>$type,'description'=>$description,'yarn_type'=>$yarn,'quantity'=>$qty,'unit_price'=>$price,'amount'=>$amount,
-                        'lifted'=>$page==='sales-order'?false:true,'posted'=>true,'notes'=>'Seeded operational entry for reporting and workflow review.',
+                        'lifted'=>true,'posted'=>true,'notes'=>'Seeded operational entry for reporting and workflow review.',
                         'voucher_number'=>in_array($page,['cash-detail','journal-voucher'],true)?$ref:null,
                     ]);
                 }

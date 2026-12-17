@@ -11,26 +11,28 @@ class PartyController extends Controller
 {
     public function index(Request $request): View
     {
+        $typeFilter = in_array($request->query('type'), ['Buyer','Supplier','Broker'], true) ? $request->query('type') : null;
         $parties = Party::query()
+            ->when($typeFilter, fn ($query) => $query->where('type',$typeFilter))
             ->when($request->string('search')->trim()->isNotEmpty(), function ($query) use ($request) {
                 $term = '%'.$request->string('search')->trim().'%';
                 $query->where(fn ($q) => $q->where('name', 'like', $term)->orWhere('account_code', 'like', $term)->orWhere('phone', 'like', $term)->orWhere('city', 'like', $term));
             })
             ->orderBy('name')->get();
 
-        return view('parties.index', compact('parties'));
+        return view('parties.index', compact('parties','typeFilter'));
     }
 
     public function store(Request $request): RedirectResponse
     {
         $party = Party::create($this->validated($request));
-        return redirect()->route('parties.index')->with('success', "{$party->name} saved.")->with('selected_party', $party->id);
+        return redirect()->route('parties.index',['type'=>$party->type])->with('success', "{$party->name} saved.")->with('selected_party', $party->id);
     }
 
     public function update(Request $request, Party $party): RedirectResponse
     {
         $party->update($this->validated($request));
-        return redirect()->route('parties.index')->with('success', "{$party->name} updated.")->with('selected_party', $party->id);
+        return redirect()->route('parties.index',['type'=>$party->type])->with('success', "{$party->name} updated.")->with('selected_party', $party->id);
     }
 
     public function destroy(Party $party): RedirectResponse

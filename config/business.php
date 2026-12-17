@@ -7,7 +7,6 @@ return [
         'sale' => ['Sale','Utilities',null,'none'],
         'stock-inventory' => ['Stock / Inventory','Utilities',null,'none'],
         'reports' => ['Reports','Utilities',null,'none'],
-        'searching-program' => ['Searching Program','Utilities','P','none'],
         'chart-of-accounts' => ['Chart of A/C','Accounts / Reports',null,'none'],
         'account-index' => ['Index','Accounts / Reports',null,'none'],
         'trial-balance' => ['Trial Balance','Accounts / Reports',null,'none'],

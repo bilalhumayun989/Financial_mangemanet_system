@@ -89,21 +89,21 @@
           <select class="voucher-focus" id="contract_number" name="contract_number" required>
             <option value="">Select contract</option>
             @foreach($saleContracts as $contract)
-            <option value="{{ $contract->contract_number }}" data-remaining="{{ $contract->remaining_quantity }}" @selected(old('contract_number')===$contract->contract_number)>{{ $contract->contract_number }} · {{ $contract->party?->name }} · {{ number_format((float)$contract->remaining_quantity,3) }} bags left</option>
+            <option value="{{ $contract->contract_number }}" data-buyer="{{ $contract->party_id }}" data-broker="{{ $contract->broker_id }}" data-yarn="{{ $contract->yarn_type }}" data-rate="{{ $contract->unit_price }}" data-remaining="{{ $contract->remaining_quantity }}" @selected(old('contract_number')===$contract->contract_number)>{{ $contract->contract_number }} · {{ $contract->party?->name }} · {{ number_format((float)$contract->remaining_quantity,3) }} bags left</option>
             @endforeach
           </select>
         </div>
-        <div class="sv-field"><label>D.O. #</label><input class="voucher-focus" id="delivery_order_number" name="delivery_order_number" maxlength="60" value="{{ old('delivery_order_number') }}"></div>
+        <div class="sv-field"><label>D.O. # *</label><input class="voucher-focus" id="delivery_order_number" name="delivery_order_number" maxlength="60" required value="{{ old('delivery_order_number') }}"></div>
         <div class="sv-field"><label>Buyer *</label>
           <select class="voucher-focus" id="party_id" name="party_id" required>
             <option value="">Select buyer</option>
-            @foreach($buyers as $buyer)<option value="{{ $buyer->id }}">{{ $buyer->name }}</option>@endforeach
+            @foreach($buyers as $buyer)<option value="{{ $buyer->id }}" @selected(old('party_id')==$buyer->id)>{{ $buyer->name }}</option>@endforeach
           </select>
         </div>
         <div class="sv-field"><label>Broker</label>
           <select class="voucher-focus" id="broker_id" name="broker_id">
             <option value="">Select broker</option>
-            @foreach($brokers as $broker)<option value="{{ $broker->id }}">{{ $broker->name }}</option>@endforeach
+            @foreach($brokers as $broker)<option value="{{ $broker->id }}" @selected(old('broker_id')==$broker->id)>{{ $broker->name }}</option>@endforeach
           </select>
         </div>
         <div class="sv-field"><label>Due Date</label><input class="voucher-focus" id="due_date" name="due_date" type="date" value="{{ old('due_date') }}"></div>
@@ -239,6 +239,12 @@ document.querySelectorAll('.delete-entry').forEach(b=>b.addEventListener('click'
 del.addEventListener('click',()=>selected&&removeEntry(selected.id));
 
 focusFields.forEach((field,i)=>field.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();i===focusFields.length-1?form.requestSubmit():focusFields[i+1]?.focus()}}));
+document.getElementById('contract_number').addEventListener('change',event=>{
+  const option=event.target.selectedOptions[0];if(!option?.value)return;
+  for(const [id,value] of [['party_id',option.dataset.buyer],['broker_id',option.dataset.broker],['yarn_type',option.dataset.yarn],['unit_price',option.dataset.rate]]){
+    const field=document.getElementById(id);if(field&&value)field.value=value;
+  }
+});
 form.addEventListener('input',()=>form.dataset.dirty='true');
 form.addEventListener('change',()=>form.dataset.dirty='true');
 document.addEventListener('keydown',e=>{

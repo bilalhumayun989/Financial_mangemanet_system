@@ -97,13 +97,21 @@
       <input type="hidden" id="method-field" name="_method" value="POST">
       <div class="bp-form-grid">
         <div class="bp-field"><label for="entry_date">Date *</label><input class="bp-input" id="entry_date" name="entry_date" type="date" required value="{{ old('entry_date',now()->toDateString()) }}"></div>
-        <div class="bp-field"><label for="reference">Reference</label><input class="bp-input" id="reference" name="reference" maxlength="100" value="{{ old('reference') }}" placeholder="Links documents"></div>
-        <div class="bp-field"><label for="party_id">Party</label>
-          <select class="bp-select" id="party_id" name="party_id">
-            <option value="">Choose party</option>
-            @foreach($parties as $party)<option value="{{ $party->id }}">{{ $party->name }} ({{ $party->type }})</option>@endforeach
+        <div class="bp-field"><label for="reference">{{ $pageKey==='purchase-contract'?'Contract #':'Reference' }}{{ $pageKey==='purchase-contract'?' *':'' }}</label><input class="bp-input" id="reference" name="reference" maxlength="100" @required($pageKey==='purchase-contract') value="{{ old('reference') }}" placeholder="{{ $pageKey==='purchase-contract'?'Purchase contract number':'Links documents' }}"></div>
+        <div class="bp-field"><label for="party_id">{{ $pageKey==='purchase-contract'?'Supplier':($pageKey==='delivery-order'?'Buyer':'Party') }}{{ in_array($pageKey,['purchase-contract','delivery-order'],true)?' *':'' }}</label>
+          <select class="bp-select" id="party_id" name="party_id" @required(in_array($pageKey,['purchase-contract','delivery-order'],true))>
+            <option value="">Choose {{ $pageKey==='purchase-contract'?'supplier':($pageKey==='delivery-order'?'buyer':'party') }}</option>
+            @foreach($pageKey==='purchase-contract'?$suppliers:($pageKey==='delivery-order'?$buyers:$parties) as $party)<option value="{{ $party->id }}" @selected(old('party_id')==$party->id)>{{ $party->name }}{{ $pageKey==='purchase-contract'?'': ' ('.$party->type.')' }}</option>@endforeach
           </select>
         </div>
+        @if(in_array($pageKey,['purchase-contract','delivery-order'],true))
+          <div class="bp-field"><label for="broker_id">Broker</label><select class="bp-select" id="broker_id" name="broker_id"><option value="">Select broker</option>@foreach($brokers as $broker)<option value="{{ $broker->id }}" @selected(old('broker_id')==$broker->id)>{{ $broker->name }}</option>@endforeach</select></div>
+          <div class="bp-field"><label>Party records</label><a class="bp-btn" href="{{ route('parties.index',['type'=>$pageKey==='purchase-contract'?'Supplier':'Buyer']) }}" target="_blank" rel="noopener">Add / View {{ $pageKey==='purchase-contract'?'Suppliers':'Buyers' }}</a></div>
+        @endif
+        @if($pageKey==='delivery-order')
+          <div class="bp-field"><label for="contract_number">Sale Contract # *</label><select class="bp-select" id="contract_number" name="contract_number" required><option value="">Select contract</option>@foreach($saleContracts as $contract)<option value="{{ $contract->contract_number }}" data-buyer="{{ $contract->party_id }}" data-broker="{{ $contract->broker_id }}" data-yarn="{{ $contract->yarn_type }}" data-rate="{{ $contract->unit_price }}" data-remaining="{{ $contract->remaining_quantity }}" @selected(old('contract_number')===$contract->contract_number)>{{ $contract->contract_number }} · {{ $contract->party?->name }} · {{ number_format((float)$contract->remaining_quantity,3) }} bags remaining</option>@endforeach</select></div>
+          <div class="bp-field"><label for="delivery_order_number">D.O. # *</label><input class="bp-input" id="delivery_order_number" name="delivery_order_number" maxlength="60" required value="{{ old('delivery_order_number') }}"></div>
+        @endif
         <div class="bp-field"><label for="entry_type">Entry Type</label>
           <select class="bp-select" id="entry_type" name="entry_type">
             <option value="">Select type</option>
@@ -112,9 +120,9 @@
         </div>
         <div class="bp-field span2"><label for="description">Description *</label><input class="bp-input" id="description" name="description" maxlength="200" required value="{{ old('description') }}"></div>
         <div class="bp-field"><label for="yarn_type">Yarn Type</label><input class="bp-input" id="yarn_type" name="yarn_type" maxlength="100" value="{{ old('yarn_type') }}" placeholder="e.g. 30s Cotton"></div>
-        <div class="bp-field"><label for="quantity">Quantity / Bags</label><input class="bp-input" id="quantity" name="quantity" type="number" step="0.001" min="0" value="{{ old('quantity') }}"></div>
-        <div class="bp-field"><label for="unit_price">Unit Price</label><input class="bp-input" id="unit_price" name="unit_price" type="number" step="0.01" min="0" value="{{ old('unit_price') }}"></div>
-        <div class="bp-field"><label for="amount">Amount</label><input class="bp-input" id="amount" name="amount" type="number" step="0.01" min="0" value="{{ old('amount','0.00') }}"></div>
+        <div class="bp-field"><label for="quantity">Quantity / Bags{{ in_array($pageKey,['purchase-contract','delivery-order'],true)?' *':'' }}</label><input class="bp-input" id="quantity" name="quantity" type="number" step="0.001" min="0" @required(in_array($pageKey,['purchase-contract','delivery-order'],true)) value="{{ old('quantity') }}"></div>
+        <div class="bp-field"><label for="unit_price">Unit Price{{ in_array($pageKey,['purchase-contract','delivery-order'],true)?' *':'' }}</label><input class="bp-input" id="unit_price" name="unit_price" type="number" step="0.01" min="0" @required(in_array($pageKey,['purchase-contract','delivery-order'],true)) value="{{ old('unit_price') }}"></div>
+        <div class="bp-field"><label for="amount">Amount</label><input class="bp-input" id="amount" name="amount" type="number" step="0.01" min="0" @readonly(in_array($pageKey,['purchase-contract','delivery-order'],true)) value="{{ old('amount','0.00') }}"></div>
         @if($pageKey==='delivery-order')
           <div class="bp-field"><label for="lifted">Delivery Status</label>
             <select class="bp-select" id="lifted" name="lifted">
@@ -147,14 +155,16 @@
     </div>
     <div class="bp-table-scroll">
       <table class="bp-table">
-        <thead><tr><th>Date</th><th>Reference</th><th>Description</th><th>Party</th><th>Qty</th><th>Amount</th><th>Actions</th></tr></thead>
+        <thead><tr><th>Date</th><th>{{ in_array($pageKey,['purchase-contract','delivery-order'],true)?($pageKey==='delivery-order'?'D.O. #':'Contract #'):'Reference' }}</th>@if($pageKey==='delivery-order')<th>Contract #</th>@endif<th>Description</th><th>{{ $pageKey==='purchase-contract'?'Supplier':($pageKey==='delivery-order'?'Buyer':'Party') }}</th>@if(in_array($pageKey,['purchase-contract','delivery-order'],true))<th>Broker</th>@endif<th>Qty</th><th>Amount</th><th>Actions</th></tr></thead>
         <tbody>
           @forelse($entries as $entry)
           <tr>
             <td>{{ $entry->entry_date->format('Y-m-d') }}</td>
             <td>{{ $entry->reference ?: 'â€”' }}</td>
+            @if($pageKey==='delivery-order')<td>{{ $entry->contract_number ?: '—' }}</td>@endif
             <td>{{ $entry->description }}</td>
-            <td>{{ optional($parties->firstWhere('id',$entry->party_id))->name ?: 'â€”' }}</td>
+            <td>{{ optional($parties->firstWhere('id',$entry->party_id))->name ?: '—' }}</td>
+            @if(in_array($pageKey,['purchase-contract','delivery-order'],true))<td>{{ optional($parties->firstWhere('id',$entry->broker_id))->name ?: '—' }}</td>@endif
             <td>{{ $entry->quantity ?? 'â€”' }}</td>
             <td>Rs {{ number_format((float)$entry->amount,2) }}</td>
             <td style="display:flex;gap:10px">
@@ -163,7 +173,7 @@
             </td>
           </tr>
           @empty
-          <tr class="empty-row"><td colspan="7">No entries saved yet.</td></tr>
+          <tr class="empty-row"><td colspan="{{ $pageKey==='delivery-order'?9:($pageKey==='purchase-contract'?8:7) }}">No entries saved yet.</td></tr>
           @endforelse
         </tbody>
       </table>
@@ -175,14 +185,36 @@
 @if(!in_array($pageKey,['sale-voucher','purchase-voucher','sale-contract','cash-payment','cash-receipt'],true))
 <script>
 const form=document.getElementById('entry-form'),method=document.getElementById('method-field'),save=document.getElementById('save-button'),del=document.getElementById('delete-button'),deleteForm=document.getElementById('delete-form');
-const fields=['entry_date','reference','party_id','entry_type','description','yarn_type','quantity','unit_price','amount','lifted','notes'].map(id=>document.getElementById(id)).filter(Boolean);
+const fields=['entry_date','reference','party_id','broker_id','contract_number','delivery_order_number','entry_type','description','yarn_type','quantity','unit_price','amount','lifted','notes'].map(id=>document.getElementById(id)).filter(Boolean);
 let selected=null,escapeLeft=false;
 function fresh(){selected=null;form.action='{{ route('business.store',$pageKey) }}';method.value='POST';save.textContent='Save';del.hidden=true;fields.forEach((f,i)=>f.value=i===0?'{{ now()->toDateString() }}':f.id==='amount'?'0.00':f.id==='lifted'?'0':'');form.dataset.dirty='false';fields[0].focus()}
-document.querySelectorAll('.edit-entry').forEach(b=>b.addEventListener('click',()=>{const e=JSON.parse(b.dataset.entry);selected=e;form.action=`{{ url('/business/'.$pageKey) }}/${e.id}`;method.value='PUT';save.textContent='Update';del.hidden=false;for(const f of fields)f.value=e[f.id]??(f.id==='amount'?'0.00':'');form.dataset.dirty='false';fields[0].focus()}));
+document.querySelectorAll('.edit-entry').forEach(b=>b.addEventListener('click',()=>{const e=JSON.parse(b.dataset.entry);selected=e;form.action=`{{ url('/business/'.$pageKey) }}/${e.id}`;method.value='PUT';save.textContent='Update';del.hidden=false;for(const f of fields)f.value=e[f.id]??(f.id==='amount'?'0.00':'');if('{{ $pageKey }}'==='delivery-order'){const option=contractSelect?.selectedOptions[0];document.getElementById('quantity').max=Number(option?.dataset.remaining||0)+Number(e.quantity||0)}form.dataset.dirty='false';fields[0].focus()}));
 document.querySelectorAll('.delete-entry').forEach(b=>b.addEventListener('click',()=>{if(confirm('Delete this entry?')){deleteForm.action=`{{ url('/business/'.$pageKey) }}/${b.dataset.id}`;deleteForm.requestSubmit()}}));
 document.getElementById('new-button').addEventListener('click',fresh);
 del.addEventListener('click',()=>{if(selected&&confirm('Delete this entry?')){deleteForm.action=`{{ url('/business/'.$pageKey) }}/${selected.id}`;deleteForm.requestSubmit()}});
 fields.forEach((f,i)=>f.addEventListener('keydown',e=>{if(e.key==='Enter'&&f.tagName!=='TEXTAREA'){e.preventDefault();i===fields.length-1?form.requestSubmit():fields[i+1].focus()}}));
+const contractSelect=document.getElementById('contract_number');
+const contractQty=document.getElementById('quantity'),contractRate=document.getElementById('unit_price'),contractAmount=document.getElementById('amount');
+const updateContractAmount=()=>{if(contractAmount&&contractQty&&contractRate)contractAmount.value=((Number(contractQty.value)||0)*(Number(contractRate.value)||0)).toFixed(2)};
+if(['purchase-contract','delivery-order'].includes('{{ $pageKey }}')){contractQty?.addEventListener('input',updateContractAmount);contractRate?.addEventListener('input',updateContractAmount);updateContractAmount()}
+window.addEventListener('storage',event=>{
+  if(event.key!=='fm-party-updated'||!event.newValue)return;
+  let party;try{party=JSON.parse(event.newValue)}catch{return}
+  for(const select of [document.getElementById('party_id'),document.getElementById('broker_id')].filter(Boolean)){
+    const expectedType=select.id==='broker_id'?'Broker':('{{ $pageKey }}'==='purchase-contract'?'Supplier':'Buyer');
+    if(party.type!==expectedType||select.querySelector(`option[value="${party.id}"]`))continue;
+    select.add(new Option(party.name,party.id));select.value=String(party.id);form.dataset.dirty='true';
+  }
+});
+contractSelect?.addEventListener('change',()=>{
+  const option=contractSelect.selectedOptions[0];if(!option?.value)return;
+  for(const [id,value] of [['party_id',option.dataset.buyer],['broker_id',option.dataset.broker],['yarn_type',option.dataset.yarn],['unit_price',option.dataset.rate]]){
+    const field=document.getElementById(id);if(field&&value)field.value=value;
+  }
+  const description=document.getElementById('description');if(description&&!description.value&&option.dataset.yarn)description.value=option.dataset.yarn+' delivery';
+  const qty=document.getElementById('quantity');if(qty){qty.max=option.dataset.remaining||'';qty.focus()}
+  form.dataset.dirty='true';
+});
 document.addEventListener('input',e=>{if(form.contains(e.target))form.dataset.dirty='true'});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(document.activeElement.matches('input,select,textarea')){e.preventDefault();document.activeElement.blur();escapeLeft=true;setTimeout(()=>escapeLeft=false,800);return}if(escapeLeft){escapeLeft=false;return}if(form.dataset.dirty==='true'&&!confirm('Discard unsaved changes?'))return;location.href='{{ route('dashboard') }}'});
 fields[0].focus();

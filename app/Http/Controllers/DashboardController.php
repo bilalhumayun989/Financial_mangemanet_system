@@ -21,24 +21,23 @@ class DashboardController extends Controller
         };
         $to = $now->copy()->endOfDay();
         $filtered = fn () => BusinessEntry::whereBetween('entry_date', [$from->toDateString(), $to->toDateString()]);
-        $salePages = ['sale-voucher','bags-sale'];
-        $purchasePages = ['purchase-voucher','bags-purchase'];
+        $salePages = ['sale-voucher'];
+        $purchasePages = ['purchase-voucher'];
         $sale = (float) $filtered()->whereIn('page', $salePages)->sum('amount');
         $purchase = (float) $filtered()->whereIn('page', $purchasePages)->sum('amount');
         $hasSale = $filtered()->whereIn('page', $salePages)->exists();
         $hasPurchase = $filtered()->whereIn('page', $purchasePages)->exists();
         $cashEntries = $filtered()->whereIn('page',['cash-detail','cash-payment','cash-receipt'])->get();
         $cashBalance = (float) $cashEntries->sum(fn ($e) => (in_array($e->page,['cash-payment']) || in_array(strtolower((string)$e->entry_type), ['cash out','withdrawal','payment'], true) ? -1 : 1) * (float)$e->amount);
-        $movements = BusinessEntry::whereIn('page', ['purchase-order','purchase-voucher','bags-purchase','sale-voucher','delivery-order','bags-sale'])->whereBetween('entry_date', [$from->toDateString(), $to->toDateString()])->orderBy('id')->get();
+        $movements = BusinessEntry::whereIn('page', ['purchase-voucher','sale-voucher','delivery-order'])->where(fn ($query) => $query->where('page','!=','delivery-order')->orWhereNotNull('contract_number'))->whereBetween('entry_date', [$from->toDateString(), $to->toDateString()])->orderBy('id')->get();
         $movementGroups = $movements->groupBy(fn ($entry) => $entry->reference ? 'ref:'.$entry->reference : 'entry:'.$entry->id);
         $effective = $movementGroups->map(function ($group) {
-            return $group->first(fn ($row) => in_array($row->page, ['bags-purchase','bags-sale'], true))
-                ?? $group->first(fn ($row) => in_array($row->page, ['purchase-order','delivery-order'], true))
-                ?? $group->first();
+            return $group->first(fn ($row) => $row->page === 'delivery-order') ?? $group->first();
         });
-        $stock = $effective->sum(fn ($entry) => in_array($entry->page, ['purchase-order','purchase-voucher','bags-purchase'], true) ? (float)$entry->quantity : -(float)$entry->quantity);
-        $stockTypes = $effective->groupBy(fn ($e) => $e->yarn_type ?: 'Unspecified')->map(fn ($group) => $group->sum(fn ($e) => in_array($e->page, ['purchase-order','purchase-voucher','bags-purchase'], true) ? (float)$e->quantity : -(float)$e->quantity))->filter(fn ($n) => $n > 0)->sortDesc();
-        $pendingDos = $filtered()->whereIn('page',['delivery-order','sale-voucher'])->where('lifted',false)->with('party')->get();
+        $stock = $effective->sum(fn ($entry) => $entry->page === 'purchase-voucher' ? (float)$entry->quantity : -(float)$entry->quantity);
+        $stockTypes = $effective->groupBy(fn ($e) => $e->yarn_type ?: 'Unspecified')->map(fn ($group) => $group->sum(fn ($e) => $e->page === 'purchase-voucher' ? (float)$e->quantity : -(float)$e->quantity))->filter(fn ($n) => $n > 0)->sortDesc();
+        $pendingDos = $filtered()->whereIn('page',['delivery-order','sale-voucher'])->where(fn ($query) => $query->where('page','!=','delivery-order')->orWhereNotNull('contract_number'))->where('lifted',false)->with('party')->get()
+            ->unique(fn ($entry) => $entry->delivery_order_number ?: $entry->reference ?: 'entry:'.$entry->id)->values();
         $pendingAmount = (float) $pendingDos->sum('amount');
         $receivable = (float) $filtered()->where('page','sale-voucher')->sum('amount');
         $payable = (float) $filtered()->where('page','purchase-voucher')->sum('amount');

@@ -99,9 +99,11 @@
         <div class="sc-field span3"><label>Buyer *</label>
           <select class="contract-focus" id="party_id" name="party_id" required>
             <option value="">Select buyer</option>
-            @foreach($buyers as $buyer)<option value="{{ $buyer->id }}">{{ $buyer->name }}</option>@endforeach
+            @foreach($buyers as $buyer)<option value="{{ $buyer->id }}" @selected(old('party_id')==$buyer->id)>{{ $buyer->name }}</option>@endforeach
           </select>
+          <a href="{{ route('parties.index',['type'=>'Buyer']) }}" target="_blank" rel="noopener" style="font-size:11px;color:#2563eb">Add or view buyers</a>
         </div>
+        <div class="sc-field"><label for="broker_id">Broker</label><select class="contract-focus" id="broker_id" name="broker_id"><option value="">Select broker</option>@foreach($brokers as $broker)<option value="{{ $broker->id }}" @selected(old('broker_id')==$broker->id)>{{ $broker->name }}</option>@endforeach</select></div>
         <div class="sc-field"><label>Commission A/C</label><input class="contract-focus" id="commission_account" name="commission_account" maxlength="100" value="{{ old('commission_account') }}"></div>
         <div class="sc-field"><label>Brokerage</label><input class="contract-focus" id="brokerage" name="brokerage" type="number" min="0" step="0.01" value="{{ old('brokerage') }}"></div>
         <div class="sc-field span3"><label>Delivery Schedule</label><input class="contract-focus" id="delivery_schedule" name="delivery_schedule" maxlength="5000" value="{{ old('delivery_schedule') }}" placeholder="Delivery dates / quantities"></div>
@@ -158,13 +160,14 @@
   </div>
   <div class="sc-table-scroll">
     <table class="sc-table">
-      <thead><tr><th>Contract #</th><th>Date</th><th>Buyer</th><th>Yarn Quality</th><th>Contract Bags</th><th>Issued D.O.</th><th>Remaining</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
+      <thead><tr><th>Contract #</th><th>Date</th><th>Buyer</th><th>Broker</th><th>Yarn Quality</th><th>Contract Bags</th><th>Issued D.O.</th><th>Remaining</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
       <tbody>
         @forelse($entries as $entry)
         <tr>
           <td>{{ $entry->contract_number ?: '—' }}</td>
           <td>{{ $entry->entry_date->format('d/m/Y') }}</td>
           <td>{{ $entry->party?->name ?: '—' }}</td>
+          <td>{{ $entry->broker?->name ?: '—' }}</td>
           <td>{{ $entry->yarn_type ?: $entry->description }}</td>
           <td>{{ number_format((float)$entry->quantity,3) }}</td>
           <td>{{ number_format((float)$entry->issued_quantity,3) }}</td>
@@ -192,6 +195,13 @@
   function calc(){const q=Number(document.getElementById('quantity').value)||0,p=Number(document.getElementById('unit_price').value)||0,t=Number(document.getElementById('tax_percent').value)||0,total=q*p*(1+t/100);document.getElementById('amount').value=total.toFixed(2);document.getElementById('contract-total-text').textContent='Rs '+total.toFixed(2)}
   calcFields.forEach(f=>f.addEventListener('input',calc));
   function clear(){selected=null;form.action='{{ route('business.store',$pageKey) }}';method.value='POST';save.textContent='Save Contract';del.hidden=true;form.reset();document.getElementById('entry_date').value='{{ now()->toDateString() }}';document.getElementById('tax_percent').value='0';calc();form.dataset.dirty='false';focusFields[0]?.focus()}
+  window.addEventListener('storage',event=>{
+    if(event.key!=='fm-party-updated'||!event.newValue)return;
+    let party;try{party=JSON.parse(event.newValue)}catch{return}
+    const select=document.getElementById(party.type==='Broker'?'broker_id':'party_id');
+    if(!select||!['Buyer','Broker'].includes(party.type)||select.querySelector(`option[value="${party.id}"]`))return;
+    select.add(new Option(party.name,party.id));select.value=String(party.id);form.dataset.dirty='true';
+  });
   document.getElementById('new-contract').addEventListener('click',clear);
   document.getElementById('new-contract-bottom').addEventListener('click',clear);
   function remove(id){if(confirm('Delete this sale contract? Contracts with issued D.O.s cannot be deleted.')){deleteForm.action=`{{ url('/business/'.$pageKey) }}/${id}`;deleteForm.requestSubmit()}}

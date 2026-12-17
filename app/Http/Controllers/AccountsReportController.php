@@ -61,12 +61,12 @@ class AccountsReportController extends Controller
             $posted = in_array($request->query('posted'), ['yes','no'], true) ? $request->query('posted') : 'no';
             $transactionOptions = [
                 'cash-payment'=>'Cash Payment','cash-receipt'=>'Cash Receipt','cash-detail'=>'Cash Detail',
-                'purchase-order'=>'Purchase Order','purchase-contract'=>'Purchase Contract','purchase-voucher'=>'Purchase Voucher',
-                'bags-purchase'=>'Bags Purchase','sales-order'=>'Sales Order','sale-contract'=>'Sale Contract',
-                'sale-voucher'=>'Sale Voucher','delivery-order'=>'Delivery Order','bags-sale'=>'Bags Sale',
+                'purchase-contract'=>'Purchase Contract','purchase-voucher'=>'Purchase Voucher',
+                'sale-contract'=>'Sale Contract','sale-voucher'=>'Sale Voucher','delivery-order'=>'Delivery Order',
                 'capital-tracking'=>'Capital Tracking','drawings'=>'Drawings','journal-voucher'=>'Journal Voucher',
             ];
             $dayEntries = BusinessEntry::with(['party','broker'])->whereBetween('entry_date',[$from->toDateString(),$to->toDateString()])
+                ->whereIn('page',array_keys($transactionOptions))
                 ->when($transaction !== '*', fn ($q) => $q->where('page',$transaction))
                 ->where('posted',$posted==='yes')->orderBy('entry_date')->orderBy('id')->get()
                 ->filter(function ($entry) use ($voucherFrom,$voucherTo) {
@@ -81,20 +81,18 @@ class AccountsReportController extends Controller
             $upTo = $request->date('up_to') ?? now()->toDateString();
             $lifted = in_array($request->query('lifted'), ['yes','no'], true) ? $request->query('lifted') : 'all';
             $showRate = $request->query('show_rate') === 'yes';
-            $movements = BusinessEntry::whereIn('page',['purchase-order','purchase-voucher','bags-purchase','sale-voucher','delivery-order','bags-sale'])->whereDate('entry_date','<=',$upTo)->with('party')->orderBy('id')->get();
+            $movements = BusinessEntry::whereIn('page',['purchase-voucher','sale-voucher','delivery-order'])->where(fn ($query) => $query->where('page','!=','delivery-order')->orWhereNotNull('contract_number'))->whereDate('entry_date','<=',$upTo)->with('party')->orderBy('id')->get();
             $movementGroups = $movements->groupBy(fn ($entry) => $entry->reference ? 'ref:'.$entry->reference : 'entry:'.$entry->id);
             $stockRows = $movementGroups->map(function ($group) {
-                $entry = $group->first(fn ($row) => in_array($row->page,['bags-purchase','bags-sale'],true))
-                    ?? $group->first(fn ($row) => in_array($row->page,['purchase-order','delivery-order'],true))
-                    ?? $group->first();
-                $in = in_array($entry->page,['purchase-order','purchase-voucher','bags-purchase'],true);
+                $entry = $group->first(fn ($row) => $row->page === 'delivery-order') ?? $group->first();
+                $in = $entry->page === 'purchase-voucher';
                 $entry->setAttribute('stock_direction',$in ? 'IN' : 'OUT');
                 return $entry;
             })->values();
-            $pendingQuery = BusinessEntry::whereIn('page',['delivery-order','sale-voucher'])->whereDate('entry_date','<=',$upTo)->with('party');
+            $pendingQuery = BusinessEntry::whereIn('page',['delivery-order','sale-voucher'])->where(fn ($query) => $query->where('page','!=','delivery-order')->orWhereNotNull('contract_number'))->whereDate('entry_date','<=',$upTo)->with('party');
             if ($lifted === 'yes') $pendingQuery->where('lifted',true);
             if ($lifted === 'no') $pendingQuery->where('lifted',false);
-            $pendingDos = $pendingQuery->orderBy('entry_date')->get();
+            $pendingDos = $pendingQuery->orderBy('entry_date')->get()->unique(fn ($entry) => $entry->delivery_order_number ?: $entry->reference ?: 'entry:'.$entry->id)->values();
             $stockSummary = $stockRows->groupBy(fn ($entry) => $entry->yarn_type ?: $entry->description ?: 'Unspecified')->map(function ($rows, $type) use ($pendingDos) {
                 $inStock = (float) $rows->sum(fn ($row) => ($row->stock_direction === 'IN' ? 1 : -1) * (float) $row->quantity);
                 $incomingQty = (float) $rows->filter(fn ($row) => $row->stock_direction === 'IN')->sum('quantity');
@@ -252,12 +250,12 @@ class AccountsReportController extends Controller
         $payables = (float) $partyRows->where('party.type','Supplier')->sum('credit');
         $capital = (float) $entries->where('page','capital-tracking')->sum('amount') - (float) $entries->where('page','drawings')->sum('amount');
         $assets = (float) $entries->where('page','asset-management')->sum('amount');
-        $stockGroups = $entries->whereIn('page',['purchase-order','purchase-voucher','bags-purchase','sale-voucher','delivery-order','bags-sale'])->groupBy(fn ($entry) => $entry->reference ? 'ref:'.$entry->reference : 'entry:'.$entry->id);
+        $stockGroups = $entries->whereIn('page',['purchase-voucher','sale-voucher','delivery-order'])
+            ->filter(fn ($entry) => $entry->page !== 'delivery-order' || $entry->contract_number !== null)
+            ->groupBy(fn ($entry) => $entry->reference ? 'ref:'.$entry->reference : 'entry:'.$entry->id);
         $stockQuantity = (float) $stockGroups->sum(function ($group) {
-            $entry = $group->first(fn ($row) => in_array($row->page,['bags-purchase','bags-sale'],true))
-                ?? $group->first(fn ($row) => in_array($row->page,['purchase-order','delivery-order'],true))
-                ?? $group->first();
-            return in_array($entry->page,['purchase-order','purchase-voucher','bags-purchase'],true) ? (float)$entry->quantity : -(float)$entry->quantity;
+            $entry = $group->first(fn ($row) => $row->page === 'delivery-order') ?? $group->first();
+            return $entry->page === 'purchase-voucher' ? (float)$entry->quantity : -(float)$entry->quantity;
         });
         $totals = ['debit'=>(float)$partyRows->sum('debit'),'credit'=>(float)$partyRows->sum('credit'),'cash'=>$cashNet,'sales'=>$sales,'purchases'=>$purchases,'expenses'=>$expenses,'net_income'=>$sales-$purchases-$expenses,'receivables'=>$receivables,'payables'=>$payables,'capital'=>$capital,'assets'=>$assets,'stock_quantity'=>$stockQuantity];
 

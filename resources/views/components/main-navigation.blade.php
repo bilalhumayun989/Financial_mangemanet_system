@@ -133,7 +133,7 @@
       {{-- ACCOUNTS --}}
       <div class="nav-menu" role="none">
         <button class="nav-menu-btn" type="button" aria-haspopup="true" aria-expanded="false" role="menuitem">
-          ACCOUNTS<span class="chevron" aria-hidden="true">?</span>
+          ACCOUNTS<span class="chevron" aria-hidden="true">&#9662;</span>
         </button>
         <div class="nav-dropdown" role="menu">
           <div class="nav-drop-heading">Accounts</div>
@@ -159,7 +159,7 @@
       {{-- PURCHASE --}}
       <div class="nav-menu" role="none">
         <button class="nav-menu-btn" type="button" aria-haspopup="true" aria-expanded="false" role="menuitem">
-          PURCHASE<span class="chevron" aria-hidden="true">?</span>
+          PURCHASE<span class="chevron" aria-hidden="true">&#9662;</span>
         </button>
         <div class="nav-dropdown" role="menu">
           <div class="nav-drop-heading">Purchase</div>
@@ -177,10 +177,23 @@
         </div>
       </div>
 
+      {{-- CONTACT --}}
+      <div class="nav-menu" role="none">
+        <button class="nav-menu-btn" type="button" aria-haspopup="true" aria-expanded="false" role="menuitem">
+          CONTACT<span class="chevron" aria-hidden="true">&#9662;</span>
+        </button>
+        <div class="nav-dropdown" role="menu">
+          <div class="nav-drop-heading">Contact</div>
+          <a class="nav-drop-item" role="menuitem" href="{{ route('parties.index',['type'=>'Buyer']) }}" data-shortcut="B"><span>Buyers</span><span class="nav-drop-shortcut">Alt+B</span></a>
+          <a class="nav-drop-item" role="menuitem" href="{{ route('parties.index',['type'=>'Supplier']) }}" data-shortcut="M"><span>Suppliers</span><span class="nav-drop-shortcut">Alt+M</span></a>
+          <a class="nav-drop-item" role="menuitem" href="{{ route('parties.index',['type'=>'Broker']) }}" data-shortcut="N"><span>Brokers</span><span class="nav-drop-shortcut">Alt+N</span></a>
+        </div>
+      </div>
+
       {{-- SALE --}}
       <div class="nav-menu" role="none">
         <button class="nav-menu-btn" type="button" aria-haspopup="true" aria-expanded="false" role="menuitem">
-          SALE<span class="chevron" aria-hidden="true">?</span>
+          SALE<span class="chevron" aria-hidden="true">&#9662;</span>
         </button>
         <div class="nav-dropdown" role="menu">
           <div class="nav-drop-heading">Sale</div>
@@ -202,7 +215,7 @@
       {{-- STOCK --}}
       <div class="nav-menu" role="none">
         <button class="nav-menu-btn" type="button" aria-haspopup="true" aria-expanded="false" role="menuitem">
-          STOCK<span class="chevron" aria-hidden="true">?</span>
+          STOCK<span class="chevron" aria-hidden="true">&#9662;</span>
         </button>
         <div class="nav-dropdown" role="menu">
           <div class="nav-drop-heading">Stock</div>
@@ -223,7 +236,7 @@
       {{-- REPORTS — all items flat, no fly-out --}}
       <div class="nav-menu" role="none">
         <button class="nav-menu-btn" type="button" aria-haspopup="true" aria-expanded="false" role="menuitem">
-          REPORTS<span class="chevron" aria-hidden="true">?</span>
+          REPORTS<span class="chevron" aria-hidden="true">&#9662;</span>
         </button>
         <div class="nav-dropdown" role="menu" style="min-width:280px">
           <div class="nav-drop-heading">Main Reports</div>
@@ -270,7 +283,7 @@
       {{-- SEARCH --}}
       <div class="nav-menu" role="none">
         <button class="nav-menu-btn" type="button" aria-haspopup="true" aria-expanded="false" role="menuitem">
-          SEARCH<span class="chevron" aria-hidden="true">?</span>
+          SEARCH<span class="chevron" aria-hidden="true">&#9662;</span>
         </button>
         <div class="nav-dropdown" role="menu">
           <div class="nav-drop-heading">Search</div>

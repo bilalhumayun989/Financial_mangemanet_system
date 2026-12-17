@@ -126,7 +126,7 @@
           @php($debitTotal=0.0)
           @php($creditTotal=0.0)
           @forelse($dayEntries as $entry)
-            @php($isDebit=in_array($entry->page,['cash-payment','purchase-voucher','purchase-order','bags-purchase','drawings'],true))
+            @php($isDebit=in_array($entry->page,['cash-payment','purchase-voucher','drawings'],true))
             @php($debitAmount=$isDebit?(float)$entry->amount:0.0)
             @php($creditAmount=$isDebit?0.0:(float)$entry->amount)
             @php($debitTotal+=$debitAmount)

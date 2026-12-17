@@ -106,9 +106,9 @@
           <form id="party-form" method="post" action="{{ route('parties.store') }}">
             @csrf
             <div class="pt-chips" aria-label="Party type">
-              <label class="pt-chip"><input type="radio" name="type" value="Buyer" @checked(old('type','Buyer')==='Buyer')><span>Buyer</span></label>
-              <label class="pt-chip"><input type="radio" name="type" value="Broker" @checked(old('type')==='Broker')><span>Broker</span></label>
-              <label class="pt-chip"><input type="radio" name="type" value="Supplier" @checked(old('type')==='Supplier')><span>Supplier</span></label>
+              <label class="pt-chip"><input type="radio" name="type" value="Buyer" @checked(old('type',$typeFilter ?? 'Buyer')==='Buyer')><span>Buyer</span></label>
+              <label class="pt-chip"><input type="radio" name="type" value="Broker" @checked(old('type',$typeFilter ?? 'Buyer')==='Broker')><span>Broker</span></label>
+              <label class="pt-chip"><input type="radio" name="type" value="Supplier" @checked(old('type',$typeFilter ?? 'Buyer')==='Supplier')><span>Supplier</span></label>
             </div>
             <input type="hidden" name="_method" id="method-field" value="POST">
             <input type="hidden" name="party_id" id="party-id">
@@ -163,6 +163,7 @@
             <span class="pt-list-count">{{ $parties->count() }} total</span>
           </div>
           <form class="pt-search" method="get" action="{{ route('parties.index') }}">
+            @if($typeFilter)<input type="hidden" name="type" value="{{ $typeFilter }}">@endif
             <input id="party-search" name="search" type="search" placeholder="Search name, phone, city…" value="{{ request('search') }}" aria-label="Search saved parties">
             <button class="pt-btn">Search</button>
           </form>
@@ -191,7 +192,7 @@ const form=document.getElementById('party-form'),methodField=document.getElement
 const fields=['name','account_code','phone','city','address','opening_balance','notes'].map(id=>document.getElementById(id));
 let selectedParty=null,focusedField=null,suppressEscape=false;
 
-function clearParty(){selectedParty=null;form.action='{{ route('parties.store') }}';methodField.value='POST';partyId.value='';saveButton.textContent='Save Party';deleteButton.hidden=true;fields.forEach(f=>f.value=f.id==='opening_balance'?'0.00':'');document.querySelector('input[name="type"][value="Buyer"]').checked=true;document.querySelectorAll('.pt-party').forEach(b=>b.classList.remove('selected'));fields[0].focus()}
+function clearParty(){selectedParty=null;form.action='{{ route('parties.store') }}';methodField.value='POST';partyId.value='';saveButton.textContent='Save Party';deleteButton.hidden=true;fields.forEach(f=>f.value=f.id==='opening_balance'?'0.00':'');document.querySelector('input[name="type"][value="{{ $typeFilter ?? 'Buyer' }}"]').checked=true;document.querySelectorAll('.pt-party').forEach(b=>b.classList.remove('selected'));fields[0].focus()}
 
 document.querySelectorAll('.pt-party').forEach(button=>button.addEventListener('click',()=>{
   const p=JSON.parse(button.dataset.party);selectedParty=p;
@@ -213,7 +214,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(suppressEs
 form.addEventListener('input',()=>form.dataset.dirty='true');form.addEventListener('change',()=>form.dataset.dirty='true');
 document.getElementById('party-search').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.target.blur();suppressEscape=true;setTimeout(()=>suppressEscape=false,900)}});
 const selectedId={{ (int) session('selected_party', 0) }};
-if(selectedId){const sel=[...document.querySelectorAll('.pt-party')].find(b=>JSON.parse(b.dataset.party).id===selectedId);if(sel)sel.click();form.dataset.dirty='false'}else fields[0].focus();
+if(selectedId){const sel=[...document.querySelectorAll('.pt-party')].find(b=>JSON.parse(b.dataset.party).id===selectedId);if(sel){sel.click();try{localStorage.setItem('fm-party-updated',JSON.stringify({...JSON.parse(sel.dataset.party),sentAt:Date.now()}))}catch{}}form.dataset.dirty='false'}else fields[0].focus();
 </script>
 </body>
 </html>
