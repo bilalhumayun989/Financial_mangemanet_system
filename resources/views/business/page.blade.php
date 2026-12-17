@@ -57,14 +57,43 @@
   .bp-rowbtn{border:0;background:transparent;color:#00C9C0;font-size:12px;font-weight:600;cursor:pointer;text-decoration:underline;padding:0}
   .bp-rowbtn.danger{color:#dc2626}
   .bp-hint{font-size:11.5px;color:#94a3b8;margin-top:12px;padding:10px 14px;background:#f8fafc;border-radius:7px}
+  /* Purchase contract workspace */
+  .purchase-contract-page{max-width:none;width:100%;padding-left:clamp(18px,2.2vw,42px);padding-right:clamp(18px,2.2vw,42px)}
+  .purchase-contract-page .bp-header{margin-bottom:24px}
+  .purchase-contract-page .bp-header-left h1{font-size:clamp(25px,2vw,32px);letter-spacing:-.7px}
+  .purchase-contract-page .bp-form-card,.purchase-contract-page .bp-table-card{border-radius:16px;box-shadow:0 8px 28px rgba(15,23,42,.06)}
+  .purchase-contract-page .bp-form-card{padding:28px 30px;margin-bottom:24px}
+  .purchase-contract-page .bp-form-card .accent-stripe{margin:-28px -30px 24px;height:4px;background:linear-gradient(90deg,#0f766e,#14b8a6 45%,#dbeafe)}
+  .purchase-contract-page .bp-form-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 20px}
+  .purchase-contract-page .bp-field label{font-size:11px;color:#475569}
+  .purchase-contract-page .bp-input,.purchase-contract-page .bp-select{height:44px;border-color:#d8e1ec;border-radius:9px;font-size:14px}
+  .purchase-contract-page .bp-actions{padding-top:18px;border-top:1px solid #eef2f7}
+  .purchase-contract-page .bp-table-header{min-height:70px;padding:16px 26px}
+  .purchase-contract-page .bp-table-title{font-size:16px}
+  .purchase-contract-page .bp-table-search input{height:42px;min-width:min(270px,34vw);border-radius:9px}
+  .purchase-contract-page .bp-table-search .bp-btn{height:42px;border-radius:9px;padding:0 22px}
+  .purchase-contract-page .bp-table{font-size:14px}
+  .purchase-contract-page .bp-table th{padding:13px 17px;background:#f7f9fc;color:#8a9ab1;font-size:11px}
+  .purchase-contract-page .bp-table td{padding:14px 17px;color:#334155;border-bottom-color:#edf1f6}
+  .purchase-contract-page .bp-table tbody tr:last-child td{border-bottom:0}
+  .purchase-contract-page .bp-table tbody tr:hover{background:#f8fbff}
+  .purchase-contract-page .bp-table th:nth-child(1),.purchase-contract-page .bp-table td:nth-child(1){width:125px}
+  .purchase-contract-page .bp-table th:nth-child(2),.purchase-contract-page .bp-table td:nth-child(2){min-width:250px}
+  .purchase-contract-page .bp-table th:nth-child(4),.purchase-contract-page .bp-table td:nth-child(4){min-width:245px}
+  .purchase-contract-page .bp-table th:nth-last-child(1),.purchase-contract-page .bp-table td:nth-last-child(1){text-align:right}
+  .purchase-contract-page .bp-rowbtn{text-decoration:none;border:1px solid #b9eeea;background:#f0fdfa;border-radius:7px;padding:7px 11px;font-size:12px}
+  .purchase-contract-page .bp-rowbtn:hover{background:#ccfbf1}
+  .purchase-contract-page .bp-rowbtn.danger{border-color:#fecaca;background:#fff7f7}
+  .purchase-contract-page .bp-rowbtn.danger:hover{background:#fee2e2}
   @media(max-width:900px){.bp-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bp-wrap{padding:18px 14px 36px}}
+  @media(max-width:900px){.purchase-contract-page .bp-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.purchase-contract-page .bp-form-card{padding:22px 20px}.purchase-contract-page .bp-form-card .accent-stripe{margin:-22px -20px 20px}}
   @media(max-width:520px){.bp-form-grid{grid-template-columns:1fr}.bp-form-grid .span2,.bp-form-grid .span3,.bp-form-grid .span4{grid-column:auto}.bp-header{align-items:flex-start;flex-direction:column}}
   </style>
 </head>
 <body>
 @include('components.main-navigation')
 
-<main @class(['bp-wrap', 'full-width' => in_array($pageKey,['purchase-voucher','sale-contract','cash-payment','cash-receipt','sale-voucher'])])>
+<main @class(['bp-wrap', 'full-width' => in_array($pageKey,['purchase-voucher','purchase-contract','sale-contract','cash-payment','cash-receipt','sale-voucher']), 'purchase-contract-page' => $pageKey==='purchase-contract'])>
   <header class="bp-header">
     <div class="bp-header-left">
       <h1>{{ $title }}</h1>
@@ -81,6 +110,8 @@
     @include('business.purchase-voucher')
   @elseif($pageKey==='sale-contract')
     @include('business.sale-contract')
+  @elseif($pageKey==='purchase-contract')
+    @include('business.purchase-contract')
   @elseif(in_array($pageKey,['cash-payment','cash-receipt'],true))
     @include('business.cash-payment')
   @else
