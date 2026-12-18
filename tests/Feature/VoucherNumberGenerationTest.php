@@ -43,6 +43,7 @@ class VoucherNumberGenerationTest extends TestCase
                 'entry_date' => '2026-12-18',
                 'description' => 'Test voucher',
                 'amount' => 0,
+                'delivery_order_number' => $page === 'sale-voucher' ? 'DO-0005' : null,
             ]);
         }
 
@@ -56,6 +57,9 @@ class VoucherNumberGenerationTest extends TestCase
 
             $response->assertOk();
             $response->assertSee('value="'.$voucherNumber.'"', false);
+            if ($page === 'sale-voucher') {
+                $response->assertSee('value="DO-0006"', false);
+            }
         }
     }
 
@@ -104,6 +108,7 @@ class VoucherNumberGenerationTest extends TestCase
         $response->assertSee('name="party_id"', false);
         $response->assertSee('id="quantity" name="quantity" type="number" step="0.001" min="0" required readonly', false);
         $response->assertSee('id="yarn_type" name="yarn_type" maxlength="100" readonly', false);
+        $response->assertSee('id="delivery_order_number" name="delivery_order_number" maxlength="60" required readonly value="DO-0001"', false);
         $response->assertDontSee('id="tax_percent"', false);
         $response->assertDontSee('id="booking_ref"', false);
         $response->assertDontSee('id="inventory_number"', false);
@@ -246,7 +251,7 @@ class VoucherNumberGenerationTest extends TestCase
         $response = $this->post(route('business.store', 'sale-voucher'), [
             'entry_date' => '2026-12-18',
             'contract_number' => $contract->contract_number,
-            'delivery_order_number' => 'DO-0001',
+            'delivery_order_number' => 'MANUAL-DO',
             'party_id' => $buyer->id,
             'description' => $contract->description,
             'quality_code' => $contract->quality_code,
@@ -275,6 +280,10 @@ class VoucherNumberGenerationTest extends TestCase
             'inventory_number' => null,
             'commission_account' => null,
             'invoice_name' => null,
+        ]);
+        $this->assertDatabaseMissing('business_entries', [
+            'page' => 'sale-voucher',
+            'delivery_order_number' => 'MANUAL-DO',
         ]);
     }
 

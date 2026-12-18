@@ -32,7 +32,6 @@
 
 .sv-body{padding:18px 26px;background:#f8fafc}
 /* Line header */
-.sv-line-labels{display:grid;grid-template-columns:.65fr 1.4fr .65fr .8fr .9fr;gap:8px;padding:0 4px 8px;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#64748b}
 .sv-line-fields{display:grid;grid-template-columns:.65fr 1.4fr .65fr .8fr .9fr;gap:8px;align-items:end}
 .sv-line-fields .sv-field input{min-width:0}
 
@@ -67,7 +66,7 @@
 .sv-rowbtn{border:0;background:transparent;color:#00C9C0;font-size:12px;font-weight:600;cursor:pointer;text-decoration:underline;padding:0}
 .sv-rowbtn.del{color:#dc2626}
 
-@media(max-width:900px){.sv-head-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.sv-head-grid .span2,.sv-head-grid .span3{grid-column:auto}.sv-line-labels{display:none}.sv-line-fields{grid-template-columns:repeat(3,minmax(0,1fr))}.sv-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.sv-head-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.sv-head-grid .span2,.sv-head-grid .span3{grid-column:auto}.sv-line-fields{grid-template-columns:repeat(3,minmax(0,1fr))}.sv-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.sv-head-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sv-line-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.sv-summary{grid-template-columns:1fr}.sv-head-row{flex-direction:column;align-items:flex-start}.sv-head{padding:16px}.sv-body{padding:14px 16px}}
 </style>
 
@@ -96,14 +95,13 @@
         <div class="sv-field"><label>Date *</label><input class="voucher-focus" id="entry_date" name="entry_date" type="date" required value="{{ old('entry_date',now()->toDateString()) }}"></div>
         @php($oldContract=$saleContracts->firstWhere('contract_number',old('contract_number')))
         @php($oldParty=$buyers->firstWhere('id',(int) old('party_id')))
-        <div class="sv-field sv-autocomplete"><label for="contract-search">Contract # *</label><input class="voucher-focus" id="contract-search" role="combobox" aria-autocomplete="list" aria-controls="contract-options" aria-expanded="false" required value="{{ $oldContract ? $oldContract->contract_number.' · '.$oldContract->party?->name : '' }}" placeholder="Type contract number or buyer" autocomplete="off"><div class="sv-options" id="contract-options" role="listbox" hidden></div><input type="hidden" id="contract_number" name="contract_number" value="{{ old('contract_number') }}"></div>
-        <div class="sv-field"><label>D.O. # *</label><input class="voucher-focus" id="delivery_order_number" name="delivery_order_number" maxlength="60" required value="{{ old('delivery_order_number') }}"></div>
         <div class="sv-field sv-autocomplete"><label for="buyer-search">Buyer / Party *</label><input class="voucher-focus" id="buyer-search" role="combobox" aria-autocomplete="list" aria-controls="buyer-options" aria-expanded="false" required value="{{ $oldParty?->account_code ? $oldParty->account_code.' · '.$oldParty->name : $oldParty?->name }}" placeholder="Type buyer name or account code" autocomplete="off"><div class="sv-options" id="buyer-options" role="listbox" hidden></div><input type="hidden" id="party_id" name="party_id" value="{{ old('party_id') }}"></div>
+        <div class="sv-field sv-autocomplete"><label for="contract-search">Contract # *</label><input class="voucher-focus" id="contract-search" role="combobox" aria-autocomplete="list" aria-controls="contract-options" aria-expanded="false" required value="{{ $oldContract ? $oldContract->contract_number.' · '.$oldContract->party?->name : '' }}" placeholder="Type contract number or buyer" autocomplete="off"><div class="sv-options" id="contract-options" role="listbox" hidden></div><input type="hidden" id="contract_number" name="contract_number" value="{{ old('contract_number') }}"></div>
+        <div class="sv-field"><label>D.O. # *</label><input class="voucher-focus" id="delivery_order_number" name="delivery_order_number" maxlength="60" required readonly value="{{ old('delivery_order_number', $suggestedDeliveryOrderNumber) }}"></div>
       </div>
     </div>
 
     <div class="sv-body">
-      <div class="sv-line-labels"><span>Code</span><span>Quality Description</span><span>Qty</span><span>Rate</span><span>Amount</span></div>
       <div class="sv-line-fields">
         <div class="sv-field"><label>Code</label><input class="voucher-focus" id="quality_code" name="quality_code" maxlength="40" readonly value="{{ old('quality_code') }}" placeholder="From contract"></div>
         <div class="sv-field"><label>Quality Description</label><input class="voucher-focus" id="yarn_type" name="yarn_type" maxlength="100" readonly value="{{ old('yarn_type') }}" placeholder="From contract"></div>

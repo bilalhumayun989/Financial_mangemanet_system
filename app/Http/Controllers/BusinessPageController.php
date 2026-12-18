@@ -67,8 +67,11 @@ class BusinessPageController extends Controller
         $suggestedVoucherNumber = in_array($page, ['cash-payment', 'cash-receipt', 'purchase-voucher', 'sale-voucher'], true)
             ? $this->nextVoucherNumber($page)
             : null;
+        $suggestedDeliveryOrderNumber = $page === 'sale-voucher'
+            ? $this->nextDeliveryOrderNumber()
+            : null;
 
-        return view('business.page', ['pageKey' => $page, 'title' => $config[0], 'group' => $config[1], 'shortcut' => $config[2], 'effect' => $config[3], 'entries' => $entries, 'parties' => $parties, 'brokers' => $parties->where('type', 'Broker'), 'buyers' => $parties->where('type', 'Buyer'), 'suppliers' => $parties->where('type', 'Supplier'), 'saleContracts' => $saleContracts, 'saleContractOptions' => $saleContractOptions, 'cashVouchers' => $cashVouchers, 'totals' => $totals, 'suggestedVoucherNumber' => $suggestedVoucherNumber]);
+        return view('business.page', ['pageKey' => $page, 'title' => $config[0], 'group' => $config[1], 'shortcut' => $config[2], 'effect' => $config[3], 'entries' => $entries, 'parties' => $parties, 'brokers' => $parties->where('type', 'Broker'), 'buyers' => $parties->where('type', 'Buyer'), 'suppliers' => $parties->where('type', 'Supplier'), 'saleContracts' => $saleContracts, 'saleContractOptions' => $saleContractOptions, 'cashVouchers' => $cashVouchers, 'totals' => $totals, 'suggestedVoucherNumber' => $suggestedVoucherNumber, 'suggestedDeliveryOrderNumber' => $suggestedDeliveryOrderNumber]);
     }
 
     public function store(Request $request, string $page): RedirectResponse
@@ -77,6 +80,9 @@ class BusinessPageController extends Controller
         abort_unless($config, 404);
         if (in_array($page, ['cash-payment', 'cash-receipt'], true)) {
             return $this->saveCashVoucher($request, $page);
+        }
+        if ($page === 'sale-voucher') {
+            $request->merge(['delivery_order_number' => $this->nextDeliveryOrderNumber()]);
         }
         $data = $this->validated($request, $config[3]);
         if (in_array($page, ['purchase-voucher', 'sale-voucher'], true)) {
@@ -367,6 +373,30 @@ class BusinessPageController extends Controller
         } while (BusinessEntry::where('page', $page)->where('voucher_number', $voucherNumber)->exists());
 
         return $voucherNumber;
+    }
+
+    private function nextDeliveryOrderNumber(): string
+    {
+        $prefix = 'DO-';
+        $latest = BusinessEntry::whereIn('page', ['sale-voucher', 'delivery-order'])
+            ->where('delivery_order_number', 'like', $prefix.'%')
+            ->pluck('delivery_order_number')
+            ->map(function ($deliveryOrderNumber): int {
+                preg_match('/^DO-([0-9]+)$/', (string) $deliveryOrderNumber, $matches);
+
+                return isset($matches[1]) ? (int) $matches[1] : 0;
+            })
+            ->max() ?? 0;
+
+        $sequence = (int) $latest + 1;
+        do {
+            $deliveryOrderNumber = $prefix.str_pad((string) $sequence, 4, '0', STR_PAD_LEFT);
+            $sequence++;
+        } while (BusinessEntry::whereIn('page', ['sale-voucher', 'delivery-order'])
+            ->where('delivery_order_number', $deliveryOrderNumber)
+            ->exists());
+
+        return $deliveryOrderNumber;
     }
 
     private function inventoryBalance(): float
