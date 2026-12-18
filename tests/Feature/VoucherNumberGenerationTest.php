@@ -207,6 +207,74 @@ class VoucherNumberGenerationTest extends TestCase
             ->assertSee('value="SC-0002"', false);
     }
 
+    public function test_purchase_contract_form_generates_number_and_searches_supplier_and_broker(): void
+    {
+        $supplier = Party::create(['type' => 'Supplier', 'name' => 'Searchable Contract Supplier']);
+        $broker = Party::create(['type' => 'Broker', 'name' => 'Searchable Contract Broker']);
+
+        $response = $this->get(route('business.page', 'purchase-contract'));
+
+        $response->assertOk();
+        $response->assertSee('id="reference" name="reference" maxlength="100" required readonly value="PC-0001"', false);
+        $response->assertSee('id="supplier-search" role="combobox"', false);
+        $response->assertSee('aria-controls="supplier-options"', false);
+        $response->assertSee('id="broker-search" role="combobox"', false);
+        $response->assertSee('aria-controls="broker-options"', false);
+        $response->assertSee('Searchable Contract Supplier');
+        $response->assertSee('Searchable Contract Broker');
+        $response->assertSee('id="quality_code" name="quality_code"', false);
+        $response->assertSee('"id":'.$supplier->id, false);
+        $response->assertSee('"id":'.$broker->id, false);
+    }
+
+    public function test_purchase_contract_number_is_generated_on_create_and_immutable_on_update(): void
+    {
+        $supplier = Party::create(['type' => 'Supplier', 'name' => 'Purchase Contract Supplier']);
+        $broker = Party::create(['type' => 'Broker', 'name' => 'Purchase Contract Broker']);
+        $contractData = [
+            'reference' => 'MANUAL-PC',
+            'entry_date' => '2026-12-18',
+            'party_id' => $supplier->id,
+            'broker_id' => $broker->id,
+            'description' => 'Cotton purchase agreement',
+            'yarn_type' => 'Cotton 30s',
+            'quality_code' => 'C30',
+            'quantity' => 12,
+            'unit_price' => 125,
+        ];
+
+        $this->post(route('business.store', 'purchase-contract'), $contractData)
+            ->assertRedirect(route('business.page', 'purchase-contract'));
+
+        $contract = BusinessEntry::where('page', 'purchase-contract')->firstOrFail();
+        $this->assertDatabaseHas('business_entries', [
+            'id' => $contract->id,
+            'reference' => 'PC-0001',
+            'quality_code' => 'C30',
+            'amount' => 1500,
+        ]);
+        $this->assertDatabaseMissing('business_entries', [
+            'page' => 'purchase-contract',
+            'reference' => 'MANUAL-PC',
+        ]);
+
+        $this->put(route('business.update', ['page' => 'purchase-contract', 'entry' => $contract]), [
+            ...$contractData,
+            'reference' => 'PC-9999',
+            'quantity' => 10,
+        ])->assertRedirect(route('business.page', 'purchase-contract'));
+
+        $this->assertDatabaseHas('business_entries', [
+            'id' => $contract->id,
+            'reference' => 'PC-0001',
+            'quantity' => 10,
+            'amount' => 1250,
+        ]);
+        $this->get(route('business.page', 'purchase-contract'))
+            ->assertOk()
+            ->assertSee('value="PC-0002"', false);
+    }
+
     public function test_purchase_voucher_store_generates_the_number_server_side(): void
     {
         $supplier = Party::create([

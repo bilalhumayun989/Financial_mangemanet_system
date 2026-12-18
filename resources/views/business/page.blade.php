@@ -216,10 +216,10 @@
 @if(!in_array($pageKey,['sale-voucher','purchase-voucher','sale-contract','cash-payment','cash-receipt'],true))
 <script>
 const form=document.getElementById('entry-form'),method=document.getElementById('method-field'),save=document.getElementById('save-button'),del=document.getElementById('delete-button'),deleteForm=document.getElementById('delete-form');
-const fields=['entry_date','reference','party_id','broker_id','contract_number','delivery_order_number','entry_type','description','yarn_type','quantity','unit_price','amount','lifted','notes'].map(id=>document.getElementById(id)).filter(Boolean);
+const fields=['entry_date','reference','{{ $pageKey==='purchase-contract'?'supplier-search':'party_id' }}','{{ $pageKey==='purchase-contract'?'broker-search':'broker_id' }}','contract_number','delivery_order_number','entry_type','description','yarn_type','quality_code','quantity','unit_price','amount','lifted','notes'].map(id=>document.getElementById(id)).filter(Boolean);
 let selected=null,escapeLeft=false;
-function fresh(){selected=null;form.action='{{ route('business.store',$pageKey) }}';method.value='POST';save.textContent='Save';del.hidden=true;fields.forEach((f,i)=>f.value=i===0?'{{ now()->toDateString() }}':f.id==='lifted'?'0':'');form.dataset.dirty='false';fields[0].focus()}
-document.querySelectorAll('.edit-entry').forEach(b=>b.addEventListener('click',()=>{const e=JSON.parse(b.dataset.entry);selected=e;form.action=`{{ url('/business/'.$pageKey) }}/${e.id}`;method.value='PUT';save.textContent='Update';del.hidden=false;for(const f of fields)f.value=e[f.id]??'';if('{{ $pageKey }}'==='delivery-order'){const option=contractSelect?.selectedOptions[0];document.getElementById('quantity').max=Number(option?.dataset.remaining||0)+Number(e.quantity||0)}form.dataset.dirty='false';fields[0].focus()}));
+function fresh(){selected=null;form.action='{{ route('business.store',$pageKey) }}';method.value='POST';save.textContent='Save';del.hidden=true;fields.forEach((f,i)=>f.value=i===0?'{{ now()->toDateString() }}':f.id==='reference'&&'{{ $pageKey }}'==='purchase-contract'?@json($suggestedVoucherNumber):f.id==='lifted'?'0':'');form.dataset.dirty='false';fields[0].focus()}
+document.querySelectorAll('.edit-entry').forEach(b=>b.addEventListener('click',()=>{const e=JSON.parse(b.dataset.entry);selected=e;form.action=`{{ url('/business/'.$pageKey) }}/${e.id}`;method.value='PUT';save.textContent='Update';del.hidden=false;for(const f of fields){if(['supplier-search','broker-search'].includes(f.id))continue;f.value=e[f.id]??''}if('{{ $pageKey }}'==='delivery-order'){const option=contractSelect?.selectedOptions[0];document.getElementById('quantity').max=Number(option?.dataset.remaining||0)+Number(e.quantity||0)}form.dataset.dirty='false';fields[0].focus()}));
 document.querySelectorAll('.delete-entry').forEach(b=>b.addEventListener('click',()=>{if(confirm('Delete this entry?')){deleteForm.action=`{{ url('/business/'.$pageKey) }}/${b.dataset.id}`;deleteForm.requestSubmit()}}));
 document.getElementById('new-button').addEventListener('click',fresh);
 del.addEventListener('click',()=>{if(selected&&confirm('Delete this entry?')){deleteForm.action=`{{ url('/business/'.$pageKey) }}/${selected.id}`;deleteForm.requestSubmit()}});
@@ -231,7 +231,7 @@ if(['purchase-contract','delivery-order'].includes('{{ $pageKey }}')){contractQt
 window.addEventListener('storage',event=>{
   if(event.key!=='fm-party-updated'||!event.newValue)return;
   let party;try{party=JSON.parse(event.newValue)}catch{return}
-  for(const select of [document.getElementById('party_id'),document.getElementById('broker_id')].filter(Boolean)){
+  for(const select of [document.getElementById('party_id'),document.getElementById('broker_id')].filter(element=>element instanceof HTMLSelectElement)){
     const expectedType=select.id==='broker_id'?'Broker':('{{ $pageKey }}'==='purchase-contract'?'Supplier':'Buyer');
     if(party.type!==expectedType||select.querySelector(`option[value="${party.id}"]`))continue;
     select.add(new Option(party.name,party.id));select.value=String(party.id);form.dataset.dirty='true';

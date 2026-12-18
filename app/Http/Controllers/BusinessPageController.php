@@ -89,7 +89,7 @@ class BusinessPageController extends Controller
             'amount' => (float) $contract->amount,
             'notes' => $contract->notes,
         ])->values();
-        $suggestedVoucherNumber = in_array($page, ['cash-payment', 'cash-receipt', 'purchase-voucher', 'sale-voucher', 'sale-contract'], true)
+        $suggestedVoucherNumber = in_array($page, ['cash-payment', 'cash-receipt', 'purchase-voucher', 'purchase-contract', 'sale-voucher', 'sale-contract'], true)
             ? $this->nextVoucherNumber($page)
             : null;
         $suggestedDeliveryOrderNumber = $page === 'sale-voucher'
@@ -108,6 +108,9 @@ class BusinessPageController extends Controller
         }
         if ($page === 'sale-voucher') {
             $request->merge(['delivery_order_number' => $this->nextDeliveryOrderNumber()]);
+        }
+        if ($page === 'purchase-contract') {
+            $request->merge(['reference' => $this->nextVoucherNumber($page)]);
         }
         if ($page === 'sale-contract') {
             $request->merge(['contract_number' => $this->nextVoucherNumber($page)]);
@@ -132,6 +135,9 @@ class BusinessPageController extends Controller
         abort_if($entry->confirmed_at, 403, 'Confirmed D.O.s are locked and cannot be edited.');
         if (in_array($page, ['cash-payment', 'cash-receipt'], true)) {
             return $this->saveCashVoucher($request, $page, $entry);
+        }
+        if ($page === 'purchase-contract') {
+            $request->merge(['reference' => $entry->reference]);
         }
         if ($page === 'sale-contract') {
             $request->merge(['contract_number' => $entry->contract_number]);
@@ -416,10 +422,15 @@ class BusinessPageController extends Controller
             'cash-payment' => 'CP-',
             'cash-receipt' => 'CR-',
             'purchase-voucher' => 'PV-',
+            'purchase-contract' => 'PC-',
             'sale-voucher' => 'SV-',
             'sale-contract' => 'SC-',
         };
-        $numberColumn = $page === 'sale-contract' ? 'contract_number' : 'voucher_number';
+        $numberColumn = match ($page) {
+            'sale-contract' => 'contract_number',
+            'purchase-contract' => 'reference',
+            default => 'voucher_number',
+        };
         $latest = BusinessEntry::where('page', $page)
             ->where($numberColumn, 'like', $prefix.'%')
             ->pluck($numberColumn)

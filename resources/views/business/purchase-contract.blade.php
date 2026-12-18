@@ -15,6 +15,14 @@
 .pc-entry .bp-field label{font-size:10px;color:#617187;letter-spacing:.07em}
 .pc-entry .bp-input,.pc-entry .bp-select{height:43px;border:1px solid #dce4ed;border-radius:9px;background:#fff;font-size:13px}
 .pc-entry .bp-input:focus,.pc-entry .bp-select:focus{border-color:#15968e;box-shadow:0 0 0 3px #15968e1c}
+.pc-autocomplete{position:relative}
+.pc-options{position:absolute;z-index:20;top:calc(100% + 4px);left:0;right:0;max-height:220px;overflow-y:auto;padding:5px;border:1px solid #d7e1e9;border-radius:9px;background:#fff;box-shadow:0 10px 28px #15253b24}
+.pc-options[hidden]{display:none}
+.pc-option{display:block;width:100%;padding:9px 10px;border:0;border-radius:7px;background:#fff;color:#24374d;text-align:left;font-size:12px;cursor:pointer}
+.pc-option:hover,.pc-option.active{background:#edf8f6;color:#087f78}
+.pc-option strong,.pc-option small{display:block}
+.pc-option small{margin-top:3px;color:#718096;font-size:10px}
+.pc-option-empty{padding:10px;color:#8a98a9;font-size:11px;text-align:center}
 .pc-party-link{display:flex;align-items:center;justify-content:center;height:43px;border:1px dashed #afc9c7;border-radius:9px;color:#087f78;background:#f7fcfb;text-decoration:none;font-size:12px;font-weight:700}
 .pc-party-link:hover{background:#eaf8f6;border-color:#087f78}
 .pc-amount-wrap{position:relative}.pc-amount-wrap:before{position:absolute;left:12px;top:50%;transform:translateY(-50%);content:'Rs';font-size:12px;color:#728197}.pc-amount-wrap input{padding-left:36px!important;font-weight:700;background:#f7f9fc!important}
@@ -113,19 +121,129 @@
         <div class="bp-form-grid">
           <div class="pc-section-label">Contract details</div>
           <div class="bp-field"><label for="entry_date">Contract Date *</label><input class="bp-input" id="entry_date" name="entry_date" type="date" required value="{{ old('entry_date',now()->toDateString()) }}"></div>
-          <div class="bp-field"><label for="reference">Contract Number *</label><input class="bp-input" id="reference" name="reference" maxlength="100" required value="{{ old('reference') }}" placeholder="e.g. PC-2026-001"></div>
-          <div class="bp-field"><label for="party_id">Supplier *</label><select class="bp-select" id="party_id" name="party_id" required><option value="">Select supplier</option>@foreach($suppliers as $party)<option value="{{ $party->id }}" @selected(old('party_id')==$party->id)>{{ $party->name }}{{ $party->account_code ? ' Â· '.$party->account_code : '' }}</option>@endforeach</select></div>
-          <div class="bp-field"><label for="broker_id">Broker</label><select class="bp-select" id="broker_id" name="broker_id"><option value="">No broker</option>@foreach($brokers as $broker)<option value="{{ $broker->id }}" @selected(old('broker_id')==$broker->id)>{{ $broker->name }}</option>@endforeach</select></div>
+          <div class="bp-field"><label for="reference">Contract Number</label><input class="bp-input" id="reference" name="reference" maxlength="100" required readonly value="{{ old('reference',$suggestedVoucherNumber) }}" placeholder="Generated automatically"></div>
+          @php($oldSupplier=$suppliers->firstWhere('id',(int) old('party_id')))
+          @php($oldBroker=$brokers->firstWhere('id',(int) old('broker_id')))
+          <div class="bp-field pc-autocomplete"><label for="supplier-search">Supplier *</label><input class="bp-input" id="supplier-search" role="combobox" aria-autocomplete="list" aria-controls="supplier-options" aria-expanded="false" required value="{{ $oldSupplier?->account_code ? $oldSupplier->account_code.' · '.$oldSupplier->name : $oldSupplier?->name }}" placeholder="Type supplier name or account code" autocomplete="off"><div class="pc-options" id="supplier-options" role="listbox" hidden></div><input type="hidden" id="party_id" name="party_id" value="{{ old('party_id') }}"></div>
+          <div class="bp-field pc-autocomplete"><label for="broker-search">Broker</label><input class="bp-input" id="broker-search" role="combobox" aria-autocomplete="list" aria-controls="broker-options" aria-expanded="false" value="{{ $oldBroker?->account_code ? $oldBroker->account_code.' · '.$oldBroker->name : $oldBroker?->name }}" placeholder="Type broker name or account code" autocomplete="off"><div class="pc-options" id="broker-options" role="listbox" hidden></div><input type="hidden" id="broker_id" name="broker_id" value="{{ old('broker_id') }}"></div>
           <div class="bp-field"><label>Supplier records</label><a class="pc-party-link" href="{{ route('parties.index',['type'=>'Supplier']) }}" target="_blank" rel="noopener">+ Add or view suppliers</a></div>
 
           <div class="pc-section-label">Yarn and pricing</div>
           <div class="bp-field span2"><label for="description">Contract Description *</label><input class="bp-input" id="description" name="description" maxlength="200" required value="{{ old('description') }}" placeholder="Yarn type, quality, or purchase terms"></div>
           <div class="bp-field"><label for="yarn_type">Yarn Quality</label><input class="bp-input" id="yarn_type" name="yarn_type" maxlength="100" value="{{ old('yarn_type') }}" placeholder="e.g. 30/1 Cotton"></div>
+          <div class="bp-field"><label for="quality_code">Quality Code</label><input class="bp-input" id="quality_code" name="quality_code" maxlength="40" value="{{ old('quality_code') }}" placeholder="Optional code"></div>
           <div class="bp-field"><label for="quantity">Contract Bags *</label><input class="bp-input" id="quantity" name="quantity" type="number" step="0.001" min="0.001" required value="{{ old('quantity') }}" placeholder="Enter bag quantity"></div>
           <div class="bp-field"><label for="unit_price">Rate per Bag (Rs) *</label><input class="bp-input" id="unit_price" name="unit_price" type="number" step="0.01" min="0.01" required value="{{ old('unit_price') }}" placeholder="Enter rate"></div>
           <div class="bp-field"><label for="amount">Contract Amount</label><div class="pc-amount-wrap"><input class="bp-input" id="amount" name="amount" type="number" step="0.01" min="0" readonly value="{{ old('amount') }}" placeholder="Auto-calculated"></div></div>
           <div class="bp-field span2"><label for="notes">Notes / Terms</label><input class="bp-input" id="notes" name="notes" maxlength="2000" value="{{ old('notes') }}" placeholder="Optional delivery or payment terms"></div>
         </div>
+
+        <script>
+        (()=>{
+          const form=document.getElementById('entry-form');
+          const suppliers=@json($suppliers->map(fn($supplier)=>['id'=>$supplier->id,'code'=>$supplier->account_code,'name'=>$supplier->name])->values());
+          const brokers=@json($brokers->map(fn($broker)=>['id'=>$broker->id,'code'=>$broker->account_code,'name'=>$broker->name])->values());
+          const supplierSearch=document.getElementById('supplier-search'),supplierId=document.getElementById('party_id'),supplierOptions=document.getElementById('supplier-options');
+          const brokerSearch=document.getElementById('broker-search'),brokerId=document.getElementById('broker_id'),brokerOptions=document.getElementById('broker-options');
+          const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+          const normalize=value=>String(value??'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+          function editDistance(a,b){
+            const rows=Array.from({length:a.length+1},(_,i)=>[i]);
+            for(let j=0;j<=b.length;j++)rows[0][j]=j;
+            for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)rows[i][j]=Math.min(rows[i-1][j]+1,rows[i][j-1]+1,rows[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+            return rows[a.length][b.length];
+          }
+          function score(party,query){
+            const label=normalize(`${party.code||''} ${party.name}`),normalizedQuery=normalize(query);
+            if(!normalizedQuery)return 1;
+            if(label===normalizedQuery)return 100;
+            if(label.startsWith(normalizedQuery))return 90;
+            if(label.includes(normalizedQuery))return 80;
+            const words=normalizedQuery.split(' ').filter(Boolean),targets=label.split(' ');
+            if(words.every(word=>targets.some(target=>target.startsWith(word))))return 70;
+            const distances=words.map(word=>word.length<3?0:Math.min(...targets.map(target=>editDistance(word,target.slice(0,Math.max(target.length,word.length))))));
+            if(distances.every((distance,index)=>distance===0||distance<=Math.max(1,Math.floor(words[index].length/3))))return 60-distances.reduce((total,distance)=>total+distance,0);
+            return 0;
+          }
+          function setupPartySearch(input,hidden,options,items,type){
+            let matches=[],highlight=-1;
+            const label=party=>party.code?`${party.code} · ${party.name}`:party.name;
+            function close(){options.hidden=true;input.setAttribute('aria-expanded','false');highlight=-1}
+            function select(party){
+              input.value=label(party);hidden.value=party.id;input.setCustomValidity('');close();
+            }
+            function render(){
+              const query=normalize(input.value);
+              matches=items.map(party=>({party,score:score(party,query)})).filter(result=>result.score>0).sort((a,b)=>b.score-a.score||a.party.name.localeCompare(b.party.name)).map(result=>result.party);
+              highlight=-1;
+              options.innerHTML=matches.length
+                ? matches.map((party,index)=>`<button type="button" class="pc-option" role="option" aria-selected="false" data-index="${index}"><strong>${esc(party.name)}</strong><small>${esc(party.code||`Account ${party.id}`)}</small></button>`).join('')
+                : `<div class="pc-option-empty">No matching ${type.toLowerCase()} found</div>`;
+              options.hidden=false;input.setAttribute('aria-expanded','true');
+              options.querySelectorAll('.pc-option').forEach(option=>{
+                option.addEventListener('mousedown',event=>event.preventDefault());
+                option.addEventListener('click',()=>select(matches[Number(option.dataset.index)]));
+              });
+            }
+            function moveHighlight(index){
+              const choices=[...options.querySelectorAll('.pc-option')];
+              if(!choices.length)return;
+              highlight=(index+choices.length)%choices.length;
+              choices.forEach((choice,i)=>{choice.classList.toggle('active',i===highlight);choice.setAttribute('aria-selected',i===highlight?'true':'false')});
+              choices[highlight].scrollIntoView({block:'nearest'});
+            }
+            input.addEventListener('input',()=>{
+              hidden.value='';
+              input.setCustomValidity(input.value.trim()?`Choose a ${type.toLowerCase()} from the list or clear the field.`:'');
+              render();
+            });
+            input.addEventListener('focus',render);
+            input.addEventListener('blur',()=>setTimeout(close,150));
+            input.addEventListener('keydown',event=>{
+              if(['ArrowDown','ArrowUp','Enter','Escape'].includes(event.key)){event.preventDefault();event.stopPropagation()}
+              if(event.key==='Escape'){close();return}
+              if(event.key==='ArrowDown'){if(options.hidden)render();moveHighlight(highlight+1);return}
+              if(event.key==='ArrowUp'){if(options.hidden)render();moveHighlight(highlight-1);return}
+              if(event.key==='Enter'&&!options.hidden&&matches.length)select(matches[highlight>=0?highlight:0]);
+            });
+            return {
+              setSelected(party){
+                if(party)select(party);
+                else{input.value='';hidden.value='';input.setCustomValidity('');close()}
+              },
+            };
+          }
+          const supplierAutocomplete=setupPartySearch(supplierSearch,supplierId,supplierOptions,suppliers,'Supplier');
+          const brokerAutocomplete=setupPartySearch(brokerSearch,brokerId,brokerOptions,brokers,'Broker');
+          const oldSupplier=suppliers.find(party=>String(party.id)===String(supplierId.value));
+          const oldBroker=brokers.find(party=>String(party.id)===String(brokerId.value));
+          if(oldSupplier)supplierAutocomplete.setSelected(oldSupplier);
+          if(oldBroker)brokerAutocomplete.setSelected(oldBroker);
+          document.getElementById('new-button').addEventListener('click',()=>{
+            supplierAutocomplete.setSelected(null);brokerAutocomplete.setSelected(null);
+          });
+          document.querySelectorAll('.edit-entry').forEach(button=>button.addEventListener('click',()=>{
+            const entry=JSON.parse(button.dataset.entry);
+            supplierAutocomplete.setSelected(suppliers.find(party=>String(party.id)===String(entry.party_id))||null);
+            brokerAutocomplete.setSelected(brokers.find(party=>String(party.id)===String(entry.broker_id))||null);
+          }));
+          window.addEventListener('storage',event=>{
+            if(event.key!=='fm-party-updated'||!event.newValue)return;
+            let party;
+            try{party=JSON.parse(event.newValue)}catch{return}
+            const list=party.type==='Supplier'?suppliers:party.type==='Broker'?brokers:null;
+            const autocomplete=party.type==='Supplier'?supplierAutocomplete:party.type==='Broker'?brokerAutocomplete:null;
+            if(!list||!autocomplete||list.some(item=>String(item.id)===String(party.id)))return;
+            list.push(party);autocomplete.setSelected(party);
+          });
+          form.addEventListener('submit',event=>{
+            supplierSearch.setCustomValidity(!supplierId.value?'Choose a supplier from the list.':'');
+            brokerSearch.setCustomValidity(brokerSearch.value.trim()&&!brokerId.value?'Choose a broker from the list or clear the field.':'');
+            const invalid=[supplierSearch,brokerSearch].find(input=>!input.checkValidity());
+            if(invalid){event.preventDefault();invalid.reportValidity()}
+          });
+        })();
+        </script>
         <div class="bp-actions"><button class="bp-btn primary" id="save-button">Save Contract</button><button class="bp-btn" type="button" id="new-button">New Contract</button><button class="bp-btn danger" type="button" id="delete-button" hidden>Delete Contract</button></div>
       </form>
       <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
