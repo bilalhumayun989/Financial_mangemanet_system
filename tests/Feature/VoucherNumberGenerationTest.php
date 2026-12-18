@@ -76,6 +76,21 @@ class VoucherNumberGenerationTest extends TestCase
         $response->assertSee('Credit (automatic)', false);
     }
 
+    public function test_cash_receipt_form_uses_the_same_party_and_method_split_layout(): void
+    {
+        $response = $this->get(route('business.page', 'cash-receipt'));
+
+        $response->assertOk();
+        $response->assertSee('id="cash-party-search"', false);
+        $response->assertSee('aria-autocomplete="list"', false);
+        $response->assertSee('name="party_id"', false);
+        $response->assertSee('Receipt Methods', false);
+        $response->assertSee('Add Receipt Method', false);
+        $response->assertDontSee('id="cash-id"', false);
+        $response->assertSee('Bank', false);
+        $response->assertSee('Cheque on Hand', false);
+    }
+
     public function test_purchase_voucher_store_generates_the_number_server_side(): void
     {
         $supplier = Party::create([
@@ -162,5 +177,45 @@ class VoucherNumberGenerationTest extends TestCase
 
         $response->assertSessionHasErrors('party_id');
         $this->assertDatabaseCount('business_entries', 0);
+    }
+
+    public function test_cash_receipt_store_splits_methods_for_one_party(): void
+    {
+        $party = Party::create([
+            'type' => 'Buyer',
+            'name' => 'Test Buyer',
+        ]);
+
+        $response = $this->post(route('business.store', 'cash-receipt'), [
+            'entry_date' => '2026-12-18',
+            'party_id' => $party->id,
+            'notes' => 'Buyer collection',
+            'lines' => [
+                [
+                    'payment_method' => 'Bank',
+                    'amount' => 300,
+                ],
+                [
+                    'payment_method' => 'Cash',
+                    'amount' => 125,
+                ],
+            ],
+        ]);
+
+        $response->assertRedirect(route('business.page', 'cash-receipt'));
+        $this->assertDatabaseHas('business_entries', [
+            'page' => 'cash-receipt',
+            'voucher_number' => 'CR-0001',
+            'party_id' => $party->id,
+            'payment_method' => 'Bank',
+            'amount' => 300,
+        ]);
+        $this->assertDatabaseHas('business_entries', [
+            'page' => 'cash-receipt',
+            'voucher_number' => 'CR-0001',
+            'party_id' => $party->id,
+            'payment_method' => 'Cash',
+            'amount' => 125,
+        ]);
     }
 }
