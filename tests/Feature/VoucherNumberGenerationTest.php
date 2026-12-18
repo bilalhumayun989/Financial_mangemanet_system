@@ -234,6 +234,133 @@ class VoucherNumberGenerationTest extends TestCase
         ]);
     }
 
+    public function test_purchase_voucher_form_loads_contract_details_and_exposes_invoice_fields(): void
+    {
+        $supplier = Party::create(['type' => 'Supplier', 'name' => 'Contract Supplier']);
+        $broker = Party::create(['type' => 'Broker', 'name' => 'Contract Broker']);
+        BusinessEntry::create([
+            'page' => 'purchase-contract',
+            'entry_date' => '2026-12-17',
+            'reference' => 'PC-2026-001',
+            'party_id' => $supplier->id,
+            'broker_id' => $broker->id,
+            'description' => 'Cotton purchase agreement',
+            'yarn_type' => 'Cotton 30s',
+            'quantity' => 12,
+            'unit_price' => 125,
+            'amount' => 1500,
+            'notes' => 'Deliver in two lots',
+        ]);
+
+        $response = $this->get(route('business.page', 'purchase-voucher'));
+
+        $response->assertOk();
+        $response->assertSee('Invoice Date *');
+        $response->assertSee('Invoice Number');
+        $response->assertSee('Received Quantity *');
+        $response->assertSee('Amount');
+        $response->assertSee('Record the supplier invoice and quantity received.');
+        $response->assertSee('Generated automatically for tracking.');
+        $response->assertSee('Calculated from received quantity and rate.');
+        $response->assertSee('id="contract_number" name="contract_number"', false);
+        $response->assertSee('id="contract-search" role="combobox"', false);
+        $response->assertSee('aria-controls="contract-options"', false);
+        $response->assertSee('id="supplier-search" role="combobox"', false);
+        $response->assertSee('aria-controls="supplier-options"', false);
+        $response->assertSee('id="broker-search" role="combobox"', false);
+        $response->assertSee('aria-controls="broker-options"', false);
+        $response->assertSee('PC-2026-001');
+        $response->assertSee('"party_name":"Contract Supplier"', false);
+        $response->assertSee('"number":"PC-2026-001","date":"2026-12-17"', false);
+        $response->assertSee('"broker_id":'.$broker->id, false);
+        $response->assertSee('"notes":"Deliver in two lots"', false);
+        $response->assertDontSee('id="due_date"', false);
+        $response->assertDontSee('id="commission_account"', false);
+        $response->assertDontSee('id="commission_pb"', false);
+        $response->assertDontSee('id="invoice_sale_date"', false);
+        $response->assertDontSee('id="invoice_rate_percent"', false);
+        $response->assertDontSee('id="it_amount"', false);
+        $response->assertDontSee('id="it_received_amount"', false);
+        $response->assertDontSee('id="invoice_rate"', false);
+        $response->assertDontSee('id="invoice_received_amount"', false);
+        $response->assertDontSee('id="bilty_amount"', false);
+        $response->assertDontSee('id="tax_rate"', false);
+        $response->assertDontSee('id="sales_tax_display"', false);
+        $response->assertDontSee('id="freight"', false);
+        $response->assertDontSee('id="invoice_sold"', false);
+        $response->assertDontSee('class="pv-line-labels"', false);
+    }
+
+    public function test_purchase_voucher_applies_selected_contract_details_but_keeps_received_quantity(): void
+    {
+        $supplier = Party::create(['type' => 'Supplier', 'name' => 'Contract Supplier']);
+        $otherSupplier = Party::create(['type' => 'Supplier', 'name' => 'Other Supplier']);
+        $broker = Party::create(['type' => 'Broker', 'name' => 'Contract Broker']);
+        BusinessEntry::create([
+            'page' => 'purchase-contract',
+            'entry_date' => '2026-12-17',
+            'reference' => 'PC-2026-001',
+            'party_id' => $supplier->id,
+            'broker_id' => $broker->id,
+            'description' => 'Cotton purchase agreement',
+            'yarn_type' => 'Cotton 30s',
+            'quantity' => 12,
+            'unit_price' => 125,
+            'amount' => 1500,
+            'notes' => 'Deliver in two lots',
+        ]);
+
+        $response = $this->post(route('business.store', 'purchase-voucher'), [
+            'entry_date' => '2026-12-18',
+            'contract_number' => 'PC-2026-001',
+            'party_id' => $otherSupplier->id,
+            'broker_id' => null,
+            'description' => 'Wrong description',
+            'yarn_type' => 'Wrong quality',
+            'quantity' => 3,
+            'unit_price' => 999,
+            'inventory_number' => 'INV-2026-001',
+            'notes' => 'Wrong notes',
+        ]);
+
+        $response->assertRedirect(route('business.page', 'purchase-voucher'));
+        $this->assertDatabaseHas('business_entries', [
+            'page' => 'purchase-voucher',
+            'voucher_number' => 'PV-0001',
+            'entry_date' => '2026-12-18 00:00:00',
+            'contract_number' => 'PC-2026-001',
+            'party_id' => $supplier->id,
+            'broker_id' => $broker->id,
+            'description' => 'Cotton purchase agreement',
+            'yarn_type' => 'Cotton 30s',
+            'quantity' => 3,
+            'unit_price' => 125,
+            'inventory_number' => 'INV-2026-001',
+            'amount' => 375,
+            'notes' => 'Deliver in two lots',
+        ]);
+    }
+
+    public function test_purchase_voucher_rejects_an_unknown_contract(): void
+    {
+        $supplier = Party::create(['type' => 'Supplier', 'name' => 'Test Supplier']);
+
+        $response = $this->post(route('business.store', 'purchase-voucher'), [
+            'entry_date' => '2026-12-18',
+            'contract_number' => 'PC-MISSING',
+            'party_id' => $supplier->id,
+            'description' => 'Test purchase',
+            'quantity' => 1,
+            'unit_price' => 100,
+        ]);
+
+        $response->assertSessionHasErrors('contract_number');
+        $this->assertDatabaseMissing('business_entries', [
+            'page' => 'purchase-voucher',
+            'contract_number' => 'PC-MISSING',
+        ]);
+    }
+
     public function test_cash_payment_store_generates_the_number_server_side(): void
     {
         $party = Party::create([

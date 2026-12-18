@@ -57,6 +57,9 @@ class BusinessPageController extends Controller
             $contract->setAttribute('issued_quantity', (float) $issued);
             $contract->setAttribute('remaining_quantity', max(0, (float) $contract->quantity - (float) $issued));
         });
+        $purchaseContracts = $page === 'purchase-voucher'
+            ? BusinessEntry::where('page', 'purchase-contract')->with(['party', 'broker'])->orderByDesc('entry_date')->get()
+            : collect();
         $cashVouchers = in_array($page, ['cash-payment', 'cash-receipt'], true) ? $entries->groupBy('voucher_number')->map(fn ($lines) => ['header' => $lines->first(), 'lines' => $lines, 'total' => (float) $lines->sum('amount')])->values() : collect();
         $saleContractOptions = $saleContracts->map(fn ($contract) => [
             'number' => $contract->contract_number,
@@ -71,6 +74,21 @@ class BusinessPageController extends Controller
             'description' => $contract->description,
             'remaining' => (float) $contract->remaining_quantity,
         ])->values();
+        $purchaseContractOptions = $purchaseContracts->map(fn ($contract) => [
+            'number' => $contract->reference,
+            'date' => $contract->entry_date?->toDateString(),
+            'party_id' => $contract->party_id,
+            'party_name' => $contract->party?->name,
+            'broker_id' => $contract->broker_id,
+            'broker_name' => $contract->broker?->name,
+            'description' => $contract->description,
+            'yarn_type' => $contract->yarn_type,
+            'quality_code' => $contract->quality_code,
+            'quantity' => (float) $contract->quantity,
+            'unit_price' => (float) $contract->unit_price,
+            'amount' => (float) $contract->amount,
+            'notes' => $contract->notes,
+        ])->values();
         $suggestedVoucherNumber = in_array($page, ['cash-payment', 'cash-receipt', 'purchase-voucher', 'sale-voucher', 'sale-contract'], true)
             ? $this->nextVoucherNumber($page)
             : null;
@@ -78,7 +96,7 @@ class BusinessPageController extends Controller
             ? $this->nextDeliveryOrderNumber()
             : null;
 
-        return view('business.page', ['pageKey' => $page, 'title' => $config[0], 'group' => $config[1], 'shortcut' => $config[2], 'effect' => $config[3], 'entries' => $entries, 'parties' => $parties, 'brokers' => $parties->where('type', 'Broker'), 'buyers' => $parties->where('type', 'Buyer'), 'suppliers' => $parties->where('type', 'Supplier'), 'saleContracts' => $saleContracts, 'saleContractOptions' => $saleContractOptions, 'cashVouchers' => $cashVouchers, 'totals' => $totals, 'suggestedVoucherNumber' => $suggestedVoucherNumber, 'suggestedDeliveryOrderNumber' => $suggestedDeliveryOrderNumber]);
+        return view('business.page', ['pageKey' => $page, 'title' => $config[0], 'group' => $config[1], 'effect' => $config[3], 'shortcut' => $config[2], 'entries' => $entries, 'parties' => $parties, 'brokers' => $parties->where('type', 'Broker'), 'buyers' => $parties->where('type', 'Buyer'), 'suppliers' => $parties->where('type', 'Supplier'), 'saleContracts' => $saleContracts, 'saleContractOptions' => $saleContractOptions, 'purchaseContracts' => $purchaseContracts, 'purchaseContractOptions' => $purchaseContractOptions, 'cashVouchers' => $cashVouchers, 'totals' => $totals, 'suggestedVoucherNumber' => $suggestedVoucherNumber, 'suggestedDeliveryOrderNumber' => $suggestedDeliveryOrderNumber]);
     }
 
     public function store(Request $request, string $page): RedirectResponse
@@ -95,6 +113,7 @@ class BusinessPageController extends Controller
             $request->merge(['contract_number' => $this->nextVoucherNumber($page)]);
         }
         $data = $this->validated($request, $config[3]);
+        $data = $this->applyPurchaseContract($data, $page);
         if (in_array($page, ['purchase-voucher', 'sale-voucher'], true)) {
             $data['voucher_number'] = $this->nextVoucherNumber($page);
         }
@@ -118,6 +137,7 @@ class BusinessPageController extends Controller
             $request->merge(['contract_number' => $entry->contract_number]);
         }
         $data = $this->validated($request, config("business.pages.{$page}")[3]);
+        $data = $this->applyPurchaseContract($data, $page);
         $data = $this->prepareVoucher($data, $page);
         if (in_array($page, ['sale-voucher', 'delivery-order'], true)) {
             $oldDo = $entry->delivery_order_number ?: $entry->reference;
@@ -200,8 +220,33 @@ class BusinessPageController extends Controller
             'payment_terms' => ['nullable', 'string', 'max:100'],
             'contract_number' => $request->route('page') === 'sale-contract'
                 ? ['required', 'string', 'max:60', $contractUnique]
-                : (in_array($request->route('page'), ['sale-voucher', 'delivery-order'], true) ? ['required', 'string', 'max:60', Rule::exists('business_entries', 'contract_number')->where('page', 'sale-contract')] : ['nullable', 'string', 'max:60']),
+                : (in_array($request->route('page'), ['sale-voucher', 'delivery-order'], true)
+                    ? ['required', 'string', 'max:60', Rule::exists('business_entries', 'contract_number')->where('page', 'sale-contract')]
+                    : ($request->route('page') === 'purchase-voucher'
+                        ? ['nullable', 'string', 'max:60', Rule::exists('business_entries', 'reference')->where('page', 'purchase-contract')]
+                        : ['nullable', 'string', 'max:60'])),
         ]);
+    }
+
+    private function applyPurchaseContract(array $data, string $page): array
+    {
+        if ($page !== 'purchase-voucher' || empty($data['contract_number'])) {
+            return $data;
+        }
+
+        $contract = BusinessEntry::where('page', 'purchase-contract')
+            ->where('reference', $data['contract_number'])
+            ->firstOrFail();
+
+        $data['party_id'] = $contract->party_id;
+        $data['broker_id'] = $contract->broker_id;
+        $data['description'] = $contract->description ?: ($contract->yarn_type ?: 'Purchase voucher');
+        $data['yarn_type'] = $contract->yarn_type;
+        $data['quality_code'] = $contract->quality_code;
+        $data['unit_price'] = $contract->unit_price;
+        $data['notes'] = $contract->notes;
+
+        return $data;
     }
 
     private function prepareVoucher(array $data, string $page): array
