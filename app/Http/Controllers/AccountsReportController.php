@@ -19,8 +19,8 @@ class AccountsReportController extends Controller
         'account-index' => 'Account Index',
         'trial-balance' => 'Trial Balance',
         'ledger-summary' => 'Ledger Summary',
-        'selected-ledger' => 'Selected Ledger',
-        'selected-ledger-cash-flow' => 'Selected Ledger (Cash Flow Only)',
+        'selected-ledger' => 'Main Ledger',
+        'selected-ledger-cash-flow' => 'Main Ledger (Cash Flow Only)',
         'day-book' => 'Day Book',
         'stock-report' => 'Stock Report',
         'not-lifted-dos-setup' => 'Not Lifted D.O’s (Set)',
@@ -153,7 +153,7 @@ class AccountsReportController extends Controller
             $from ??= now()->subYear()->endOfYear();
             $to ??= now();
         }
-        $parties = Party::orderBy('type')->orderBy('name')->get();
+        $parties = Party::with('brokerAccount')->orderBy('type')->orderBy('name')->get();
         $startCode = max(1, (int) $request->query('start_code', 1));
         $endCode = max($startCode, (int) $request->query('end_code', 9999));
         $chartPreview = $request->boolean('preview');
@@ -350,50 +350,44 @@ class AccountsReportController extends Controller
 
         $selectedParty = $request->filled('party_id') ? $parties->firstWhere('id', (int) $request->party_id) : null;
         $ledgerEntries = collect();
-        $running = $selectedParty?->type === 'Supplier' ? -(float) $selectedParty->opening_balance : (float) ($selectedParty?->opening_balance ?? 0);
+        $ledgerAccounts = $selectedParty
+            ? collect([$selectedParty, $selectedParty->brokerAccount])->filter()->values()
+            : collect();
+        $ledgerAccountIds = $ledgerAccounts->pluck('id');
+        $ledgerAccountById = $ledgerAccounts->keyBy('id');
+        $openingBalance = (float) $ledgerAccounts->sum(fn (Party $account) => $account->type === 'Supplier'
+            ? -(float) $account->opening_balance
+            : (float) $account->opening_balance);
+        if ($selectedParty && $from && in_array($report, ['selected-ledger', 'selected-ledger-cash-flow'], true)) {
+            $before = BusinessEntry::whereIn('party_id', $ledgerAccountIds)
+                ->where(fn ($query) => $query->where('page', '!=', 'sale-voucher')->orWhereNotNull('confirmed_at'))
+                ->whereDate('entry_date', '<', $from->toDateString())->get();
+            foreach ($before as $entry) {
+                $account = $ledgerAccountById->get($entry->party_id, $selectedParty);
+                $openingBalance += $this->ledgerEffect($entry, $account);
+            }
+        }
+        $running = $openingBalance;
         if ($selectedParty) {
-            $ledgerEntries = $entries->where('party_id', $selectedParty->id)
+            $ledgerEntries = $entries->whereIn('party_id', $ledgerAccountIds)
                 ->when($report === 'selected-ledger-cash-flow', fn ($rows) => $rows->whereIn('page', ['cash-detail', 'cash-payment', 'cash-receipt']))
-                ->sortBy(fn ($entry) => [$entry->entry_date->format('Y-m-d'), $entry->id])->values()->map(function ($entry) use (&$running, $selectedParty) {
-                    $amount = (float) $entry->amount;
-                    $effect = match ($entry->page) {
-                        'sale-voucher' => $selectedParty->type === 'Buyer' ? $amount : 0,
-                        'purchase-voucher' => $selectedParty->type === 'Supplier' ? -$amount : 0,
-                        'cash-receipt' => -$amount,
-                        'cash-payment' => $amount,
-                        'cash-detail' => in_array(strtolower((string) $entry->entry_type), ['cash in', 'receipt', 'deposit'], true) ? -$amount : (in_array(strtolower((string) $entry->entry_type), ['cash out', 'payment', 'withdrawal'], true) ? $amount : 0),
-                        default => 0,
-                    };
+                ->sortBy(fn ($entry) => [$entry->entry_date->format('Y-m-d'), $entry->id])->values()->map(function ($entry) use (&$running, $ledgerAccountById, $selectedParty) {
+                    $account = $ledgerAccountById->get($entry->party_id, $selectedParty);
+                    $effect = $this->ledgerEffect($entry, $account);
                     $running += $effect;
                     $entry->setAttribute('ledger_effect', $effect);
                     $entry->setAttribute('running_balance', $running);
+                    $entry->setAttribute('ledger_account_label', $account->main_party_id ? 'Broker commission' : 'Main ledger');
 
                     return $entry;
                 });
         }
 
         if (in_array($report, ['selected-ledger', 'selected-ledger-cash-flow'], true)) {
-            $openingBalance = $selectedParty?->type === 'Supplier' ? -(float) $selectedParty->opening_balance : (float) ($selectedParty?->opening_balance ?? 0);
-            if ($selectedParty && $from) {
-                $before = BusinessEntry::where('party_id', $selectedParty->id)
-                    ->where(fn ($query) => $query->where('page', '!=', 'sale-voucher')->orWhereNotNull('confirmed_at'))
-                    ->whereDate('entry_date', '<', $from->toDateString())->get();
-                foreach ($before as $entry) {
-                    $amount = (float) $entry->amount;
-                    $openingBalance += match ($entry->page) {
-                        'sale-voucher' => $selectedParty->type === 'Buyer' ? $amount : 0,
-                        'purchase-voucher' => $selectedParty->type === 'Supplier' ? -$amount : 0,
-                        'cash-receipt' => -$amount,
-                        'cash-payment' => $amount,
-                        'cash-detail' => in_array(strtolower((string) $entry->entry_type), ['cash in', 'receipt', 'deposit'], true) ? -$amount : (in_array(strtolower((string) $entry->entry_type), ['cash out', 'payment', 'withdrawal'], true) ? $amount : 0),
-                        default => 0,
-                    };
-                }
-            }
-
             return view('reports.selected-ledger', [
                 'reportKey' => $report, 'title' => self::REPORTS[$report], 'parties' => $parties,
                 'selectedParty' => $selectedParty, 'from' => $from, 'to' => $to, 'ledgerEntries' => $ledgerEntries,
+                'ledgerAccounts' => $ledgerAccounts,
                 'ledgerPreview' => $request->boolean('preview'), 'openingBalance' => $openingBalance,
             ]);
         }
@@ -422,5 +416,21 @@ class AccountsReportController extends Controller
             'entries' => $entries, 'ledgerEntries' => $ledgerEntries, 'selectedParty' => $selectedParty, 'from' => $from, 'to' => $to, 'totals' => $totals,
             'startCode' => $startCode, 'endCode' => $endCode, 'chartPreview' => $chartPreview, 'trialBalanceParty' => $trialBalanceParty,
         ]);
+    }
+
+    private function ledgerEffect(BusinessEntry $entry, Party $party): float
+    {
+        $amount = (float) $entry->amount;
+
+        return match ($entry->page) {
+            'sale-voucher' => $party->type === 'Buyer' ? $amount : 0,
+            'purchase-voucher' => $party->type === 'Supplier' ? -$amount : 0,
+            'cash-receipt' => -$amount,
+            'cash-payment' => $amount,
+            'cash-detail' => in_array(strtolower((string) $entry->entry_type), ['cash in', 'receipt', 'deposit'], true)
+                ? -$amount
+                : (in_array(strtolower((string) $entry->entry_type), ['cash out', 'payment', 'withdrawal'], true) ? $amount : 0),
+            default => 0,
+        };
     }
 }

@@ -237,8 +237,8 @@
             ['Index','P','account-index'],
             ['Trial Balance','A','trial-balance'],
             ['Ledger Summary','S','ledger-summary'],
-            ['Selected Ledger','D','selected-ledger'],
-            ['Selected Ledger (Cash Flow)','F','selected-ledger-cash-flow'],
+            ['Main Ledger','D','selected-ledger'],
+            ['Main Ledger (Cash Flow)','F','selected-ledger-cash-flow'],
             ['Day Book','G','day-book'],
           ] as [$item,$key,$slug])
           <a class="nav-drop-item" role="menuitem"

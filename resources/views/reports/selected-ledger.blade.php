@@ -77,7 +77,11 @@
         <label for="party_id">Account / Start Code</label>
         <select id="party_id" name="party_id" required autofocus>
           <option value="">Select account</option>
-          @foreach($parties as $party)<option value="{{ $party->id }}" @selected($selectedParty?->id===$party->id)>{{ $party->name }} · {{ $party->account_code ?: $party->id }}</option>@endforeach
+          @foreach($parties as $party)
+          <option value="{{ $party->id }}" @selected($selectedParty?->id===$party->id)>
+            {{ $party->name }} · {{ $party->account_code ?: $party->id }}@if($party->main_party_id) · Broker Commission @endif
+          </option>
+          @endforeach
         </select>
       </div>
       <div class="sl-field"><label for="from">Start Date</label><input id="from" name="from" type="date" value="{{ $from->toDateString() }}" required></div>
@@ -90,23 +94,27 @@
   <div class="sl-paper">
     <div class="sl-paper-head">
       <div style="font-size:11.5px;color:#64748b">Statement of Account<br>From {{ $from->format('d/m/Y') }} to {{ $to->format('d/m/Y') }}</div>
-      <h2>{{ strtoupper($reportKey==='selected-ledger-cash-flow'?'SELECTED LEDGER – CASH FLOW':'SELECTED LEDGER') }}</h2>
+      <h2>{{ strtoupper($reportKey==='selected-ledger-cash-flow'?'MAIN LEDGER – CASH FLOW':'MAIN LEDGER') }}</h2>
       <div class="meta">Printed {{ now()->format('d/m/Y') }}</div>
     </div>
 
     @if($selectedParty)
     <div class="sl-party-row">
       A/C {{ $selectedParty->account_code ?: $selectedParty->id }}
-      <span>{{ $selectedParty->name }} · {{ $selectedParty->type }} · Opening Balance Rs {{ number_format((float)$selectedParty->opening_balance,2) }}</span>
+      <span>{{ $selectedParty->name }} · {{ $selectedParty->type }} · Opening Balance Rs {{ number_format((float)$openingBalance,2) }}</span>
+      @if($selectedParty->brokerAccount)
+      <span>Combined view includes broker commission A/C {{ $selectedParty->brokerAccount->account_code ?: $selectedParty->brokerAccount->id }}.</span>
+      @endif
     </div>
     <div class="sl-scroll">
       <table class="sl-table">
-        <thead><tr><th>Date</th><th>Voucher</th><th>Description</th><th class="num">Debit (Rs)</th><th class="num">Credit (Rs)</th><th class="num">Balance (Rs)</th></tr></thead>
+        <thead><tr><th>Date</th><th>Voucher</th><th>Account</th><th>Description</th><th class="num">Debit (Rs)</th><th class="num">Credit (Rs)</th><th class="num">Balance (Rs)</th></tr></thead>
         <tbody>
           @php($balance=$openingBalance)
           <tr>
             <td>{{ $from->format('d/m/Y') }}</td>
             <td>Opening</td>
+            <td>{{ $selectedParty->main_party_id?'Broker commission':'Main ledger' }}</td>
             <td>Opening balance brought forward</td>
             <td class="num">—</td>
             <td class="num">—</td>
@@ -117,18 +125,19 @@
             <tr>
               <td>{{ $entry->entry_date->format('d/m/Y') }}</td>
               <td>{{ $entry->voucher_number ?: $entry->reference ?: '—' }}</td>
+              <td>{{ $entry->ledger_account_label }}</td>
               <td>{{ $entry->line_narration ?: $entry->description }}</td>
               <td class="num">{{ $entry->ledger_effect>0?number_format((float)$entry->ledger_effect,2):'—' }}</td>
               <td class="num">{{ $entry->ledger_effect<0?number_format(abs((float)$entry->ledger_effect),2):'—' }}</td>
               <td class="num {{ $balance<0?'negative':'positive' }}">{{ number_format(abs($balance),2) }} {{ $balance<0?'Cr':'Dr' }}</td>
             </tr>
           @empty
-          <tr class="empty-row"><td colspan="6">No account activity in this date range.</td></tr>
+          <tr class="empty-row"><td colspan="7">No account activity in this date range.</td></tr>
           @endforelse
         </tbody>
         <tfoot>
           <tr>
-            <td colspan="3">Closing Balance</td>
+            <td colspan="4">Closing Balance</td>
             <td class="num">—</td>
             <td class="num">—</td>
             <td class="num {{ $balance<0?'negative':'positive' }}">{{ number_format(abs($balance),2) }} {{ $balance<0?'Cr':'Dr' }}</td>

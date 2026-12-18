@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Party extends Model
 {
@@ -17,5 +19,15 @@ class Party extends Model
     public function businessEntries(): HasMany
     {
         return $this->hasMany(BusinessEntry::class);
+    }
+
+    public function brokerAccount(): HasOne
+    {
+        return $this->hasOne(self::class, 'main_party_id')->where('type', 'Broker');
+    }
+
+    public function mainParty(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'main_party_id');
     }
 }

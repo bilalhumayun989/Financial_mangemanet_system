@@ -43,6 +43,10 @@
   .pt-form-grid .full{grid-column:1/-1}
   .pt-field{display:flex;flex-direction:column;gap:5px}
   .pt-field label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#64748b}
+  .pt-broker-field[hidden]{display:none}
+  .pt-checkbox-label{display:flex;align-items:center;gap:9px;min-height:40px;color:#334155;font-size:13px;font-weight:600;cursor:pointer}
+  .pt-checkbox-label input{width:16px;height:16px;margin:0;accent-color:#0f766e}
+  .pt-broker-field small{color:#64748b;font-size:11.5px;line-height:1.45}
   .pt-input{width:100%;height:40px;padding:0 11px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:13px;transition:all .15s}
   .pt-input:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
   .pt-textarea{width:100%;padding:11px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:13px;min-height:88px;resize:vertical;transition:all .15s}
@@ -84,6 +88,8 @@
   .pt-party strong{display:block;font-size:13.5px;font-weight:700;color:#0a0f1a}
   .pt-party small{display:block;margin-top:3px;color:#64748b;font-size:12px}
   .pt-badge{align-self:center;border-radius:20px;padding:4px 10px;background:#0a0f1a;color:#8DFFF9;font-size:10.5px;font-weight:700;white-space:nowrap}
+  .pt-badges{display:flex;align-items:center;gap:5px;align-self:center;flex-wrap:wrap}
+  .pt-badge-broker{background:#e0f2fe;color:#075985}
   .pt-empty{color:#94a3b8;text-align:center;padding:28px 10px;font-size:13.5px;font-style:italic}
   .pt-hint{margin:12px 20px;padding:10px 14px;border-radius:7px;background:#f8fafc;border:1px solid #f1f5f9;font-size:11.5px;color:#94a3b8}
   .pt-hint kbd{font:inherit;color:#374151;padding:2px 6px;border:1px solid #d1d9e0;border-radius:4px;background:#fff}
@@ -161,6 +167,13 @@
                 <label for="credit_limit">Credit Limit</label>
                 <input class="pt-input" id="credit_limit" name="credit_limit" type="number" step="0.01" min="0" value="{{ old('credit_limit') }}" inputmode="decimal" placeholder="0 = no limit">
               </div>
+              <div class="pt-field full pt-broker-field" id="broker-field" @if(old('type',$typeFilter ?? 'Buyer')==='Broker') hidden @endif>
+                <label class="pt-checkbox-label" for="set_as_broker">
+                  <input id="set_as_broker" name="set_as_broker" type="checkbox" value="1" @checked(old('set_as_broker'))>
+                  <span>Set as Broker</span>
+                </label>
+                <small>Creates a linked broker commission account while keeping this main party account.</small>
+              </div>
               <div class="pt-field full">
                 <label for="notes">Notes</label>
                 <textarea class="pt-textarea" id="notes" name="notes" maxlength="2000">{{ old('notes') }}</textarea>
@@ -199,10 +212,13 @@
               <strong>{{ $party->name }}</strong>
               <small>{{ $party->phone ?: 'No phone' }}{{ $party->city ? ' · '.$party->city : '' }}</small>
             </span>
-            <span class="pt-badge">{{ $party->type }}</span>
+            <span class="pt-badges">
+              <span class="pt-badge">{{ $party->type }}</span>
+              @if($party->brokerAccount)<span class="pt-badge pt-badge-broker">Broker</span>@endif
+            </span>
           </button>
           <div class="pt-party-links" aria-label="Reports for {{ $party->name }}">
-            <a href="{{ route('accounts.report',['report'=>'selected-ledger','party_id'=>$party->id,'preview'=>1]) }}">Ledger</a>
+            <a href="{{ route('accounts.report',['report'=>'selected-ledger','party_id'=>$party->id,'preview'=>1]) }}">Main Ledger</a>
             <a href="{{ route('accounts.report',['report'=>'trial-balance','party_id'=>$party->id]) }}">Trial Balance</a>
           </div>
           </div>
@@ -217,11 +233,11 @@
 </main>
 
 <script>
-const form=document.getElementById('party-form'),methodField=document.getElementById('method-field'),partyId=document.getElementById('party-id'),partyType=document.getElementById('party-type'),saveButton=document.getElementById('save-button'),deleteButton=document.getElementById('delete-button'),deleteForm=document.getElementById('delete-form');
+const form=document.getElementById('party-form'),methodField=document.getElementById('method-field'),partyId=document.getElementById('party-id'),partyType=document.getElementById('party-type'),brokerField=document.getElementById('broker-field'),brokerCheckbox=document.getElementById('set_as_broker'),saveButton=document.getElementById('save-button'),deleteButton=document.getElementById('delete-button'),deleteForm=document.getElementById('delete-form');
 const fields=['name','account_code','phone','city','address','opening_balance','credit_limit','notes'].map(id=>document.getElementById(id));
 let selectedParty=null,focusedField=null,suppressEscape=false;
 
-function clearParty(){selectedParty=null;form.action='{{ route('parties.store') }}';methodField.value='POST';partyId.value='';saveButton.textContent='Save Party';deleteButton.hidden=true;fields.forEach(f=>f.value='');partyType.value='{{ $typeFilter ?? 'Buyer' }}';document.querySelectorAll('.pt-party').forEach(b=>b.classList.remove('selected'));fields[0].focus()}
+function clearParty(){selectedParty=null;form.action='{{ route('parties.store') }}';methodField.value='POST';partyId.value='';saveButton.textContent='Save Party';deleteButton.hidden=true;fields.forEach(f=>f.value='');brokerCheckbox.checked=false;partyType.value='{{ $typeFilter ?? 'Buyer' }}';brokerField.hidden=partyType.value==='Broker';document.querySelectorAll('.pt-party').forEach(b=>b.classList.remove('selected'));fields[0].focus()}
 
 document.querySelectorAll('.pt-party').forEach(button=>button.addEventListener('click',()=>{
   const p=JSON.parse(button.dataset.party);selectedParty=p;
@@ -230,7 +246,7 @@ document.querySelectorAll('.pt-party').forEach(button=>button.addEventListener('
   form.action=`{{ url('/parties') }}/${p.id}`;methodField.value='PUT';partyId.value=p.id;
   saveButton.textContent='Update Party';deleteButton.hidden=false;
   for(const f of fields)f.value=['opening_balance','credit_limit'].includes(f.id)&&Number(p[f.id]||0)===0?'':(p[f.id]??'');
-  partyType.value=p.type;
+  partyType.value=p.type;brokerField.hidden=p.type==='Broker';brokerCheckbox.checked=Boolean(p.broker_account);
   fields[0].focus();
 }));
 
