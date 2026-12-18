@@ -77,6 +77,8 @@
   </header>
 
   @if(session('success'))<div class="db-flash">{{ session('success') }}</div>@endif
+  @if(session('confirmation_warning'))<div class="db-flash" style="border-color:#f59e0b;background:#fffbeb;color:#92400e">{{ session('confirmation_warning') }}</div>@endif
+  @if($errors->has('posted'))<div class="db-flash" style="border-color:#fca5a5;background:#fef2f2;color:#991b1b">{{ $errors->first('posted') }}</div>@endif
 
   @if(!$preview)
   <form class="db-params" method="get">
@@ -140,13 +142,46 @@
               <td class="num">{{ $debitAmount?number_format($debitAmount,2):'—' }}</td>
               <td class="num">{{ $creditAmount?number_format($creditAmount,2):'—' }}</td>
               <td>
-                <span class="db-post-status">
-                  <span class="{{ $entry->posted?'db-posted-y':'db-posted-n' }}">{{ $entry->posted?'Y':'N' }}</span>
-                  <form method="post" action="{{ route('reports.day-book.toggle-posted',$entry) }}" style="display:inline">
-                    @csrf
-                    <button class="db-post-btn" type="submit">{{ $entry->posted?'Unpost':'Post' }}</button>
-                  </form>
-                </span>
+                @if(in_array($entry->page,['sale-voucher','delivery-order'],true) && $entry->contract_number)
+                  @if($entry->confirmed_at)
+                    <span class="db-post-status"><span class="db-posted-y">Approved</span></span>
+                    @if(!$entry->lifted)
+                      <form method="post" action="{{ route('reports.day-book.complete',$entry) }}" style="display:inline">
+                        @csrf
+                        <button class="db-post-btn" type="submit">Mark work complete</button>
+                      </form>
+                    @else
+                      <span>Work complete</span>
+                    @endif
+                  @else
+                    <span class="db-post-status"><span class="db-posted-n">Draft</span></span>
+                    @if(session('confirmation_warning_entry') == $entry->id)
+                      @if($overridePinConfigured)
+                      <form method="post" action="{{ route('reports.day-book.confirm',$entry) }}" style="display:inline-flex;gap:5px;align-items:center">
+                        @csrf
+                        <label class="sr-only" for="override-pin-{{ $entry->id }}">Authorized override PIN</label>
+                        <input id="override-pin-{{ $entry->id }}" name="override_pin" type="password" maxlength="255" autocomplete="off" placeholder="Override PIN" required>
+                        <button class="db-post-btn" type="submit">Override &amp; confirm</button>
+                      </form>
+                      @else
+                        <span>Override unavailable; contact an administrator.</span>
+                      @endif
+                    @else
+                      <form method="post" action="{{ route('reports.day-book.confirm',$entry) }}" style="display:inline">
+                        @csrf
+                        <button class="db-post-btn" type="submit">Confirm D.O.</button>
+                      </form>
+                    @endif
+                  @endif
+                @else
+                  <span class="db-post-status">
+                    <span class="{{ $entry->posted?'db-posted-y':'db-posted-n' }}">{{ $entry->posted?'Y':'N' }}</span>
+                    <form method="post" action="{{ route('reports.day-book.toggle-posted',$entry) }}" style="display:inline">
+                      @csrf
+                      <button class="db-post-btn" type="submit">{{ $entry->posted?'Unpost':'Post' }}</button>
+                    </form>
+                  </span>
+                @endif
               </td>
             </tr>
           @empty

@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\BusinessEntry;
 use App\Models\Party;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class AccountsReportController extends Controller
@@ -29,10 +31,117 @@ class AccountsReportController extends Controller
         'monthly-brokerage' => 'Monthly Brokerage',
     ];
 
-    public function toggleDayBookPosted(BusinessEntry $entry): \Illuminate\Http\RedirectResponse
+    public function toggleDayBookPosted(BusinessEntry $entry): RedirectResponse
     {
+        if (in_array($entry->page, ['sale-voucher', 'delivery-order'], true) && $entry->contract_number) {
+            return redirect()->back()->withErrors([
+                'posted' => $entry->confirmed_at
+                    ? 'A confirmed D.O. cannot be unposted.'
+                    : 'Confirm this D.O. after the credit check instead of posting it directly.',
+            ]);
+        }
+
         $entry->update(['posted' => ! $entry->posted]);
+
         return redirect()->back()->with('success', $entry->posted ? 'Entry marked as posted.' : 'Entry marked as unposted.');
+    }
+
+    public function confirmDayBookEntry(Request $request, BusinessEntry $entry): RedirectResponse
+    {
+        abort_unless(in_array($entry->page, ['sale-voucher', 'delivery-order'], true) && $entry->contract_number, 404);
+        $validated = $request->validate([
+            'override_pin' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $result = DB::transaction(function () use ($entry, $validated): array {
+            $lockedEntry = BusinessEntry::query()->lockForUpdate()->findOrFail($entry->id);
+            if ($lockedEntry->confirmed_at) {
+                return ['already_confirmed' => true];
+            }
+
+            $party = Party::query()->lockForUpdate()->findOrFail($lockedEntry->party_id);
+            $confirmedSales = BusinessEntry::query()
+                ->where('party_id', $party->id)
+                ->where('page', 'sale-voucher')
+                ->whereNotNull('confirmed_at')
+                ->sum('amount');
+            $cashEntries = BusinessEntry::query()
+                ->where('party_id', $party->id)
+                ->whereIn('page', ['cash-detail', 'cash-receipt'])
+                ->get();
+            $cashReceived = $cashEntries->filter(fn (BusinessEntry $cashEntry): bool => $cashEntry->page === 'cash-receipt'
+                || in_array(strtolower((string) $cashEntry->entry_type), ['cash in', 'receipt', 'deposit'], true))->sum('amount');
+            $balance = round((float) $party->opening_balance + (float) $confirmedSales - (float) $cashReceived, 2);
+            $balanceAfterConfirmation = round($balance + (float) $lockedEntry->amount, 2);
+            $creditLimit = (float) $party->credit_limit;
+            $overLimit = $creditLimit > 0 && $balanceAfterConfirmation > $creditLimit;
+            $configuredPin = trim((string) config('app.sale_do_override_pin'));
+            $providedPin = (string) ($validated['override_pin'] ?? '');
+            $authorizedOverride = $configuredPin !== '' && $providedPin !== '' && hash_equals($configuredPin, $providedPin);
+
+            if ($overLimit && ! $authorizedOverride) {
+                $warning = 'Buyer A/C balance is Rs '.number_format($balance, 2)
+                    .' and this D.O. would raise it to Rs '.number_format($balanceAfterConfirmation, 2)
+                    .', above the Rs '.number_format($creditLimit, 2).' credit limit.';
+                if ($configuredPin === '') {
+                    $warning .= ' An authorized override PIN has not been configured.';
+                } elseif ($providedPin !== '') {
+                    $warning .= ' The override PIN was not accepted.';
+                } else {
+                    $warning .= ' Enter an authorized override PIN to continue.';
+                }
+
+                return ['warning' => $warning];
+            }
+
+            $lockedEntry->update([
+                'confirmed_at' => now(),
+                'confirmation_override' => $overLimit,
+                'confirmation_warning' => $overLimit
+                    ? 'Credit limit exceeded: balance Rs '.number_format($balance, 2)
+                        .' + D.O. Rs '.number_format((float) $lockedEntry->amount, 2)
+                        .' exceeds limit Rs '.number_format($creditLimit, 2).'.'
+                    : null,
+                'posted' => true,
+            ]);
+
+            return ['confirmed' => true, 'overridden' => $overLimit];
+        });
+
+        if (isset($result['warning'])) {
+            return redirect()->back()
+                ->with('confirmation_warning', $result['warning'])
+                ->with('confirmation_warning_entry', $entry->id);
+        }
+
+        if ($result['already_confirmed'] ?? false) {
+            return redirect()->back()->with('success', 'This D.O. is already approved.');
+        }
+
+        return redirect()->route('accounts.report', [
+            'report' => 'day-book',
+            'from' => $entry->entry_date->toDateString(),
+            'to' => $entry->entry_date->toDateString(),
+            'transaction' => 'sale-voucher',
+            'posted' => 'yes',
+            'preview' => 1,
+        ])->with('success', $result['overridden']
+            ? 'D.O. approved with an authorized credit-limit override.'
+            : 'D.O. approved and locked.');
+    }
+
+    public function completeDayBookEntry(BusinessEntry $entry): RedirectResponse
+    {
+        abort_unless(in_array($entry->page, ['sale-voucher', 'delivery-order'], true) && $entry->contract_number, 404);
+        if (! $entry->confirmed_at) {
+            return redirect()->back()->withErrors(['lifted' => 'Approve this D.O. before marking its work complete.']);
+        }
+
+        if (! $entry->lifted) {
+            $entry->update(['lifted' => true]);
+        }
+
+        return redirect()->back()->with('success', 'D.O. work marked complete; the stock dispatch and brokerage reports can now include it.');
     }
 
     public function show(Request $request, string $report): View
@@ -40,58 +149,73 @@ class AccountsReportController extends Controller
         abort_unless(isset(self::REPORTS[$report]), 404);
         $from = $request->date('from');
         $to = $request->date('to');
-        if (in_array($report, ['selected-ledger','selected-ledger-cash-flow'], true)) {
+        if (in_array($report, ['selected-ledger', 'selected-ledger-cash-flow'], true)) {
             $from ??= now()->subYear()->endOfYear();
             $to ??= now();
         }
         $parties = Party::orderBy('type')->orderBy('name')->get();
-        $startCode = max(1,(int) $request->query('start_code',1));
-        $endCode = max($startCode,(int) $request->query('end_code',9999));
+        $startCode = max(1, (int) $request->query('start_code', 1));
+        $endCode = max($startCode, (int) $request->query('end_code', 9999));
         $chartPreview = $request->boolean('preview');
-        $entriesQuery = BusinessEntry::with(['party','broker'])
-            ->when($from, fn ($q) => $q->whereDate('entry_date','>=',$from->toDateString()))
-            ->when($to, fn ($q) => $q->whereDate('entry_date','<=',$to->toDateString()));
+        $entriesQuery = BusinessEntry::with(['party', 'broker'])
+            ->where(fn ($query) => $query->where('page', '!=', 'sale-voucher')->orWhereNotNull('confirmed_at'))
+            ->when($from, fn ($q) => $q->whereDate('entry_date', '>=', $from->toDateString()))
+            ->when($to, fn ($q) => $q->whereDate('entry_date', '<=', $to->toDateString()));
         $entries = $report === 'day-book' ? collect() : (clone $entriesQuery)->latest('entry_date')->latest()->get();
         if ($report === 'day-book') {
             $from ??= now()->startOfDay();
             $to ??= now()->endOfDay();
-            $transaction = (string) $request->query('transaction','*');
-            $voucherFrom = max(0,(int)$request->query('voucher_from',1));
-            $voucherTo = max($voucherFrom,(int)$request->query('voucher_to',99999));
-            $posted = in_array($request->query('posted'), ['yes','no'], true) ? $request->query('posted') : 'no';
+            $transaction = (string) $request->query('transaction', '*');
+            $voucherFrom = max(0, (int) $request->query('voucher_from', 1));
+            $voucherTo = max($voucherFrom, (int) $request->query('voucher_to', 99999));
+            $posted = in_array($request->query('posted'), ['yes', 'no'], true) ? $request->query('posted') : 'no';
             $transactionOptions = [
-                'cash-payment'=>'Cash Payment','cash-receipt'=>'Cash Receipt','cash-detail'=>'Cash Detail',
-                'purchase-contract'=>'Purchase Contract','purchase-voucher'=>'Purchase Voucher',
-                'sale-contract'=>'Sale Contract','sale-voucher'=>'Sale Voucher','delivery-order'=>'Delivery Order',
-                'capital-tracking'=>'Capital Tracking','drawings'=>'Drawings','journal-voucher'=>'Journal Voucher',
+                'cash-payment' => 'Cash Payment', 'cash-receipt' => 'Cash Receipt', 'cash-detail' => 'Cash Detail',
+                'purchase-contract' => 'Purchase Contract', 'purchase-voucher' => 'Purchase Voucher',
+                'sale-contract' => 'Sale Contract', 'sale-voucher' => 'Sale Voucher', 'delivery-order' => 'Delivery Order',
+                'capital-tracking' => 'Capital Tracking', 'drawings' => 'Drawings', 'journal-voucher' => 'Journal Voucher',
             ];
-            $dayEntries = BusinessEntry::with(['party','broker'])->whereBetween('entry_date',[$from->toDateString(),$to->toDateString()])
-                ->whereIn('page',array_keys($transactionOptions))
-                ->when($transaction !== '*', fn ($q) => $q->where('page',$transaction))
-                ->where('posted',$posted==='yes')->orderBy('entry_date')->orderBy('id')->get()
-                ->filter(function ($entry) use ($voucherFrom,$voucherTo) {
-                    $identifier=(string)($entry->voucher_number ?: $entry->delivery_order_number ?: $entry->reference ?: '');
-                    if (!preg_match('/(\\d+)\\s*$/',$identifier,$match)) return true;
-                    $number=(int)$match[1];
+            $dayEntries = BusinessEntry::with(['party', 'broker'])
+                ->whereDate('entry_date', '>=', $from->toDateString())
+                ->whereDate('entry_date', '<=', $to->toDateString())
+                ->whereIn('page', array_keys($transactionOptions))
+                ->when($transaction !== '*', fn ($q) => $q->where('page', $transaction))
+                ->where('posted', $posted === 'yes')->orderBy('entry_date')->orderBy('id')->get()
+                ->filter(function ($entry) use ($voucherFrom, $voucherTo) {
+                    $identifier = (string) ($entry->voucher_number ?: $entry->delivery_order_number ?: $entry->reference ?: '');
+                    if (! preg_match('/(\\d+)\\s*$/', $identifier, $match)) {
+                        return true;
+                    }
+                    $number = (int) $match[1];
+
                     return $number >= $voucherFrom && $number <= $voucherTo;
                 })->values();
-            return view('reports.day-book', ['title'=>self::REPORTS[$report],'from'=>$from,'to'=>$to,'transaction'=>$transaction,'transactionOptions'=>$transactionOptions,'voucherFrom'=>$voucherFrom,'voucherTo'=>$voucherTo,'posted'=>$posted,'dayEntries'=>$dayEntries,'preview'=>$request->boolean('preview')]);
+
+            return view('reports.day-book', ['title' => self::REPORTS[$report], 'from' => $from, 'to' => $to, 'transaction' => $transaction, 'transactionOptions' => $transactionOptions, 'voucherFrom' => $voucherFrom, 'voucherTo' => $voucherTo, 'posted' => $posted, 'dayEntries' => $dayEntries, 'preview' => $request->boolean('preview'), 'overridePinConfigured' => filled(config('app.sale_do_override_pin'))]);
         }
-        if (in_array($report, ['stock-report','not-lifted-dos-setup','stock-not-lifted'], true)) {
+        if (in_array($report, ['stock-report', 'not-lifted-dos-setup', 'stock-not-lifted'], true)) {
             $upTo = $request->date('up_to') ?? now()->toDateString();
-            $lifted = in_array($request->query('lifted'), ['yes','no'], true) ? $request->query('lifted') : 'all';
+            $lifted = in_array($request->query('lifted'), ['yes', 'no'], true) ? $request->query('lifted') : 'all';
             $showRate = $request->query('show_rate') === 'yes';
-            $movements = BusinessEntry::whereIn('page',['purchase-voucher','sale-voucher','delivery-order'])->where(fn ($query) => $query->where('page','!=','delivery-order')->orWhereNotNull('contract_number'))->whereDate('entry_date','<=',$upTo)->with('party')->orderBy('id')->get();
+            $movements = BusinessEntry::whereIn('page', ['purchase-voucher', 'sale-voucher', 'delivery-order'])
+                ->where(fn ($query) => $query->where('page', 'purchase-voucher')->orWhere(fn ($sale) => $sale->whereIn('page', ['sale-voucher', 'delivery-order'])->where('lifted', true)))
+                ->where(fn ($query) => $query->where('page', '!=', 'delivery-order')->orWhereNotNull('contract_number'))
+                ->whereDate('entry_date', '<=', $upTo)->with('party')->orderBy('id')->get();
             $movementGroups = $movements->groupBy(fn ($entry) => $entry->reference ? 'ref:'.$entry->reference : 'entry:'.$entry->id);
             $stockRows = $movementGroups->map(function ($group) {
                 $entry = $group->first(fn ($row) => $row->page === 'delivery-order') ?? $group->first();
                 $in = $entry->page === 'purchase-voucher';
-                $entry->setAttribute('stock_direction',$in ? 'IN' : 'OUT');
+                $entry->setAttribute('stock_direction', $in ? 'IN' : 'OUT');
+
                 return $entry;
             })->values();
-            $pendingQuery = BusinessEntry::whereIn('page',['delivery-order','sale-voucher'])->where(fn ($query) => $query->where('page','!=','delivery-order')->orWhereNotNull('contract_number'))->whereDate('entry_date','<=',$upTo)->with('party');
-            if ($lifted === 'yes') $pendingQuery->where('lifted',true);
-            if ($lifted === 'no') $pendingQuery->where('lifted',false);
+            $pendingQuery = BusinessEntry::whereIn('page', ['delivery-order', 'sale-voucher'])->where(fn ($query) => $query->where('page', '!=', 'delivery-order')->orWhereNotNull('contract_number'))->whereDate('entry_date', '<=', $upTo)->with('party');
+            if ($lifted === 'yes') {
+                $pendingQuery->where('lifted', true);
+            }
+            if ($lifted === 'no') {
+                $pendingQuery->where('lifted', false);
+            }
             $pendingDos = $pendingQuery->orderBy('entry_date')->get()->unique(fn ($entry) => $entry->delivery_order_number ?: $entry->reference ?: 'entry:'.$entry->id)->values();
             $stockSummary = $stockRows->groupBy(fn ($entry) => $entry->yarn_type ?: $entry->description ?: 'Unspecified')->map(function ($rows, $type) use ($pendingDos) {
                 $inStock = (float) $rows->sum(fn ($row) => ($row->stock_direction === 'IN' ? 1 : -1) * (float) $row->quantity);
@@ -99,37 +223,44 @@ class AccountsReportController extends Controller
                 $incomingValue = (float) $rows->filter(fn ($row) => $row->stock_direction === 'IN')->sum('amount');
                 $avgRate = $incomingQty > 0 ? $incomingValue / $incomingQty : 0;
                 $notLifted = (float) $pendingDos->filter(fn ($entry) => ($entry->yarn_type ?: $entry->description ?: 'Unspecified') === $type)->sum('quantity');
-                return ['type'=>$type,'code'=>$rows->first(fn ($row) => $row->quality_code)?->quality_code ?: '—','in_stock'=>$inStock,'not_lifted'=>$notLifted,'godown'=>$inStock,'avg_rate'=>$avgRate,'estimated_value'=>$inStock * $avgRate];
+
+                return ['type' => $type, 'code' => $rows->first(fn ($row) => $row->quality_code)?->quality_code ?: '—', 'in_stock' => $inStock, 'not_lifted' => $notLifted, 'godown' => $inStock, 'avg_rate' => $avgRate, 'estimated_value' => $inStock * $avgRate];
             })->sortBy('type')->values();
-            return view('reports.stock', ['reportKey'=>$report,'title'=>self::REPORTS[$report],'stockRows'=>$stockRows,'pendingDos'=>$pendingDos,'stockSummary'=>$stockSummary,'upTo'=>$upTo,'liftedFilter'=>$lifted,'showRate'=>$showRate,'stockPreview'=>$request->boolean('preview')]);
+
+            return view('reports.stock', ['reportKey' => $report, 'title' => self::REPORTS[$report], 'stockRows' => $stockRows, 'pendingDos' => $pendingDos, 'stockSummary' => $stockSummary, 'upTo' => $upTo, 'liftedFilter' => $lifted, 'showRate' => $showRate, 'stockPreview' => $request->boolean('preview')]);
         }
-        if (in_array($report, ['daily-sale-paper','purchase-paper'], true)) {
+        if (in_array($report, ['daily-sale-paper', 'purchase-paper'], true)) {
             $from ??= now()->subYear()->endOfYear();
             $to ??= now();
-            $quality = trim((string) $request->query('quality',''));
+            $quality = trim((string) $request->query('quality', ''));
             $buyerId = $request->integer('buyer_id') ?: null;
-            $rate = trim((string) $request->query('rate','%'));
+            $rate = trim((string) $request->query('rate', '%'));
             $isSalePaper = $report === 'daily-sale-paper';
             $entryPage = $isSalePaper ? 'sale-voucher' : 'purchase-voucher';
             $partyType = $isSalePaper ? 'Buyer' : 'Supplier';
-            $qualities = BusinessEntry::where('page',$entryPage)->whereNotNull('yarn_type')->distinct()->orderBy('yarn_type')->pluck('yarn_type');
-            $saleRows = BusinessEntry::where('page',$entryPage)->whereDate('entry_date','>=',$from->toDateString())->whereDate('entry_date','<=',$to->toDateString())
-                ->when($quality !== '' && $quality !== '%', fn ($q) => $q->where(fn ($sub) => $sub->where('yarn_type','like','%'.$quality.'%')->orWhere('quality_code','like','%'.$quality.'%')))
-                ->when($buyerId, fn ($q) => $q->where('party_id',$buyerId))
-                ->when($rate !== '' && $rate !== '%', fn ($q) => $q->where('unit_price','like','%'.$rate.'%'))
-                ->with(['party','broker'])->orderBy('entry_date')->orderBy('id')->get();
-            return view('reports.daily-sale-paper', ['title'=>self::REPORTS[$report],'partyType'=>$partyType,'parties'=>$parties->where('type',$partyType)->values(),'qualities'=>$qualities,'from'=>$from,'to'=>$to,'quality'=>$quality,'buyerId'=>$buyerId,'rate'=>$rate,'saleRows'=>$saleRows,'preview'=>$request->boolean('preview'),'isSalePaper'=>$isSalePaper]);
+            $qualities = BusinessEntry::where('page', $entryPage)
+                ->when($isSalePaper, fn ($query) => $query->whereNotNull('confirmed_at'))
+                ->whereNotNull('yarn_type')->distinct()->orderBy('yarn_type')->pluck('yarn_type');
+            $saleRows = BusinessEntry::where('page', $entryPage)->whereDate('entry_date', '>=', $from->toDateString())->whereDate('entry_date', '<=', $to->toDateString())
+                ->when($isSalePaper, fn ($query) => $query->whereNotNull('confirmed_at'))
+                ->when($quality !== '' && $quality !== '%', fn ($q) => $q->where(fn ($sub) => $sub->where('yarn_type', 'like', '%'.$quality.'%')->orWhere('quality_code', 'like', '%'.$quality.'%')))
+                ->when($buyerId, fn ($q) => $q->where('party_id', $buyerId))
+                ->when($rate !== '' && $rate !== '%', fn ($q) => $q->where('unit_price', 'like', '%'.$rate.'%'))
+                ->with(['party', 'broker'])->orderBy('entry_date')->orderBy('id')->get();
+
+            return view('reports.daily-sale-paper', ['title' => self::REPORTS[$report], 'partyType' => $partyType, 'parties' => $parties->where('type', $partyType)->values(), 'qualities' => $qualities, 'from' => $from, 'to' => $to, 'quality' => $quality, 'buyerId' => $buyerId, 'rate' => $rate, 'saleRows' => $saleRows, 'preview' => $request->boolean('preview'), 'isSalePaper' => $isSalePaper]);
         }
         if ($report === 'recovery-report') {
             $asOf = $request->date('as_of') ?? now();
             $ledgerFrom = $asOf->copy()->subYear()->endOfYear();
-            $status = in_array($request->query('status'), ['all','overdue'], true) ? $request->query('status') : 'overdue';
-            $buyers = Party::where('type','Buyer')->orderBy('name')->get();
-            $sales = BusinessEntry::where('page','sale-voucher')->whereDate('entry_date','<=',$asOf->toDateString())->with(['party','broker'])->orderBy('party_id')->orderBy('entry_date')->orderBy('id')->get();
-            $receipts = BusinessEntry::where('page','cash-receipt')->whereDate('entry_date','<=',$asOf->toDateString())->get()->groupBy('party_id')->map(fn ($rows) => (float)$rows->sum('amount'));
+            $status = in_array($request->query('status'), ['all', 'overdue'], true) ? $request->query('status') : 'overdue';
+            $buyers = Party::where('type', 'Buyer')->orderBy('name')->get();
+            $sales = BusinessEntry::where('page', 'sale-voucher')->whereNotNull('confirmed_at')->whereDate('entry_date', '<=', $asOf->toDateString())->with(['party', 'broker'])->orderBy('party_id')->orderBy('entry_date')->orderBy('id')->get();
+            $receipts = BusinessEntry::where('page', 'cash-receipt')->whereDate('entry_date', '<=', $asOf->toDateString())->get()->groupBy('party_id')->map(fn ($rows) => (float) $rows->sum('amount'));
             $recoveryRows = $sales->groupBy('party_id')->flatMap(function ($invoices, $partyId) use ($receipts, $asOf, $status) {
                 $availableCredit = (float) ($receipts[$partyId] ?? 0);
-                return $invoices->map(function ($invoice) use (&$availableCredit, $asOf, $status) {
+
+                return $invoices->map(function ($invoice) use (&$availableCredit, $asOf) {
                     $amount = (float) $invoice->amount;
                     $applied = min($availableCredit, $amount);
                     $availableCredit -= $applied;
@@ -138,47 +269,60 @@ class AccountsReportController extends Controller
                     $invoice->setAttribute('recovery_due_date', $due);
                     $invoice->setAttribute('recovery_outstanding', $outstanding);
                     $invoice->setAttribute('recovery_overdue_days', max(0, $due->diffInDays($asOf, false)));
+
                     return $invoice;
                 })->filter(fn ($invoice) => $invoice->recovery_outstanding > 0 && ($status === 'all' || $invoice->recovery_due_date->lte($asOf)));
             })->sortBy(fn ($invoice) => [$invoice->party?->name, $invoice->recovery_due_date->format('Y-m-d')])->values();
-            return view('reports.recovery', ['title'=>self::REPORTS[$report],'asOf'=>$asOf,'ledgerFrom'=>$ledgerFrom,'status'=>$status,'recoveryRows'=>$recoveryRows,'buyers'=>$buyers,'recoveryTotal'=>(float)$recoveryRows->sum('recovery_outstanding'),'preview'=>$request->boolean('preview')]);
+
+            return view('reports.recovery', ['title' => self::REPORTS[$report], 'asOf' => $asOf, 'ledgerFrom' => $ledgerFrom, 'status' => $status, 'recoveryRows' => $recoveryRows, 'buyers' => $buyers, 'recoveryTotal' => (float) $recoveryRows->sum('recovery_outstanding'), 'preview' => $request->boolean('preview')]);
         }
         if ($report === 'monthly-brokerage') {
             $from ??= now()->startOfYear();
             $to ??= now();
             $brokerId = $request->integer('broker_id') ?: null;
-            $paidFilter = in_array($request->query('paid'), ['yes','no','all'], true) ? $request->query('paid') : 'no';
-            $contracts = BusinessEntry::where('page','sale-contract')->whereNotNull('contract_number')->get()->keyBy('contract_number');
-            $brokerageRows = BusinessEntry::where('page','sale-voucher')->whereBetween('entry_date',[$from->toDateString(),$to->toDateString()])
-                ->whereNotNull('broker_id')->when($brokerId, fn ($q) => $q->where('broker_id',$brokerId))
-                ->with(['party','broker'])->orderBy('broker_id')->orderBy('entry_date')->orderBy('id')->get()
+            $paidFilter = in_array($request->query('paid'), ['yes', 'no', 'all'], true) ? $request->query('paid') : 'no';
+            $contracts = BusinessEntry::where('page', 'sale-contract')->whereNotNull('contract_number')->with('broker')->get()->keyBy('contract_number');
+            $brokerageRows = BusinessEntry::where('page', 'sale-voucher')->whereNotNull('confirmed_at')->where('lifted', true)
+                ->whereDate('entry_date', '>=', $from->toDateString())
+                ->whereDate('entry_date', '<=', $to->toDateString())
+                ->with(['party', 'broker'])->orderBy('entry_date')->orderBy('id')->get()
                 ->map(function ($entry) use ($contracts) {
                     $contract = $contracts->get($entry->contract_number);
+                    $broker = $contract?->broker;
+                    if ($broker) {
+                        $entry->setAttribute('broker_id', $broker->id);
+                        $entry->setRelation('broker', $broker);
+                    }
                     $rate = (float) ($contract?->brokerage ?? 0);
-                    $entry->setAttribute('brokerage_rate',$rate);
-                    $entry->setAttribute('brokerage_amount',(float)$entry->quantity * $rate);
-                    $entry->setAttribute('brokerage_paid',0.0);
+                    $entry->setAttribute('brokerage_rate', $rate);
+                    $entry->setAttribute('brokerage_amount', (float) $entry->quantity * $rate);
+                    $entry->setAttribute('brokerage_paid', 0.0);
+
                     return $entry;
-                });
-            $paidThrough = BusinessEntry::where('page','cash-payment')->whereDate('entry_date','<=',$to->toDateString())->whereIn('party_id',$parties->where('type','Broker')->pluck('id'))->get()->groupBy('party_id')->map(fn ($rows)=>(float)$rows->sum('amount'));
-            $brokerageRows->groupBy('broker_id')->each(function ($rows,$id) use ($paidThrough) {
+                })->filter(fn ($entry) => $entry->broker_id !== null)->values();
+            if ($brokerId) {
+                $brokerageRows = $brokerageRows->where('broker_id', $brokerId)->values();
+            }
+            $paidThrough = BusinessEntry::where('page', 'cash-payment')->whereDate('entry_date', '<=', $to->toDateString())->whereIn('party_id', $parties->where('type', 'Broker')->pluck('id'))->get()->groupBy('party_id')->map(fn ($rows) => (float) $rows->sum('amount'));
+            $brokerageRows->groupBy('broker_id')->each(function ($rows, $id) use ($paidThrough) {
                 $remaining = (float) ($paidThrough[$id] ?? 0);
                 foreach ($rows as $row) {
-                    $applied = min($remaining,(float)$row->brokerage_amount);
+                    $applied = min($remaining, (float) $row->brokerage_amount);
                     $remaining -= $applied;
-                    $row->setAttribute('brokerage_paid',$applied);
-                    $row->setAttribute('brokerage_due',max(0,(float)$row->brokerage_amount-$applied));
+                    $row->setAttribute('brokerage_paid', $applied);
+                    $row->setAttribute('brokerage_due', max(0, (float) $row->brokerage_amount - $applied));
                 }
             });
             $brokerageRows = $brokerageRows->filter(fn ($row) => $paidFilter === 'all' || ($paidFilter === 'yes' ? $row->brokerage_due <= 0 : $row->brokerage_due > 0))->values();
-            return view('reports.monthly-brokerage', ['title'=>self::REPORTS[$report],'brokers'=>$parties->where('type','Broker')->values(),'brokerId'=>$brokerId,'from'=>$from,'to'=>$to,'paidFilter'=>$paidFilter,'brokerageRows'=>$brokerageRows,'brokerageTotal'=>(float)$brokerageRows->sum('brokerage_amount'),'dueTotal'=>(float)$brokerageRows->sum('brokerage_due'),'preview'=>$request->boolean('preview')]);
+
+            return view('reports.monthly-brokerage', ['title' => self::REPORTS[$report], 'brokers' => $parties->where('type', 'Broker')->values(), 'brokerId' => $brokerId, 'from' => $from, 'to' => $to, 'paidFilter' => $paidFilter, 'brokerageRows' => $brokerageRows, 'brokerageTotal' => (float) $brokerageRows->sum('brokerage_amount'), 'dueTotal' => (float) $brokerageRows->sum('brokerage_due'), 'preview' => $request->boolean('preview')]);
         }
         $partyRows = $parties->map(function (Party $party) use ($entries) {
-            $partyEntries = $entries->where('party_id',$party->id);
-            $sales = (float) $partyEntries->where('page','sale-voucher')->sum('amount');
-            $purchases = (float) $partyEntries->where('page','purchase-voucher')->sum('amount');
-            $cashIn = (float) $partyEntries->whereIn('page',['cash-detail','cash-receipt'])->filter(fn ($e) => in_array($e->page,['cash-receipt']) || in_array(strtolower((string)$e->entry_type), ['cash in','receipt','deposit'], true))->sum('amount');
-            $cashOut = (float) $partyEntries->whereIn('page',['cash-detail','cash-payment'])->filter(fn ($e) => in_array($e->page,['cash-payment']) || in_array(strtolower((string)$e->entry_type), ['cash out','payment','withdrawal'], true))->sum('amount');
+            $partyEntries = $entries->where('party_id', $party->id);
+            $sales = (float) $partyEntries->where('page', 'sale-voucher')->sum('amount');
+            $purchases = (float) $partyEntries->where('page', 'purchase-voucher')->sum('amount');
+            $cashIn = (float) $partyEntries->whereIn('page', ['cash-detail', 'cash-receipt'])->filter(fn ($e) => in_array($e->page, ['cash-receipt']) || in_array(strtolower((string) $e->entry_type), ['cash in', 'receipt', 'deposit'], true))->sum('amount');
+            $cashOut = (float) $partyEntries->whereIn('page', ['cash-detail', 'cash-payment'])->filter(fn ($e) => in_array($e->page, ['cash-payment']) || in_array(strtolower((string) $e->entry_type), ['cash out', 'payment', 'withdrawal'], true))->sum('amount');
             $opening = (float) $party->opening_balance;
             $balance = match ($party->type) {
                 'Supplier' => -($opening + $purchases - $cashOut),
@@ -186,10 +330,10 @@ class AccountsReportController extends Controller
                 default => $opening,
             };
 
-            return ['party'=>$party,'opening'=>$opening,'sales'=>$sales,'purchases'=>$purchases,'cash_in'=>$cashIn,'cash_out'=>$cashOut,'balance'=>$balance,'debit'=>max(0,$balance),'credit'=>max(0,-$balance)];
+            return ['party' => $party, 'opening' => $opening, 'sales' => $sales, 'purchases' => $purchases, 'cash_in' => $cashIn, 'cash_out' => $cashOut, 'balance' => $balance, 'debit' => max(0, $balance), 'credit' => max(0, -$balance)];
         });
         $trialBalanceParty = $report === 'trial-balance' && $request->filled('party_id')
-            ? $parties->firstWhere('id',(int)$request->query('party_id'))
+            ? $parties->firstWhere('id', (int) $request->query('party_id'))
             : null;
         if ($trialBalanceParty) {
             $partyRows = $partyRows->filter(fn ($row) => $row['party']->id === $trialBalanceParty->id)->values();
@@ -197,38 +341,43 @@ class AccountsReportController extends Controller
         if ($report === 'chart-of-accounts') {
             $partyRows = $partyRows->filter(function ($row) use ($startCode, $endCode) {
                 $code = is_numeric($row['party']->account_code) ? (int) $row['party']->account_code : $row['party']->id;
+
                 return $code >= $startCode && $code <= $endCode;
-            })->sortBy(fn ($row) => is_numeric($row['party']->account_code) ? (int)$row['party']->account_code : $row['party']->id)->values();
-            return view('reports.chart-of-accounts', compact('partyRows','startCode','endCode','chartPreview'));
+            })->sortBy(fn ($row) => is_numeric($row['party']->account_code) ? (int) $row['party']->account_code : $row['party']->id)->values();
+
+            return view('reports.chart-of-accounts', compact('partyRows', 'startCode', 'endCode', 'chartPreview'));
         }
 
-        $selectedParty = $request->filled('party_id') ? $parties->firstWhere('id',(int)$request->party_id) : null;
+        $selectedParty = $request->filled('party_id') ? $parties->firstWhere('id', (int) $request->party_id) : null;
         $ledgerEntries = collect();
         $running = $selectedParty?->type === 'Supplier' ? -(float) $selectedParty->opening_balance : (float) ($selectedParty?->opening_balance ?? 0);
         if ($selectedParty) {
-            $ledgerEntries = $entries->where('party_id',$selectedParty->id)
-                ->when($report === 'selected-ledger-cash-flow', fn ($rows) => $rows->whereIn('page',['cash-detail','cash-payment','cash-receipt']))
-                ->sortBy(fn ($entry) => [$entry->entry_date->format('Y-m-d'),$entry->id])->values()->map(function ($entry) use (&$running, $selectedParty) {
+            $ledgerEntries = $entries->where('party_id', $selectedParty->id)
+                ->when($report === 'selected-ledger-cash-flow', fn ($rows) => $rows->whereIn('page', ['cash-detail', 'cash-payment', 'cash-receipt']))
+                ->sortBy(fn ($entry) => [$entry->entry_date->format('Y-m-d'), $entry->id])->values()->map(function ($entry) use (&$running, $selectedParty) {
                     $amount = (float) $entry->amount;
                     $effect = match ($entry->page) {
                         'sale-voucher' => $selectedParty->type === 'Buyer' ? $amount : 0,
                         'purchase-voucher' => $selectedParty->type === 'Supplier' ? -$amount : 0,
                         'cash-receipt' => -$amount,
                         'cash-payment' => $amount,
-                        'cash-detail' => in_array(strtolower((string)$entry->entry_type), ['cash in','receipt','deposit'], true) ? -$amount : (in_array(strtolower((string)$entry->entry_type), ['cash out','payment','withdrawal'], true) ? $amount : 0),
+                        'cash-detail' => in_array(strtolower((string) $entry->entry_type), ['cash in', 'receipt', 'deposit'], true) ? -$amount : (in_array(strtolower((string) $entry->entry_type), ['cash out', 'payment', 'withdrawal'], true) ? $amount : 0),
                         default => 0,
                     };
                     $running += $effect;
-                    $entry->setAttribute('ledger_effect',$effect);
-                    $entry->setAttribute('running_balance',$running);
+                    $entry->setAttribute('ledger_effect', $effect);
+                    $entry->setAttribute('running_balance', $running);
+
                     return $entry;
                 });
         }
 
-        if (in_array($report, ['selected-ledger','selected-ledger-cash-flow'], true)) {
+        if (in_array($report, ['selected-ledger', 'selected-ledger-cash-flow'], true)) {
             $openingBalance = $selectedParty?->type === 'Supplier' ? -(float) $selectedParty->opening_balance : (float) ($selectedParty?->opening_balance ?? 0);
             if ($selectedParty && $from) {
-                $before = BusinessEntry::where('party_id',$selectedParty->id)->whereDate('entry_date','<',$from->toDateString())->get();
+                $before = BusinessEntry::where('party_id', $selectedParty->id)
+                    ->where(fn ($query) => $query->where('page', '!=', 'sale-voucher')->orWhereNotNull('confirmed_at'))
+                    ->whereDate('entry_date', '<', $from->toDateString())->get();
                 foreach ($before as $entry) {
                     $amount = (float) $entry->amount;
                     $openingBalance += match ($entry->page) {
@@ -236,39 +385,42 @@ class AccountsReportController extends Controller
                         'purchase-voucher' => $selectedParty->type === 'Supplier' ? -$amount : 0,
                         'cash-receipt' => -$amount,
                         'cash-payment' => $amount,
-                        'cash-detail' => in_array(strtolower((string)$entry->entry_type), ['cash in','receipt','deposit'], true) ? -$amount : (in_array(strtolower((string)$entry->entry_type), ['cash out','payment','withdrawal'], true) ? $amount : 0),
+                        'cash-detail' => in_array(strtolower((string) $entry->entry_type), ['cash in', 'receipt', 'deposit'], true) ? -$amount : (in_array(strtolower((string) $entry->entry_type), ['cash out', 'payment', 'withdrawal'], true) ? $amount : 0),
                         default => 0,
                     };
                 }
             }
+
             return view('reports.selected-ledger', [
-                'reportKey'=>$report,'title'=>self::REPORTS[$report],'parties'=>$parties,
-                'selectedParty'=>$selectedParty,'from'=>$from,'to'=>$to,'ledgerEntries'=>$ledgerEntries,
-                'ledgerPreview'=>$request->boolean('preview'),'openingBalance'=>$openingBalance,
+                'reportKey' => $report, 'title' => self::REPORTS[$report], 'parties' => $parties,
+                'selectedParty' => $selectedParty, 'from' => $from, 'to' => $to, 'ledgerEntries' => $ledgerEntries,
+                'ledgerPreview' => $request->boolean('preview'), 'openingBalance' => $openingBalance,
             ]);
         }
 
-        $cashNet = (float) $entries->whereIn('page',['cash-detail','cash-payment','cash-receipt'])->sum(fn ($entry) => $entry->page==='cash-payment' || in_array(strtolower((string)$entry->entry_type), ['cash out','payment','withdrawal'], true) ? -(float)$entry->amount : (float)$entry->amount);
-        $sales = (float) $entries->where('page','sale-voucher')->sum('amount');
-        $purchases = (float) $entries->where('page','purchase-voucher')->sum('amount');
-        $expenses = (float) $entries->where('page','expenses')->sum('amount');
-        $receivables = (float) $partyRows->where('party.type','Buyer')->sum('debit');
-        $payables = (float) $partyRows->where('party.type','Supplier')->sum('credit');
-        $capital = (float) $entries->where('page','capital-tracking')->sum('amount') - (float) $entries->where('page','drawings')->sum('amount');
-        $assets = (float) $entries->where('page','asset-management')->sum('amount');
-        $stockGroups = $entries->whereIn('page',['purchase-voucher','sale-voucher','delivery-order'])
+        $cashNet = (float) $entries->whereIn('page', ['cash-detail', 'cash-payment', 'cash-receipt'])->sum(fn ($entry) => $entry->page === 'cash-payment' || in_array(strtolower((string) $entry->entry_type), ['cash out', 'payment', 'withdrawal'], true) ? -(float) $entry->amount : (float) $entry->amount);
+        $sales = (float) $entries->where('page', 'sale-voucher')->sum('amount');
+        $purchases = (float) $entries->where('page', 'purchase-voucher')->sum('amount');
+        $expenses = (float) $entries->where('page', 'expenses')->sum('amount');
+        $receivables = (float) $partyRows->where('party.type', 'Buyer')->sum('debit');
+        $payables = (float) $partyRows->where('party.type', 'Supplier')->sum('credit');
+        $capital = (float) $entries->where('page', 'capital-tracking')->sum('amount') - (float) $entries->where('page', 'drawings')->sum('amount');
+        $assets = (float) $entries->where('page', 'asset-management')->sum('amount');
+        $stockGroups = $entries->whereIn('page', ['purchase-voucher', 'sale-voucher', 'delivery-order'])
+            ->filter(fn ($entry) => $entry->page === 'purchase-voucher' || $entry->lifted)
             ->filter(fn ($entry) => $entry->page !== 'delivery-order' || $entry->contract_number !== null)
             ->groupBy(fn ($entry) => $entry->reference ? 'ref:'.$entry->reference : 'entry:'.$entry->id);
         $stockQuantity = (float) $stockGroups->sum(function ($group) {
             $entry = $group->first(fn ($row) => $row->page === 'delivery-order') ?? $group->first();
-            return $entry->page === 'purchase-voucher' ? (float)$entry->quantity : -(float)$entry->quantity;
+
+            return $entry->page === 'purchase-voucher' ? (float) $entry->quantity : -(float) $entry->quantity;
         });
-        $totals = ['debit'=>(float)$partyRows->sum('debit'),'credit'=>(float)$partyRows->sum('credit'),'cash'=>$cashNet,'sales'=>$sales,'purchases'=>$purchases,'expenses'=>$expenses,'net_income'=>$sales-$purchases-$expenses,'receivables'=>$receivables,'payables'=>$payables,'capital'=>$capital,'assets'=>$assets,'stock_quantity'=>$stockQuantity];
+        $totals = ['debit' => (float) $partyRows->sum('debit'), 'credit' => (float) $partyRows->sum('credit'), 'cash' => $cashNet, 'sales' => $sales, 'purchases' => $purchases, 'expenses' => $expenses, 'net_income' => $sales - $purchases - $expenses, 'receivables' => $receivables, 'payables' => $payables, 'capital' => $capital, 'assets' => $assets, 'stock_quantity' => $stockQuantity];
 
         return view('reports.accounts', [
-            'reportKey'=>$report,'title'=>self::REPORTS[$report],'parties'=>$parties,'partyRows'=>$partyRows,
-            'entries'=>$entries,'ledgerEntries'=>$ledgerEntries,'selectedParty'=>$selectedParty,'from'=>$from,'to'=>$to,'totals'=>$totals,
-            'startCode'=>$startCode,'endCode'=>$endCode,'chartPreview'=>$chartPreview,'trialBalanceParty'=>$trialBalanceParty,
+            'reportKey' => $report, 'title' => self::REPORTS[$report], 'parties' => $parties, 'partyRows' => $partyRows,
+            'entries' => $entries, 'ledgerEntries' => $ledgerEntries, 'selectedParty' => $selectedParty, 'from' => $from, 'to' => $to, 'totals' => $totals,
+            'startCode' => $startCode, 'endCode' => $endCode, 'chartPreview' => $chartPreview, 'trialBalanceParty' => $trialBalanceParty,
         ]);
     }
 }

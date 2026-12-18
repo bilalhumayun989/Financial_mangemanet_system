@@ -157,6 +157,10 @@
                 <label for="opening_balance">Opening Balance</label>
                 <input class="pt-input" id="opening_balance" name="opening_balance" type="number" step="0.01" value="{{ old('opening_balance') }}" inputmode="decimal" placeholder="Optional">
               </div>
+              <div class="pt-field">
+                <label for="credit_limit">Credit Limit</label>
+                <input class="pt-input" id="credit_limit" name="credit_limit" type="number" step="0.01" min="0" value="{{ old('credit_limit') }}" inputmode="decimal" placeholder="0 = no limit">
+              </div>
               <div class="pt-field full">
                 <label for="notes">Notes</label>
                 <textarea class="pt-textarea" id="notes" name="notes" maxlength="2000">{{ old('notes') }}</textarea>
@@ -214,7 +218,7 @@
 
 <script>
 const form=document.getElementById('party-form'),methodField=document.getElementById('method-field'),partyId=document.getElementById('party-id'),partyType=document.getElementById('party-type'),saveButton=document.getElementById('save-button'),deleteButton=document.getElementById('delete-button'),deleteForm=document.getElementById('delete-form');
-const fields=['name','account_code','phone','city','address','opening_balance','notes'].map(id=>document.getElementById(id));
+const fields=['name','account_code','phone','city','address','opening_balance','credit_limit','notes'].map(id=>document.getElementById(id));
 let selectedParty=null,focusedField=null,suppressEscape=false;
 
 function clearParty(){selectedParty=null;form.action='{{ route('parties.store') }}';methodField.value='POST';partyId.value='';saveButton.textContent='Save Party';deleteButton.hidden=true;fields.forEach(f=>f.value='');partyType.value='{{ $typeFilter ?? 'Buyer' }}';document.querySelectorAll('.pt-party').forEach(b=>b.classList.remove('selected'));fields[0].focus()}
@@ -225,7 +229,7 @@ document.querySelectorAll('.pt-party').forEach(button=>button.addEventListener('
   button.classList.add('selected');
   form.action=`{{ url('/parties') }}/${p.id}`;methodField.value='PUT';partyId.value=p.id;
   saveButton.textContent='Update Party';deleteButton.hidden=false;
-  for(const f of fields)f.value=f.id==='opening_balance'&&Number(p[f.id]||0)===0?'':(p[f.id]??'');
+  for(const f of fields)f.value=['opening_balance','credit_limit'].includes(f.id)&&Number(p[f.id]||0)===0?'':(p[f.id]??'');
   partyType.value=p.type;
   fields[0].focus();
 }));

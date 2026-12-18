@@ -329,6 +329,211 @@ class VoucherNumberGenerationTest extends TestCase
         $this->assertDatabaseCount('business_entries', 2);
     }
 
+    public function test_sale_do_starts_as_a_dashboard_draft_and_cannot_be_posted_without_confirmation(): void
+    {
+        [$contract, $buyer] = $this->createSaleContractWithStock();
+        $date = now()->toDateString();
+
+        $this->post(route('business.store', 'sale-voucher'), [
+            'entry_date' => $date,
+            'contract_number' => $contract->contract_number,
+            'party_id' => $buyer->id,
+            'description' => $contract->description,
+            'quality_code' => $contract->quality_code,
+            'yarn_type' => $contract->yarn_type,
+            'quantity' => $contract->quantity,
+            'unit_price' => $contract->unit_price,
+            'lifted' => 1,
+        ])->assertRedirect(route('business.page', 'sale-voucher'));
+
+        $entry = BusinessEntry::where('page', 'sale-voucher')->firstOrFail();
+        $this->assertDatabaseHas('business_entries', [
+            'id' => $entry->id,
+            'confirmed_at' => null,
+            'posted' => false,
+            'lifted' => false,
+        ]);
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Awaiting Approval')
+            ->assertSee($entry->delivery_order_number);
+
+        $dayBookUrl = route('accounts.report', [
+            'report' => 'day-book',
+            'from' => $date,
+            'to' => $date,
+            'transaction' => 'sale-voucher',
+            'posted' => 'no',
+            'preview' => 1,
+        ]);
+        $this->assertSame(1, BusinessEntry::query()
+            ->where('page', 'sale-voucher')
+            ->whereDate('entry_date', $date)
+            ->where('posted', false)
+            ->count());
+        $dayBook = $this->get($dayBookUrl);
+        $dayBook->assertOk()
+            ->assertViewHas('transaction', 'sale-voucher')
+            ->assertViewHas('posted', 'no')
+            ->assertViewHas('from', fn ($from) => $from->toDateString() === $date)
+            ->assertViewHas('to', fn ($to) => $to->toDateString() === $date)
+            ->assertViewHas('dayEntries', fn ($entries) => $entries->contains('id', $entry->id))
+            ->assertSee('Draft')
+            ->assertSee('Confirm D.O.');
+
+        $this->from($dayBookUrl)->post(route('reports.day-book.toggle-posted', $entry))
+            ->assertRedirect($dayBookUrl)
+            ->assertSessionHasErrors('posted');
+
+        $this->assertDatabaseHas('business_entries', [
+            'id' => $entry->id,
+            'confirmed_at' => null,
+            'posted' => false,
+        ]);
+
+        $this->post(route('reports.day-book.confirm', $entry))
+            ->assertRedirect(route('accounts.report', [
+                'report' => 'day-book',
+                'from' => $date,
+                'to' => $date,
+                'transaction' => 'sale-voucher',
+                'posted' => 'yes',
+                'preview' => 1,
+            ]));
+        $this->assertDatabaseHas('business_entries', [
+            'id' => $entry->id,
+            'posted' => true,
+            'confirmation_override' => false,
+            'lifted' => false,
+        ]);
+        $this->get(route('accounts.report', [
+            'report' => 'day-book',
+            'from' => $date,
+            'to' => $date,
+            'transaction' => 'sale-voucher',
+            'posted' => 'yes',
+            'preview' => 1,
+        ]))->assertOk()->assertSee('Approved')->assertSee('Mark work complete');
+    }
+
+    public function test_sale_do_credit_limit_requires_authorized_override_and_locks_after_confirmation(): void
+    {
+        [$contract, $buyer] = $this->createSaleContractWithStock();
+        $broker = Party::create([
+            'type' => 'Broker',
+            'name' => 'Test Broker',
+        ]);
+        $buyer->update(['credit_limit' => 500]);
+        $contract->update(['broker_id' => $broker->id, 'brokerage' => 2]);
+        config(['app.sale_do_override_pin' => 'authorized-pin']);
+        $date = '2026-12-18';
+
+        $this->post(route('business.store', 'sale-voucher'), [
+            'entry_date' => $date,
+            'contract_number' => $contract->contract_number,
+            'party_id' => $buyer->id,
+            'description' => $contract->description,
+            'quality_code' => $contract->quality_code,
+            'yarn_type' => $contract->yarn_type,
+            'quantity' => $contract->quantity,
+            'unit_price' => $contract->unit_price,
+        ])->assertRedirect(route('business.page', 'sale-voucher'));
+
+        $entry = BusinessEntry::where('page', 'sale-voucher')->firstOrFail();
+        $dayBookUrl = route('accounts.report', [
+            'report' => 'day-book',
+            'from' => $date,
+            'to' => $date,
+            'transaction' => 'sale-voucher',
+            'posted' => 'no',
+            'preview' => 1,
+        ]);
+
+        $this->from($dayBookUrl)->post(route('reports.day-book.confirm', $entry))
+            ->assertRedirect($dayBookUrl)
+            ->assertSessionHas('confirmation_warning', 'Buyer A/C balance is Rs 0.00 and this D.O. would raise it to Rs 1,000.00, above the Rs 500.00 credit limit. Enter an authorized override PIN to continue.')
+            ->assertSessionHas('confirmation_warning_entry', $entry->id);
+        $this->assertDatabaseHas('business_entries', [
+            'id' => $entry->id,
+            'confirmed_at' => null,
+            'posted' => false,
+        ]);
+        $this->get($dayBookUrl)
+            ->assertOk()
+            ->assertSee('above the Rs 500.00 credit limit.')
+            ->assertSee('name="override_pin"', false);
+
+        $this->from($dayBookUrl)->post(route('reports.day-book.confirm', $entry), [
+            'override_pin' => 'wrong-pin',
+        ])->assertRedirect($dayBookUrl)->assertSessionHas('confirmation_warning');
+        $this->assertDatabaseHas('business_entries', [
+            'id' => $entry->id,
+            'confirmed_at' => null,
+            'posted' => false,
+        ]);
+
+        $this->post(route('reports.day-book.confirm', $entry), [
+            'override_pin' => 'authorized-pin',
+        ])->assertRedirect(route('accounts.report', [
+            'report' => 'day-book',
+            'from' => $date,
+            'to' => $date,
+            'transaction' => 'sale-voucher',
+            'posted' => 'yes',
+            'preview' => 1,
+        ]));
+
+        $this->assertDatabaseHas('business_entries', [
+            'id' => $entry->id,
+            'posted' => true,
+            'confirmation_override' => true,
+        ]);
+        $this->assertNotNull($entry->fresh()->confirmed_at);
+
+        $this->put(route('business.update', ['page' => 'sale-voucher', 'entry' => $entry]), [])
+            ->assertForbidden();
+        $this->delete(route('business.destroy', ['page' => 'sale-voucher', 'entry' => $entry]))
+            ->assertForbidden();
+        $this->post(route('reports.day-book.toggle-posted', $entry))
+            ->assertSessionHasErrors('posted');
+
+        $brokerageUrl = route('accounts.report', [
+            'report' => 'monthly-brokerage',
+            'from' => $date,
+            'to' => $date,
+            'paid' => 'all',
+            'preview' => 1,
+        ]);
+        $this->get($brokerageUrl)
+            ->assertOk()
+            ->assertSee('No brokerage entries match these parameters.');
+        $stockUrl = route('accounts.report', [
+            'report' => 'stock-report',
+            'up_to' => $date,
+            'preview' => 1,
+        ]);
+        $this->get($stockUrl)->assertOk()->assertSee('10.000');
+
+        $this->post(route('reports.day-book.complete', $entry));
+        $this->assertDatabaseHas('business_entries', [
+            'id' => $entry->id,
+            'lifted' => true,
+        ]);
+        $this->assertSame(1, BusinessEntry::query()
+            ->where('page', 'sale-voucher')
+            ->whereDate('entry_date', $date)
+            ->whereNotNull('confirmed_at')
+            ->where('lifted', true)
+            ->count());
+        $this->get($brokerageUrl)
+            ->assertOk()
+            ->assertSee('Test Broker')
+            ->assertSee('DO-0001')
+            ->assertSee('20.00');
+        $this->get($stockUrl)->assertOk()->assertSee('0.000');
+    }
+
     private function createSaleContractWithStock(): array
     {
         $buyer = Party::create([

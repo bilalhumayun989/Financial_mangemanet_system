@@ -29,7 +29,10 @@ class BusinessPageController extends Controller
             ->when($request->filled('search'), fn ($q) => $q->where(fn ($sub) => $sub->where('reference', 'like', '%'.$request->search.'%')->orWhere('voucher_number', 'like', '%'.$request->search.'%')->orWhere('delivery_order_number', 'like', '%'.$request->search.'%')->orWhere('yarn_type', 'like', '%'.$request->search.'%')->orWhere('description', 'like', '%'.$request->search.'%')->orWhere('notes', 'like', '%'.$request->search.'%')->orWhereHas('party', fn ($party) => $party->where('name', 'like', '%'.$request->search.'%'))->orWhereHas('broker', fn ($broker) => $broker->where('name', 'like', '%'.$request->search.'%'))))
             ->with(['party', 'broker'])->latest('entry_date')->latest()->get();
 
-        $movements = BusinessEntry::whereIn('page', ['purchase-voucher', 'sale-voucher', 'delivery-order'])->where(fn ($query) => $query->where('page', '!=', 'delivery-order')->orWhereNotNull('contract_number'))->orderBy('id')->get();
+        $movements = BusinessEntry::whereIn('page', ['purchase-voucher', 'sale-voucher', 'delivery-order'])
+            ->where(fn ($query) => $query->where('page', 'purchase-voucher')->orWhere(fn ($sale) => $sale->whereIn('page', ['sale-voucher', 'delivery-order'])->where('lifted', true)))
+            ->where(fn ($query) => $query->where('page', '!=', 'delivery-order')->orWhereNotNull('contract_number'))
+            ->orderBy('id')->get();
         $groups = $movements->groupBy(fn ($entry) => $entry->reference ? 'ref:'.$entry->reference : 'entry:'.$entry->id);
         $inventory = $groups->sum(function ($group) {
             $entry = $group->first(fn ($row) => $row->page === 'delivery-order') ?? $group->first();
@@ -41,7 +44,9 @@ class BusinessPageController extends Controller
             'capital' => BusinessEntry::whereIn('page', ['capital-tracking', 'drawings'])->selectRaw("COALESCE(SUM(CASE WHEN page='drawings' THEN -amount ELSE amount END),0) as total")->value('total'),
         ];
         if ($page === 'balance-sheet') {
-            $totals['party_balances'] = Party::query()->withSum(['businessEntries as activity_balance' => fn ($q) => $q->whereIn('page', ['cash-detail', 'purchase-voucher', 'sale-voucher'])], 'amount')->get();
+            $totals['party_balances'] = Party::query()->withSum(['businessEntries as activity_balance' => fn ($query) => $query
+                ->whereIn('page', ['cash-detail', 'purchase-voucher', 'sale-voucher'])
+                ->where(fn ($sale) => $sale->where('page', '!=', 'sale-voucher')->orWhereNotNull('confirmed_at'))], 'amount')->get();
         }
 
         $parties = Party::orderBy('name')->get();
@@ -100,6 +105,7 @@ class BusinessPageController extends Controller
     {
         $legacyDeliveryOrder = $page === 'sale-voucher' && $entry->page === 'delivery-order';
         abort_unless(config("business.pages.{$page}") && ($entry->page === $page || $legacyDeliveryOrder), 404);
+        abort_if($entry->confirmed_at, 403, 'Confirmed D.O.s are locked and cannot be edited.');
         if (in_array($page, ['cash-payment', 'cash-receipt'], true)) {
             return $this->saveCashVoucher($request, $page, $entry);
         }
@@ -140,6 +146,7 @@ class BusinessPageController extends Controller
     {
         $legacyDeliveryOrder = $page === 'sale-voucher' && $entry->page === 'delivery-order';
         abort_unless(config("business.pages.{$page}") && ($entry->page === $page || $legacyDeliveryOrder), 404);
+        abort_if($entry->confirmed_at, 403, 'Confirmed D.O.s are locked and cannot be deleted.');
         if (in_array($page, ['cash-payment', 'cash-receipt'], true)) {
             BusinessEntry::where('page', $page)->where('voucher_number', $entry->voucher_number)->delete();
 
@@ -219,6 +226,7 @@ class BusinessPageController extends Controller
         $data['sales_tax'] = $page === 'sale-voucher' ? 0 : round($base * (float) ($data['tax_percent'] ?? 0) / 100, 2);
         $data['amount'] = $page === 'sale-voucher' ? round($base, 2) : round($base + (float) $data['sales_tax'], 2);
         if ($page === 'sale-voucher') {
+            $data['lifted'] = false;
             $data['tax_percent'] = 0;
             $data['tax_rate'] = 0;
             $data['broker_id'] = null;

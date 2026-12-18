@@ -430,16 +430,16 @@ button{font:inherit}
     </a>
 
     {{-- Pending DOs --}}
-    <a class="metric-card {{ $pendingDos->isNotEmpty()?'mc-red':'mc-cyan' }}" href="{{ route('business.page','sale-voucher') }}">
+    <a class="metric-card {{ $draftDos->isNotEmpty()?'mc-red':'mc-cyan' }}" href="{{ route('accounts.report',['report'=>'day-book','transaction'=>'sale-voucher','posted'=>'no']) }}">
       <div class="metric-icon">
         <svg viewBox="0 0 20 20"><path d="M2 4h16v2l-5 4v7l-6-2V10L2 6V4z"/></svg>
       </div>
-      <div class="metric-label">Pending DOs</div>
+      <div class="metric-label">D.O. Drafts</div>
       <div class="metric-value">
-        <span class="metric-amt {{ $pendingDos->isNotEmpty()?'red-val':'' }}">{{ $pendingDos->count() }} orders</span>
+        <span class="metric-amt {{ $draftDos->isNotEmpty()?'red-val':'' }}">{{ $draftDos->count() }} orders</span>
       </div>
       <div class="metric-footer">
-        <span class="sub-label">{{ $pendingDos->isNotEmpty()?'Action needed':'All clear' }}</span>
+        <span class="sub-label">{{ $draftDos->isNotEmpty()?'Review in Day Book':'All approved' }}</span>
         <span class="metric-arrow"><svg viewBox="0 0 14 14"><path d="M2 7h10M8 3l4 4-4 4"/></svg></span>
       </div>
     </a>
@@ -554,7 +554,33 @@ button{font:inherit}
         </div>
       </div>
 
-      {{-- Pending DOs compact --}}
+      {{-- Draft D.O.s awaiting approval --}}
+      @if($draftDos->isNotEmpty())
+      <div class="dos-card" style="margin-bottom:16px">
+        <div class="dos-head">
+          <h3>D.O. Drafts · Awaiting Approval</h3>
+          <span class="dos-count">{{ $draftDos->count() }} draft</span>
+        </div>
+        <div class="dos-scroll">
+          <table class="rt">
+            <thead><tr><th>Date</th><th>D.O.</th><th>Buyer</th><th>Amount</th><th>Review</th></tr></thead>
+            <tbody>
+              @foreach($draftDos as $entry)
+              <tr>
+                <td>{{ $entry->entry_date->format('d M') }}</td>
+                <td>{{ $entry->delivery_order_number ?: $entry->reference ?: '—' }}</td>
+                <td style="max-width:100px;overflow:hidden;text-overflow:ellipsis">{{ $entry->party?->name ?? '—' }}</td>
+                <td>{{ number_format((float)$entry->amount,2) }}</td>
+                <td><a href="{{ route('accounts.report',['report'=>'day-book','from'=>$entry->entry_date->toDateString(),'to'=>$entry->entry_date->toDateString(),'transaction'=>$entry->page,'posted'=>'no','preview'=>1]) }}">Review in Day Book</a></td>
+              </tr>
+              @endforeach
+            </tbody>
+          </table>
+        </div>
+      </div>
+      @endif
+
+      {{-- Approved D.O.s awaiting physical completion --}}
       @if($pendingDos->isNotEmpty())
       <div class="dos-card">
         <div class="dos-head">

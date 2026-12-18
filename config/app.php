@@ -54,6 +54,8 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    'sale_do_override_pin' => env('SALE_DO_OVERRIDE_PIN'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

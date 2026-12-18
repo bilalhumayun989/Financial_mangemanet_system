@@ -113,11 +113,10 @@
       <input type="hidden" id="description" name="description" value="{{ old('description') }}">
       <input type="hidden" id="entry_type" name="entry_type" value="Outward">
       <input type="hidden" id="reference" name="reference" value="">
-      <input type="hidden" id="lifted" name="lifted" value="0">
       <input type="hidden" id="notes" name="notes" value="">
 
       <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:14px;flex-wrap:wrap">
-        <label class="sv-lifted-row"><input class="voucher-focus" id="lifted-check" type="checkbox" value="1"> D.O. lifted / dispatched</label>
+        <span style="font-size:12px;color:#64748b">Approve in the Day Book; mark work complete after dispatch.</span>
         <div class="sv-total-box"><div class="label">Voucher Amount</div><div class="amount" id="total-text">—</div></div>
       </div>
 
@@ -142,7 +141,7 @@
   </div>
   <div class="sv-table-scroll">
     <table class="sv-table">
-      <thead><tr><th>Voucher #</th><th>Date</th><th>Buyer</th><th>DO #</th><th>Yarn / Quality</th><th>Qty</th><th>Amount</th><th>Lifted</th><th>Action</th></tr></thead>
+      <thead><tr><th>Voucher #</th><th>Date</th><th>Buyer</th><th>DO #</th><th>Yarn / Quality</th><th>Qty</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
       <tbody>
         @forelse($entries as $entry)
         <tr>
@@ -153,10 +152,14 @@
           <td>{{ $entry->yarn_type ?: $entry->description }}</td>
           <td>{{ number_format((float)$entry->quantity,3) }}</td>
           <td>Rs {{ number_format((float)$entry->amount,2) }}</td>
-          <td>{{ $entry->lifted?'Yes':'No' }}</td>
+          <td>{{ $entry->confirmed_at ? ($entry->lifted ? 'Work complete' : 'Approved') : 'Draft' }}</td>
           <td style="display:flex;gap:10px">
+            @if(!$entry->confirmed_at)
             <button type="button" class="sv-rowbtn edit-entry" data-entry='@json($entry)'>Edit</button>
             <button type="button" class="sv-rowbtn del delete-entry" data-id="{{ $entry->id }}">Delete</button>
+            @else
+            <span>Locked</span>
+            @endif
           </td>
         </tr>
         @empty
@@ -171,7 +174,7 @@
 (()=>{
 const form=document.getElementById('entry-form'),method=document.getElementById('method-field'),save=document.getElementById('save-button'),del=document.getElementById('delete-button'),deleteForm=document.getElementById('delete-form');
 const focusFields=[...document.querySelectorAll('.voucher-focus')].filter(field=>!field.readOnly);
-const amountInput=document.getElementById('amount'),liftedHidden=document.getElementById('lifted'),liftedCheck=document.getElementById('lifted-check');
+const amountInput=document.getElementById('amount');
 const contracts=@json($saleContractOptions);
 const buyers=@json($buyers->map(fn($b)=>['id'=>$b->id,'code'=>$b->account_code,'name'=>$b->name])->values());
 const contractSearch=document.getElementById('contract-search'),contractId=document.getElementById('contract_number'),contractOptions=document.getElementById('contract-options');
@@ -304,13 +307,11 @@ function calc(){
   document.getElementById('total-text').textContent='Rs '+base.toFixed(2);
 }
 document.getElementById('unit_price').addEventListener('input',calc);
-liftedCheck.addEventListener('change',()=>liftedHidden.value=liftedCheck.checked?'1':'0');
-
 function clearForm(){
   selected=null;form.action='{{ route('business.store',$pageKey) }}';method.value='POST';
   save.textContent='Save Voucher';del.hidden=true;form.reset();
   document.getElementById('entry_date').value='{{ now()->toDateString() }}';
-  contractAutocomplete.setSelected(null);buyerAutocomplete.setSelected(null);liftedHidden.value='0';liftedCheck.checked=false;
+  contractAutocomplete.setSelected(null);buyerAutocomplete.setSelected(null);
   calc();form.dataset.dirty='false';focusFields[0]?.focus();
 }
 document.getElementById('new-button').addEventListener('click',clearForm);
@@ -325,7 +326,6 @@ document.querySelectorAll('.edit-entry').forEach(b=>b.addEventListener('click',(
   document.getElementById('entry_date').value=entry.entry_date?.slice(0,10)||'';
   document.getElementById('delivery_order_number').value=entry.delivery_order_number||entry.reference||'';
   document.getElementById('unit_price').value=entry.unit_price||'';
-  liftedCheck.checked=Boolean(entry.lifted);liftedHidden.value=liftedCheck.checked?'1':'0';
   calc();form.dataset.dirty='false';focusFields[0]?.focus();
 }));
 
