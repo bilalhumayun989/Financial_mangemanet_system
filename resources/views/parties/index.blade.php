@@ -12,6 +12,13 @@
   .pt-header{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:24px;flex-wrap:wrap}
   .pt-header h1{font-size:26px;font-weight:800;letter-spacing:-.5px;color:#0a0f1a}
   .pt-header p{font-size:12.5px;color:#64748b;margin-top:3px}
+  .pt-contact-toolbar{display:flex;align-items:center;gap:12px;margin:-4px 0 22px;padding:12px 14px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 3px 12px rgba(15,23,42,.035)}
+  .pt-contact-add{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 17px;border:0;border-radius:8px;background:#0a0f1a;color:#8DFFF9;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .pt-contact-add:hover{background:#1e293b}
+  .pt-type-tabs{display:flex;align-items:center;gap:6px;padding:4px;border-radius:9px;background:#f1f5f9}
+  .pt-type-tab{min-height:34px;padding:0 15px;border:0;border-radius:7px;background:transparent;color:#64748b;font-size:12px;font-weight:700;cursor:pointer;transition:.14s}
+  .pt-type-tab:hover{color:#0a0f1a;background:#fff}
+  .pt-type-tab.active{background:#fff;color:#0a0f1a;box-shadow:0 1px 4px #0f172a16}
   .pt-flash{padding:12px 16px;border-radius:8px;font-size:13px;border:1px solid #86efac;background:#f0fdf4;color:#166534;margin-bottom:16px}
   .pt-error-summary{padding:12px 16px;border-radius:8px;font-size:13px;border:1px solid #fca5a5;background:#fef2f2;color:#991b1b;margin-bottom:16px}
   .pt-error-summary ul{margin:5px 0 0;padding-left:20px}
@@ -82,7 +89,7 @@
   .pt-hint kbd{font:inherit;color:#374151;padding:2px 6px;border:1px solid #d1d9e0;border-radius:4px;background:#fff}
 
   @media(max-width:900px){.pt-wrap{min-height:auto}.pt-layout{grid-template-columns:1fr}.pt-layout>section,.pt-layout>aside,.pt-form-card,.pt-list-card{height:auto}.pt-list-scroll{max-height:42vh}}
-  @media(max-width:520px){.pt-wrap{padding:18px 14px 36px}.pt-form-inner{padding:18px}.pt-form-grid{grid-template-columns:1fr}.pt-form-grid .full{grid-column:auto}.pt-list-scroll{max-height:300px}}
+  @media(max-width:520px){.pt-wrap{padding:18px 14px 36px}.pt-contact-toolbar{align-items:stretch;flex-direction:column}.pt-contact-add{width:100%}.pt-type-tabs{display:grid;grid-template-columns:repeat(3,1fr)}.pt-type-tab{padding:0 8px}.pt-form-inner{padding:18px}.pt-form-grid{grid-template-columns:1fr}.pt-form-grid .full{grid-column:auto}.pt-list-scroll{max-height:300px}}
   </style>
 </head>
 <body>
@@ -91,10 +98,18 @@
 <main class="pt-wrap">
   <header class="pt-header">
     <div>
-      <h1>Add Party</h1>
+      <h1>Contacts</h1>
       <p>Create and manage buyer, broker, and supplier records.</p>
     </div>
   </header>
+
+  <div class="pt-contact-toolbar" aria-label="Contact actions and categories">
+    <div class="pt-type-tabs" role="group" aria-label="Filter contacts by type">
+      @foreach(['Buyer','Broker','Supplier'] as $type)
+      <button class="pt-type-tab {{ ($typeFilter ?? 'Buyer')===$type?'active':'' }}" type="button" data-party-type="{{ $type }}" aria-pressed="{{ ($typeFilter ?? 'Buyer')===$type?'true':'false' }}">{{ $type }}</button>
+      @endforeach
+    </div>
+  </div>
 
   @if(session('success'))<div class="pt-flash" role="status">{{ session('success') }}</div>@endif
   @if($errors->any())
@@ -113,11 +128,7 @@
           <div class="pt-form-title" id="form-title">Party Details</div>
           <form id="party-form" method="post" action="{{ route('parties.store') }}">
             @csrf
-            <div class="pt-chips" aria-label="Party type" role="group">
-              <label class="pt-chip"><input type="radio" name="type" value="Buyer" @checked(old('type',$typeFilter ?? 'Buyer')==='Buyer')><span>Buyer</span></label>
-              <label class="pt-chip"><input type="radio" name="type" value="Broker" @checked(old('type',$typeFilter ?? 'Buyer')==='Broker')><span>Broker</span></label>
-              <label class="pt-chip"><input type="radio" name="type" value="Supplier" @checked(old('type',$typeFilter ?? 'Buyer')==='Supplier')><span>Supplier</span></label>
-            </div>
+            <input type="hidden" name="type" id="party-type" value="{{ old('type',$typeFilter ?? 'Buyer') }}">
             <input type="hidden" name="_method" id="method-field" value="POST">
             <input type="hidden" name="party_id" id="party-id">
             <div class="pt-form-grid">
@@ -202,11 +213,11 @@
 </main>
 
 <script>
-const form=document.getElementById('party-form'),methodField=document.getElementById('method-field'),partyId=document.getElementById('party-id'),saveButton=document.getElementById('save-button'),deleteButton=document.getElementById('delete-button'),deleteForm=document.getElementById('delete-form');
+const form=document.getElementById('party-form'),methodField=document.getElementById('method-field'),partyId=document.getElementById('party-id'),partyType=document.getElementById('party-type'),saveButton=document.getElementById('save-button'),deleteButton=document.getElementById('delete-button'),deleteForm=document.getElementById('delete-form');
 const fields=['name','account_code','phone','city','address','opening_balance','notes'].map(id=>document.getElementById(id));
 let selectedParty=null,focusedField=null,suppressEscape=false;
 
-function clearParty(){selectedParty=null;form.action='{{ route('parties.store') }}';methodField.value='POST';partyId.value='';saveButton.textContent='Save Party';deleteButton.hidden=true;fields.forEach(f=>f.value='');document.querySelector('input[name="type"][value="{{ $typeFilter ?? 'Buyer' }}"]').checked=true;document.querySelectorAll('.pt-party').forEach(b=>b.classList.remove('selected'));fields[0].focus()}
+function clearParty(){selectedParty=null;form.action='{{ route('parties.store') }}';methodField.value='POST';partyId.value='';saveButton.textContent='Save Party';deleteButton.hidden=true;fields.forEach(f=>f.value='');partyType.value='{{ $typeFilter ?? 'Buyer' }}';document.querySelectorAll('.pt-party').forEach(b=>b.classList.remove('selected'));fields[0].focus()}
 
 document.querySelectorAll('.pt-party').forEach(button=>button.addEventListener('click',()=>{
   const p=JSON.parse(button.dataset.party);selectedParty=p;
@@ -215,14 +226,14 @@ document.querySelectorAll('.pt-party').forEach(button=>button.addEventListener('
   form.action=`{{ url('/parties') }}/${p.id}`;methodField.value='PUT';partyId.value=p.id;
   saveButton.textContent='Update Party';deleteButton.hidden=false;
   for(const f of fields)f.value=f.id==='opening_balance'&&Number(p[f.id]||0)===0?'':(p[f.id]??'');
-  document.querySelector(`input[name="type"][value="${p.type}"]`).checked=true;
+  partyType.value=p.type;
   fields[0].focus();
 }));
 
 document.getElementById('new-button').addEventListener('click',clearParty);
-document.querySelectorAll('.pt-chip input[name="type"]').forEach(input=>input.addEventListener('change',()=>{
+document.querySelectorAll('.pt-type-tab').forEach(button=>button.addEventListener('click',()=>{
   const params=new URLSearchParams(window.location.search);
-  params.set('type',input.value);
+  params.set('type',button.dataset.partyType);
   params.delete('search');
   window.location.assign(`${window.location.pathname}?${params.toString()}`);
 }));

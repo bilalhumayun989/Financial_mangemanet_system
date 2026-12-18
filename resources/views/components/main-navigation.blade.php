@@ -36,6 +36,8 @@
   color:#374151;font-size:12px;font-weight:600;cursor:pointer;
   transition:color .12s;white-space:nowrap;
 }
+.nav-direct{text-decoration:none}
+.nav-direct:hover,.nav-direct:focus-visible{background:#f1f5f9;color:#0a0f1a;outline:none}
 .nav-menu-btn .chevron{font-size:8px;color:#94a3b8;transition:transform .15s}
 .nav-menu:hover>.nav-menu-btn,
 .nav-menu.open>.nav-menu-btn{color:#0a0f1a}
@@ -138,7 +140,6 @@
         <div class="nav-dropdown" role="menu">
           <div class="nav-drop-heading">Accounts</div>
           @foreach([
-            ['Add Party / Buyer','1','parties'],
             ['Cash Detail','2','cash-detail'],
             ['Capital Tracking','3','capital-tracking'],
             ['Drawings','4','drawings'],
@@ -147,7 +148,7 @@
             ['Journal Voucher','7','journal-voucher'],
           ] as [$item,$key,$slug])
           <a class="nav-drop-item" role="menuitem"
-             href="{{ $slug==='parties'?route('parties.index'):route('business.page',$slug) }}"
+             href="{{ route('business.page',$slug) }}"
              @if($key) data-shortcut="{{ $key }}" @endif>
             <span>{{ $item }}</span>
             @if($key)<span class="nav-drop-shortcut">Alt+{{ $key }}</span>@endif
@@ -177,18 +178,7 @@
         </div>
       </div>
 
-      {{-- CONTACT --}}
-      <div class="nav-menu" role="none">
-        <button class="nav-menu-btn" type="button" aria-haspopup="true" aria-expanded="false" role="menuitem">
-          CONTACT<span class="chevron" aria-hidden="true">&#9662;</span>
-        </button>
-        <div class="nav-dropdown" role="menu">
-          <div class="nav-drop-heading">Contact</div>
-          <a class="nav-drop-item" role="menuitem" href="{{ route('parties.index',['type'=>'Buyer']) }}" data-shortcut="B"><span>Buyers</span><span class="nav-drop-shortcut">Alt+B</span></a>
-          <a class="nav-drop-item" role="menuitem" href="{{ route('parties.index',['type'=>'Supplier']) }}" data-shortcut="M"><span>Suppliers</span><span class="nav-drop-shortcut">Alt+M</span></a>
-          <a class="nav-drop-item" role="menuitem" href="{{ route('parties.index',['type'=>'Broker']) }}" data-shortcut="N"><span>Brokers</span><span class="nav-drop-shortcut">Alt+N</span></a>
-        </div>
-      </div>
+      <a class="nav-menu-btn nav-direct" role="menuitem" href="{{ route('parties.index') }}" data-shortcut="1">ADD PARTY <span class="nav-drop-shortcut">Alt+1</span></a>
 
       {{-- SALE --}}
       <div class="nav-menu" role="none">
