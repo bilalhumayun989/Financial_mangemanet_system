@@ -97,6 +97,13 @@ class VoucherNumberGenerationTest extends TestCase
 
     public function test_sale_voucher_form_uses_contract_and_buyer_search_with_locked_contract_details(): void
     {
+        [$contract] = $this->createSaleContractWithStock();
+        $broker = Party::create([
+            'type' => 'Broker',
+            'name' => 'Sale Contract Broker',
+        ]);
+        $contract->update(['broker_id' => $broker->id]);
+
         $response = $this->get(route('business.page', 'sale-voucher'));
 
         $response->assertOk();
@@ -106,6 +113,8 @@ class VoucherNumberGenerationTest extends TestCase
         $response->assertSee('aria-controls="buyer-options"', false);
         $response->assertSee('name="contract_number"', false);
         $response->assertSee('name="party_id"', false);
+        $response->assertSee('id="broker-name" readonly value=""', false);
+        $response->assertSee('"broker_id":'.$broker->id.',"broker_name":"Sale Contract Broker"', false);
         $response->assertSee('id="quantity" name="quantity" type="number" step="0.001" min="0" required readonly', false);
         $response->assertSee('id="yarn_type" name="yarn_type" maxlength="100" readonly', false);
         $response->assertSee('id="delivery_order_number" name="delivery_order_number" maxlength="60" required readonly value="DO-0001"', false);

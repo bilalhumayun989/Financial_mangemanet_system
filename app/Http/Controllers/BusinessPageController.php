@@ -62,6 +62,8 @@ class BusinessPageController extends Controller
             'number' => $contract->contract_number,
             'party_id' => $contract->party_id,
             'party_name' => $contract->party?->name,
+            'broker_id' => $contract->broker_id,
+            'broker_name' => $contract->broker?->name,
             'quantity' => (float) $contract->quantity,
             'yarn_type' => $contract->yarn_type,
             'quality_code' => $contract->quality_code,

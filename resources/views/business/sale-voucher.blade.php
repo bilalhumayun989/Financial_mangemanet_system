@@ -12,7 +12,7 @@
 .sv-head-actions{display:flex;gap:8px}
 .sv-head-actions button{height:36px;padding:0 14px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:12px;font-weight:600;cursor:pointer;transition:all .12s}
 .sv-head-actions button:hover{background:#0a0f1a;color:#8DFFF9;border-color:#0a0f1a}
-.sv-head-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.sv-head-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
 .sv-head-grid .span2{grid-column:span 2}
 .sv-head-grid .span3{grid-column:span 3}
 
@@ -97,6 +97,7 @@
         @php($oldParty=$buyers->firstWhere('id',(int) old('party_id')))
         <div class="sv-field sv-autocomplete"><label for="buyer-search">Buyer / Party *</label><input class="voucher-focus" id="buyer-search" role="combobox" aria-autocomplete="list" aria-controls="buyer-options" aria-expanded="false" required value="{{ $oldParty?->account_code ? $oldParty->account_code.' · '.$oldParty->name : $oldParty?->name }}" placeholder="Type buyer name or account code" autocomplete="off"><div class="sv-options" id="buyer-options" role="listbox" hidden></div><input type="hidden" id="party_id" name="party_id" value="{{ old('party_id') }}"></div>
         <div class="sv-field sv-autocomplete"><label for="contract-search">Contract # *</label><input class="voucher-focus" id="contract-search" role="combobox" aria-autocomplete="list" aria-controls="contract-options" aria-expanded="false" required value="{{ $oldContract ? $oldContract->contract_number.' · '.$oldContract->party?->name : '' }}" placeholder="Type contract number or buyer" autocomplete="off"><div class="sv-options" id="contract-options" role="listbox" hidden></div><input type="hidden" id="contract_number" name="contract_number" value="{{ old('contract_number') }}"></div>
+        <div class="sv-field"><label for="broker-name">Broker (from contract)</label><input class="voucher-focus" id="broker-name" readonly value="{{ $oldContract?->broker?->name ?: ($oldContract ? 'No broker assigned' : '') }}" placeholder="From selected contract"></div>
         <div class="sv-field"><label>D.O. # *</label><input class="voucher-focus" id="delivery_order_number" name="delivery_order_number" maxlength="60" required readonly value="{{ old('delivery_order_number', $suggestedDeliveryOrderNumber) }}"></div>
       </div>
     </div>
@@ -258,6 +259,7 @@ function contractLabel(contract){return `${contract.number} · ${contract.party_
 function buyerLabel(buyer){return buyer.code?`${buyer.code} · ${buyer.name}`:buyer.name}
 function clearContract(){
   contractId.value='';
+  document.getElementById('broker-name').value='';
   document.getElementById('quantity').value='';
   document.getElementById('quality_code').value='';
   document.getElementById('yarn_type').value='';
@@ -268,6 +270,7 @@ function clearContract(){
 }
 function selectContract(contract){
   contractId.value=contract.number;
+  document.getElementById('broker-name').value=contract.broker_name||'No broker assigned';
   document.getElementById('quantity').value=contract.quantity;
   document.getElementById('quality_code').value=contract.quality_code||'';
   document.getElementById('yarn_type').value=contract.yarn_type||'';
