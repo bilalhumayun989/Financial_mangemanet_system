@@ -81,7 +81,7 @@
         </div>
       </div>
       <div class="pv-grid">
-        <div class="pv-field"><label>Voucher #</label><input class="purchase-focus" id="voucher_number" name="voucher_number" maxlength="60" value="{{ old('voucher_number') }}"></div>
+        <div class="pv-field"><label>Voucher #</label><input class="purchase-focus" id="voucher_number" name="voucher_number" maxlength="60" readonly value="{{ old('voucher_number', $suggestedVoucherNumber) }}"></div>
         <div class="pv-field"><label>Date *</label><input class="purchase-focus" id="entry_date" name="entry_date" type="date" required value="{{ old('entry_date',now()->toDateString()) }}"></div>
         <div class="pv-field"><label>Contract #</label><input class="purchase-focus" id="contract_number" name="contract_number" maxlength="60" value="{{ old('contract_number') }}"></div>
         <div class="pv-field"><label>Due Date</label><input class="purchase-focus" id="due_date" name="due_date" type="date" value="{{ old('due_date') }}"></div>

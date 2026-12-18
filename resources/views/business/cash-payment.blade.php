@@ -90,7 +90,7 @@
         </div>
       </div>
       <div class="cv-head-grid">
-        <div class="cv-field"><label>Voucher No *</label><input class="cash-focus" id="cash-voucher-number" name="voucher_number" maxlength="60" required value="{{ old('voucher_number') }}" autofocus></div>
+        <div class="cv-field"><label>Voucher No *</label><input class="cash-focus" id="cash-voucher-number" name="voucher_number" maxlength="60" required readonly value="{{ old('voucher_number', $suggestedVoucherNumber) }}" autofocus></div>
         <div class="cv-field"><label>Date *</label><input class="cash-focus" id="cash-date" name="entry_date" type="date" required value="{{ old('entry_date',now()->toDateString()) }}"></div>
         <div class="cv-field"><label>ID</label><input class="cash-focus" id="cash-id" name="reference" maxlength="100" value="{{ old('reference') }}"></div>
         <div class="cv-field"><label>Voucher Total (Rs)</label><input id="cash-total-display" readonly value="" placeholder="Auto"></div>

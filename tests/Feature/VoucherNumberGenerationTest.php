@@ -1,0 +1,117 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\BusinessEntry;
+use App\Models\Party;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class VoucherNumberGenerationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_voucher_numbers_are_prefilled_for_all_voucher_pages(): void
+    {
+        $pages = [
+            'cash-payment' => 'CP-0001',
+            'cash-receipt' => 'CR-0001',
+            'purchase-voucher' => 'PV-0001',
+            'sale-voucher' => 'SV-0001',
+        ];
+
+        foreach ($pages as $page => $voucherNumber) {
+            $response = $this->get(route('business.page', $page));
+
+            $response->assertOk();
+            $response->assertSee('value="'.$voucherNumber.'"', false);
+            $response->assertSee('readonly', false);
+        }
+    }
+
+    public function test_voucher_numbers_continue_the_existing_page_sequence(): void
+    {
+        foreach ([
+            'cash-payment' => 'CP-0005',
+            'cash-receipt' => 'CR-0005',
+            'purchase-voucher' => 'PV-0005',
+            'sale-voucher' => 'SV-0005',
+        ] as $page => $voucherNumber) {
+            BusinessEntry::create([
+                'page' => $page,
+                'voucher_number' => $voucherNumber,
+                'entry_date' => '2026-12-18',
+                'description' => 'Test voucher',
+                'amount' => 0,
+            ]);
+        }
+
+        foreach ([
+            'cash-payment' => 'CP-0006',
+            'cash-receipt' => 'CR-0006',
+            'purchase-voucher' => 'PV-0006',
+            'sale-voucher' => 'SV-0006',
+        ] as $page => $voucherNumber) {
+            $response = $this->get(route('business.page', $page));
+
+            $response->assertOk();
+            $response->assertSee('value="'.$voucherNumber.'"', false);
+        }
+    }
+
+    public function test_purchase_voucher_store_generates_the_number_server_side(): void
+    {
+        $supplier = Party::create([
+            'type' => 'Supplier',
+            'name' => 'Test Supplier',
+        ]);
+
+        $response = $this->post(route('business.store', 'purchase-voucher'), [
+            'voucher_number' => 'MANUAL-NUMBER',
+            'entry_date' => '2026-12-18',
+            'party_id' => $supplier->id,
+            'description' => 'Test purchase',
+            'quantity' => 10,
+            'unit_price' => 100,
+        ]);
+
+        $response->assertRedirect(route('business.page', 'purchase-voucher'));
+        $this->assertDatabaseHas('business_entries', [
+            'page' => 'purchase-voucher',
+            'voucher_number' => 'PV-0001',
+        ]);
+        $this->assertDatabaseMissing('business_entries', [
+            'page' => 'purchase-voucher',
+            'voucher_number' => 'MANUAL-NUMBER',
+        ]);
+    }
+
+    public function test_cash_payment_store_generates_the_number_server_side(): void
+    {
+        $party = Party::create([
+            'type' => 'Supplier',
+            'name' => 'Test Account',
+        ]);
+
+        $response = $this->post(route('business.store', 'cash-payment'), [
+            'voucher_number' => 'MANUAL-NUMBER',
+            'entry_date' => '2026-12-18',
+            'lines' => [
+                [
+                    'party_id' => $party->id,
+                    'amount' => 250,
+                ],
+            ],
+        ]);
+
+        $response->assertRedirect(route('business.page', 'cash-payment'));
+        $this->assertDatabaseHas('business_entries', [
+            'page' => 'cash-payment',
+            'voucher_number' => 'CP-0001',
+        ]);
+        $this->assertDatabaseMissing('business_entries', [
+            'page' => 'cash-payment',
+            'voucher_number' => 'MANUAL-NUMBER',
+        ]);
+    }
+}

@@ -83,7 +83,7 @@
         </div>
       </div>
       <div class="sv-head-grid">
-        <div class="sv-field"><label>Voucher #</label><input class="voucher-focus" id="voucher_number" name="voucher_number" maxlength="60" value="{{ old('voucher_number') }}" placeholder="Auto / enter #"></div>
+        <div class="sv-field"><label>Voucher #</label><input class="voucher-focus" id="voucher_number" name="voucher_number" maxlength="60" readonly value="{{ old('voucher_number', $suggestedVoucherNumber) }}"></div>
         <div class="sv-field"><label>Date *</label><input class="voucher-focus" id="entry_date" name="entry_date" type="date" required value="{{ old('entry_date',now()->toDateString()) }}"></div>
         <div class="sv-field"><label>Contract # *</label>
           <select class="voucher-focus" id="contract_number" name="contract_number" required>
