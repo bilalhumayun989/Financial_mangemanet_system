@@ -91,6 +91,26 @@ class VoucherNumberGenerationTest extends TestCase
         $response->assertSee('Cheque on Hand', false);
     }
 
+    public function test_sale_voucher_form_uses_contract_and_buyer_search_with_locked_contract_details(): void
+    {
+        $response = $this->get(route('business.page', 'sale-voucher'));
+
+        $response->assertOk();
+        $response->assertSee('id="contract-search"', false);
+        $response->assertSee('aria-controls="contract-options"', false);
+        $response->assertSee('id="buyer-search"', false);
+        $response->assertSee('aria-controls="buyer-options"', false);
+        $response->assertSee('name="contract_number"', false);
+        $response->assertSee('name="party_id"', false);
+        $response->assertSee('id="quantity" name="quantity" type="number" step="0.001" min="0" required readonly', false);
+        $response->assertSee('id="yarn_type" name="yarn_type" maxlength="100" readonly', false);
+        $response->assertDontSee('id="tax_percent"', false);
+        $response->assertDontSee('id="booking_ref"', false);
+        $response->assertDontSee('id="inventory_number"', false);
+        $response->assertDontSee('id="broker_id"', false);
+        $response->assertDontSee('id="commission_account"', false);
+    }
+
     public function test_purchase_voucher_store_generates_the_number_server_side(): void
     {
         $supplier = Party::create([
@@ -217,5 +237,128 @@ class VoucherNumberGenerationTest extends TestCase
             'payment_method' => 'Cash',
             'amount' => 125,
         ]);
+    }
+
+    public function test_sale_voucher_store_uses_contract_details_without_tax_or_invoice_fields(): void
+    {
+        [$contract, $buyer] = $this->createSaleContractWithStock();
+
+        $response = $this->post(route('business.store', 'sale-voucher'), [
+            'entry_date' => '2026-12-18',
+            'contract_number' => $contract->contract_number,
+            'delivery_order_number' => 'DO-0001',
+            'party_id' => $buyer->id,
+            'description' => $contract->description,
+            'quality_code' => $contract->quality_code,
+            'yarn_type' => $contract->yarn_type,
+            'quantity' => $contract->quantity,
+            'unit_price' => $contract->unit_price,
+            'entry_type' => 'Outward',
+        ]);
+
+        $response->assertRedirect(route('business.page', 'sale-voucher'));
+        $this->assertDatabaseHas('business_entries', [
+            'page' => 'sale-voucher',
+            'voucher_number' => 'SV-0001',
+            'contract_number' => $contract->contract_number,
+            'delivery_order_number' => 'DO-0001',
+            'party_id' => $buyer->id,
+            'quantity' => 10,
+            'quality_code' => 'C30',
+            'yarn_type' => 'Cotton 30s',
+            'unit_price' => 100,
+            'amount' => 1000,
+            'sales_tax' => 0,
+            'tax_percent' => 0,
+            'broker_id' => null,
+            'booking_ref' => null,
+            'inventory_number' => null,
+            'commission_account' => null,
+            'invoice_name' => null,
+        ]);
+    }
+
+    public function test_sale_voucher_store_rejects_quantity_that_does_not_match_contract(): void
+    {
+        [$contract, $buyer] = $this->createSaleContractWithStock();
+
+        $response = $this->post(route('business.store', 'sale-voucher'), [
+            'entry_date' => '2026-12-18',
+            'contract_number' => $contract->contract_number,
+            'delivery_order_number' => 'DO-0002',
+            'party_id' => $buyer->id,
+            'description' => $contract->description,
+            'quality_code' => $contract->quality_code,
+            'yarn_type' => $contract->yarn_type,
+            'quantity' => 9,
+            'unit_price' => $contract->unit_price,
+            'entry_type' => 'Outward',
+        ]);
+
+        $response->assertSessionHasErrors('quantity');
+        $this->assertDatabaseCount('business_entries', 2);
+    }
+
+    public function test_sale_voucher_store_rejects_quality_that_does_not_match_contract(): void
+    {
+        [$contract, $buyer] = $this->createSaleContractWithStock();
+
+        $response = $this->post(route('business.store', 'sale-voucher'), [
+            'entry_date' => '2026-12-18',
+            'contract_number' => $contract->contract_number,
+            'delivery_order_number' => 'DO-0003',
+            'party_id' => $buyer->id,
+            'description' => $contract->description,
+            'quality_code' => $contract->quality_code,
+            'yarn_type' => 'Cotton 40s',
+            'quantity' => $contract->quantity,
+            'unit_price' => $contract->unit_price,
+            'entry_type' => 'Outward',
+        ]);
+
+        $response->assertSessionHasErrors('yarn_type');
+        $this->assertDatabaseCount('business_entries', 2);
+    }
+
+    private function createSaleContractWithStock(): array
+    {
+        $buyer = Party::create([
+            'type' => 'Buyer',
+            'name' => 'Contract Buyer',
+        ]);
+        $supplier = Party::create([
+            'type' => 'Supplier',
+            'name' => 'Stock Supplier',
+        ]);
+        $contract = BusinessEntry::create([
+            'page' => 'sale-contract',
+            'entry_date' => '2026-12-18',
+            'contract_number' => 'SC-0001',
+            'reference' => 'SC-0001',
+            'party_id' => $buyer->id,
+            'entry_type' => 'Contract',
+            'description' => 'Cotton 30s contract',
+            'yarn_type' => 'Cotton 30s',
+            'quality_code' => 'C30',
+            'quantity' => 10,
+            'unit_price' => 100,
+            'amount' => 1100,
+            'tax_percent' => 10,
+            'sales_tax' => 100,
+        ]);
+        BusinessEntry::create([
+            'page' => 'purchase-voucher',
+            'entry_date' => '2026-12-18',
+            'reference' => 'STOCK-REF',
+            'voucher_number' => 'PV-STOCK',
+            'party_id' => $supplier->id,
+            'entry_type' => 'Inward',
+            'description' => 'Stock receipt',
+            'quantity' => 10,
+            'unit_price' => 100,
+            'amount' => 1000,
+        ]);
+
+        return [$contract, $buyer];
     }
 }

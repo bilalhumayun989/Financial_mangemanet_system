@@ -20,11 +20,20 @@
 .sv-field label{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#64748b}
 .sv-field input,.sv-field select{width:100%;height:38px;padding:0 10px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:12.5px;transition:all .15s}
 .sv-field input:focus,.sv-field select:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
+.sv-field input[readonly]{background:#f8fafc;color:#64748b}
+.sv-autocomplete{position:relative}
+.sv-options{position:absolute;z-index:20;top:calc(100% + 4px);left:0;right:0;max-height:220px;overflow-y:auto;padding:5px;border:1px solid #d1d9e0;border-radius:8px;background:#fff;box-shadow:0 10px 28px rgba(15,23,42,.16)}
+.sv-options[hidden]{display:none}
+.sv-option{display:block;width:100%;padding:9px 10px;border:0;border-radius:6px;background:#fff;color:#0a0f1a;text-align:left;font-size:12.5px;cursor:pointer}
+.sv-option:hover,.sv-option.active{background:#f0fdfc;color:#087e78}
+.sv-option strong{display:block;font-size:12.5px}
+.sv-option small{display:block;margin-top:2px;color:#64748b;font-size:11px}
+.sv-empty{padding:10px;color:#94a3b8;font-size:12px;text-align:center}
 
 .sv-body{padding:18px 26px;background:#f8fafc}
 /* Line header */
-.sv-line-labels{display:grid;grid-template-columns:.65fr 1.4fr 1.1fr .65fr .8fr .9fr;gap:8px;padding:0 4px 8px;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#64748b}
-.sv-line-fields{display:grid;grid-template-columns:.65fr 1.4fr 1.1fr .65fr .8fr .9fr;gap:8px;align-items:end}
+.sv-line-labels{display:grid;grid-template-columns:.65fr 1.4fr .65fr .8fr .9fr;gap:8px;padding:0 4px 8px;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#64748b}
+.sv-line-fields{display:grid;grid-template-columns:.65fr 1.4fr .65fr .8fr .9fr;gap:8px;align-items:end}
 .sv-line-fields .sv-field input{min-width:0}
 
 .sv-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px;align-items:end}
@@ -85,65 +94,33 @@
       <div class="sv-head-grid">
         <div class="sv-field"><label>Voucher #</label><input class="voucher-focus" id="voucher_number" name="voucher_number" maxlength="60" readonly value="{{ old('voucher_number', $suggestedVoucherNumber) }}"></div>
         <div class="sv-field"><label>Date *</label><input class="voucher-focus" id="entry_date" name="entry_date" type="date" required value="{{ old('entry_date',now()->toDateString()) }}"></div>
-        <div class="sv-field"><label>Contract # *</label>
-          <select class="voucher-focus" id="contract_number" name="contract_number" required>
-            <option value="">Select contract</option>
-            @foreach($saleContracts as $contract)
-            <option value="{{ $contract->contract_number }}" data-buyer="{{ $contract->party_id }}" data-broker="{{ $contract->broker_id }}" data-yarn="{{ $contract->yarn_type }}" data-rate="{{ $contract->unit_price }}" data-remaining="{{ $contract->remaining_quantity }}" @selected(old('contract_number')===$contract->contract_number)>{{ $contract->contract_number }} · {{ $contract->party?->name }} · {{ number_format((float)$contract->remaining_quantity,3) }} bags left</option>
-            @endforeach
-          </select>
-        </div>
+        @php($oldContract=$saleContracts->firstWhere('contract_number',old('contract_number')))
+        @php($oldParty=$buyers->firstWhere('id',(int) old('party_id')))
+        <div class="sv-field sv-autocomplete"><label for="contract-search">Contract # *</label><input class="voucher-focus" id="contract-search" role="combobox" aria-autocomplete="list" aria-controls="contract-options" aria-expanded="false" required value="{{ $oldContract ? $oldContract->contract_number.' · '.$oldContract->party?->name : '' }}" placeholder="Type contract number or buyer" autocomplete="off"><div class="sv-options" id="contract-options" role="listbox" hidden></div><input type="hidden" id="contract_number" name="contract_number" value="{{ old('contract_number') }}"></div>
         <div class="sv-field"><label>D.O. # *</label><input class="voucher-focus" id="delivery_order_number" name="delivery_order_number" maxlength="60" required value="{{ old('delivery_order_number') }}"></div>
-        <div class="sv-field"><label>Buyer *</label>
-          <select class="voucher-focus" id="party_id" name="party_id" required>
-            <option value="">Select buyer</option>
-            @foreach($buyers as $buyer)<option value="{{ $buyer->id }}" @selected(old('party_id')==$buyer->id)>{{ $buyer->name }}</option>@endforeach
-          </select>
-        </div>
-        <div class="sv-field"><label>Broker</label>
-          <select class="voucher-focus" id="broker_id" name="broker_id">
-            <option value="">Select broker</option>
-            @foreach($brokers as $broker)<option value="{{ $broker->id }}" @selected(old('broker_id')==$broker->id)>{{ $broker->name }}</option>@endforeach
-          </select>
-        </div>
-        <div class="sv-field"><label>Due Date</label><input class="voucher-focus" id="due_date" name="due_date" type="date" value="{{ old('due_date') }}"></div>
-        <div class="sv-field"><label>Bkg P/B</label><input class="voucher-focus" id="booking_ref" name="booking_ref" maxlength="60" value="{{ old('booking_ref') }}"></div>
-        <div class="sv-field span2"><label>Narration / Quality Description *</label><input class="voucher-focus" id="description" name="description" maxlength="200" required value="{{ old('description') }}" placeholder="Yarn / quality description"></div>
-        <div class="sv-field"><label>Invoice / Inventory #</label><input class="voucher-focus" id="inventory_number" name="inventory_number" maxlength="60" value="{{ old('inventory_number') }}"></div>
-        <div class="sv-field"><label>Voucher Type</label>
-          <select class="voucher-focus" id="entry_type" name="entry_type">
-            <option value="Outward">Outward / D.O.</option>
-            <option value="Debit Slip">Debit Slip</option>
-          </select>
-        </div>
+        <div class="sv-field sv-autocomplete"><label for="buyer-search">Buyer / Party *</label><input class="voucher-focus" id="buyer-search" role="combobox" aria-autocomplete="list" aria-controls="buyer-options" aria-expanded="false" required value="{{ $oldParty?->account_code ? $oldParty->account_code.' · '.$oldParty->name : $oldParty?->name }}" placeholder="Type buyer name or account code" autocomplete="off"><div class="sv-options" id="buyer-options" role="listbox" hidden></div><input type="hidden" id="party_id" name="party_id" value="{{ old('party_id') }}"></div>
       </div>
     </div>
 
     <div class="sv-body">
-      <div class="sv-line-labels"><span>Code</span><span>Quality Description</span><span>Narration</span><span>Qty</span><span>X-Price</span><span>X-Amount</span></div>
+      <div class="sv-line-labels"><span>Code</span><span>Quality Description</span><span>Qty</span><span>Rate</span><span>Amount</span></div>
       <div class="sv-line-fields">
-        <div class="sv-field"><label>Code</label><input class="voucher-focus" id="quality_code" name="quality_code" maxlength="40" value="{{ old('quality_code') }}" placeholder="Code"></div>
-        <div class="sv-field"><label>Quality Description</label><input class="voucher-focus" id="yarn_type" name="yarn_type" maxlength="100" value="{{ old('yarn_type') }}" placeholder="Yarn type"></div>
-        <div class="sv-field"><label>Narration</label><input class="voucher-focus" id="line_narration" name="line_narration" maxlength="200" value="{{ old('line_narration') }}"></div>
-        <div class="sv-field"><label>Qty *</label><input class="voucher-focus calc" id="quantity" name="quantity" type="number" step="0.001" min="0" required value="{{ old('quantity') }}"></div>
-        <div class="sv-field"><label>X-Price *</label><input class="voucher-focus calc" id="unit_price" name="unit_price" type="number" step="0.01" min="0" required value="{{ old('unit_price') }}"></div>
-        <div class="sv-field"><label>X-Amount</label><input id="line_amount" type="number" readonly value="" placeholder="Auto"></div>
+        <div class="sv-field"><label>Code</label><input class="voucher-focus" id="quality_code" name="quality_code" maxlength="40" readonly value="{{ old('quality_code') }}" placeholder="From contract"></div>
+        <div class="sv-field"><label>Quality Description</label><input class="voucher-focus" id="yarn_type" name="yarn_type" maxlength="100" readonly value="{{ old('yarn_type') }}" placeholder="From contract"></div>
+        <div class="sv-field"><label>Qty *</label><input class="voucher-focus" id="quantity" name="quantity" type="number" step="0.001" min="0" required readonly value="{{ old('quantity') }}"></div>
+        <div class="sv-field"><label>Rate *</label><input class="voucher-focus calc" id="unit_price" name="unit_price" type="number" step="0.01" min="0" required value="{{ old('unit_price') }}"></div>
+        <div class="sv-field"><label>Amount</label><input id="amount" name="amount" type="number" readonly value="" placeholder="Auto"></div>
       </div>
 
-      <div class="sv-summary">
-        <div class="sv-field"><label>Tax %</label><input class="voucher-focus calc" id="tax_percent" name="tax_percent" type="number" step="0.01" min="0" max="100" value="{{ old('tax_percent') }}" placeholder="Optional"></div>
-        <div class="sv-field"><label>Rate</label><input class="voucher-focus" id="tax_rate" name="tax_rate" type="number" step="0.01" min="0" value="{{ old('tax_rate') }}"></div>
-        <div class="sv-field"><label>Sales Tax</label><input id="sales_tax_display" type="number" readonly value="" placeholder="Auto"></div>
-        <div class="sv-field"><label>Incl. Amount</label><input class="voucher-focus" id="amount" name="amount" type="number" readonly value="" placeholder="Auto"></div>
-      </div>
-
+      <input type="hidden" id="description" name="description" value="{{ old('description') }}">
+      <input type="hidden" id="entry_type" name="entry_type" value="Outward">
       <input type="hidden" id="reference" name="reference" value="">
       <input type="hidden" id="lifted" name="lifted" value="0">
       <input type="hidden" id="notes" name="notes" value="">
 
       <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:14px;flex-wrap:wrap">
         <label class="sv-lifted-row"><input class="voucher-focus" id="lifted-check" type="checkbox" value="1"> D.O. lifted / dispatched</label>
-        <div class="sv-total-box"><div class="label">Invoice Total</div><div class="amount" id="total-text">—</div></div>
+        <div class="sv-total-box"><div class="label">Voucher Amount</div><div class="amount" id="total-text">—</div></div>
       </div>
 
       <div class="sv-actions">
@@ -167,14 +144,13 @@
   </div>
   <div class="sv-table-scroll">
     <table class="sv-table">
-      <thead><tr><th>Voucher #</th><th>Date</th><th>Buyer</th><th>Broker</th><th>DO #</th><th>Yarn / Quality</th><th>Qty</th><th>Amount</th><th>Lifted</th><th>Action</th></tr></thead>
+      <thead><tr><th>Voucher #</th><th>Date</th><th>Buyer</th><th>DO #</th><th>Yarn / Quality</th><th>Qty</th><th>Amount</th><th>Lifted</th><th>Action</th></tr></thead>
       <tbody>
         @forelse($entries as $entry)
         <tr>
           <td>{{ $entry->voucher_number ?: $entry->reference ?: '—' }}</td>
           <td>{{ $entry->entry_date->format('d/m/Y') }}</td>
           <td>{{ $entry->party?->name ?: '—' }}</td>
-          <td>{{ $entry->broker?->name ?: '—' }}</td>
           <td>{{ $entry->delivery_order_number ?: '—' }}</td>
           <td>{{ $entry->yarn_type ?: $entry->description }}</td>
           <td>{{ number_format((float)$entry->quantity,3) }}</td>
@@ -186,7 +162,7 @@
           </td>
         </tr>
         @empty
-        <tr class="empty-row"><td colspan="10">No data yet</td></tr>
+        <tr class="empty-row"><td colspan="9">No data yet</td></tr>
         @endforelse
       </tbody>
     </table>
@@ -196,31 +172,147 @@
 <script>
 (()=>{
 const form=document.getElementById('entry-form'),method=document.getElementById('method-field'),save=document.getElementById('save-button'),del=document.getElementById('delete-button'),deleteForm=document.getElementById('delete-form');
-const focusFields=[...document.querySelectorAll('.voucher-focus')],calcFields=[...document.querySelectorAll('.calc')];
+const focusFields=[...document.querySelectorAll('.voucher-focus')].filter(field=>!field.readOnly);
 const amountInput=document.getElementById('amount'),liftedHidden=document.getElementById('lifted'),liftedCheck=document.getElementById('lifted-check');
-let selected=null;
+const contracts=@json($saleContractOptions);
+const buyers=@json($buyers->map(fn($b)=>['id'=>$b->id,'code'=>$b->account_code,'name'=>$b->name])->values());
+const contractSearch=document.getElementById('contract-search'),contractId=document.getElementById('contract_number'),contractOptions=document.getElementById('contract-options');
+const buyerSearch=document.getElementById('buyer-search'),partyId=document.getElementById('party_id'),buyerOptions=document.getElementById('buyer-options');
+let selected=null,buyerAutocomplete;
+const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+
+function normalize(value){return String(value??'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
+function editDistance(a,b){
+  const rows=Array.from({length:a.length+1},(_,i)=>[i]);
+  for(let j=0;j<=b.length;j++)rows[0][j]=j;
+  for(let i=1;i<=a.length;i++){for(let j=1;j<=b.length;j++){rows[i][j]=Math.min(rows[i-1][j]+1,rows[i][j-1]+1,rows[i-1][j-1]+(a[i-1]===b[j-1]?0:1))}}
+  return rows[a.length][b.length];
+}
+function matchScore(text,query){
+  const normalizedText=normalize(text),normalizedQuery=normalize(query);
+  if(!normalizedQuery)return 1;
+  if(normalizedText===normalizedQuery)return 100;
+  if(normalizedText.startsWith(normalizedQuery))return 90;
+  if(normalizedText.includes(normalizedQuery))return 80;
+  const words=normalizedQuery.split(' ').filter(Boolean),targets=normalizedText.split(' ');
+  if(words.every(word=>targets.some(target=>target.startsWith(word))))return 70;
+  if(normalizedQuery.length>=3){
+    const distance=Math.min(...targets.map(target=>editDistance(normalizedQuery,target.slice(0,Math.max(target.length,normalizedQuery.length)))));
+    if(distance<=Math.max(1,Math.floor(normalizedQuery.length/3)))return 60-distance;
+  }
+  return 0;
+}
+function setupAutocomplete({input,optionsElement,items,getLabel,getSearchText,onSelect,onClear}){
+  let matches=[],highlight=-1;
+  function close(){optionsElement.hidden=true;input.setAttribute('aria-expanded','false');highlight=-1}
+  function render(){
+    const query=normalize(input.value);
+    matches=items.map(item=>({item,score:matchScore(getSearchText(item),query)})).filter(result=>result.score>0).sort((a,b)=>b.score-a.score||getLabel(a.item).localeCompare(getLabel(b.item))).map(result=>result.item);
+    highlight=-1;
+    optionsElement.innerHTML=matches.length
+      ? matches.map((item,index)=>`<button type="button" class="sv-option" role="option" data-index="${index}"><strong>${esc(getLabel(item))}</strong><small>${esc(getSearchText(item).replace(getLabel(item),'').trim())}</small></button>`).join('')
+      : '<div class="sv-empty">No matching result found</div>';
+    optionsElement.hidden=false;
+    input.setAttribute('aria-expanded','true');
+    optionsElement.querySelectorAll('.sv-option').forEach(option=>{
+      option.addEventListener('mousedown',event=>event.preventDefault());
+      option.addEventListener('click',()=>select(matches[Number(option.dataset.index)]));
+    });
+  }
+  function select(item){
+    if(!item)return;
+    input.value=getLabel(item);
+    input.setCustomValidity('');
+    onSelect(item);
+    close();
+  }
+  function highlightOption(index){
+    const options=[...optionsElement.querySelectorAll('.sv-option')];
+    if(!options.length)return;
+    highlight=(index+options.length)%options.length;
+    options.forEach((option,i)=>option.classList.toggle('active',i===highlight));
+    options[highlight].scrollIntoView({block:'nearest'});
+  }
+  input.addEventListener('input',()=>{onClear();render()});
+  input.addEventListener('focus',render);
+  input.addEventListener('blur',()=>setTimeout(close,150));
+  input.addEventListener('keydown',event=>{
+    if(['ArrowDown','ArrowUp','Enter','Escape'].includes(event.key)){event.preventDefault();event.stopPropagation()}
+    if(event.key==='Escape'){close();return}
+    if(event.key==='ArrowDown'){if(optionsElement.hidden)render();highlightOption(highlight+1);return}
+    if(event.key==='ArrowUp'){if(optionsElement.hidden)render();highlightOption(highlight-1);return}
+    if(event.key==='Enter'){const item=highlight>=0?matches[highlight]:matches[0];if(item)select(item)}
+  });
+  return {
+    setSelected(item){
+      if(!item){input.value='';onClear();input.setCustomValidity('Choose a result from the list');return}
+      input.value=getLabel(item);
+      input.setCustomValidity('');
+      onSelect(item);
+    }
+  };
+}
+
+function contractLabel(contract){return `${contract.number} · ${contract.party_name||'No buyer'}`}
+function buyerLabel(buyer){return buyer.code?`${buyer.code} · ${buyer.name}`:buyer.name}
+function clearContract(){
+  contractId.value='';
+  document.getElementById('quantity').value='';
+  document.getElementById('quality_code').value='';
+  document.getElementById('yarn_type').value='';
+  document.getElementById('unit_price').value='';
+  document.getElementById('description').value='';
+  if(buyerAutocomplete)buyerAutocomplete.setSelected(null);
+  calc();
+}
+function selectContract(contract){
+  contractId.value=contract.number;
+  document.getElementById('quantity').value=contract.quantity;
+  document.getElementById('quality_code').value=contract.quality_code||'';
+  document.getElementById('yarn_type').value=contract.yarn_type||'';
+  document.getElementById('unit_price').value=contract.unit_price;
+  document.getElementById('description').value=contract.description||contract.yarn_type||'Sale voucher';
+  const buyer=buyers.find(item=>String(item.id)===String(contract.party_id));
+  if(buyerAutocomplete)buyerAutocomplete.setSelected(buyer);
+  calc();
+}
+const contractAutocomplete=setupAutocomplete({
+  input:contractSearch,
+  optionsElement:contractOptions,
+  items:contracts,
+  getLabel:contractLabel,
+  getSearchText:contract=>`${contract.number} ${contract.party_name||''} ${contract.yarn_type||''}`,
+  onSelect:selectContract,
+  onClear:clearContract
+});
+buyerAutocomplete=setupAutocomplete({
+  input:buyerSearch,
+  optionsElement:buyerOptions,
+  items:buyers,
+  getLabel:buyerLabel,
+  getSearchText:buyer=>`${buyer.code||''} ${buyer.name}`,
+  onSelect:buyer=>{partyId.value=buyer.id},
+  onClear:()=>{partyId.value=''}
+});
 
 function calc(){
   const qtyValue=document.getElementById('quantity').value,
         priceValue=document.getElementById('unit_price').value;
-  if(!qtyValue||!priceValue){document.getElementById('line_amount').value='';document.getElementById('sales_tax_display').value='';amountInput.value='';document.getElementById('total-text').textContent='—';return}
+  if(!qtyValue||!priceValue){amountInput.value='';document.getElementById('total-text').textContent='—';return}
   const qty=Number(qtyValue)||0,
         price=Number(priceValue)||0,
-        taxPct=Number(document.getElementById('tax_percent').value)||0,
-        base=qty*price,tax=Math.round(base*taxPct)/100;
-  document.getElementById('line_amount').value=base.toFixed(2);
-  document.getElementById('sales_tax_display').value=tax.toFixed(2);
-  amountInput.value=(base+tax).toFixed(2);
-  document.getElementById('total-text').textContent='Rs '+(base+tax).toFixed(2);
+        base=qty*price;
+  amountInput.value=base.toFixed(2);
+  document.getElementById('total-text').textContent='Rs '+base.toFixed(2);
 }
-calcFields.forEach(f=>f.addEventListener('input',calc));
+document.getElementById('unit_price').addEventListener('input',calc);
 liftedCheck.addEventListener('change',()=>liftedHidden.value=liftedCheck.checked?'1':'0');
 
 function clearForm(){
   selected=null;form.action='{{ route('business.store',$pageKey) }}';method.value='POST';
   save.textContent='Save Voucher';del.hidden=true;form.reset();
   document.getElementById('entry_date').value='{{ now()->toDateString() }}';
-  document.getElementById('tax_percent').value='';liftedHidden.value='0';
+  contractAutocomplete.setSelected(null);buyerAutocomplete.setSelected(null);liftedHidden.value='0';liftedCheck.checked=false;
   calc();form.dataset.dirty='false';focusFields[0]?.focus();
 }
 document.getElementById('new-button').addEventListener('click',clearForm);
@@ -230,9 +322,11 @@ document.querySelectorAll('.edit-entry').forEach(b=>b.addEventListener('click',(
   const entry=JSON.parse(b.dataset.entry);selected=entry;
   form.action=`{{ url('/business/'.$pageKey) }}/${entry.id}`;method.value='PUT';
   save.textContent='Update Voucher';del.hidden=false;
-  for(const field of form.querySelectorAll('[name]'))if(entry[field.name]!==undefined&&field.type!=='hidden')field.value=entry[field.name]??'';
+  const contract=contracts.find(item=>item.number===entry.contract_number);
+  contractAutocomplete.setSelected(contract);
   document.getElementById('entry_date').value=entry.entry_date?.slice(0,10)||'';
-  document.getElementById('due_date').value=entry.due_date?.slice(0,10)||'';
+  document.getElementById('delivery_order_number').value=entry.delivery_order_number||entry.reference||'';
+  document.getElementById('unit_price').value=entry.unit_price||'';
   liftedCheck.checked=Boolean(entry.lifted);liftedHidden.value=liftedCheck.checked?'1':'0';
   calc();form.dataset.dirty='false';focusFields[0]?.focus();
 }));
@@ -242,11 +336,9 @@ document.querySelectorAll('.delete-entry').forEach(b=>b.addEventListener('click'
 del.addEventListener('click',()=>selected&&removeEntry(selected.id));
 
 focusFields.forEach((field,i)=>field.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();i===focusFields.length-1?form.requestSubmit():focusFields[i+1]?.focus()}}));
-document.getElementById('contract_number').addEventListener('change',event=>{
-  const option=event.target.selectedOptions[0];if(!option?.value)return;
-  for(const [id,value] of [['party_id',option.dataset.buyer],['broker_id',option.dataset.broker],['yarn_type',option.dataset.yarn],['unit_price',option.dataset.rate]]){
-    const field=document.getElementById(id);if(field&&value)field.value=value;
-  }
+form.addEventListener('submit',event=>{
+  if(!contractId.value){event.preventDefault();contractSearch.setCustomValidity('Choose a contract from the list');contractSearch.reportValidity()}
+  if(!partyId.value){event.preventDefault();buyerSearch.setCustomValidity('Choose a buyer from the list');buyerSearch.reportValidity()}
 });
 form.addEventListener('input',()=>form.dataset.dirty='true');
 form.addEventListener('change',()=>form.dataset.dirty='true');
@@ -256,6 +348,10 @@ document.addEventListener('keydown',e=>{
   if(form.dataset.dirty==='true'&&!confirm('Discard unsaved voucher changes?'))return;
   location.href='{{ route('dashboard') }}';
 });
+const initialContract=contracts.find(item=>item.number===@json(old('contract_number')));
+const initialBuyer=buyers.find(item=>String(item.id)===@json((string) old('party_id')));
+if(initialContract)contractAutocomplete.setSelected(initialContract);
+else if(initialBuyer)buyerAutocomplete.setSelected(initialBuyer);
 focusFields[0]?.focus();calc();
 })();
 </script>

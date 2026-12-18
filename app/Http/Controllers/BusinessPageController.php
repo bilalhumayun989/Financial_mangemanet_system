@@ -53,11 +53,22 @@ class BusinessPageController extends Controller
             $contract->setAttribute('remaining_quantity', max(0, (float) $contract->quantity - (float) $issued));
         });
         $cashVouchers = in_array($page, ['cash-payment', 'cash-receipt'], true) ? $entries->groupBy('voucher_number')->map(fn ($lines) => ['header' => $lines->first(), 'lines' => $lines, 'total' => (float) $lines->sum('amount')])->values() : collect();
+        $saleContractOptions = $saleContracts->map(fn ($contract) => [
+            'number' => $contract->contract_number,
+            'party_id' => $contract->party_id,
+            'party_name' => $contract->party?->name,
+            'quantity' => (float) $contract->quantity,
+            'yarn_type' => $contract->yarn_type,
+            'quality_code' => $contract->quality_code,
+            'unit_price' => (float) $contract->unit_price,
+            'description' => $contract->description,
+            'remaining' => (float) $contract->remaining_quantity,
+        ])->values();
         $suggestedVoucherNumber = in_array($page, ['cash-payment', 'cash-receipt', 'purchase-voucher', 'sale-voucher'], true)
             ? $this->nextVoucherNumber($page)
             : null;
 
-        return view('business.page', ['pageKey' => $page, 'title' => $config[0], 'group' => $config[1], 'shortcut' => $config[2], 'effect' => $config[3], 'entries' => $entries, 'parties' => $parties, 'brokers' => $parties->where('type', 'Broker'), 'buyers' => $parties->where('type', 'Buyer'), 'suppliers' => $parties->where('type', 'Supplier'), 'saleContracts' => $saleContracts, 'cashVouchers' => $cashVouchers, 'totals' => $totals, 'suggestedVoucherNumber' => $suggestedVoucherNumber]);
+        return view('business.page', ['pageKey' => $page, 'title' => $config[0], 'group' => $config[1], 'shortcut' => $config[2], 'effect' => $config[3], 'entries' => $entries, 'parties' => $parties, 'brokers' => $parties->where('type', 'Broker'), 'buyers' => $parties->where('type', 'Buyer'), 'suppliers' => $parties->where('type', 'Supplier'), 'saleContracts' => $saleContracts, 'saleContractOptions' => $saleContractOptions, 'cashVouchers' => $cashVouchers, 'totals' => $totals, 'suggestedVoucherNumber' => $suggestedVoucherNumber]);
     }
 
     public function store(Request $request, string $page): RedirectResponse
@@ -199,9 +210,28 @@ class BusinessPageController extends Controller
             return $data;
         }
         $base = (float) ($data['quantity'] ?? 0) * (float) ($data['unit_price'] ?? 0);
-        $tax = round($base * (float) ($data['tax_percent'] ?? 0) / 100, 2);
-        $data['sales_tax'] = $tax;
-        $data['amount'] = round($base + $tax, 2);
+        $data['sales_tax'] = $page === 'sale-voucher' ? 0 : round($base * (float) ($data['tax_percent'] ?? 0) / 100, 2);
+        $data['amount'] = $page === 'sale-voucher' ? round($base, 2) : round($base + (float) $data['sales_tax'], 2);
+        if ($page === 'sale-voucher') {
+            $data['tax_percent'] = 0;
+            $data['tax_rate'] = 0;
+            $data['broker_id'] = null;
+            $data['booking_ref'] = null;
+            $data['inventory_number'] = null;
+            $data['commission_account'] = null;
+            $data['commission_pb'] = null;
+            $data['invoice_name'] = null;
+            $data['sold_to'] = null;
+            $data['invoice_sold'] = false;
+            $data['invoice_rate_percent'] = null;
+            $data['it_amount'] = null;
+            $data['it_received_amount'] = null;
+            $data['freight'] = false;
+            $data['invoice_rate'] = null;
+            $data['invoice_received_amount'] = null;
+            $data['invoice_sale_date'] = null;
+            $data['bilty_amount'] = null;
+        }
         $data['entry_type'] = ($data['entry_type'] ?? null) ?: ($page === 'sale-voucher' ? 'Outward' : 'Inward');
         $data['description'] = $data['description'] ?: ($data['yarn_type'] ?? 'Sale voucher');
         $data['reference'] = $page === 'sale-voucher'
@@ -220,6 +250,15 @@ class BusinessPageController extends Controller
         $contract = BusinessEntry::where('page', 'sale-contract')->where('contract_number', $data['contract_number'] ?? null)->first();
         if (! $contract) {
             throw ValidationException::withMessages(['contract_number' => 'Select a saved sale contract before issuing this delivery order.']);
+        }
+        if (abs((float) $contract->quantity - (float) ($data['quantity'] ?? 0)) > 0.0005) {
+            throw ValidationException::withMessages(['quantity' => 'Quantity must match the selected sale contract.']);
+        }
+        if (trim((string) ($data['yarn_type'] ?? '')) !== trim((string) $contract->yarn_type)) {
+            throw ValidationException::withMessages(['yarn_type' => 'Quality must match the selected sale contract.']);
+        }
+        if (trim((string) ($data['quality_code'] ?? '')) !== trim((string) $contract->quality_code)) {
+            throw ValidationException::withMessages(['quality_code' => 'Quality code must match the selected sale contract.']);
         }
         if ((int) $contract->party_id !== (int) ($data['party_id'] ?? 0)) {
             throw ValidationException::withMessages(['party_id' => 'The buyer must match the selected sale contract.']);
