@@ -260,10 +260,14 @@ class BusinessPageController extends Controller
         if (! $editing) {
             $request->merge(['voucher_number' => $this->nextVoucherNumber($page)]);
         }
+        $isCashPayment = $page === 'cash-payment';
         $data = $request->validate([
             'voucher_number' => ['required', 'string', 'max:60'], 'entry_date' => ['required', 'date'],
             'reference' => ['nullable', 'string', 'max:100'], 'notes' => ['nullable', 'string', 'max:2000'],
-            'lines' => ['required', 'array', 'min:1'], 'lines.*.party_id' => ['required', 'exists:parties,id'],
+            'party_id' => $isCashPayment ? ['required', 'exists:parties,id'] : ['nullable'],
+            'lines' => ['required', 'array', 'min:1'],
+            'lines.*.party_id' => $isCashPayment ? ['nullable'] : ['required', 'exists:parties,id'],
+            'lines.*.payment_method' => $isCashPayment ? ['required', Rule::in(['Bank', 'Cash', 'Cheque on Hand'])] : ['nullable'],
             'lines.*.booking_ref' => ['nullable', 'string', 'max:60'], 'lines.*.contract_number' => ['nullable', 'string', 'max:60'],
             'lines.*.inventory_number' => ['nullable', 'string', 'max:60'], 'lines.*.line_narration' => ['nullable', 'string', 'max:200'],
             'lines.*.broker_id' => ['nullable', 'exists:parties,id'], 'lines.*.amount' => ['required', 'numeric', 'gt:0'],
@@ -274,18 +278,20 @@ class BusinessPageController extends Controller
             throw ValidationException::withMessages(['voucher_number' => 'This voucher number is already saved.']);
         }
 
-        DB::transaction(function () use ($data, $editing, $page) {
+        DB::transaction(function () use ($data, $editing, $page, $isCashPayment) {
             if ($editing) {
                 BusinessEntry::where('page', $page)->where('voucher_number', $editing->voucher_number)->delete();
             }
             foreach ($data['lines'] as $line) {
-                $party = Party::findOrFail($line['party_id']);
+                $party = Party::findOrFail($isCashPayment ? $data['party_id'] : $line['party_id']);
                 BusinessEntry::create([
                     'page' => $page, 'voucher_number' => $data['voucher_number'], 'entry_date' => $data['entry_date'],
                     'reference' => $data['reference'] ?? null, 'notes' => $data['notes'] ?? null, 'party_id' => $party->id,
-                    'broker_id' => $line['broker_id'] ?? null, 'entry_type' => $page === 'cash-payment' ? 'Cash Out' : 'Cash In', 'description' => ($line['line_narration'] ?? null) ?: ($page === 'cash-payment' ? 'Cash payment' : 'Cash receipt'),
+                    'broker_id' => $line['broker_id'] ?? null, 'entry_type' => $page === 'cash-payment' ? 'Cash Out' : 'Cash In',
+                    'description' => $isCashPayment ? 'Cash payment via '.$line['payment_method'] : (($line['line_narration'] ?? null) ?: 'Cash receipt'),
                     'booking_ref' => $line['booking_ref'] ?? null, 'contract_number' => $line['contract_number'] ?? null,
                     'inventory_number' => $line['inventory_number'] ?? null, 'line_narration' => $line['line_narration'] ?? null,
+                    'payment_method' => $isCashPayment ? $line['payment_method'] : null,
                     'amount' => $line['amount'], 'quantity' => null,
                 ]);
             }

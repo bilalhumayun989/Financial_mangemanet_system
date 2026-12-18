@@ -59,6 +59,21 @@ class VoucherNumberGenerationTest extends TestCase
         }
     }
 
+    public function test_cash_payment_form_uses_party_search_and_payment_method_split(): void
+    {
+        $response = $this->get(route('business.page', 'cash-payment'));
+
+        $response->assertOk();
+        $response->assertSee('id="cash-party-search"', false);
+        $response->assertSee('list="cash-party-list"', false);
+        $response->assertSee('name="party_id"', false);
+        $response->assertDontSee('id="cash-id"', false);
+        $response->assertSee('Bank', false);
+        $response->assertSee('Cheque on Hand', false);
+        $response->assertSee('Debit (automatic)', false);
+        $response->assertSee('Credit (automatic)', false);
+    }
+
     public function test_purchase_voucher_store_generates_the_number_server_side(): void
     {
         $supplier = Party::create([
@@ -96,10 +111,16 @@ class VoucherNumberGenerationTest extends TestCase
         $response = $this->post(route('business.store', 'cash-payment'), [
             'voucher_number' => 'MANUAL-NUMBER',
             'entry_date' => '2026-12-18',
+            'party_id' => $party->id,
+            'notes' => 'Supplier settlement',
             'lines' => [
                 [
-                    'party_id' => $party->id,
+                    'payment_method' => 'Bank',
                     'amount' => 250,
+                ],
+                [
+                    'payment_method' => 'Cheque on Hand',
+                    'amount' => 175,
                 ],
             ],
         ]);
@@ -108,10 +129,36 @@ class VoucherNumberGenerationTest extends TestCase
         $this->assertDatabaseHas('business_entries', [
             'page' => 'cash-payment',
             'voucher_number' => 'CP-0001',
+            'party_id' => $party->id,
+            'payment_method' => 'Bank',
+            'amount' => 250,
+        ]);
+        $this->assertDatabaseHas('business_entries', [
+            'page' => 'cash-payment',
+            'voucher_number' => 'CP-0001',
+            'party_id' => $party->id,
+            'payment_method' => 'Cheque on Hand',
+            'amount' => 175,
         ]);
         $this->assertDatabaseMissing('business_entries', [
             'page' => 'cash-payment',
             'voucher_number' => 'MANUAL-NUMBER',
         ]);
+    }
+
+    public function test_cash_payment_requires_an_existing_party(): void
+    {
+        $response = $this->post(route('business.store', 'cash-payment'), [
+            'entry_date' => '2026-12-18',
+            'lines' => [
+                [
+                    'payment_method' => 'Cash',
+                    'amount' => 250,
+                ],
+            ],
+        ]);
+
+        $response->assertSessionHasErrors('party_id');
+        $this->assertDatabaseCount('business_entries', 0);
     }
 }
