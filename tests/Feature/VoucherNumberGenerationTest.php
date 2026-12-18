@@ -116,6 +116,88 @@ class VoucherNumberGenerationTest extends TestCase
         $response->assertDontSee('id="commission_account"', false);
     }
 
+    public function test_sale_contract_form_has_searchable_broker_and_removes_duplicate_or_unneeded_fields(): void
+    {
+        $buyer = Party::create([
+            'type' => 'Buyer',
+            'name' => 'Buyer Search Example',
+        ]);
+        $broker = Party::create([
+            'type' => 'Broker',
+            'name' => 'Broker Search Example',
+        ]);
+
+        $response = $this->get(route('business.page', 'sale-contract'));
+
+        $response->assertOk();
+        $response->assertSee('id="contract_number" name="contract_number" maxlength="60" required readonly value="SC-0001"', false);
+        $response->assertSee('id="buyer-search"', false);
+        $response->assertSee('aria-controls="buyer-options"', false);
+        $response->assertSee('name="party_id"', false);
+        $response->assertSee('Buyer Search Example');
+        $response->assertSee('id="broker-search"', false);
+        $response->assertSee('role="combobox"', false);
+        $response->assertSee('aria-controls="broker-options"', false);
+        $response->assertSee('Broker Search Example');
+        $response->assertDontSee('id="reference"', false);
+        $response->assertDontSee('Contract ID');
+        $response->assertDontSee('sc-line-labels', false);
+        $response->assertDontSee('id="tax_rate"', false);
+        $response->assertDontSee('name="payment_terms"', false);
+        $response->assertDontSee('Tax Rate');
+        $response->assertDontSee('Payment Terms');
+    }
+
+    public function test_sale_contract_number_is_generated_and_unchangeable_on_create_and_update(): void
+    {
+        $buyer = Party::create([
+            'type' => 'Buyer',
+            'name' => 'Sale Contract Buyer',
+        ]);
+        $broker = Party::create([
+            'type' => 'Broker',
+            'name' => 'Sale Contract Broker',
+        ]);
+        $contractData = [
+            'contract_number' => 'MANUAL-CONTRACT',
+            'entry_date' => '2026-12-18',
+            'party_id' => $buyer->id,
+            'broker_id' => $broker->id,
+            'description' => 'Cotton sale agreement',
+            'quantity' => 12,
+            'unit_price' => 150,
+        ];
+
+        $this->post(route('business.store', 'sale-contract'), $contractData)
+            ->assertRedirect(route('business.page', 'sale-contract'));
+
+        $contract = BusinessEntry::where('page', 'sale-contract')->firstOrFail();
+        $this->assertDatabaseHas('business_entries', [
+            'id' => $contract->id,
+            'contract_number' => 'SC-0001',
+            'reference' => 'SC-0001',
+            'broker_id' => $broker->id,
+        ]);
+        $this->assertDatabaseMissing('business_entries', [
+            'page' => 'sale-contract',
+            'contract_number' => 'MANUAL-CONTRACT',
+        ]);
+
+        $this->put(route('business.update', ['page' => 'sale-contract', 'entry' => $contract]), [
+            ...$contractData,
+            'contract_number' => 'SC-9999',
+        ])->assertRedirect(route('business.page', 'sale-contract'));
+
+        $this->assertDatabaseHas('business_entries', [
+            'id' => $contract->id,
+            'contract_number' => 'SC-0001',
+            'reference' => 'SC-0001',
+        ]);
+        $this->get(route('business.page', 'sale-contract'))
+            ->assertOk()
+            ->assertSee('value="SC-0002"', false);
+    }
+
     public function test_purchase_voucher_store_generates_the_number_server_side(): void
     {
         $supplier = Party::create([

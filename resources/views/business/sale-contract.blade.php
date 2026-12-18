@@ -28,13 +28,20 @@
 .sc-field input[readonly]{background:#f8fafc;color:#64748b}
 
 .sc-body{padding:18px 26px;background:#f8fafc}
-.sc-line-labels{display:grid;grid-template-columns:.65fr 1.25fr 1.15fr .7fr .75fr .85fr;gap:8px;padding:0 3px 8px;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#64748b}
 .sc-line-fields{display:grid;grid-template-columns:.65fr 1.25fr 1.15fr .7fr .75fr .85fr;gap:8px;align-items:end}
 .sc-line-fields .sc-field input{min-width:0}
+.sc-party-autocomplete{position:relative}
+.sc-party-options{position:absolute;z-index:20;top:calc(100% + 4px);left:0;right:0;max-height:220px;overflow-y:auto;padding:5px;border:1px solid #d1d9e0;border-radius:8px;background:#fff;box-shadow:0 10px 28px rgba(15,23,42,.16)}
+.sc-party-options[hidden]{display:none}
+.sc-party-option{display:block;width:100%;padding:9px 10px;border:0;border-radius:6px;background:#fff;color:#0a0f1a;text-align:left;font-size:12.5px;cursor:pointer}
+.sc-party-option:hover,.sc-party-option.active{background:#f0fdfc;color:#087e78}
+.sc-party-option strong{display:block;font-size:12.5px}
+.sc-party-option small{display:block;margin-top:2px;color:#64748b;font-size:11px}
+.sc-party-empty{padding:10px;color:#94a3b8;font-size:12px;text-align:center}
 
 .sc-bottom-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;margin-top:16px}
-.sc-rate-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;align-content:start}
-.sc-total-box{padding:12px 16px;background:#0a0f1a;color:#fff;border-radius:9px;border-left:3px solid #8DFFF9;grid-column:span 3}
+.sc-rate-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;align-content:start}
+.sc-total-box{padding:12px 16px;background:#0a0f1a;color:#fff;border-radius:9px;border-left:3px solid #8DFFF9}
 .sc-total-box .label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:#8DFFF9}
 .sc-total-box .amount{font-size:20px;font-weight:800;margin-top:5px}
 
@@ -63,7 +70,7 @@
 .sc-status.closed{background:#f8fafc;color:#64748b;border-color:#e2e8f0}
 
 @media(max-width:1050px){.sc-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.sc-grid .span4{grid-column:span 3}}
-@media(max-width:700px){.sc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sc-line-labels{display:none}.sc-line-fields{grid-template-columns:repeat(3,minmax(0,1fr))}.sc-bottom-grid{grid-template-columns:1fr}.sc-head-row{flex-direction:column;align-items:flex-start}.sc-head{padding:16px}.sc-body{padding:14px 16px}}
+@media(max-width:700px){.sc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sc-line-fields{grid-template-columns:repeat(3,minmax(0,1fr))}.sc-bottom-grid{grid-template-columns:1fr}.sc-head-row{flex-direction:column;align-items:flex-start}.sc-head{padding:16px}.sc-body{padding:14px 16px}}
 @media(max-width:460px){.sc-grid{grid-template-columns:1fr}.sc-grid .span2,.sc-grid .span3,.sc-grid .span4{grid-column:auto}.sc-line-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.sc-rate-grid{grid-template-columns:1fr}.sc-rate-grid .sc-total-box{grid-column:auto}}
 </style>
 
@@ -77,7 +84,7 @@
 <div class="sc-stock-bar">
   Physical stock available
   <strong>{{ number_format((float)$totals['inventory'],3) }} bags</strong>
-  <span>Contracts reserve quantity. A D.O. deducts dispatched bags.</span>
+  <span>Contracts reserve quantity. Stock is deducted after D.O. work is marked complete.</span>
 </div>
 
 <div class="sc-panel">
@@ -92,18 +99,25 @@
         </div>
       </div>
       <div class="sc-grid">
-        <div class="sc-field"><label>Contract # *</label><input class="contract-focus" id="contract_number" name="contract_number" maxlength="60" required value="{{ old('contract_number') }}"></div>
+        <div class="sc-field"><label>Contract # *</label><input class="contract-focus" id="contract_number" name="contract_number" maxlength="60" required readonly value="{{ old('contract_number',$suggestedVoucherNumber) }}"></div>
         <div class="sc-field"><label>Date *</label><input class="contract-focus" id="entry_date" name="entry_date" type="date" required value="{{ old('entry_date',now()->toDateString()) }}"></div>
-        <div class="sc-field"><label>Contract ID</label><input class="contract-focus" id="reference" name="reference" maxlength="100" value="{{ old('reference') }}"></div>
         <div class="sc-field"><label>Due Date</label><input class="contract-focus" id="due_date" name="due_date" type="date" value="{{ old('due_date') }}"></div>
+        @php($oldBuyer = $buyers->firstWhere('id',(int) old('party_id')))
         <div class="sc-field span3"><label>Buyer *</label>
-          <select class="contract-focus" id="party_id" name="party_id" required>
-            <option value="">Select buyer</option>
-            @foreach($buyers as $buyer)<option value="{{ $buyer->id }}" @selected(old('party_id')==$buyer->id)>{{ $buyer->name }}</option>@endforeach
-          </select>
+          <div class="sc-party-autocomplete">
+            <input class="contract-focus" id="buyer-search" role="combobox" aria-autocomplete="list" aria-controls="buyer-options" aria-expanded="false" required value="{{ $oldBuyer?->account_code ? $oldBuyer->account_code.' · '.$oldBuyer->name : $oldBuyer?->name }}" placeholder="Type buyer name or account code" autocomplete="off">
+            <div class="sc-party-options" id="buyer-options" role="listbox" hidden></div>
+            <input type="hidden" id="party_id" name="party_id" value="{{ old('party_id') }}">
+          </div>
           <a href="{{ route('parties.index',['type'=>'Buyer']) }}" target="_blank" rel="noopener" style="font-size:11px;color:#2563eb">Add or view buyers</a>
         </div>
-        <div class="sc-field"><label for="broker_id">Broker</label><select class="contract-focus" id="broker_id" name="broker_id"><option value="">Select broker</option>@foreach($brokers as $broker)<option value="{{ $broker->id }}" @selected(old('broker_id')==$broker->id)>{{ $broker->name }}</option>@endforeach</select></div>
+        @php($oldBroker = $brokers->firstWhere('id',(int) old('broker_id')))
+        <div class="sc-field sc-party-autocomplete">
+          <label for="broker-search">Broker</label>
+          <input class="contract-focus" id="broker-search" role="combobox" aria-autocomplete="list" aria-controls="broker-options" aria-expanded="false" value="{{ $oldBroker?->account_code ? $oldBroker->account_code.' · '.$oldBroker->name : $oldBroker?->name }}" placeholder="Type broker name or account code" autocomplete="off">
+          <div class="sc-party-options" id="broker-options" role="listbox" hidden></div>
+          <input type="hidden" id="broker_id" name="broker_id" value="{{ old('broker_id') }}">
+        </div>
         <div class="sc-field"><label>Commission A/C</label><input class="contract-focus" id="commission_account" name="commission_account" maxlength="100" value="{{ old('commission_account') }}"></div>
         <div class="sc-field"><label>Brokerage</label><input class="contract-focus" id="brokerage" name="brokerage" type="number" min="0" step="0.01" value="{{ old('brokerage') }}"></div>
         <div class="sc-field span3"><label>Delivery Schedule</label><input class="contract-focus" id="delivery_schedule" name="delivery_schedule" maxlength="5000" value="{{ old('delivery_schedule') }}" placeholder="Delivery dates / quantities"></div>
@@ -111,12 +125,10 @@
         <div class="sc-field"><label>Description Address</label><input class="contract-focus" id="sold_to" name="sold_to" maxlength="150" value="{{ old('sold_to') }}"></div>
         <div class="sc-field span2"><label>Invoice Party</label><input class="contract-focus" maxlength="150" value="{{ old('invoice_name') }}" aria-label="Invoice party name"></div>
         <div class="sc-field span2"><label>Other Terms</label><input class="contract-focus" id="remarks" name="remarks" maxlength="2000" value="{{ old('remarks') }}"></div>
-        <div class="sc-field"><label>Payment Terms</label><input class="contract-focus" id="payment_terms" name="payment_terms" maxlength="100" value="{{ old('payment_terms') }}"></div>
       </div>
     </div>
 
     <div class="sc-body">
-      <div class="sc-line-labels"><span>Code</span><span>Description</span><span>Qty Narration</span><span>Qty</span><span>Ex-Rate</span><span>Tax %</span></div>
       <div class="sc-line-fields">
         <div class="sc-field"><label>Code</label><input class="contract-focus" id="quality_code" name="quality_code" maxlength="40" value="{{ old('quality_code') }}"></div>
         <div class="sc-field"><label>Description / Yarn Quality</label><input class="contract-focus" id="yarn_type" name="yarn_type" maxlength="100" value="{{ old('yarn_type') }}" placeholder="Yarn type / count"></div>
@@ -129,7 +141,6 @@
       <div class="sc-bottom-grid">
         <div class="sc-field"><label>Other Terms</label><textarea class="contract-focus" id="remarks_box" maxlength="2000" aria-label="Additional contract terms">{{ old('remarks') }}</textarea></div>
         <div class="sc-rate-grid">
-          <div class="sc-field"><label>Tax Rate</label><input class="contract-focus" id="tax_rate" name="tax_rate" type="number" min="0" step="0.01" value="{{ old('tax_rate') }}"></div>
           <div class="sc-field"><label>Contract Amount</label><input class="contract-focus" id="amount" name="amount" type="number" readonly value="" placeholder="Auto"></div>
           <div class="sc-total-box"><div class="label">Total Contract Value</div><div class="amount" id="contract-total-text">—</div></div>
         </div>
@@ -143,7 +154,7 @@
         <button type="button" class="sc-btn" id="new-contract-bottom">New</button>
         <button type="button" class="sc-btn danger" id="delete-button" hidden>Delete Contract</button>
       </div>
-      <p style="font-size:11.5px;color:#94a3b8;margin-top:12px">A sale contract reserves the agreed quantity but does not reduce physical stock. Stock is reduced only when a linked Sale Voucher / D.O. is saved.</p>
+      <p style="font-size:11.5px;color:#94a3b8;margin-top:12px">A sale contract reserves the agreed quantity but does not reduce physical stock. Stock is reduced when a linked D.O. is marked complete.</p>
     </div>
   </form>
   <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
@@ -190,26 +201,112 @@
 <script>
 (()=>{
   const form=document.getElementById('entry-form'),method=document.getElementById('method-field'),save=document.getElementById('save-button'),del=document.getElementById('delete-button'),deleteForm=document.getElementById('delete-form');
-  const focusFields=[...document.querySelectorAll('.contract-focus')],calcFields=[...document.querySelectorAll('.contract-calc')];
+  const focusFields=[...document.querySelectorAll('.contract-focus')].filter(field=>!field.readOnly),calcFields=[...document.querySelectorAll('.contract-calc')];
+  const buyers=@json($buyers->map(fn($buyer)=>['id'=>$buyer->id,'code'=>$buyer->account_code,'name'=>$buyer->name])->values());
+  const brokers=@json($brokers->map(fn($broker)=>['id'=>$broker->id,'code'=>$broker->account_code,'name'=>$broker->name])->values());
+  const buyerSearch=document.getElementById('buyer-search'),buyerId=document.getElementById('party_id'),buyerOptions=document.getElementById('buyer-options');
+  const brokerSearch=document.getElementById('broker-search'),brokerId=document.getElementById('broker_id'),brokerOptions=document.getElementById('broker-options');
   let selected=null;
+  const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  const normalize=value=>String(value??'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  function editDistance(a,b){
+    const rows=Array.from({length:a.length+1},(_,i)=>[i]);
+    for(let j=0;j<=b.length;j++)rows[0][j]=j;
+    for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)rows[i][j]=Math.min(rows[i-1][j]+1,rows[i][j-1]+1,rows[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+    return rows[a.length][b.length];
+  }
+  function partyLabel(party){return party.code?`${party.code} · ${party.name}`:party.name}
+  function partyScore(party,query){
+    const code=normalize(party.code),name=normalize(party.name),label=`${code} ${name}`.trim();
+    if(!query)return 1;
+    if(label===query||name===query||code===query)return 100;
+    if(label.startsWith(query)||name.startsWith(query)||code.startsWith(query))return 90;
+    if(label.includes(query)||name.includes(query)||code.includes(query))return 80;
+    const words=query.split(' ').filter(Boolean),targets=label.split(' ');
+    if(words.every(word=>targets.some(target=>target.startsWith(word))))return 70;
+    if(words.every(word=>word.length>=3||targets.some(target=>target.startsWith(word)))){
+      const distances=words.map(word=>word.length<3?0:Math.min(...targets.map(target=>editDistance(word,target.slice(0,Math.max(target.length,word.length))))));
+      if(distances.every((distance,index)=>distance===0||distance<=Math.max(1,Math.floor(words[index].length/3))))return 60-distances.reduce((total,distance)=>total+distance,0);
+    }
+    return 0;
+  }
+  function setupPartyAutocomplete(input,hidden,options,items,partyType){
+    let matches=[],highlight=-1;
+    function close(){options.hidden=true;input.setAttribute('aria-expanded','false');highlight=-1}
+    function setSelected(party){
+      input.value=party?partyLabel(party):'';
+      hidden.value=party?party.id:'';
+      input.setCustomValidity('');
+      close();
+    }
+    function render(){
+      const query=normalize(input.value);
+      matches=items.map(party=>({party,score:partyScore(party,query)}))
+        .filter(result=>result.score>0)
+        .sort((a,b)=>b.score-a.score||a.party.name.localeCompare(b.party.name))
+        .map(result=>result.party);
+      highlight=-1;
+      options.innerHTML=matches.length
+        ? matches.map((party,index)=>`<button type="button" class="sc-party-option" role="option" aria-selected="false" data-index="${index}"><strong>${esc(party.name)}</strong><small>${esc(party.code||party.id)}</small></button>`).join('')
+        : `<div class="sc-party-empty">No matching ${partyType.toLowerCase()} found</div>`;
+      options.hidden=false;
+      input.setAttribute('aria-expanded','true');
+      options.querySelectorAll('.sc-party-option').forEach(option=>{
+        option.addEventListener('mousedown',event=>event.preventDefault());
+        option.addEventListener('click',()=>setSelected(matches[Number(option.dataset.index)]));
+      });
+    }
+    function highlightOption(index){
+      const optionElements=[...options.querySelectorAll('.sc-party-option')];
+      if(!optionElements.length)return;
+      highlight=(index+optionElements.length)%optionElements.length;
+      optionElements.forEach((option,i)=>{option.classList.toggle('active',i===highlight);option.setAttribute('aria-selected',i===highlight?'true':'false')});
+      optionElements[highlight].scrollIntoView({block:'nearest'});
+    }
+    input.addEventListener('input',()=>{
+      hidden.value='';
+      input.setCustomValidity(input.value.trim()?`Choose a ${partyType.toLowerCase()} from the list or clear the field.`:'');
+      render();
+    });
+    input.addEventListener('focus',render);
+    input.addEventListener('blur',()=>setTimeout(close,150));
+    input.addEventListener('keydown',event=>{
+      if(['ArrowDown','ArrowUp','Enter','Escape'].includes(event.key)){event.preventDefault();event.stopPropagation()}
+      if(event.key==='Escape'){close();return}
+      if(event.key==='ArrowDown'){if(options.hidden)render();highlightOption(highlight+1);return}
+      if(event.key==='ArrowUp'){if(options.hidden)render();highlightOption(highlight-1);return}
+      if(event.key==='Enter'&&!options.hidden&&matches.length)setSelected(matches[highlight>=0?highlight:0]);
+    });
+    return {setSelected};
+  }
+  const buyerAutocomplete=setupPartyAutocomplete(buyerSearch,buyerId,buyerOptions,buyers,'Buyer');
+  const brokerAutocomplete=setupPartyAutocomplete(brokerSearch,brokerId,brokerOptions,brokers,'Broker');
   function calc(){const q=document.getElementById('quantity').value,p=document.getElementById('unit_price').value;if(!q||!p){document.getElementById('amount').value='';document.getElementById('contract-total-text').textContent='—';return}const t=Number(document.getElementById('tax_percent').value)||0,total=(Number(q)||0)*(Number(p)||0)*(1+t/100);document.getElementById('amount').value=total.toFixed(2);document.getElementById('contract-total-text').textContent='Rs '+total.toFixed(2)}
   calcFields.forEach(f=>f.addEventListener('input',calc));
-  function clear(){selected=null;form.action='{{ route('business.store',$pageKey) }}';method.value='POST';save.textContent='Save Contract';del.hidden=true;form.reset();document.getElementById('entry_date').value='{{ now()->toDateString() }}';document.getElementById('tax_percent').value='';calc();form.dataset.dirty='false';focusFields[0]?.focus()}
+  function clear(){selected=null;form.action='{{ route('business.store',$pageKey) }}';method.value='POST';save.textContent='Save Contract';del.hidden=true;form.reset();document.getElementById('contract_number').value='{{ $suggestedVoucherNumber }}';document.getElementById('entry_date').value='{{ now()->toDateString() }}';document.getElementById('tax_percent').value='';buyerAutocomplete.setSelected(null);brokerAutocomplete.setSelected(null);calc();form.dataset.dirty='false';focusFields[0]?.focus()}
   window.addEventListener('storage',event=>{
     if(event.key!=='fm-party-updated'||!event.newValue)return;
     let party;try{party=JSON.parse(event.newValue)}catch{return}
-    const select=document.getElementById(party.type==='Broker'?'broker_id':'party_id');
-    if(!select||!['Buyer','Broker'].includes(party.type)||select.querySelector(`option[value="${party.id}"]`))return;
-    select.add(new Option(party.name,party.id));select.value=String(party.id);form.dataset.dirty='true';
+    const partyList=party.type==='Buyer'?buyers:party.type==='Broker'?brokers:null;
+    const autocomplete=party.type==='Buyer'?buyerAutocomplete:party.type==='Broker'?brokerAutocomplete:null;
+    if(!partyList||!autocomplete)return;
+    const updatedParty={id:party.id,code:party.account_code,name:party.name};
+    const existing=partyList.findIndex(item=>String(item.id)===String(party.id));
+    if(existing>=0)partyList[existing]=updatedParty;else partyList.push(updatedParty);
+    autocomplete.setSelected(updatedParty);form.dataset.dirty='true';
   });
   document.getElementById('new-contract').addEventListener('click',clear);
   document.getElementById('new-contract-bottom').addEventListener('click',clear);
   function remove(id){if(confirm('Delete this sale contract? Contracts with issued D.O.s cannot be deleted.')){deleteForm.action=`{{ url('/business/'.$pageKey) }}/${id}`;deleteForm.requestSubmit()}}
   del.addEventListener('click',()=>selected&&remove(selected.id));
   document.querySelectorAll('.contract-delete').forEach(b=>b.addEventListener('click',()=>remove(b.dataset.id)));
-  document.querySelectorAll('.contract-edit').forEach(b=>b.addEventListener('click',()=>{const e=JSON.parse(b.dataset.entry);selected=e;form.action=`{{ url('/business/'.$pageKey) }}/${e.id}`;method.value='PUT';save.textContent='Update Contract';del.hidden=false;for(const field of form.querySelectorAll('[name]'))if(e[field.name]!==undefined&&field.type!=='hidden')field.value=e[field.name]??'';document.getElementById('entry_date').value=e.entry_date?.slice(0,10)||'';document.getElementById('due_date').value=e.due_date?.slice(0,10)||'';document.getElementById('remarks_box').value=e.remarks??'';calc();form.dataset.dirty='false';focusFields[0]?.focus()}));
+  document.querySelectorAll('.contract-edit').forEach(b=>b.addEventListener('click',()=>{const e=JSON.parse(b.dataset.entry);selected=e;form.action=`{{ url('/business/'.$pageKey) }}/${e.id}`;method.value='PUT';save.textContent='Update Contract';del.hidden=false;for(const field of form.querySelectorAll('[name]'))if(e[field.name]!==undefined&&field.type!=='hidden')field.value=e[field.name]??'';document.getElementById('entry_date').value=e.entry_date?.slice(0,10)||'';document.getElementById('due_date').value=e.due_date?.slice(0,10)||'';document.getElementById('remarks_box').value=e.remarks??'';buyerAutocomplete.setSelected(buyers.find(buyer=>String(buyer.id)===String(e.party_id))||null);brokerAutocomplete.setSelected(brokers.find(broker=>String(broker.id)===String(e.broker_id))||null);calc();form.dataset.dirty='false';focusFields[0]?.focus()}));
   focusFields.forEach((f,i)=>f.addEventListener('keydown',event=>{if(event.key==='Enter'&&f.tagName!=='TEXTAREA'){event.preventDefault();i===focusFields.length-1?form.requestSubmit():focusFields[i+1]?.focus()}}));
   document.getElementById('remarks_box').addEventListener('input',e=>document.getElementById('remarks').value=e.target.value);
+  form.addEventListener('submit',event=>{
+    if(!buyerId.value){event.preventDefault();buyerSearch.setCustomValidity('Choose a buyer from the list.');buyerSearch.reportValidity();return}
+    if(brokerSearch.value.trim()&&!brokerId.value){event.preventDefault();brokerSearch.setCustomValidity('Choose a broker from the list or clear the field.');brokerSearch.reportValidity()}
+  });
   form.addEventListener('input',()=>form.dataset.dirty='true');form.addEventListener('change',()=>form.dataset.dirty='true');
   document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;if(document.activeElement.matches('input,select,textarea')){event.preventDefault();document.activeElement.blur();return}if(form.dataset.dirty==='true'&&!confirm('Discard unsaved contract changes?'))return;location.href='{{ route('dashboard') }}'});
   calc();focusFields[0]?.focus();

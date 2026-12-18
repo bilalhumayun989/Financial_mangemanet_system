@@ -69,7 +69,7 @@ class BusinessPageController extends Controller
             'description' => $contract->description,
             'remaining' => (float) $contract->remaining_quantity,
         ])->values();
-        $suggestedVoucherNumber = in_array($page, ['cash-payment', 'cash-receipt', 'purchase-voucher', 'sale-voucher'], true)
+        $suggestedVoucherNumber = in_array($page, ['cash-payment', 'cash-receipt', 'purchase-voucher', 'sale-voucher', 'sale-contract'], true)
             ? $this->nextVoucherNumber($page)
             : null;
         $suggestedDeliveryOrderNumber = $page === 'sale-voucher'
@@ -88,6 +88,9 @@ class BusinessPageController extends Controller
         }
         if ($page === 'sale-voucher') {
             $request->merge(['delivery_order_number' => $this->nextDeliveryOrderNumber()]);
+        }
+        if ($page === 'sale-contract') {
+            $request->merge(['contract_number' => $this->nextVoucherNumber($page)]);
         }
         $data = $this->validated($request, $config[3]);
         if (in_array($page, ['purchase-voucher', 'sale-voucher'], true)) {
@@ -108,6 +111,9 @@ class BusinessPageController extends Controller
         abort_if($entry->confirmed_at, 403, 'Confirmed D.O.s are locked and cannot be edited.');
         if (in_array($page, ['cash-payment', 'cash-receipt'], true)) {
             return $this->saveCashVoucher($request, $page, $entry);
+        }
+        if ($page === 'sale-contract') {
+            $request->merge(['contract_number' => $entry->contract_number]);
         }
         $data = $this->validated($request, config("business.pages.{$page}")[3]);
         $data = $this->prepareVoucher($data, $page);
@@ -206,6 +212,7 @@ class BusinessPageController extends Controller
         }
         if ($page === 'sale-contract') {
             $data['entry_type'] = 'Contract';
+            $data['reference'] = $data['contract_number'];
             $base = (float) ($data['quantity'] ?? 0) * (float) ($data['unit_price'] ?? 0);
             $data['amount'] = round($base + ($base * (float) ($data['tax_percent'] ?? 0) / 100), 2);
 
@@ -363,10 +370,12 @@ class BusinessPageController extends Controller
             'cash-receipt' => 'CR-',
             'purchase-voucher' => 'PV-',
             'sale-voucher' => 'SV-',
+            'sale-contract' => 'SC-',
         };
+        $numberColumn = $page === 'sale-contract' ? 'contract_number' : 'voucher_number';
         $latest = BusinessEntry::where('page', $page)
-            ->where('voucher_number', 'like', $prefix.'%')
-            ->pluck('voucher_number')
+            ->where($numberColumn, 'like', $prefix.'%')
+            ->pluck($numberColumn)
             ->map(function ($voucherNumber) use ($prefix): int {
                 preg_match('/^'.preg_quote($prefix, '/').'([0-9]+)$/', (string) $voucherNumber, $matches);
 
@@ -378,7 +387,7 @@ class BusinessPageController extends Controller
         do {
             $voucherNumber = $prefix.str_pad((string) $sequence, 4, '0', STR_PAD_LEFT);
             $sequence++;
-        } while (BusinessEntry::where('page', $page)->where('voucher_number', $voucherNumber)->exists());
+        } while (BusinessEntry::where('page', $page)->where($numberColumn, $voucherNumber)->exists());
 
         return $voucherNumber;
     }
