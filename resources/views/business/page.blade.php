@@ -88,12 +88,41 @@
   @media(max-width:900px){.bp-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bp-wrap{padding:18px 14px 36px}}
   @media(max-width:900px){.purchase-contract-page .bp-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.purchase-contract-page .bp-form-card{padding:22px 20px}.purchase-contract-page .bp-form-card .accent-stripe{margin:-22px -20px 20px}}
   @media(max-width:520px){.bp-form-grid{grid-template-columns:1fr}.bp-form-grid .span2,.bp-form-grid .span3,.bp-form-grid .span4{grid-column:auto}.bp-header{align-items:flex-start;flex-direction:column}}
+  @media print{
+    @page{size:A4 portrait;margin:8mm}
+    body{background:#fff!important}
+    .bp-wrap[data-page-key]{max-width:none!important;width:100%!important;padding:0!important}
+    .bp-wrap[data-page-key]>.bp-flash,.bp-wrap[data-page-key]>.bp-error,
+    .bp-wrap[data-page-key]>.bp-stats,.bp-wrap[data-page-key]>.bp-form-card,.bp-wrap[data-page-key]>.cv-toolbar,
+    .bp-wrap[data-page-key]>.cv-panel,.bp-wrap[data-page-key]>.pv-toolbar,.bp-wrap[data-page-key]>.pv-panel,
+    .bp-wrap[data-page-key]>.sv-toolbar,.bp-wrap[data-page-key]>.sv-panel,.bp-wrap[data-page-key]>.sc-toolbar,
+    .bp-wrap[data-page-key]>.sc-stock-bar,.bp-wrap[data-page-key]>.sc-panel,.bp-wrap[data-page-key] .pc-overview,
+    .bp-wrap[data-page-key] .pc-entry{display:none!important}
+    .bp-wrap[data-page-key]>.bp-table-card,.bp-wrap[data-page-key]>.cv-ledger,.bp-wrap[data-page-key]>.pv-ledger,
+    .bp-wrap[data-page-key]>.sv-ledger,.bp-wrap[data-page-key]>.sc-ledger,.bp-wrap[data-page-key] .pc-list{
+      display:block!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important
+    }
+    .bp-wrap[data-page-key] .bp-table-header form,.bp-wrap[data-page-key] .cv-ledger-header form,
+    .bp-wrap[data-page-key] .pv-ledger-header form,.bp-wrap[data-page-key] .sv-ledger-header form,
+    .bp-wrap[data-page-key] .sc-ledger-header form,.bp-wrap[data-page-key] .pc-search,
+    .bp-wrap[data-page-key] .pc-card-bottom{display:none!important}
+    .bp-wrap[data-page-key] .bp-table-scroll,.bp-wrap[data-page-key] .cv-table-scroll,
+    .bp-wrap[data-page-key] .pv-table-scroll,.bp-wrap[data-page-key] .sv-table-scroll,
+    .bp-wrap[data-page-key] .sc-table-scroll{overflow:visible!important}
+    .bp-wrap[data-page-key] table{width:100%!important;min-width:0!important;white-space:normal!important;font-size:8pt!important}
+    .bp-wrap[data-page-key] th,.bp-wrap[data-page-key] td{padding:4px!important}
+    .bp-wrap[data-page-key] th:last-child,.bp-wrap[data-page-key] td:last-child{display:none!important}
+    .bp-wrap[data-page-key] .pc-contract-grid{display:block!important}
+    .bp-wrap[data-page-key] .pc-contract-card{break-inside:avoid;box-shadow:none!important}
+    .bp-wrap[data-page-key]>.bp-header{display:flex!important;margin-bottom:8px}
+    .bp-wrap[data-page-key]>.bp-header p{display:none!important}
+  }
   </style>
 </head>
 <body>
 @include('components.main-navigation')
 
-<main @class(['bp-wrap', 'full-width' => in_array($pageKey,['purchase-voucher','purchase-contract','sale-contract','cash-payment','cash-receipt','sale-voucher']), 'purchase-contract-page' => $pageKey==='purchase-contract'])>
+<main data-page-key="{{ $pageKey }}" @class(['bp-wrap', 'full-width' => in_array($pageKey,['purchase-voucher','purchase-contract','sale-contract','cash-payment','cash-receipt','sale-voucher']), 'purchase-contract-page' => $pageKey==='purchase-contract'])>
   <header class="bp-header">
     <div class="bp-header-left">
       <h1>{{ $title }}</h1>

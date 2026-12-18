@@ -71,7 +71,7 @@
 </style>
 
 <div class="sv-toolbar">
-  <button type="button" onclick="window.print()">🖨 Print</button>
+  <button type="button" data-tool-action="print">🖨 Print</button>
   <a href="{{ route('parties.index') }}">+ Add Account</a>
   <a href="{{ route('business.page','inventory-management') }}">Stock</a>
   <button type="button" onclick="document.getElementById('sv-ledger').scrollIntoView({behavior:'smooth'})">View Ledger</button>
@@ -155,6 +155,7 @@
           <td>Rs {{ number_format((float)$entry->amount,2) }}</td>
           <td>{{ $entry->confirmed_at ? ($entry->lifted ? 'Work complete' : 'Approved') : 'Draft' }}</td>
           <td style="display:flex;gap:10px">
+            <button type="button" class="sv-rowbtn print-entry" data-entry='@json($entry)'>Print</button>
             @if(!$entry->confirmed_at)
             <button type="button" class="sv-rowbtn edit-entry" data-entry='@json($entry)'>Edit</button>
             <button type="button" class="sv-rowbtn del delete-entry" data-id="{{ $entry->id }}">Delete</button>

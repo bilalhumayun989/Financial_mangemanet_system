@@ -75,7 +75,7 @@
 </style>
 
 <div class="sc-toolbar">
-  <button type="button" onclick="window.print()">🖨 Print / Preview</button>
+  <button type="button" data-tool-action="print">🖨 Print / Preview</button>
   <a href="{{ route('parties.index') }}">+ Add New Buyer</a>
   <a href="{{ route('business.page','sale-voucher') }}">Issue Sale Voucher / D.O.</a>
   <button type="button" onclick="document.getElementById('contract-ledger').scrollIntoView({behavior:'smooth'})">Contract Ledger</button>

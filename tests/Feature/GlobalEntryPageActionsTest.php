@@ -1,0 +1,97 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\BusinessEntry;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class GlobalEntryPageActionsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_entry_pages_render_global_exports_and_f7_f8_shortcut_hints(): void
+    {
+        foreach ([
+            'cash-payment',
+            'cash-receipt',
+            'journal-voucher',
+            'purchase-voucher',
+            'purchase-contract',
+            'sale-contract',
+            'sale-voucher',
+        ] as $page) {
+            $response = $this->get(route('business.page', $page));
+
+            $response->assertOk();
+            $response->assertSee('data-tool-action="pdf"', false);
+            $response->assertSee('data-tool-action="csv"', false);
+            $response->assertSee('F7', false);
+            $response->assertSee('F8', false);
+            $response->assertSee('page-toolbar.js', false);
+            $response->assertSee('data-page-key="'.$page.'"', false);
+        }
+    }
+
+    public function test_all_reports_render_global_export_actions(): void
+    {
+        foreach ([
+            'income-statement',
+            'balance-sheet',
+            'asset-management',
+            'chart-of-accounts',
+            'account-index',
+            'trial-balance',
+            'ledger-summary',
+            'selected-ledger',
+            'selected-ledger-cash-flow',
+            'day-book',
+            'stock-report',
+            'not-lifted-dos-setup',
+            'stock-not-lifted',
+            'daily-sale-paper',
+            'purchase-paper',
+            'recovery-report',
+            'monthly-brokerage',
+        ] as $report) {
+            $response = $this->get(route('accounts.report', $report));
+
+            $response->assertOk();
+            $response->assertSee('data-tool-action="pdf"', false);
+            $response->assertSee('data-tool-action="csv"', false);
+            $response->assertSee('Export to PDF', false);
+            $response->assertSee('Export CSV', false);
+        }
+    }
+
+    public function test_confirmed_sale_vouchers_keep_a_receipt_print_action(): void
+    {
+        BusinessEntry::create([
+            'page' => 'sale-voucher',
+            'entry_date' => '2026-12-18',
+            'voucher_number' => 'SV-0001',
+            'delivery_order_number' => 'DO-0001',
+            'contract_number' => 'SC-0001',
+            'description' => 'Confirmed delivery',
+            'amount' => 1250,
+            'confirmed_at' => now(),
+        ]);
+
+        $response = $this->get(route('business.page', 'sale-voucher'));
+
+        $response->assertOk();
+        $response->assertSee('class="sv-rowbtn print-entry"', false);
+        $response->assertSee('"voucher_number":"SV-0001"', false);
+    }
+
+    public function test_toolbar_javascript_is_not_visible_as_page_content(): void
+    {
+        $response = $this->get(route('business.page', 'cash-payment'));
+        $html = $response->getContent();
+        $visibleMarkup = preg_replace('/<script\b[^>]*>.*?<\/script>/is', '', $html);
+        $visibleMarkup = preg_replace('/<style\b[^>]*>.*?<\/style>/is', '', $visibleMarkup);
+        $visibleText = strip_tags($visibleMarkup);
+
+        $this->assertDoesNotMatchRegularExpression('/\$\{escapeHtml|function printRecord|function downloadCsv/', $visibleText);
+    }
+}

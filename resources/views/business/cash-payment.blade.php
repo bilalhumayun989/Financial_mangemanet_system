@@ -86,7 +86,7 @@
 </style>
 
 <div class="cv-toolbar">
-  <button type="button" onclick="window.print()">🖨 Print</button>
+  <button type="button" data-tool-action="print">🖨 Print</button>
   <a href="{{ route('parties.index') }}">+ Add Account</a>
   <button type="button" onclick="document.getElementById('cash-ledger').scrollIntoView({behavior:'smooth'})">View Ledger</button>
 </div>
