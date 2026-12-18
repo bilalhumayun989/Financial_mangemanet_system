@@ -21,7 +21,7 @@ class BusinessPageController extends Controller
         $config = config("business.pages.{$page}");
         abort_unless($config, 404);
 
-        $searchablePages = ['cash-payment', 'cash-receipt', 'journal-voucher', 'cash-detail', 'capital-tracking', 'drawings', 'purchase-contract', 'purchase-voucher', 'sale-contract', 'sale-voucher', 'delivery-order', 'inventory-management', 'invoice-parties'];
+        $searchablePages = ['cash-payment', 'cash-receipt', 'journal-voucher', 'cash-detail', 'capital-tracking', 'drawings', 'purchase-contract', 'purchase-voucher', 'sale-contract', 'sale-voucher', 'delivery-order'];
         $entries = BusinessEntry::when(! in_array($page, ['searching-program', 'sale-voucher'], true), fn ($q) => $q->where('page', $page))
             ->when($page === 'sale-voucher', fn ($q) => $q->whereIn('page', ['sale-voucher', 'delivery-order']))
             ->when($page === 'searching-program', fn ($q) => $q->whereIn('page', $searchablePages))

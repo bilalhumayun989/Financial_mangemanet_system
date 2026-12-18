@@ -49,7 +49,6 @@
     <div><h1>{{ $title }}</h1><p>Stock movements and delivery orders calculated from saved entries.</p></div>
     <div class="rp-actions">
       <a class="rp-btn" href="{{ route('dashboard') }}">Dashboard</a>
-      <a class="rp-btn" href="{{ route('business.page','inventory-management') }}">Inventory Management</a>
       <button class="rp-btn" onclick="window.print()">🖨 Print</button>
     </div>
   </header>

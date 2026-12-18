@@ -67,7 +67,7 @@
 <div class="pv-toolbar">
   <button type="button" data-tool-action="print">🖨 Print</button>
   <a href="{{ route('parties.index') }}">+ Add Account</a>
-  <a href="{{ route('business.page','inventory-management') }}">Stock</a>
+  <a href="{{ route('accounts.report','stock-report') }}">Stock Report</a>
   <button type="button" onclick="document.getElementById('purchase-ledger').scrollIntoView({behavior:'smooth'})">View Ledger</button>
 </div>
 

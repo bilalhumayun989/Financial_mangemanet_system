@@ -362,7 +362,7 @@ button{font:inherit}
     </a>
 
     {{-- Stock in Hand --}}
-    <a class="metric-card mc-purple" href="{{ route('business.page','inventory-management') }}">
+    <a class="metric-card mc-purple" href="{{ route('accounts.report','stock-report') }}">
       <div class="metric-icon">
         <svg viewBox="0 0 20 20"><rect x="3" y="10" width="14" height="7" rx="1"/><path d="M5 10V7a5 5 0 0 1 10 0v3"/><path d="M8 14h4"/></svg>
       </div>

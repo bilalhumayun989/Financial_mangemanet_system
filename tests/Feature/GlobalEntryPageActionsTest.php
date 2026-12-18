@@ -64,6 +64,26 @@ class GlobalEntryPageActionsTest extends TestCase
         }
     }
 
+    public function test_stock_menu_uses_stock_report_and_removed_pages_are_unavailable(): void
+    {
+        $dashboard = $this->get(route('dashboard'));
+
+        $dashboard->assertOk();
+        $html = $dashboard->getContent();
+        $stockHeading = strpos($html, '<div class="nav-drop-heading">Stock</div>');
+        $reportsHeading = strpos($html, '<div class="nav-drop-heading">Main Reports</div>');
+        $this->assertNotFalse($stockHeading);
+        $this->assertNotFalse($reportsHeading);
+        $stockMenu = substr($html, $stockHeading, $reportsHeading - $stockHeading);
+        $this->assertStringContainsString('href="'.route('accounts.report', 'stock-report').'"', $stockMenu);
+        $dashboard->assertDontSee('Inventory Management');
+        $dashboard->assertDontSee('Invoice Parties');
+
+        foreach (['inventory-management', 'invoice-parties'] as $page) {
+            $this->get(route('business.page', $page))->assertNotFound();
+        }
+    }
+
     public function test_confirmed_sale_vouchers_keep_a_receipt_print_action(): void
     {
         BusinessEntry::create([

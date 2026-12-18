@@ -208,17 +208,9 @@
         </button>
         <div class="nav-dropdown" role="menu">
           <div class="nav-drop-heading">Stock</div>
-          @foreach([
-            ['Inventory Management','R','inventory-management'],
-            ['Invoice Parties','T','invoice-parties'],
-          ] as [$item,$key,$slug])
-          <a class="nav-drop-item" role="menuitem"
-             href="{{ route('business.page',$slug) }}"
-             @if($key) data-shortcut="{{ $key }}" @endif>
-            <span>{{ $item }}</span>
-            @if($key)<span class="nav-drop-shortcut">Alt+{{ $key }}</span>@endif
+          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','stock-report') }}" data-shortcut="Z">
+            <span>Stock Report</span><span class="nav-drop-shortcut">Alt+Z</span>
           </a>
-          @endforeach
         </div>
       </div>
 
@@ -263,7 +255,7 @@
           <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','purchase-paper') }}" data-shortcut="L"><span>Purchase Paper</span><span class="nav-drop-shortcut">Alt+L</span></a>
 
           <div class="nav-sub-heading">Stock</div>
-          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','stock-report') }}" data-shortcut="Z"><span>Stock Report</span><span class="nav-drop-shortcut">Alt+Z</span></a>
+          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','stock-report') }}"><span>Stock Report</span></a>
           <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','not-lifted-dos-setup') }}" data-shortcut="X"><span>Not Lifted D.O's (Set)</span><span class="nav-drop-shortcut">Alt+X</span></a>
           <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','stock-not-lifted') }}" data-shortcut="C"><span>Stock Not Lifted</span><span class="nav-drop-shortcut">Alt+C</span></a>
         </div>
