@@ -20,6 +20,14 @@
 .cv-field input,.cv-field select{width:100%;height:38px;padding:0 10px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:12.5px;transition:all .15s}
 .cv-field input:focus,.cv-field select:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
 .cv-field input[readonly]{background:#f8fafc;color:#64748b}
+.cv-party-autocomplete{position:relative}
+.cv-party-options{position:absolute;z-index:20;top:calc(100% + 4px);left:0;right:0;max-height:220px;overflow-y:auto;padding:5px;border:1px solid #d1d9e0;border-radius:8px;background:#fff;box-shadow:0 10px 28px rgba(15,23,42,.16)}
+.cv-party-options[hidden]{display:none}
+.cv-party-option{display:block;width:100%;padding:9px 10px;border:0;border-radius:6px;background:#fff;color:#0a0f1a;text-align:left;font-size:12.5px;cursor:pointer}
+.cv-party-option:hover,.cv-party-option.active{background:#f0fdfc;color:#087e78}
+.cv-party-option strong{display:block;font-size:12.5px}
+.cv-party-option small{display:block;margin-top:2px;color:#64748b;font-size:11px}
+.cv-party-empty{padding:10px;color:#94a3b8;font-size:12px;text-align:center}
 
 .cv-lines{padding:18px 26px;background:#f8fafc}
 .cv-lines-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
@@ -99,11 +107,10 @@
         <div class="cv-field"><label>Date *</label><input class="cash-focus" id="cash-date" name="entry_date" type="date" required value="{{ old('entry_date',now()->toDateString()) }}"></div>
         @if($pageKey==='cash-payment')
         @php($oldParty=$parties->firstWhere('id',(int) old('party_id')))
-        <div class="cv-field"><label>Party *</label><input class="cash-focus" id="cash-party-search" list="cash-party-list" required value="{{ $oldParty?->account_code ? $oldParty->account_code.' · '.$oldParty->name : $oldParty?->name }}" placeholder="Search existing party" autocomplete="off"><input type="hidden" id="cash-party-id" name="party_id" value="{{ old('party_id') }}"></div>
+        <div class="cv-field cv-party-autocomplete"><label for="cash-party-search">Party *</label><input class="cash-focus" id="cash-party-search" role="combobox" aria-autocomplete="list" aria-controls="cash-party-options" aria-expanded="false" required value="{{ $oldParty?->account_code ? $oldParty->account_code.' · '.$oldParty->name : $oldParty?->name }}" placeholder="Type party name or account code" autocomplete="off"><div class="cv-party-options" id="cash-party-options" role="listbox" hidden></div><input type="hidden" id="cash-party-id" name="party_id" value="{{ old('party_id') }}"></div>
         @else
         <div class="cv-field"><label>ID</label><input class="cash-focus" id="cash-id" name="reference" maxlength="100" value="{{ old('reference') }}"></div>
         @endif
-        <div class="cv-field"><label>Voucher Total (Rs)</label><input id="cash-total-display" readonly value="" placeholder="Auto"></div>
         <div class="cv-field span2"><label>Remarks</label><input class="cash-focus" id="cash-remarks" name="notes" maxlength="2000" value="{{ old('notes') }}"></div>
       </div>
     </div>
@@ -197,7 +204,6 @@
 </div>
 
 <datalist id="cash-account-list">@foreach($parties as $party)<option value="{{ $party->account_code ?: $party->id }} · {{ $party->name }}"></option>@endforeach</datalist>
-@if($pageKey==='cash-payment')<datalist id="cash-party-list">@foreach($parties as $party)<option value="{{ $party->account_code ? $party->account_code.' · '.$party->name : $party->name }}"></option>@endforeach</datalist>@endif
 
 <script>
 (()=>{
@@ -207,11 +213,67 @@
   const brokers=@json($brokers->map(fn($b)=>['id'=>$b->id,'name'=>$b->name])->values());
   const partySearch=cashPaymentMode?document.getElementById('cash-party-search'):null;
   const partyId=cashPaymentMode?document.getElementById('cash-party-id'):null;
+  const partyOptions=cashPaymentMode?document.getElementById('cash-party-options'):null;
   let selected=null,lineNumber=0;
+  let partyMatches=[],partyHighlight=-1;
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
   function partyLabel(p){return p.code?`${p.code} · ${p.name}`:p.name}
   function findParty(value){const normalized=String(value??'').trim().toLowerCase();return parties.find(p=>partyLabel(p).toLowerCase()===normalized||p.name.toLowerCase()===normalized)}
+  function normalize(value){return String(value??'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
+  function editDistance(a,b){
+    const rows=Array.from({length:a.length+1},(_,i)=>[i]);
+    for(let j=0;j<=b.length;j++)rows[0][j]=j;
+    for(let i=1;i<=a.length;i++){for(let j=1;j<=b.length;j++){rows[i][j]=Math.min(rows[i-1][j]+1,rows[i][j-1]+1,rows[i-1][j-1]+(a[i-1]===b[j-1]?0:1))}}
+    return rows[a.length][b.length];
+  }
+  function partyScore(p,query){
+    const name=normalize(p.name),code=normalize(p.code),label=`${code} ${name}`.trim();
+    if(!query)return 1;
+    if(label===query||name===query||code===query)return 100;
+    if(label.startsWith(query)||name.startsWith(query)||code.startsWith(query))return 90;
+    if(label.includes(query)||name.includes(query)||code.includes(query))return 80;
+    const queryWords=query.split(' ').filter(Boolean),targetWords=label.split(' ');
+    if(queryWords.every(word=>targetWords.some(target=>target.startsWith(word))))return 70;
+    if(query.length>=3){
+      const distance=Math.min(...targetWords.map(word=>editDistance(query,word.slice(0,Math.max(word.length,query.length)))));
+      if(distance<=Math.max(1,Math.floor(query.length/3)))return 60-distance;
+    }
+    return 0;
+  }
+  function matchingParties(query){
+    const normalized=normalize(query);
+    return parties.map(p=>({party:p,score:partyScore(p,normalized)})).filter(item=>item.score>0).sort((a,b)=>b.score-a.score||a.party.name.localeCompare(b.party.name)).map(item=>item.party);
+  }
+  function closePartyOptions(){partyOptions.hidden=true;partySearch.setAttribute('aria-expanded','false');partyHighlight=-1}
+  function chooseParty(p){
+    if(!p)return;
+    partySearch.value=partyLabel(p);
+    partyId.value=p.id;
+    partySearch.setCustomValidity('');
+    closePartyOptions();
+    calc();
+  }
+  function renderPartyOptions(){
+    partyMatches=matchingParties(partySearch.value);
+    partyHighlight=-1;
+    partyOptions.innerHTML=partyMatches.length
+      ? partyMatches.map((p,i)=>`<button type="button" class="cv-party-option" role="option" data-party-id="${esc(p.id)}" data-index="${i}"><strong>${esc(p.name)}</strong><small>${esc(p.code||p.id)}</small></button>`).join('')
+      : '<div class="cv-party-empty">No matching party found</div>';
+    partyOptions.hidden=false;
+    partySearch.setAttribute('aria-expanded','true');
+    partyOptions.querySelectorAll('.cv-party-option').forEach(option=>{
+      option.addEventListener('mousedown',e=>e.preventDefault());
+      option.addEventListener('click',()=>chooseParty(parties.find(p=>String(p.id)===option.dataset.partyId)));
+    });
+  }
+  function highlightParty(index){
+    const options=[...partyOptions.querySelectorAll('.cv-party-option')];
+    if(!options.length)return;
+    partyHighlight=(index+options.length)%options.length;
+    options.forEach((option,i)=>option.classList.toggle('active',i===partyHighlight));
+    options[partyHighlight].scrollIntoView({block:'nearest'});
+  }
   function setParty(p){
     if(!partySearch)return;
     partySearch.value=p?partyLabel(p):'';
@@ -241,8 +303,8 @@
 
   function calc(){
     const amounts=[...tbody.querySelectorAll('.cash-credit')],hasAmount=amounts.some(inp=>inp.value.trim()!=='');
-    if(!hasAmount){document.getElementById('cash-total-display').value='';document.getElementById('cash-total-text').textContent='—'}
-    else{const total=amounts.reduce((s,inp)=>s+(Number(inp.value)||0),0);document.getElementById('cash-total-display').value=total.toFixed(2);document.getElementById('cash-total-text').textContent='Rs '+total.toFixed(2)}
+    if(!hasAmount){document.getElementById('cash-total-text').textContent='—'}
+    else{const total=amounts.reduce((s,inp)=>s+(Number(inp.value)||0),0);document.getElementById('cash-total-text').textContent='Rs '+total.toFixed(2)}
     if(!cashPaymentMode)return;
     const methods=[...tbody.querySelectorAll('.payment-method')].map(select=>select.value).filter(Boolean);
     const selectedParty=parties.find(p=>String(p.id)===partyId.value);
@@ -257,8 +319,28 @@
   document.getElementById('new-cash-top').addEventListener('click',clearForm);
   document.getElementById('new-cash-bottom').addEventListener('click',clearForm);
   if(cashPaymentMode){
-    partySearch.addEventListener('input',()=>{const p=findParty(partySearch.value);setParty(p);calc()});
-    partySearch.addEventListener('change',()=>{const p=findParty(partySearch.value);setParty(p);calc()});
+    partySearch.addEventListener('input',()=>{
+      const exact=findParty(partySearch.value);
+      partyId.value=exact?exact.id:'';
+      partySearch.setCustomValidity(exact?'':'Choose a party from the list');
+      renderPartyOptions();
+      calc();
+    });
+    partySearch.addEventListener('focus',renderPartyOptions);
+    partySearch.addEventListener('blur',()=>setTimeout(closePartyOptions,150));
+    partySearch.addEventListener('keydown',e=>{
+      if(['ArrowDown','ArrowUp','Enter','Escape'].includes(e.key)){
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      if(e.key==='Escape'){closePartyOptions();return}
+      if(e.key==='ArrowDown'){if(partyOptions.hidden)renderPartyOptions();highlightParty(partyHighlight+1);return}
+      if(e.key==='ArrowUp'){if(partyOptions.hidden)renderPartyOptions();highlightParty(partyHighlight-1);return}
+      if(e.key==='Enter'){
+        const p=partyHighlight>=0?partyMatches[partyHighlight]:findParty(partySearch.value)||partyMatches[0];
+        if(p)chooseParty(p);
+      }
+    });
   }
 
   function deleteVoucher(id){if(confirm('Delete this complete voucher?')){deleteForm.action=`{{ url('/business/'.$pageKey) }}/${id}`;deleteForm.requestSubmit()}}

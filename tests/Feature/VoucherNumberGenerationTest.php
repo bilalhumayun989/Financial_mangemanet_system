@@ -65,7 +65,9 @@ class VoucherNumberGenerationTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('id="cash-party-search"', false);
-        $response->assertSee('list="cash-party-list"', false);
+        $response->assertSee('aria-autocomplete="list"', false);
+        $response->assertSee('id="cash-party-options"', false);
+        $response->assertDontSee('list="cash-party-list"', false);
         $response->assertSee('name="party_id"', false);
         $response->assertDontSee('id="cash-id"', false);
         $response->assertSee('Bank', false);
