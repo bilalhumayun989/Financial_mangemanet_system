@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Accounting\ChartAccountService;
 use App\Models\BusinessEntry;
 use App\Models\Party;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -37,21 +38,23 @@ class PartyController extends Controller
 
     public function store(Request $request, ChartAccountService $accounts): RedirectResponse
     {
-        $data = $this->validated($request);
-        $setAsBroker = $data['set_as_broker'];
-        unset($data['set_as_broker']);
-        $party = DB::transaction(function () use ($data, $setAsBroker, $accounts): Party {
-            $party = Party::create($data);
-            $this->syncBrokerAccount($party, $setAsBroker, $accounts);
-            $accounts->ensurePartyAccount($party);
-            if ($party->brokerAccount) {
-                $accounts->ensurePartyAccount($party->brokerAccount);
-            }
-
-            return $party;
-        });
+        $party = $this->createParty($this->validated($request, true), $accounts);
 
         return redirect()->route('parties.index', ['type' => $party->type])->with('success', "{$party->name} saved.")->with('selected_party', $party->id);
+    }
+
+    public function quickStore(Request $request, ChartAccountService $accounts): JsonResponse
+    {
+        $party = $this->createParty($this->validated($request, true), $accounts);
+
+        return response()->json([
+            'party' => [
+                'id' => $party->id,
+                'name' => $party->name,
+                'type' => $party->type,
+                'account_code' => $party->account_code,
+            ],
+        ], 201);
     }
 
     public function update(Request $request, Party $party, ChartAccountService $accounts): RedirectResponse
@@ -80,9 +83,27 @@ class PartyController extends Controller
         return redirect()->route('parties.index')->with('success', "{$name} deleted.");
     }
 
-    private function validated(Request $request): array
+    private function createParty(array $data, ChartAccountService $accounts): Party
     {
-        $data = $request->validate([
+        $setAsBroker = $data['set_as_broker'];
+        $preferredAccountCode = $data['preferred_account_code'] ?? null;
+        unset($data['set_as_broker'], $data['preferred_account_code']);
+
+        return DB::transaction(function () use ($data, $setAsBroker, $preferredAccountCode, $accounts): Party {
+            $party = Party::create($data);
+            $this->syncBrokerAccount($party, $setAsBroker, $accounts);
+            $accounts->ensurePartyAccount($party, $preferredAccountCode);
+            if ($party->brokerAccount) {
+                $accounts->ensurePartyAccount($party->brokerAccount);
+            }
+
+            return $party->fresh();
+        });
+    }
+
+    private function validated(Request $request, bool $allowPreferredAccountCode = false): array
+    {
+        $rules = [
             'type' => ['required', 'in:Buyer,Broker,Supplier'],
             'name' => ['required', 'string', 'max:150'],
             'phone' => ['nullable', 'string', 'max:40'],
@@ -92,7 +113,12 @@ class PartyController extends Controller
             'credit_limit' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'set_as_broker' => ['sometimes', 'boolean'],
-        ]);
+        ];
+        if ($allowPreferredAccountCode) {
+            $rules['preferred_account_code'] = ['nullable', 'regex:/^[1-9][0-9]{3}$/'];
+        }
+
+        $data = $request->validate($rules);
         $data['set_as_broker'] = $data['type'] !== 'Broker' && $request->boolean('set_as_broker');
         $data['opening_balance'] = $data['opening_balance'] ?? 0;
         $data['credit_limit'] = $data['credit_limit'] ?? 0;

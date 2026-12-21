@@ -8,7 +8,7 @@ use Illuminate\Validation\ValidationException;
 
 class ChartAccountService
 {
-    public function ensurePartyAccount(Party $party): ChartAccount
+    public function ensurePartyAccount(Party $party, ?string $preferredCode = null): ChartAccount
     {
         if (! isset(ChartAccount::PARTY_TYPES[$party->type])) {
             throw ValidationException::withMessages(['type' => 'This contact type cannot receive an account code.']);
@@ -42,7 +42,7 @@ class ChartAccountService
         }
 
         $account = ChartAccount::query()->create([
-            'code' => $this->nextCode($parent),
+            'code' => $this->nextCode($parent, preferredCode: $preferredCode),
             'name' => $party->name,
             'category' => $parent->category,
             'normal_balance' => $parent->normal_balance,
@@ -56,10 +56,14 @@ class ChartAccountService
         return $account;
     }
 
-    private function nextCode(ChartAccount $parent, ?int $excludeAccountId = null): string
+    private function nextCode(ChartAccount $parent, ?int $excludeAccountId = null, ?string $preferredCode = null): string
     {
         $start = (int) $parent->code + 1;
         $end = intdiv((int) $parent->code, 100) * 100 + 99;
+        $preferredNumber = $preferredCode === null ? null : (int) $preferredCode;
+        $candidate = $preferredNumber !== null && $preferredNumber >= $start && $preferredNumber <= $end
+            ? $preferredNumber
+            : $start;
         $usedCodes = ChartAccount::query()
             ->whereBetween('code', [(string) $start, (string) $end])
             ->when($excludeAccountId, fn ($query) => $query->where('id', '!=', $excludeAccountId))
@@ -68,7 +72,13 @@ class ChartAccountService
             ->map(fn (string $code): int => (int) $code)
             ->flip();
 
-        for ($code = $start; $code <= $end; $code++) {
+        for ($code = $candidate; $code <= $end; $code++) {
+            if (! $usedCodes->has($code)) {
+                return (string) $code;
+            }
+        }
+
+        for ($code = $start; $code < $candidate; $code++) {
             if (! $usedCodes->has($code)) {
                 return (string) $code;
             }

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Http\Controllers;
 
 use App\Models\BusinessEntry;
+use App\Models\ChartAccount;
 use App\Models\Party;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -10,6 +11,62 @@ use Tests\TestCase;
 class PartyControllerTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_quick_party_creation_uses_a_preferred_code_and_advances_when_it_is_taken(): void
+    {
+        $firstResponse = $this->postJson(route('parties.quick-store'), [
+            'type' => 'Buyer',
+            'name' => 'Quick Buyer One',
+            'preferred_account_code' => '1135',
+        ]);
+        $secondResponse = $this->postJson(route('parties.quick-store'), [
+            'type' => 'Buyer',
+            'name' => 'Quick Buyer Two',
+            'preferred_account_code' => '1135',
+        ]);
+
+        $firstResponse->assertCreated()
+            ->assertJsonPath('party.name', 'Quick Buyer One')
+            ->assertJsonPath('party.account_code', '1135');
+        $secondResponse->assertCreated()
+            ->assertJsonPath('party.name', 'Quick Buyer Two')
+            ->assertJsonPath('party.account_code', '1136');
+
+        $controlAccount = ChartAccount::query()->where('party_type', 'Buyer')->firstOrFail();
+        $secondParty = Party::query()->where('name', 'Quick Buyer Two')->firstOrFail();
+        $this->assertDatabaseHas('chart_accounts', [
+            'party_id' => $secondParty->id,
+            'code' => '1136',
+            'parent_id' => $controlAccount->id,
+        ]);
+    }
+
+    public function test_quick_party_creation_maps_an_out_of_range_preferred_code_to_its_party_range(): void
+    {
+        $response = $this->postJson(route('parties.quick-store'), [
+            'type' => 'Buyer',
+            'name' => 'Mapped Buyer',
+            'preferred_account_code' => '1000',
+        ]);
+
+        $response->assertCreated()->assertJsonPath('party.account_code', '1131');
+        $this->assertDatabaseHas('parties', [
+            'name' => 'Mapped Buyer',
+            'account_code' => '1131',
+        ]);
+    }
+
+    public function test_quick_party_creation_rejects_a_malformed_preferred_code_without_creating_a_party(): void
+    {
+        $response = $this->postJson(route('parties.quick-store'), [
+            'type' => 'Buyer',
+            'name' => 'Invalid Code Buyer',
+            'preferred_account_code' => '113',
+        ]);
+
+        $response->assertUnprocessable()->assertJsonValidationErrors('preferred_account_code');
+        $this->assertDatabaseMissing('parties', ['name' => 'Invalid Code Buyer']);
+    }
 
     public function test_party_has_one_ledger_by_default_and_a_linked_broker_account_when_selected(): void
     {
