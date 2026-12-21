@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Accounting\JournalPostingService;
 use App\Models\BusinessEntry;
+use App\Models\ChartAccount;
 use App\Models\Party;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -96,15 +98,19 @@ class BusinessPageController extends Controller
             ? $this->nextDeliveryOrderNumber()
             : null;
 
-        return view('business.page', ['pageKey' => $page, 'title' => $config[0], 'group' => $config[1], 'effect' => $config[3], 'shortcut' => $config[2], 'entries' => $entries, 'parties' => $parties, 'brokers' => $parties->where('type', 'Broker'), 'buyers' => $parties->where('type', 'Buyer'), 'suppliers' => $parties->where('type', 'Supplier'), 'saleContracts' => $saleContracts, 'saleContractOptions' => $saleContractOptions, 'purchaseContracts' => $purchaseContracts, 'purchaseContractOptions' => $purchaseContractOptions, 'cashVouchers' => $cashVouchers, 'totals' => $totals, 'suggestedVoucherNumber' => $suggestedVoucherNumber, 'suggestedDeliveryOrderNumber' => $suggestedDeliveryOrderNumber]);
+        $postingAccounts = $page === 'journal-voucher'
+            ? ChartAccount::query()->where('is_active', true)->whereDoesntHave('children')->orderBy('code')->get()
+            : collect();
+
+        return view('business.page', ['pageKey' => $page, 'title' => $config[0], 'group' => $config[1], 'effect' => $config[3], 'shortcut' => $config[2], 'entries' => $entries, 'parties' => $parties, 'brokers' => $parties->where('type', 'Broker'), 'buyers' => $parties->where('type', 'Buyer'), 'suppliers' => $parties->where('type', 'Supplier'), 'saleContracts' => $saleContracts, 'saleContractOptions' => $saleContractOptions, 'purchaseContracts' => $purchaseContracts, 'purchaseContractOptions' => $purchaseContractOptions, 'cashVouchers' => $cashVouchers, 'totals' => $totals, 'suggestedVoucherNumber' => $suggestedVoucherNumber, 'suggestedDeliveryOrderNumber' => $suggestedDeliveryOrderNumber, 'postingAccounts' => $postingAccounts]);
     }
 
-    public function store(Request $request, string $page): RedirectResponse
+    public function store(Request $request, string $page, JournalPostingService $posting): RedirectResponse
     {
         $config = config("business.pages.{$page}");
         abort_unless($config, 404);
         if (in_array($page, ['cash-payment', 'cash-receipt'], true)) {
-            return $this->saveCashVoucher($request, $page);
+            return $this->saveCashVoucher($request, $page, null, $posting);
         }
         if ($page === 'sale-voucher') {
             $request->merge(['delivery_order_number' => $this->nextDeliveryOrderNumber()]);
@@ -123,18 +129,21 @@ class BusinessPageController extends Controller
         $data = $this->prepareVoucher($data, $page);
         $this->ensureSaleDispatchAvailable($data, $page);
         $data['page'] = $page;
-        BusinessEntry::create($data);
+        DB::transaction(function () use ($data, $posting): void {
+            $entry = BusinessEntry::query()->create($data);
+            $posting->sync($entry);
+        });
 
         return redirect()->route('business.page', $page)->with('success', 'Entry saved.');
     }
 
-    public function update(Request $request, string $page, BusinessEntry $entry): RedirectResponse
+    public function update(Request $request, string $page, BusinessEntry $entry, JournalPostingService $posting): RedirectResponse
     {
         $legacyDeliveryOrder = $page === 'sale-voucher' && $entry->page === 'delivery-order';
         abort_unless(config("business.pages.{$page}") && ($entry->page === $page || $legacyDeliveryOrder), 404);
         abort_if($entry->confirmed_at, 403, 'Confirmed D.O.s are locked and cannot be edited.');
         if (in_array($page, ['cash-payment', 'cash-receipt'], true)) {
-            return $this->saveCashVoucher($request, $page, $entry);
+            return $this->saveCashVoucher($request, $page, $entry, $posting);
         }
         if ($page === 'purchase-contract') {
             $request->merge(['reference' => $entry->reference]);
@@ -171,7 +180,10 @@ class BusinessPageController extends Controller
         if ($legacyDeliveryOrder) {
             $data['page'] = 'sale-voucher';
         }
-        $entry->update($data);
+        DB::transaction(function () use ($entry, $data, $posting): void {
+            $entry->update($data);
+            $posting->sync($entry->fresh());
+        });
 
         return redirect()->route('business.page', $page)->with('success', 'Entry updated.')->with('selected_entry', $entry->id);
     }
@@ -208,13 +220,15 @@ class BusinessPageController extends Controller
             $deliveryOrderUnique->ignore($request->route('entry')->id);
         }
 
-        return $request->validate([
+        $data = $request->validate([
             'entry_date' => ['required', 'date'], 'reference' => $referenceRules,
             'party_id' => [in_array($request->route('page'), ['sale-voucher', 'delivery-order', 'purchase-voucher', 'purchase-contract', 'sale-contract'], true) ? 'required' : 'nullable', Rule::exists('parties', 'id')->when(in_array($request->route('page'), ['sale-voucher', 'delivery-order', 'sale-contract'], true), fn ($rule) => $rule->where('type', 'Buyer'))->when(in_array($request->route('page'), ['purchase-voucher', 'purchase-contract'], true), fn ($rule) => $rule->where('type', 'Supplier'))],
             'broker_id' => ['nullable', Rule::exists('parties', 'id')->where('type', 'Broker')], 'entry_type' => ['nullable', 'string', 'max:60'],
             'description' => ['required', 'string', 'max:200'], 'yarn_type' => ['nullable', 'string', 'max:100'],
             'quantity' => [in_array($request->route('page'), ['purchase-contract', 'sale-contract', 'sale-voucher', 'delivery-order', 'purchase-voucher'], true) || in_array($effect, ['goods_in', 'goods_out', 'bags_in', 'bags_out'], true) ? 'required' : 'nullable', 'numeric', in_array($request->route('page'), ['purchase-contract', 'sale-contract', 'sale-voucher', 'delivery-order', 'purchase-voucher'], true) ? 'min:0.001' : 'min:0'],
-            'unit_price' => [in_array($request->route('page'), ['purchase-contract', 'sale-voucher', 'delivery-order', 'purchase-voucher', 'sale-contract'], true) ? 'required' : 'nullable', 'numeric', 'min:0'], 'amount' => ['nullable', 'numeric', 'min:0'], 'lifted' => ['nullable', 'boolean'], 'notes' => ['nullable', 'string', 'max:2000'],
+            'unit_price' => [in_array($request->route('page'), ['purchase-contract', 'sale-voucher', 'delivery-order', 'purchase-voucher', 'sale-contract'], true) ? 'required' : 'nullable', 'numeric', 'min:0'], 'amount' => [$request->route('page') === 'journal-voucher' ? 'required' : 'nullable', 'numeric', $request->route('page') === 'journal-voucher' ? 'gt:0' : 'min:0'], 'lifted' => ['nullable', 'boolean'], 'notes' => ['nullable', 'string', 'max:2000'],
+            'debit_account_id' => [Rule::requiredIf($request->route('page') === 'journal-voucher'), 'nullable', 'integer', Rule::exists('chart_accounts', 'id')->where('is_active', true)],
+            'credit_account_id' => [Rule::requiredIf($request->route('page') === 'journal-voucher'), 'nullable', 'integer', Rule::exists('chart_accounts', 'id')->where('is_active', true)],
             'voucher_number' => ['nullable', 'string', 'max:60'], 'contract_number' => ['nullable', 'string', 'max:60'], 'delivery_order_number' => [in_array($request->route('page'), ['sale-voucher', 'delivery-order'], true) ? 'required' : 'nullable', 'string', 'max:60', $deliveryOrderUnique],
             'due_date' => ['nullable', 'date'], 'booking_ref' => ['nullable', 'string', 'max:60'], 'inventory_number' => ['nullable', 'string', 'max:60'],
             'quality_code' => ['nullable', 'string', 'max:40'], 'line_narration' => ['nullable', 'string', 'max:200'],
@@ -232,6 +246,15 @@ class BusinessPageController extends Controller
                         ? ['nullable', 'string', 'max:60', Rule::exists('business_entries', 'reference')->where('page', 'purchase-contract')]
                         : ['nullable', 'string', 'max:60'])),
         ]);
+
+        if ($request->route('page') === 'journal-voucher'
+            && (int) $data['debit_account_id'] === (int) $data['credit_account_id']) {
+            throw ValidationException::withMessages([
+                'credit_account_id' => 'Choose two different accounts for a Journal Voucher.',
+            ]);
+        }
+
+        return $data;
     }
 
     private function applyPurchaseContract(array $data, string $page): array
@@ -368,7 +391,7 @@ class BusinessPageController extends Controller
         }
     }
 
-    private function saveCashVoucher(Request $request, string $page, ?BusinessEntry $editing = null): RedirectResponse
+    private function saveCashVoucher(Request $request, string $page, ?BusinessEntry $editing, JournalPostingService $posting): RedirectResponse
     {
         if (! $editing) {
             $request->merge(['voucher_number' => $this->nextVoucherNumber($page)]);
@@ -391,13 +414,14 @@ class BusinessPageController extends Controller
             throw ValidationException::withMessages(['voucher_number' => 'This voucher number is already saved.']);
         }
 
-        DB::transaction(function () use ($data, $editing, $page, $isSimpleCashVoucher) {
+        DB::transaction(function () use ($data, $editing, $page, $isSimpleCashVoucher, $posting) {
+            $wasPosted = $editing?->posted ?? false;
             if ($editing) {
                 BusinessEntry::where('page', $page)->where('voucher_number', $editing->voucher_number)->delete();
             }
             foreach ($data['lines'] as $line) {
                 $party = Party::findOrFail($isSimpleCashVoucher ? $data['party_id'] : $line['party_id']);
-                BusinessEntry::create([
+                $entry = BusinessEntry::create([
                     'page' => $page, 'voucher_number' => $data['voucher_number'], 'entry_date' => $data['entry_date'],
                     'reference' => $data['reference'] ?? null, 'notes' => $data['notes'] ?? null, 'party_id' => $party->id,
                     'broker_id' => $line['broker_id'] ?? null, 'entry_type' => $page === 'cash-payment' ? 'Cash Out' : 'Cash In',
@@ -407,8 +431,9 @@ class BusinessPageController extends Controller
                     'booking_ref' => $line['booking_ref'] ?? null, 'contract_number' => $line['contract_number'] ?? null,
                     'inventory_number' => $line['inventory_number'] ?? null, 'line_narration' => $line['line_narration'] ?? null,
                     'payment_method' => $isSimpleCashVoucher ? $line['payment_method'] : null,
-                    'amount' => $line['amount'], 'quantity' => null,
+                    'amount' => $line['amount'], 'quantity' => null, 'posted' => $wasPosted,
                 ]);
+                $posting->sync($entry);
             }
         });
         $label = $page === 'cash-payment' ? 'Cash payment' : 'Cash receipt';

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Accounting\ChartAccountService;
 use App\Models\BusinessEntry;
 use App\Models\Party;
 use Illuminate\Http\RedirectResponse;
@@ -34,14 +35,18 @@ class PartyController extends Controller
         return view('parties.index', compact('parties', 'typeFilter'));
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, ChartAccountService $accounts): RedirectResponse
     {
         $data = $this->validated($request);
         $setAsBroker = $data['set_as_broker'];
         unset($data['set_as_broker']);
-        $party = DB::transaction(function () use ($data, $setAsBroker): Party {
+        $party = DB::transaction(function () use ($data, $setAsBroker, $accounts): Party {
             $party = Party::create($data);
-            $this->syncBrokerAccount($party, $setAsBroker);
+            $this->syncBrokerAccount($party, $setAsBroker, $accounts);
+            $accounts->ensurePartyAccount($party);
+            if ($party->brokerAccount) {
+                $accounts->ensurePartyAccount($party->brokerAccount);
+            }
 
             return $party;
         });
@@ -49,15 +54,19 @@ class PartyController extends Controller
         return redirect()->route('parties.index', ['type' => $party->type])->with('success', "{$party->name} saved.")->with('selected_party', $party->id);
     }
 
-    public function update(Request $request, Party $party): RedirectResponse
+    public function update(Request $request, Party $party, ChartAccountService $accounts): RedirectResponse
     {
         $data = $this->validated($request);
         $setAsBroker = $data['set_as_broker'];
         unset($data['set_as_broker']);
-        DB::transaction(function () use ($party, $data, $setAsBroker): void {
+        DB::transaction(function () use ($party, $data, $setAsBroker, $accounts): void {
             $party->update($data);
             $party->refresh();
-            $this->syncBrokerAccount($party, $setAsBroker);
+            $this->syncBrokerAccount($party, $setAsBroker, $accounts);
+            $accounts->ensurePartyAccount($party);
+            if ($party->brokerAccount) {
+                $accounts->ensurePartyAccount($party->brokerAccount);
+            }
         });
 
         return redirect()->route('parties.index', ['type' => $party->type])->with('success', "{$party->name} updated.")->with('selected_party', $party->id);
@@ -76,7 +85,6 @@ class PartyController extends Controller
         $data = $request->validate([
             'type' => ['required', 'in:Buyer,Broker,Supplier'],
             'name' => ['required', 'string', 'max:150'],
-            'account_code' => ['nullable', 'string', 'max:20', 'unique:parties,account_code'.($request->route('party') ? ','.$request->route('party')->id : '')],
             'phone' => ['nullable', 'string', 'max:40'],
             'address' => ['nullable', 'string', 'max:500'],
             'city' => ['nullable', 'string', 'max:100'],
@@ -92,7 +100,7 @@ class PartyController extends Controller
         return $data;
     }
 
-    private function syncBrokerAccount(Party $party, bool $setAsBroker): void
+    private function syncBrokerAccount(Party $party, bool $setAsBroker, ChartAccountService $accounts): void
     {
         $brokerAccount = $party->brokerAccount()->first();
         if ($party->type === 'Broker') {
@@ -129,6 +137,13 @@ class PartyController extends Controller
             ]);
         }
 
+        $brokerChartAccount = $accounts->ensurePartyAccount($brokerAccount);
+        if ($brokerChartAccount->journalLines()->exists()) {
+            throw ValidationException::withMessages([
+                'set_as_broker' => 'The broker commission account cannot be removed because it has posted journal activity.',
+            ]);
+        }
+        $brokerChartAccount->delete();
         $brokerAccount->delete();
     }
 }

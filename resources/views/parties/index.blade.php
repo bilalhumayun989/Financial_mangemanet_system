@@ -144,8 +144,8 @@
                 @error('name')<span class="pt-err">{{ $message }}</span>@enderror
               </div>
               <div class="pt-field">
-                <label for="account_code">Account Code</label>
-                <input class="pt-input" id="account_code" name="account_code" maxlength="20" value="{{ old('account_code') }}" placeholder="Chart code (optional)">
+                <label for="account_code">A/C Code</label>
+                <input class="pt-input" id="account_code" name="account_code" maxlength="4" value="{{ old('account_code') }}" placeholder="Auto-assigned from Chart of Accounts" readonly>
               </div>
               <div class="pt-field">
                 <label for="phone">Phone</label>

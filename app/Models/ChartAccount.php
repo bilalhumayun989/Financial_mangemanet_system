@@ -1,0 +1,116 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class ChartAccount extends Model
+{
+    public const CATEGORIES = [
+        'assets' => 'Assets',
+        'liabilities' => 'Liabilities',
+        'equity' => 'Equity',
+        'revenue' => 'Revenue',
+        'cost_of_goods_sold' => 'Cost of Goods Sold',
+        'operating_expenses' => 'Operating Expenses',
+        'other_income' => 'Other Income',
+        'other_expenses' => 'Other Expenses',
+        'taxes_statutory' => 'Taxes and Statutory Accounts',
+    ];
+
+    public const CATEGORY_RANGES = [
+        'assets' => '1000-1999',
+        'liabilities' => '2000-2999',
+        'equity' => '3000-3999',
+        'revenue' => '4000-4999',
+        'cost_of_goods_sold' => '5000-5999',
+        'operating_expenses' => '6000-6999',
+        'other_income' => '7000-7999',
+        'other_expenses' => '8000-8999',
+        'taxes_statutory' => '9000-9999',
+    ];
+
+    public const POSTING_ROLES = [
+        'cash_in_hand' => 'Cash in Hand',
+        'cash_at_bank' => 'Cash at Bank',
+        'cheque_on_hand' => 'Cheques on Hand',
+        'inventory' => 'Inventory',
+        'input_tax' => 'Tax Receivables',
+        'output_tax' => 'Sales Tax Payable',
+        'owner_capital' => 'Owner Capital',
+        'drawings' => 'Drawings',
+        'sales_revenue' => 'Sales Revenue',
+        'cost_of_goods_sold' => 'Cost of Goods Sold',
+        'operating_expenses' => 'Operating Expenses',
+        'brokerage_expense' => 'Brokerage Commission Expense',
+        'other_income' => 'Other Income',
+        'other_expenses' => 'Other Expenses',
+    ];
+
+    public const POSTING_ROLE_CATEGORIES = [
+        'cash_in_hand' => 'assets',
+        'cash_at_bank' => 'assets',
+        'cheque_on_hand' => 'assets',
+        'inventory' => 'assets',
+        'input_tax' => 'assets',
+        'output_tax' => 'taxes_statutory',
+        'owner_capital' => 'equity',
+        'drawings' => 'equity',
+        'sales_revenue' => 'revenue',
+        'cost_of_goods_sold' => 'cost_of_goods_sold',
+        'operating_expenses' => 'operating_expenses',
+        'brokerage_expense' => 'operating_expenses',
+        'other_income' => 'other_income',
+        'other_expenses' => 'other_expenses',
+    ];
+
+    public const PARTY_TYPES = [
+        'Buyer' => 'assets',
+        'Supplier' => 'liabilities',
+        'Broker' => 'liabilities',
+    ];
+
+    protected $fillable = [
+        'code',
+        'name',
+        'category',
+        'normal_balance',
+        'parent_id',
+        'party_type',
+        'party_id',
+        'posting_role',
+        'is_active',
+        'is_system',
+        'sort_order',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'is_active' => 'boolean',
+            'is_system' => 'boolean',
+        ];
+    }
+
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_id');
+    }
+
+    public function children(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_id');
+    }
+
+    public function party(): BelongsTo
+    {
+        return $this->belongsTo(Party::class);
+    }
+
+    public function journalLines(): HasMany
+    {
+        return $this->hasMany(JournalLine::class);
+    }
+}

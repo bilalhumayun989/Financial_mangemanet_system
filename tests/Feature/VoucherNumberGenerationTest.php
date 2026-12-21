@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Accounting\JournalPostingService;
 use App\Models\BusinessEntry;
 use App\Models\Party;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -846,7 +847,7 @@ class VoucherNumberGenerationTest extends TestCase
             'tax_percent' => 10,
             'sales_tax' => 100,
         ]);
-        BusinessEntry::create([
+        $purchase = BusinessEntry::create([
             'page' => 'purchase-voucher',
             'entry_date' => '2026-12-18',
             'reference' => 'STOCK-REF',
@@ -854,10 +855,13 @@ class VoucherNumberGenerationTest extends TestCase
             'party_id' => $supplier->id,
             'entry_type' => 'Inward',
             'description' => 'Stock receipt',
+            'yarn_type' => 'Cotton 30s',
             'quantity' => 10,
             'unit_price' => 100,
             'amount' => 1000,
+            'posted' => true,
         ]);
+        app(JournalPostingService::class)->sync($purchase);
 
         return [$contract, $buyer];
     }

@@ -1,0 +1,330 @@
+<?php
+
+namespace App\Accounting;
+
+use App\Models\BusinessEntry;
+use App\Models\ChartAccount;
+use App\Models\JournalEntry;
+use App\Models\Party;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class JournalPostingService
+{
+    public function __construct(private ChartAccountService $accounts) {}
+
+    public function sync(BusinessEntry $entry): void
+    {
+        DB::transaction(function () use ($entry): void {
+            $journal = JournalEntry::query()->where('source_business_entry_id', $entry->id)->first();
+            if (! $entry->posted && ! $entry->confirmed_at) {
+                $journal?->delete();
+
+                return;
+            }
+
+            if (in_array($entry->page, ['purchase-contract', 'sale-contract', 'purchase-order', 'sales-order'], true)) {
+                $journal?->delete();
+
+                return;
+            }
+
+            $lines = $this->linesFor($entry);
+            $debit = round(array_sum(array_column($lines, 'debit')), 2);
+            $credit = round(array_sum(array_column($lines, 'credit')), 2);
+            if ($debit <= 0 || $debit !== $credit) {
+                throw ValidationException::withMessages([
+                    'amount' => 'The transaction cannot be posted because its journal is not balanced.',
+                ]);
+            }
+
+            $journal = JournalEntry::query()->updateOrCreate(
+                ['source_business_entry_id' => $entry->id],
+                [
+                    'source_party_id' => null,
+                    'entry_date' => $entry->entry_date,
+                    'reference' => $entry->voucher_number ?: $entry->delivery_order_number ?: $entry->reference,
+                    'description' => $entry->description,
+                    'posted_at' => now(),
+                ],
+            );
+            $journal->lines()->delete();
+            $journal->lines()->createMany($lines);
+        });
+    }
+
+    private function linesFor(BusinessEntry $entry): array
+    {
+        $amount = round((float) $entry->amount, 2);
+        if ($amount <= 0 && ! in_array($entry->page, ['sale-voucher', 'delivery-order', 'bags-sale'], true)) {
+            throw ValidationException::withMessages(['amount' => 'Enter a positive amount before posting this transaction.']);
+        }
+
+        return match ($entry->page) {
+            'cash-payment', 'cash-receipt' => $this->cashVoucherLines($entry, $amount),
+            'cash-detail' => $this->cashDetailLines($entry, $amount),
+            'capital-tracking' => $this->pair(
+                $this->role('cash_in_hand'),
+                $this->role('owner_capital'),
+                $amount,
+                $entry->description,
+            ),
+            'drawings' => $this->pair(
+                $this->role('drawings'),
+                $this->role('cash_in_hand'),
+                $amount,
+                $entry->description,
+            ),
+            'purchase-voucher', 'bags-purchase' => $this->purchaseLines($entry, $amount),
+            'sale-voucher', 'delivery-order', 'bags-sale' => $this->saleLines($entry, $amount),
+            'journal-voucher' => $this->manualJournalLines($entry, $amount),
+            default => throw ValidationException::withMessages([
+                'page' => 'No automatic posting rule is configured for this transaction type.',
+            ]),
+        };
+    }
+
+    private function cashVoucherLines(BusinessEntry $entry, float $amount): array
+    {
+        $party = Party::query()->findOrFail($entry->party_id);
+        $partyAccount = $this->accounts->activePartyAccount($party);
+        $cashRole = match ($entry->payment_method) {
+            'Bank' => 'cash_at_bank',
+            'Cheque on Hand' => 'cheque_on_hand',
+            'Cash' => 'cash_in_hand',
+            default => throw ValidationException::withMessages([
+                'payment_method' => 'Choose Cash, Bank or Cheque on Hand before posting this voucher.',
+            ]),
+        };
+        $cashAccount = $this->role($cashRole);
+
+        if ($entry->page === 'cash-receipt') {
+            return $this->pair($cashAccount, $partyAccount, $amount, $entry->description);
+        }
+        if (! in_array($party->type, ['Supplier', 'Broker'], true)) {
+            throw ValidationException::withMessages([
+                'party_id' => 'Cash payments can be posted to suppliers or brokers. Record a customer refund with a Journal Voucher.',
+            ]);
+        }
+
+        return $this->pair($partyAccount, $cashAccount, $amount, $entry->description);
+    }
+
+    private function cashDetailLines(BusinessEntry $entry, float $amount): array
+    {
+        $type = strtolower(trim((string) $entry->entry_type));
+        if ($type === 'deposit') {
+            return $this->pair($this->role('cash_at_bank'), $this->role('cash_in_hand'), $amount, $entry->description);
+        }
+        if ($type === 'withdrawal') {
+            return $this->pair($this->role('cash_in_hand'), $this->role('cash_at_bank'), $amount, $entry->description);
+        }
+
+        $party = $entry->party_id ? Party::query()->findOrFail($entry->party_id) : null;
+        if (in_array($type, ['cash in', 'receipt'], true)) {
+            return $this->pair(
+                $this->role('cash_in_hand'),
+                $party ? $this->accounts->activePartyAccount($party) : $this->role('other_income'),
+                $amount,
+                $entry->description,
+            );
+        }
+        if (in_array($type, ['cash out', 'payment'], true)) {
+            if ($party && ! in_array($party->type, ['Supplier', 'Broker'], true)) {
+                throw ValidationException::withMessages([
+                    'party_id' => 'Cash out entries must select a supplier or broker account.',
+                ]);
+            }
+
+            return $this->pair(
+                $party ? $this->accounts->activePartyAccount($party) : $this->role('operating_expenses'),
+                $this->role('cash_in_hand'),
+                $amount,
+                $entry->description,
+            );
+        }
+        if ($type === 'income') {
+            return $this->pair($this->role('cash_in_hand'), $this->role('other_income'), $amount, $entry->description);
+        }
+        if ($type === 'expense') {
+            return $this->pair($this->role('operating_expenses'), $this->role('cash_in_hand'), $amount, $entry->description);
+        }
+
+        throw ValidationException::withMessages([
+            'entry_type' => 'Choose Cash In, Cash Out, Deposit, Withdrawal, Income or Expense before posting this cash detail.',
+        ]);
+    }
+
+    private function purchaseLines(BusinessEntry $entry, float $amount): array
+    {
+        $party = Party::query()->findOrFail($entry->party_id);
+        if ($party->type !== 'Supplier') {
+            throw ValidationException::withMessages(['party_id' => 'Purchase vouchers must use a supplier account.']);
+        }
+
+        $base = round($amount - (float) $entry->sales_tax, 2);
+        if ($base < 0) {
+            throw ValidationException::withMessages(['sales_tax' => 'Tax cannot exceed the purchase amount.']);
+        }
+
+        $lines = [[
+            'chart_account_id' => $this->role('inventory')->id,
+            'description' => $entry->description,
+            'debit' => $base,
+            'credit' => 0,
+        ]];
+        if ((float) $entry->sales_tax > 0) {
+            $lines[] = [
+                'chart_account_id' => $this->role('input_tax')->id,
+                'description' => 'Purchase tax',
+                'debit' => round((float) $entry->sales_tax, 2),
+                'credit' => 0,
+            ];
+        }
+        $lines[] = [
+            'chart_account_id' => $this->accounts->activePartyAccount($party)->id,
+            'description' => $entry->description,
+            'debit' => 0,
+            'credit' => $amount,
+        ];
+
+        return $lines;
+    }
+
+    private function saleLines(BusinessEntry $entry, float $amount): array
+    {
+        if (! $entry->confirmed_at) {
+            throw ValidationException::withMessages(['confirmed_at' => 'Confirm the D.O. before posting the sale.']);
+        }
+
+        $party = Party::query()->findOrFail($entry->party_id);
+        if ($party->type !== 'Buyer') {
+            throw ValidationException::withMessages(['party_id' => 'Sales must use a buyer account.']);
+        }
+
+        $lines = $this->pair(
+            $this->accounts->activePartyAccount($party),
+            $this->role('sales_revenue'),
+            $amount,
+            $entry->description,
+        );
+
+        if ($entry->lifted) {
+            $this->appendCostOfGoodsSold($lines, $entry);
+        }
+
+        return $lines;
+    }
+
+    private function appendCostOfGoodsSold(array &$lines, BusinessEntry $entry): void
+    {
+        $inventoryAccount = $this->role('inventory');
+        DB::table('chart_accounts')
+            ->where('id', $inventoryAccount->id)
+            ->lockForUpdate()
+            ->first();
+
+        $purchases = BusinessEntry::query()
+            ->whereIn('page', ['purchase-voucher', 'bags-purchase'])
+            ->where('posted', true)
+            ->where('yarn_type', $entry->yarn_type)
+            ->whereDate('entry_date', '<=', $entry->entry_date->toDateString())
+            ->selectRaw('COALESCE(SUM(quantity), 0) as total_quantity, COALESCE(SUM(amount - COALESCE(sales_tax, 0)), 0) as total_cost')
+            ->first();
+        $purchasedQuantity = (float) $purchases->total_quantity;
+        if ($purchasedQuantity <= 0) {
+            throw ValidationException::withMessages(['quantity' => 'Post a matching purchase receipt before completing this stock delivery.']);
+        }
+
+        $soldQuantity = (float) BusinessEntry::query()
+            ->whereIn('page', ['sale-voucher', 'delivery-order', 'bags-sale'])
+            ->where('id', '!=', $entry->id)
+            ->where('posted', true)
+            ->whereNotNull('confirmed_at')
+            ->where('lifted', true)
+            ->where('yarn_type', $entry->yarn_type)
+            ->whereDate('entry_date', '<=', $entry->entry_date->toDateString())
+            ->sum('quantity');
+        $availableQuantity = $purchasedQuantity - $soldQuantity;
+        $quantity = (float) $entry->quantity;
+        if ($quantity > $availableQuantity) {
+            throw ValidationException::withMessages(['quantity' => 'There is not enough posted stock available to complete this delivery.']);
+        }
+
+        $cost = round($quantity * ((float) $purchases->total_cost / $purchasedQuantity), 2);
+        if ($cost <= 0) {
+            throw ValidationException::withMessages(['quantity' => 'The matching stock does not have a valid purchase cost.']);
+        }
+
+        $lines[] = [
+            'chart_account_id' => $this->role('cost_of_goods_sold')->id,
+            'description' => 'Cost of goods sold',
+            'debit' => $cost,
+            'credit' => 0,
+        ];
+        $lines[] = [
+            'chart_account_id' => $this->role('inventory')->id,
+            'description' => 'Stock issued',
+            'debit' => 0,
+            'credit' => $cost,
+        ];
+
+        $contract = BusinessEntry::query()
+            ->where('page', 'sale-contract')
+            ->where('contract_number', $entry->contract_number)
+            ->first();
+        if ($contract?->broker_id && (float) $contract->brokerage > 0) {
+            $broker = Party::query()->findOrFail($contract->broker_id);
+            $commission = round($quantity * (float) $contract->brokerage, 2);
+            $lines[] = [
+                'chart_account_id' => $this->role('brokerage_expense')->id,
+                'description' => 'Brokerage commission',
+                'debit' => $commission,
+                'credit' => 0,
+            ];
+            $lines[] = [
+                'chart_account_id' => $this->accounts->activePartyAccount($broker)->id,
+                'description' => 'Brokerage commission payable',
+                'debit' => 0,
+                'credit' => $commission,
+            ];
+        }
+    }
+
+    private function manualJournalLines(BusinessEntry $entry, float $amount): array
+    {
+        if (! $entry->debit_account_id || ! $entry->credit_account_id || $entry->debit_account_id === $entry->credit_account_id) {
+            throw ValidationException::withMessages(['debit_account_id' => 'Select two different active leaf accounts for this Journal Voucher.']);
+        }
+
+        return $this->pair(
+            ChartAccount::query()->findOrFail($entry->debit_account_id),
+            ChartAccount::query()->findOrFail($entry->credit_account_id),
+            $amount,
+            $entry->description,
+        );
+    }
+
+    private function role(string $role): ChartAccount
+    {
+        return $this->accounts->activePostingAccount($role);
+    }
+
+    /**
+     * @return array<int, array{chart_account_id: int, description: string, debit: float, credit: float}>
+     */
+    private function pair(ChartAccount $debitAccount, ChartAccount $creditAccount, float $amount, string $description): array
+    {
+        foreach ([$debitAccount, $creditAccount] as $account) {
+            $account->loadCount('children');
+            if (! $account->is_active || $account->children_count > 0) {
+                throw ValidationException::withMessages(['posting_role' => 'Only active leaf accounts can receive transactions.']);
+            }
+        }
+
+        return [
+            ['chart_account_id' => $debitAccount->id, 'description' => $description, 'debit' => $amount, 'credit' => 0],
+            ['chart_account_id' => $creditAccount->id, 'description' => $description, 'debit' => 0, 'credit' => $amount],
+        ];
+    }
+}

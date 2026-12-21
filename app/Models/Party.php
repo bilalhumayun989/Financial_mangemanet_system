@@ -30,4 +30,9 @@ class Party extends Model
     {
         return $this->belongsTo(self::class, 'main_party_id');
     }
+
+    public function chartAccount(): HasOne
+    {
+        return $this->hasOne(ChartAccount::class);
+    }
 }

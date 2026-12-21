@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Accounting\JournalPostingService;
 use App\Models\BusinessEntry;
+use App\Models\ChartAccount;
+use App\Models\JournalLine;
 use App\Models\Party;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,7 +34,7 @@ class AccountsReportController extends Controller
         'monthly-brokerage' => 'Monthly Brokerage',
     ];
 
-    public function toggleDayBookPosted(BusinessEntry $entry): RedirectResponse
+    public function toggleDayBookPosted(BusinessEntry $entry, JournalPostingService $posting): RedirectResponse
     {
         if (in_array($entry->page, ['sale-voucher', 'delivery-order'], true) && $entry->contract_number) {
             return redirect()->back()->withErrors([
@@ -41,19 +44,23 @@ class AccountsReportController extends Controller
             ]);
         }
 
-        $entry->update(['posted' => ! $entry->posted]);
+        $isPosted = ! $entry->posted;
+        DB::transaction(function () use ($entry, $isPosted, $posting): void {
+            $entry->update(['posted' => $isPosted]);
+            $posting->sync($entry->fresh());
+        });
 
-        return redirect()->back()->with('success', $entry->posted ? 'Entry marked as posted.' : 'Entry marked as unposted.');
+        return redirect()->back()->with('success', $isPosted ? 'Entry marked as posted.' : 'Entry marked as unposted.');
     }
 
-    public function confirmDayBookEntry(Request $request, BusinessEntry $entry): RedirectResponse
+    public function confirmDayBookEntry(Request $request, BusinessEntry $entry, JournalPostingService $posting): RedirectResponse
     {
         abort_unless(in_array($entry->page, ['sale-voucher', 'delivery-order'], true) && $entry->contract_number, 404);
         $validated = $request->validate([
             'override_pin' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $result = DB::transaction(function () use ($entry, $validated): array {
+        $result = DB::transaction(function () use ($entry, $validated, $posting): array {
             $lockedEntry = BusinessEntry::query()->lockForUpdate()->findOrFail($entry->id);
             if ($lockedEntry->confirmed_at) {
                 return ['already_confirmed' => true];
@@ -104,6 +111,7 @@ class AccountsReportController extends Controller
                     : null,
                 'posted' => true,
             ]);
+            $posting->sync($lockedEntry->fresh());
 
             return ['confirmed' => true, 'overridden' => $overLimit];
         });
@@ -130,16 +138,19 @@ class AccountsReportController extends Controller
             : 'D.O. approved and locked.');
     }
 
-    public function completeDayBookEntry(BusinessEntry $entry): RedirectResponse
+    public function completeDayBookEntry(BusinessEntry $entry, JournalPostingService $posting): RedirectResponse
     {
         abort_unless(in_array($entry->page, ['sale-voucher', 'delivery-order'], true) && $entry->contract_number, 404);
         if (! $entry->confirmed_at) {
             return redirect()->back()->withErrors(['lifted' => 'Approve this D.O. before marking its work complete.']);
         }
 
-        if (! $entry->lifted) {
-            $entry->update(['lifted' => true]);
-        }
+        DB::transaction(function () use ($entry, $posting): void {
+            if (! $entry->lifted) {
+                $entry->update(['lifted' => true]);
+            }
+            $posting->sync($entry->fresh());
+        });
 
         return redirect()->back()->with('success', 'D.O. work marked complete; the stock dispatch and brokerage reports can now include it.');
     }
@@ -154,9 +165,47 @@ class AccountsReportController extends Controller
             $to ??= now();
         }
         $parties = Party::with('brokerAccount')->orderBy('type')->orderBy('name')->get();
-        $startCode = max(1, (int) $request->query('start_code', 1));
+        $startCode = max(1000, (int) $request->query('start_code', 1000));
         $endCode = max($startCode, (int) $request->query('end_code', 9999));
         $chartPreview = $request->boolean('preview');
+        if ($report === 'chart-of-accounts') {
+            $accounts = ChartAccount::query()
+                ->with(['parent', 'party'])
+                ->withCount(['children', 'journalLines'])
+                ->withSum('journalLines as debit_total', 'debit')
+                ->withSum('journalLines as credit_total', 'credit')
+                ->whereDoesntHave('party', fn ($query) => $query
+                    ->where('legacy_account_code', 'like', 'DEMO-%')
+                    ->orWhere('name', 'like', '%(Seed)%')
+                    ->orWhere('notes', 'like', '%Seed dataset%'))
+                ->when($chartPreview, fn ($query) => $query->whereBetween('code', [
+                    str_pad((string) $startCode, 4, '0', STR_PAD_LEFT),
+                    str_pad((string) min(9999, $endCode), 4, '0', STR_PAD_LEFT),
+                ]))
+                ->orderBy('code')
+                ->get();
+
+            return view('reports.chart-of-accounts', [
+                'accounts' => $accounts,
+                'parents' => ChartAccount::query()
+                    ->whereDoesntHave('party', fn ($query) => $query
+                        ->where('legacy_account_code', 'like', 'DEMO-%')
+                        ->orWhere('name', 'like', '%(Seed)%')
+                        ->orWhere('notes', 'like', '%Seed dataset%'))
+                    ->orderBy('code')
+                    ->get(),
+                'categories' => ChartAccount::CATEGORIES,
+                'categoryRanges' => ChartAccount::CATEGORY_RANGES,
+                'postingRoles' => ChartAccount::POSTING_ROLES,
+                'partyTypes' => ChartAccount::PARTY_TYPES,
+                'startCode' => $startCode,
+                'endCode' => min(9999, $endCode),
+                'chartPreview' => $chartPreview,
+            ]);
+        }
+        if (in_array($report, ['trial-balance', 'income-statement', 'balance-sheet'], true)) {
+            return $this->journalFinancialReport($request, $report);
+        }
         $entriesQuery = BusinessEntry::with(['party', 'broker'])
             ->where(fn ($query) => $query->where('page', '!=', 'sale-voucher')->orWhereNotNull('confirmed_at'))
             ->when($from, fn ($q) => $q->whereDate('entry_date', '>=', $from->toDateString()))
@@ -338,16 +387,6 @@ class AccountsReportController extends Controller
         if ($trialBalanceParty) {
             $partyRows = $partyRows->filter(fn ($row) => $row['party']->id === $trialBalanceParty->id)->values();
         }
-        if ($report === 'chart-of-accounts') {
-            $partyRows = $partyRows->filter(function ($row) use ($startCode, $endCode) {
-                $code = is_numeric($row['party']->account_code) ? (int) $row['party']->account_code : $row['party']->id;
-
-                return $code >= $startCode && $code <= $endCode;
-            })->sortBy(fn ($row) => is_numeric($row['party']->account_code) ? (int) $row['party']->account_code : $row['party']->id)->values();
-
-            return view('reports.chart-of-accounts', compact('partyRows', 'startCode', 'endCode', 'chartPreview'));
-        }
-
         $selectedParty = $request->filled('party_id') ? $parties->firstWhere('id', (int) $request->party_id) : null;
         $ledgerEntries = collect();
         $ledgerAccounts = $selectedParty
@@ -432,5 +471,126 @@ class AccountsReportController extends Controller
                 : (in_array(strtolower((string) $entry->entry_type), ['cash out', 'payment', 'withdrawal'], true) ? $amount : 0),
             default => 0,
         };
+    }
+
+    private function journalFinancialReport(Request $request, string $report): View
+    {
+        $from = $request->date('from');
+        $to = $request->date('to') ?? now();
+        $balances = JournalLine::query()
+            ->select('chart_account_id')
+            ->selectRaw('SUM(debit) as debit_total')
+            ->selectRaw('SUM(credit) as credit_total')
+            ->whereHas('journalEntry', function ($query) use ($from, $to, $report): void {
+                if ($report !== 'balance-sheet' && $from) {
+                    $query->whereDate('entry_date', '>=', $from->toDateString());
+                }
+                $query->whereDate('entry_date', '<=', $to->toDateString());
+            })
+            ->groupBy('chart_account_id')
+            ->get()
+            ->keyBy('chart_account_id');
+
+        $accounts = ChartAccount::query()
+            ->whereDoesntHave('children')
+            ->with('party')
+            ->orderBy('code')
+            ->get()
+            ->map(function (ChartAccount $account) use ($balances): ChartAccount {
+                $balance = $balances->get($account->id);
+                $debit = round((float) ($balance?->debit_total ?? 0), 2);
+                $credit = round((float) ($balance?->credit_total ?? 0), 2);
+                $account->setAttribute('report_debit', $debit);
+                $account->setAttribute('report_credit', $credit);
+                $account->setAttribute('report_net', round($debit - $credit, 2));
+
+                return $account;
+            });
+
+        if ($report === 'trial-balance') {
+            $rows = $accounts->map(function (ChartAccount $account): ChartAccount {
+                $net = (float) $account->report_net;
+                $account->setAttribute('balance_debit', max(0, $net));
+                $account->setAttribute('balance_credit', max(0, -$net));
+
+                return $account;
+            });
+            $totalDebit = (float) $rows->sum('balance_debit');
+            $totalCredit = (float) $rows->sum('balance_credit');
+            $totals = [
+                'debit' => $totalDebit,
+                'credit' => $totalCredit,
+                'difference' => round($totalDebit - $totalCredit, 2),
+            ];
+        } elseif ($report === 'income-statement') {
+            $incomeCategories = ['revenue', 'other_income'];
+            $expenseCategories = ['cost_of_goods_sold', 'operating_expenses', 'other_expenses'];
+            $rows = $accounts
+                ->filter(fn (ChartAccount $account): bool => in_array($account->category, [...$incomeCategories, ...$expenseCategories], true))
+                ->map(function (ChartAccount $account) use ($incomeCategories): ChartAccount {
+                    $balance = in_array($account->category, $incomeCategories, true)
+                        ? (float) $account->report_credit - (float) $account->report_debit
+                        : (float) $account->report_debit - (float) $account->report_credit;
+                    $account->setAttribute('statement_amount', round($balance, 2));
+
+                    return $account;
+                })->values();
+            $totalIncome = (float) $rows->whereIn('category', $incomeCategories)->sum('statement_amount');
+            $totalExpenses = (float) $rows->whereIn('category', $expenseCategories)->sum('statement_amount');
+            $totals = [
+                'income' => $totalIncome,
+                'expenses' => $totalExpenses,
+                'net_income' => round($totalIncome - $totalExpenses, 2),
+            ];
+        } else {
+            $balanceSheetCategories = ['assets', 'liabilities', 'equity'];
+            $rows = $accounts
+                ->filter(fn (ChartAccount $account): bool => in_array($account->category, $balanceSheetCategories, true))
+                ->map(function (ChartAccount $account): ChartAccount {
+                    $balance = $account->category === 'assets'
+                        ? (float) $account->report_debit - (float) $account->report_credit
+                        : (float) $account->report_credit - (float) $account->report_debit;
+                    $account->setAttribute('statement_amount', round($balance, 2));
+
+                    return $account;
+                })->values();
+
+            $incomeCategories = ['revenue', 'other_income'];
+            $expenseCategories = ['cost_of_goods_sold', 'operating_expenses', 'other_expenses'];
+            $income = (float) $accounts
+                ->whereIn('category', $incomeCategories)
+                ->sum(fn (ChartAccount $account): float => (float) $account->report_credit - (float) $account->report_debit);
+            $expenses = (float) $accounts
+                ->whereIn('category', $expenseCategories)
+                ->sum(fn (ChartAccount $account): float => (float) $account->report_debit - (float) $account->report_credit);
+            $currentEarnings = round($income - $expenses, 2);
+            $assets = (float) $rows->where('category', 'assets')->sum('statement_amount');
+            $liabilities = (float) $rows->where('category', 'liabilities')->sum('statement_amount');
+            $equity = (float) $rows->where('category', 'equity')->sum('statement_amount');
+            if ($currentEarnings !== 0.0) {
+                $rows->push((object) [
+                    'code' => '—',
+                    'name' => 'Retained earnings / accumulated net income',
+                    'category' => 'equity',
+                    'statement_amount' => $currentEarnings,
+                ]);
+            }
+            $totals = [
+                'assets' => $assets,
+                'liabilities' => $liabilities,
+                'equity' => round($equity + $currentEarnings, 2),
+                'difference' => round($assets - $liabilities - $equity - $currentEarnings, 2),
+            ];
+        }
+
+        return view('reports.journal-financial-statement', [
+            'reportKey' => $report,
+            'title' => self::REPORTS[$report],
+            'rows' => $rows,
+            'from' => $from,
+            'to' => $to,
+            'totals' => $totals,
+            'categoryNames' => ChartAccount::CATEGORIES,
+        ]);
     }
 }

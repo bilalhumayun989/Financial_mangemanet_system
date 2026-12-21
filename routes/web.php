@@ -2,12 +2,15 @@
 
 use App\Http\Controllers\AccountsReportController;
 use App\Http\Controllers\BusinessPageController;
+use App\Http\Controllers\ChartAccountController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PartyController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', DashboardController::class)->name('dashboard');
 Route::get('/parties', [PartyController::class, 'index'])->name('parties.index');
+Route::post('/accounts/chart-of-accounts', [ChartAccountController::class, 'store'])->name('chart-accounts.store');
+Route::put('/accounts/chart-of-accounts/{chartAccount}', [ChartAccountController::class, 'update'])->name('chart-accounts.update');
 Route::get('/reports/accounts/{report}', [AccountsReportController::class, 'show'])->where('report', '[a-z0-9-]+')->name('accounts.report');
 Route::post('/reports/day-book/{entry}/toggle-posted', [AccountsReportController::class, 'toggleDayBookPosted'])->name('reports.day-book.toggle-posted');
 Route::post('/reports/day-book/{entry}/confirm', [AccountsReportController::class, 'confirmDayBookEntry'])->middleware('throttle:5,1')->name('reports.day-book.confirm');
