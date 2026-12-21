@@ -5,61 +5,112 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Chart of Accounts · Financial Management System</title>
   <style>
-    :root{font-family:Inter,Arial,sans-serif;color:#1f2937;background:#f3f6fa}*{box-sizing:border-box}body{margin:0}
-    .coa-wrap{max-width:1600px;margin:auto;padding:26px clamp(14px,3vw,44px) 48px}
-    .coa-head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
-    .coa-head h1{margin:0 0 5px;font-size:26px;color:#17324f}.coa-head p{margin:0;color:#64748b;font-size:13px}
-    .coa-btn{min-height:38px;padding:8px 14px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#334155;text-decoration:none;font:600 12px inherit;cursor:pointer}
-    .coa-btn.primary{background:#17324f;border-color:#17324f;color:#fff}.coa-btn:hover{border-color:#0f766e}
-    .coa-alert{padding:11px 14px;border:1px solid #86efac;border-radius:8px;background:#f0fdf4;color:#166534;margin-bottom:14px}
-    .coa-error{padding:11px 14px;border:1px solid #fca5a5;border-radius:8px;background:#fef2f2;color:#991b1b;margin-bottom:14px}
-    .coa-card{background:#fff;border:1px solid #dce3eb;border-radius:12px;padding:20px;margin-bottom:16px;box-shadow:0 3px 14px #0f172a08}
-    .coa-card h2{margin:0 0 14px;font-size:17px;color:#243955}
-    .coa-form-grid{display:grid;grid-template-columns:repeat(6,minmax(120px,1fr));gap:12px}
+    :root{font-family:Inter,Arial,sans-serif;color:#18324f;background:#fff}*{box-sizing:border-box}body{margin:0;background:#fff}
+    .coa-wrap{max-width:1740px;margin:auto;padding:18px clamp(16px,5.3vw,100px) 48px}
+    .coa-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+    .coa-head h1{margin:0 0 7px;font-size:29px;line-height:1.15;color:#173b63;letter-spacing:-.4px}
+    .coa-head p{margin:0;color:#647a97;font-size:13px}
+    .coa-head-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .coa-btn{min-height:42px;padding:10px 16px;border:1px solid #d2dce8;border-radius:7px;background:#fff;color:#294a70;text-decoration:none;font:500 13px Inter,Arial,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+    .coa-btn:hover{border-color:#8ba3c1;background:#f9fbfe}
+    .coa-alert{padding:11px 14px;border:1px solid #86efac;border-radius:6px;background:#f0fdf4;color:#166534;margin-bottom:14px}
+    .coa-error{padding:11px 14px;border:1px solid #fca5a5;border-radius:6px;background:#fef2f2;color:#991b1b;margin-bottom:14px}
+    .coa-range{position:relative}.coa-range>summary,.coa-management>summary{list-style:none;cursor:pointer}
+    .coa-range>summary::-webkit-details-marker,.coa-management>summary::-webkit-details-marker{display:none}
+    .coa-range[open] .coa-range-form{position:absolute;right:0;top:50px;z-index:5;width:min(470px,calc(100vw - 32px));padding:16px;background:#fff;border:1px solid #d7e0eb;border-radius:8px;box-shadow:0 12px 30px #17324f1a}
+    .coa-range-form{display:flex;align-items:end;gap:10px;flex-wrap:wrap}
+    .coa-document{border:1px solid #d7e0eb;background:#fff;padding:42px clamp(20px,3.2vw,42px);min-height:560px}
+    .page-toolbar{max-width:100%;overflow-x:auto}
+    .coa-document-head{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;padding-bottom:18px;border-bottom:1px solid #d5deea}
+    .coa-document-head h2{margin:0;color:#173b63;font:700 32px/1.1 Georgia,'Times New Roman',serif}
+    .coa-document-meta{color:#58749b;text-align:right;font:14px/1.55 Inter,Arial,sans-serif}
+    .coa-ledger-table{width:100%;border-collapse:collapse;table-layout:fixed}
+    .coa-ledger-table col:first-child{width:112px}
+    .coa-ledger-group th{padding:23px 0 8px;text-align:left;color:#173b63;font:700 22px/1.2 Georgia,'Times New Roman',serif;text-transform:uppercase}
+    .coa-ledger-row td{padding:12px 10px;border-bottom:1px solid #aebccd;color:#183b63;font:17px/1.45 Georgia,'Times New Roman',serif;vertical-align:top}
+    .coa-ledger-row td:first-child{padding-left:32px;color:#234a78;overflow-wrap:anywhere}
+    .coa-ledger-row td:last-child{padding-left:14px}
+    .coa-ledger-row.indented td:last-child{padding-left:32px}
+    .coa-visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    .coa-empty{text-align:center;padding:32px!important;color:#64748b!important}
+    .coa-management{margin-top:22px;border:1px solid #d7e0eb;border-radius:7px;background:#fff}
+    .coa-management>summary{padding:14px 18px;color:#294a70;font-size:13px;font-weight:650}
+    .coa-management[open]>summary{border-bottom:1px solid #e3e9f0;background:#f8fafc}
+    .coa-admin-content{padding:18px}.coa-admin-content h2{margin:0 0 14px;font-size:17px;color:#243955}
+    .coa-form-grid{display:grid;grid-template-columns:repeat(4,minmax(130px,1fr));gap:12px}
     .coa-field{display:flex;flex-direction:column;gap:5px}.coa-field label{font-size:10px;font-weight:750;color:#64748b;text-transform:uppercase;letter-spacing:.04em}
-    .coa-field input,.coa-field select{height:38px;min-width:0;padding:0 9px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#1f2937;font:13px inherit}
+    .coa-field input,.coa-field select{height:38px;min-width:0;padding:0 9px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#1f2937;font:13px Inter,Arial,sans-serif}
     .coa-field input:focus,.coa-field select:focus{outline:2px solid #99f6e4;border-color:#0f766e}
-    .coa-inline{display:flex;align-items:center;gap:7px;font-size:12px;color:#475569}
-    .coa-submit{display:flex;justify-content:flex-end;margin-top:14px}
-    .coa-table-wrap{overflow:auto}.coa-table{width:100%;border-collapse:collapse;min-width:1020px;font-size:12px}
-    .coa-table th{text-align:left;padding:10px;background:#f8fafc;color:#64748b;font-size:10px;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #dbe3ec}
-    .coa-table td{padding:9px 10px;border-bottom:1px solid #edf1f5;vertical-align:middle}
-    .coa-table tr:hover{background:#fbfdff}.coa-table .num{text-align:right;font-variant-numeric:tabular-nums}
+    .coa-inline{display:flex;align-items:center;gap:7px;font-size:12px;color:#475569;margin-top:12px}
+    .coa-submit,.coa-actions{display:flex;justify-content:flex-end;margin-top:14px}
+    .coa-admin-table-wrap{overflow:auto;margin-top:22px}.coa-admin-table{width:100%;border-collapse:collapse;min-width:980px;font-size:12px}
+    .coa-admin-table th{text-align:left;padding:10px;background:#f8fafc;color:#64748b;font-size:10px;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #dbe3ec}
+    .coa-admin-table td{padding:9px 10px;border-bottom:1px solid #edf1f5;vertical-align:middle}
+    .coa-admin-table tr:hover{background:#fbfdff}.coa-admin-table .num{text-align:right;font-variant-numeric:tabular-nums}
     .coa-code{font-family:ui-monospace,Consolas,monospace;font-weight:700;color:#1d4ed8}
     .coa-account-name{font-weight:650;color:#243955}.coa-party{display:block;color:#64748b;font-size:10px;margin-top:2px}
     .coa-badge{display:inline-block;padding:3px 7px;border-radius:999px;background:#ecfeff;color:#155e75;font-size:10px;font-weight:700}
     .coa-badge.inactive{background:#fef2f2;color:#991b1b}.coa-edit{min-width:720px;padding:16px;margin-top:8px;border:1px solid #dbe3ec;border-radius:8px;background:#f8fafc}
-    .coa-edit summary{cursor:pointer;color:#0f766e;font-weight:700}.coa-actions{display:flex;justify-content:flex-end;margin-top:10px}
-    .coa-filter{display:flex;align-items:end;gap:10px;flex-wrap:wrap}.coa-filter .coa-field{width:150px}
+    .coa-edit summary{cursor:pointer;color:#0f766e;font-weight:700}
     .coa-help{margin:11px 0 0;color:#64748b;font-size:11px}
-    @media(max-width:850px){.coa-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-    @media(max-width:500px){.coa-wrap{padding:16px 10px}.coa-form-grid{grid-template-columns:1fr}.coa-head{align-items:flex-start;flex-direction:column}}
-    @media print{body{background:#fff}.app-nav,.page-toolbar,.coa-head,.coa-form-card,.coa-filter-card,.coa-edit,.coa-actions{display:none!important}.coa-wrap{max-width:none;padding:0}.coa-card{border:0;box-shadow:none;padding:0}.coa-table{min-width:0;font-size:9pt}.coa-table th,.coa-table td{padding:5px}}
+    @media(max-width:850px){.coa-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.coa-document{padding:28px 22px}}
+    @media(max-width:520px){.coa-wrap{padding:16px 12px 32px}.coa-head{align-items:flex-start;flex-direction:column}.coa-head-actions{width:100%}.coa-head-actions>.coa-btn,.coa-head-actions>.coa-range{flex:1}.coa-head-actions>.coa-range>.coa-btn{width:100%}.coa-form-grid{grid-template-columns:1fr}.coa-document{padding:22px 14px}.coa-document-head{align-items:flex-start;flex-direction:column}.coa-document-meta{text-align:left}.coa-document-head h2{font-size:27px}.coa-ledger-table col:first-child{width:86px}.coa-ledger-row td{font-size:15px}.coa-ledger-row td:first-child{padding-left:8px}}
+    @media print{body{background:#fff}.app-nav,.page-toolbar,.coa-head,.coa-alert,.coa-error,.coa-range,.coa-management{display:none!important}.coa-wrap{max-width:none;padding:0}.coa-document{border:0;padding:0;min-height:0}.coa-document-head{padding-bottom:12px}.coa-document-head h2{font-size:24pt}.coa-document-meta{font-size:10pt}.coa-ledger-group th{padding-top:16px;font-size:14pt}.coa-ledger-row td{padding:7px 6px;font-size:11pt}.coa-ledger-row td:first-child{padding-left:18px}}
   </style>
 </head>
 <body>
 @include('components.main-navigation')
 <main class="coa-wrap">
   <header class="coa-head">
-    <div><h1>Chart of Accounts</h1><p>Four-digit account codes, parent hierarchy, posting roles and account balances. Seeded demo contacts are excluded; their records are preserved.</p></div>
-    <button class="coa-btn" type="button" onclick="window.print()">Print</button>
+    <div><h1>Chart of A/C</h1><p>Enter account code range to preview the chart.</p></div>
+    <div class="coa-head-actions">
+      <a class="coa-btn" href="{{ route('dashboard') }}">Dashboard</a>
+      <button class="coa-btn" type="button" onclick="window.print()">Print</button>
+      <a class="coa-btn" href="#coa-management" onclick="document.getElementById('coa-management').open = true">Add / Edit Accounts</a>
+      <details class="coa-range">
+        <summary class="coa-btn">Change range</summary>
+        <form class="coa-range-form" method="get" action="{{ route('accounts.report','chart-of-accounts') }}">
+          <div class="coa-field"><label for="start_code">Start code</label><input id="start_code" name="start_code" type="number" min="1000" max="9999" value="{{ $startCode }}" required></div>
+          <div class="coa-field"><label for="end_code">End code</label><input id="end_code" name="end_code" type="number" min="1000" max="9999" value="{{ $endCode }}" required></div>
+          <button class="coa-btn" type="submit" name="preview" value="1">Preview</button>
+        </form>
+      </details>
+    </div>
   </header>
 
   @if(session('success'))<div class="coa-alert" role="status">{{ session('success') }}</div>@endif
   @if($errors->any())<div class="coa-error" role="alert">{{ $errors->first() }}</div>@endif
 
-  <section class="coa-card coa-filter-card">
-    <form class="coa-filter" method="get" action="{{ route('accounts.report','chart-of-accounts') }}">
-      <div class="coa-field"><label for="start_code">Start code</label><input id="start_code" name="start_code" type="number" min="1000" max="9999" value="{{ $startCode }}" required></div>
-      <div class="coa-field"><label for="end_code">End code</label><input id="end_code" name="end_code" type="number" min="1000" max="9999" value="{{ $endCode }}" required></div>
-      <button class="coa-btn primary" type="submit" name="preview" value="1">Filter Accounts</button>
-      @if($chartPreview)<a class="coa-btn" href="{{ route('accounts.report','chart-of-accounts') }}">Show All</a>@endif
-    </form>
+  @php($accountGroups = $accounts->groupBy(fn ($account) => $account->party?->type ? strtoupper($account->party->type).' A/C' : ($categories[$account->category] ?? $account->category).' A/C'))
+  <section class="coa-document" aria-label="Chart of accounts report">
+    <header class="coa-document-head">
+      <h2>Chart Of A/C</h2>
+      <div class="coa-document-meta">{{ now()->format('d-M-y') }}<br>Code range: {{ $startCode }}–{{ $endCode }}</div>
+    </header>
+    <table class="coa-ledger-table">
+      <colgroup><col><col></colgroup>
+      <thead class="coa-visually-hidden"><tr><th>Account Code</th><th>Account Name</th></tr></thead>
+      @forelse($accountGroups as $groupTitle=>$groupAccounts)
+        <tbody>
+          <tr class="coa-ledger-group"><th colspan="2">{{ $groupTitle }}</th></tr>
+          @foreach($groupAccounts as $account)
+            <tr class="coa-ledger-row {{ $account->parent_id ? 'indented' : '' }}">
+              <td>{{ $account->code }}</td>
+              <td>{{ $account->name }}</td>
+            </tr>
+          @endforeach
+        </tbody>
+      @empty
+        <tbody><tr><td class="coa-empty" colspan="2">No accounts exist in this code range.</td></tr></tbody>
+      @endforelse
+    </table>
   </section>
 
-  <section class="coa-card coa-form-card">
-    <h2>Add Account</h2>
-    <form method="post" action="{{ route('chart-accounts.store') }}">
+  <details id="coa-management" class="coa-management">
+    <summary>Manage Chart Accounts · Add, edit, and configure posting accounts</summary>
+    <div class="coa-admin-content">
+      <h2>Add Account</h2>
+      <form method="post" action="{{ route('chart-accounts.store') }}">
       @csrf
       <div class="coa-form-grid">
         <div class="coa-field"><label for="new-code">Four-digit code</label><input id="new-code" name="code" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" value="{{ old('code') }}" required></div>
@@ -70,16 +121,13 @@
         <div class="coa-field"><label for="new-role">Automatic posting role</label><select id="new-role" name="posting_role"><option value="">No automatic role</option>@foreach($postingRoles as $key=>$label)<option value="{{ $key }}" @selected(old('posting_role')===$key)>{{ $label }}</option>@endforeach</select></div>
         <div class="coa-field"><label for="new-party-type">Party control account</label><select id="new-party-type" name="party_type"><option value="">Not a party control account</option>@foreach($partyTypes as $type=>$category)<option value="{{ $type }}" @selected(old('party_type')===$type)>{{ $type }}</option>@endforeach</select></div>
       </div>
-      <label class="coa-inline" style="margin-top:12px"><input type="hidden" name="is_active" value="0"><input type="checkbox" name="is_active" value="1" checked> Active</label>
+      <label class="coa-inline"><input type="hidden" name="is_active" value="0"><input type="checkbox" name="is_active" value="1" checked> Active</label>
       <div class="coa-submit"><button class="coa-btn primary" type="submit">Add Account</button></div>
-    </form>
-    <p class="coa-help">Parent accounts group balances but cannot receive postings. Assign automatic roles only to active leaf accounts. Contact subledgers are allocated beneath Receivables and Payables.</p>
-  </section>
-
-  <section class="coa-card">
-    <h2>Accounts ({{ $accounts->count() }})</h2>
-    <div class="coa-table-wrap">
-      <table class="coa-table">
+      </form>
+      <p class="coa-help">Parent accounts group balances but cannot receive postings. Assign automatic roles only to active leaf accounts. Contact subledgers are allocated beneath Receivables and Payables.</p>
+      <h2 style="margin-top:26px">Accounts ({{ $accounts->count() }})</h2>
+      <div class="coa-admin-table-wrap">
+      <table class="coa-admin-table">
         <thead><tr><th>Code</th><th>Account</th><th>Category</th><th>Parent</th><th>Normal</th><th>Posting role</th><th>Status</th><th class="num">Debit</th><th class="num">Credit</th><th>Edit</th></tr></thead>
         <tbody>
         @forelse($accounts as $account)
@@ -128,8 +176,9 @@
         @endforelse
         </tbody>
       </table>
+      </div>
     </div>
-  </section>
+  </details>
 </main>
 </body>
 </html>

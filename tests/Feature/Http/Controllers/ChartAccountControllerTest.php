@@ -15,14 +15,20 @@ class ChartAccountControllerTest extends TestCase
 
     public function test_chart_of_accounts_renders_four_digit_hierarchy_and_all_categories(): void
     {
+        $buyer = Party::create(['type' => 'Buyer', 'name' => 'Visible Buyer']);
+        app(ChartAccountService::class)->ensurePartyAccount($buyer);
+
         $response = $this->get(route('accounts.report', 'chart-of-accounts'));
 
         $response->assertOk()
-            ->assertSee('Chart of Accounts')
+            ->assertSee('Chart Of A/C')
             ->assertSee('1000')
             ->assertSee('9000')
-            ->assertSee('Taxes and Statutory Accounts')
+            ->assertSee('Taxes and Statutory Accounts A/C')
+            ->assertSee('BUYER A/C')
+            ->assertSee('Visible Buyer')
             ->assertSee('Accounts Receivable')
+            ->assertSee('Add / Edit Accounts')
             ->assertSee('Add Account');
     }
 
