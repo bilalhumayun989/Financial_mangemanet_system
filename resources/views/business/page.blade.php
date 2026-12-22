@@ -172,10 +172,11 @@
           <div class="bp-field"><label for="contract_number">Sale Contract # *</label><select class="bp-select" id="contract_number" name="contract_number" required><option value="">Select contract</option>@foreach($saleContracts as $contract)<option value="{{ $contract->contract_number }}" data-buyer="{{ $contract->party_id }}" data-broker="{{ $contract->broker_id }}" data-yarn="{{ $contract->yarn_type }}" data-rate="{{ $contract->unit_price }}" data-remaining="{{ $contract->remaining_quantity }}" @selected(old('contract_number')===$contract->contract_number)>{{ $contract->contract_number }} · {{ $contract->party?->name }} · {{ number_format((float)$contract->remaining_quantity,3) }} bags remaining</option>@endforeach</select></div>
           <div class="bp-field"><label for="delivery_order_number">D.O. # *</label><input class="bp-input" id="delivery_order_number" name="delivery_order_number" maxlength="60" required value="{{ old('delivery_order_number') }}"></div>
         @endif
+        @php($defaultEntryType = old('entry_type', request('entry_type', $pageKey === 'drawings' ? 'Home Expense' : null)))
         <div class="bp-field"><label for="entry_type">Entry Type</label>
           <select class="bp-select" id="entry_type" name="entry_type">
             <option value="">Select type</option>
-            @foreach(['Inward','Credit Slip','Debit Slip','Outward','Cash In','Cash Out','Deposit','Withdrawal','Asset','Liability','Income','Expense'] as $type)<option>{{ $type }}</option>@endforeach
+            @foreach(['Inward','Credit Slip','Debit Slip','Outward','Cash In','Cash Out','Deposit','Withdrawal','Asset','Liability','Income','Expense','Home Expense'] as $type)<option value="{{ $type }}" @selected($defaultEntryType === $type)>{{ $type }}</option>@endforeach
           </select>
         </div>
         <div class="bp-field span2"><label for="description">Description *</label><input class="bp-input" id="description" name="description" maxlength="200" required value="{{ old('description') }}"></div>
@@ -219,13 +220,25 @@
     </div>
     <div class="bp-table-scroll">
       <table class="bp-table">
-        <thead><tr><th>Date</th><th>{{ in_array($pageKey,['purchase-contract','delivery-order'],true)?($pageKey==='delivery-order'?'D.O. #':'Contract #'):'Reference' }}</th>@if($pageKey==='delivery-order')<th>Contract #</th>@endif<th>Description</th><th>{{ $pageKey==='purchase-contract'?'Supplier':($pageKey==='delivery-order'?'Buyer':'Party') }}</th>@if(in_array($pageKey,['purchase-contract','delivery-order'],true))<th>Broker</th>@endif<th>Qty</th><th>Amount</th><th>Actions</th></tr></thead>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>{{ in_array($pageKey,['purchase-contract','delivery-order'],true)?($pageKey==='delivery-order'?'D.O. #':'Contract #'):'Reference' }}</th>
+            @if($pageKey==='delivery-order')<th>Contract #</th>@endif
+            @if($pageKey==='cash-detail')<th>Entry Type</th>@endif
+            <th>Description</th>
+            <th>{{ $pageKey==='purchase-contract'?'Supplier':($pageKey==='delivery-order'?'Buyer':'Party') }}</th>
+            @if(in_array($pageKey,['purchase-contract','delivery-order'],true))<th>Broker</th>@endif
+            <th>Qty</th><th>Amount</th><th>Actions</th>
+          </tr>
+        </thead>
         <tbody>
           @forelse($entries as $entry)
           <tr>
             <td>{{ $entry->entry_date->format('Y-m-d') }}</td>
             <td>{{ $entry->reference ?: 'â€”' }}</td>
             @if($pageKey==='delivery-order')<td>{{ $entry->contract_number ?: '—' }}</td>@endif
+            @if($pageKey==='cash-detail')<td>{{ $entry->entry_type ?: 'â€”' }}</td>@endif
             <td>{{ $entry->description }}</td>
             <td>{{ optional($parties->firstWhere('id',$entry->party_id))->name ?: '—' }}</td>
             @if(in_array($pageKey,['purchase-contract','delivery-order'],true))<td>{{ optional($parties->firstWhere('id',$entry->broker_id))->name ?: '—' }}</td>@endif
@@ -237,7 +250,7 @@
             </td>
           </tr>
           @empty
-          <tr class="empty-row"><td colspan="{{ $pageKey==='delivery-order'?9:($pageKey==='purchase-contract'?8:7) }}">No entries saved yet.</td></tr>
+          <tr class="empty-row"><td colspan="{{ $pageKey==='delivery-order'?9:($pageKey==='purchase-contract'?8:($pageKey==='cash-detail'?8:7)) }}">No entries saved yet.</td></tr>
           @endforelse
         </tbody>
       </table>

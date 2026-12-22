@@ -189,6 +189,18 @@
         </div>
       </div>
 
+      {{-- EXPENSES --}}
+      <div class="nav-menu" role="none">
+        <button class="nav-menu-btn" type="button" aria-haspopup="true" aria-expanded="false" role="menuitem">
+          EXPENSE<span class="chevron" aria-hidden="true">&#9662;</span>
+        </button>
+        <div class="nav-dropdown" role="menu">
+          <div class="nav-drop-heading">Enter Expense</div>
+          <a class="nav-drop-item" role="menuitem" href="{{ route('business.page', ['page' => 'cash-detail', 'entry_type' => 'Expense']) }}"><span>Business Expense</span></a>
+          <a class="nav-drop-item" role="menuitem" href="{{ route('business.page', ['page' => 'cash-detail', 'entry_type' => 'Home Expense']) }}"><span>Home Expense</span></a>
+        </div>
+      </div>
+
       <a class="nav-menu-btn nav-direct" role="menuitem" href="{{ route('parties.index') }}" data-shortcut="1">ADD PARTY <span class="nav-drop-shortcut">Alt+1</span></a>
 
       {{-- SALE --}}
@@ -270,22 +282,6 @@
           <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','stock-report') }}"><span>Stock Report</span></a>
           <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','not-lifted-dos-setup') }}" data-shortcut="X"><span>Not Lifted D.O's (Set)</span><span class="nav-drop-shortcut">Alt+X</span></a>
           <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','stock-not-lifted') }}" data-shortcut="C"><span>Stock Not Lifted</span><span class="nav-drop-shortcut">Alt+C</span></a>
-        </div>
-      </div>
-
-      {{-- SEARCH --}}
-      <div class="nav-menu" role="none">
-        <button class="nav-menu-btn" type="button" aria-haspopup="true" aria-expanded="false" role="menuitem">
-          SEARCH<span class="chevron" aria-hidden="true">&#9662;</span>
-        </button>
-        <div class="nav-dropdown" role="menu">
-          <div class="nav-drop-heading">Search</div>
-          <a class="nav-drop-item" role="menuitem"
-             href="{{ route('business.page','searching-program') }}"
-             data-shortcut="V">
-            <span>Search Entries</span>
-            <span class="nav-drop-shortcut">Alt+V</span>
-          </a>
         </div>
       </div>
 

@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Accounting\JournalPostingService;
 use App\Accounting\YearEndProfitDistributionService;
+use App\Models\BusinessEntry;
 use App\Models\YearEndClose;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class YearEndProfitDistributionController extends Controller
@@ -20,7 +23,7 @@ class YearEndProfitDistributionController extends Controller
         'balance-sheet' => 'Balance Sheet',
     ];
 
-    public function index(Request $request, YearEndProfitDistributionService $distribution): View
+    public function index(Request $request, YearEndProfitDistributionService $distribution, JournalPostingService $posting): View
     {
         $validated = $request->validate([
             'from' => ['nullable', 'date'],
@@ -37,7 +40,9 @@ class YearEndProfitDistributionController extends Controller
             ])->withErrors(['from' => 'The start date must be on or before the end date.']);
         }
 
+        $legacyPostingWarnings = $this->postLegacyTransactions($from->toDateString(), $to->toDateString(), $posting);
         $preview = $distribution->preview($from, $to);
+        $preview['warnings'] = [...$preview['warnings'], ...$legacyPostingWarnings];
         $latestPeriod = YearEndClose::query()
             ->whereDate('from_date', $from->toDateString())
             ->whereDate('to_date', $to->toDateString())
@@ -58,6 +63,50 @@ class YearEndProfitDistributionController extends Controller
             'latestPeriod' => $latestPeriod,
             'periodHistory' => YearEndClose::query()->latest('id')->limit(20)->get(),
         ]);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function postLegacyTransactions(string $from, string $to, JournalPostingService $posting): array
+    {
+        $warnings = [];
+        BusinessEntry::query()
+            ->where('posted', true)
+            ->whereDate('entry_date', '>=', $from)
+            ->whereDate('entry_date', '<=', $to)
+            ->whereIn('page', ['purchase-voucher', 'sale-voucher', 'delivery-order', 'bags-purchase', 'bags-sale'])
+            ->whereExists(fn ($query) => $query->selectRaw('1')
+                ->from('parties')
+                ->whereColumn('parties.id', 'business_entries.party_id')
+                ->where(function ($types): void {
+                    $types->where(function ($purchase): void {
+                        $purchase->whereIn('business_entries.page', ['purchase-voucher', 'bags-purchase'])
+                            ->where('parties.type', 'Supplier');
+                    })->orWhere(function ($sale): void {
+                        $sale->whereIn('business_entries.page', ['sale-voucher', 'delivery-order', 'bags-sale'])
+                            ->where('parties.type', 'Buyer');
+                    });
+                }))
+            ->whereNotExists(fn ($query) => $query->selectRaw('1')
+                ->from('year_end_closes')
+                ->where('status', 'closed')
+                ->whereColumn('year_end_closes.from_date', '<=', 'business_entries.entry_date')
+                ->whereColumn('year_end_closes.to_date', '>=', 'business_entries.entry_date'))
+            ->whereNotExists(fn ($query) => $query->selectRaw('1')
+                ->from('journal_entries')
+                ->whereColumn('journal_entries.source_business_entry_id', 'business_entries.id'))
+            ->orderBy('id')
+            ->get()
+            ->each(function (BusinessEntry $entry) use ($posting, &$warnings): void {
+                try {
+                    $posting->sync($entry);
+                } catch (ValidationException $exception) {
+                    $warnings[] = 'Saved transaction '.$entry->reference.' could not be added to the accounting reports: '.$exception->getMessage();
+                }
+            });
+
+        return $warnings;
     }
 
     public function close(Request $request, YearEndProfitDistributionService $distribution): RedirectResponse

@@ -84,8 +84,6 @@
     <button class="ptb-icon" type="button" data-tool-action="new" aria-label="New" title="New"><svg viewBox="0 0 20 20"><path d="M10 3v14M3 10h14"/></svg></button>
     <button class="ptb-icon" type="button" data-tool-action="delete" aria-label="Delete" title="Delete"><svg viewBox="0 0 20 20"><path d="M3 5h14M7 5V3h6v2M5 5l1 12h8l1-12"/></svg></button>
     <span class="ptb-sep"></span>
-    <button class="ptb-icon" type="button" data-tool-action="search" aria-label="Search" title="Search"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg></button>
-    <span class="ptb-sep"></span>
     <button class="ptb-icon" type="button" data-tool-action="first" aria-label="First" title="First"><svg viewBox="0 0 20 20"><path d="M4 3v14M16 4l-7 6 7 6"/></svg></button>
     <button class="ptb-icon" type="button" data-tool-action="previous" aria-label="Previous" title="Previous"><svg viewBox="0 0 20 20"><path d="m13 4-7 6 7 6"/></svg></button>
     <button class="ptb-icon" type="button" data-tool-action="next" aria-label="Next" title="Next"><svg viewBox="0 0 20 20"><path d="m7 4 7 6-7 6"/></svg></button>

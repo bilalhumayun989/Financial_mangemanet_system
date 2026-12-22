@@ -153,6 +153,9 @@ class JournalPostingService
         if ($type === 'expense') {
             return $this->pair($this->role('operating_expenses'), $this->role('cash_in_hand'), $amount, $entry->description);
         }
+        if ($type === 'home expense') {
+            return $this->pair($this->role('home_expenses'), $this->role('cash_in_hand'), $amount, $entry->description);
+        }
         if ($type === 'asset') {
             return $this->pair($this->role('inventory'), $this->role('cash_in_hand'), $amount, $entry->description);
         }
@@ -203,7 +206,7 @@ class JournalPostingService
 
     private function saleLines(BusinessEntry $entry, float $amount): array
     {
-        if (! $entry->confirmed_at) {
+        if (! $entry->confirmed_at && $entry->page !== 'bags-sale') {
             throw ValidationException::withMessages(['confirmed_at' => 'Confirm the D.O. before posting the sale.']);
         }
 

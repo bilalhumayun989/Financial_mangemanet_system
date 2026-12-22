@@ -11,12 +11,14 @@
     .ye-head{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:20px 24px;margin-bottom:16px;flex-wrap:wrap}
     .ye-head h1{margin:0;color:#153a62;font-size:25px}.ye-head p{margin:6px 0 0;color:#64748b;font-size:13px}
     .ye-actions,.ye-filter,.ye-period-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+    .ye-statement-nav{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 14px}.ye-statement-link{display:inline-flex;align-items:center;min-height:34px;padding:7px 11px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#334155;font-size:11px;font-weight:650;text-decoration:none}.ye-statement-link:hover,.ye-statement-link:focus-visible{border-color:#14b8a6;background:#f0fdfa;color:#0f172a;outline:none}.ye-statement-link[aria-current="page"]{border-color:#0f172a;background:#0f172a;color:#fff}
     .ye-btn{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:8px 14px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#243b58;font:600 12px Inter,Arial,sans-serif;text-decoration:none;cursor:pointer}
     .ye-btn.primary{background:#0f172a;border-color:#0f172a;color:#fff}.ye-btn.danger{border-color:#fecaca;background:#fff7f7;color:#b91c1c}.ye-btn:disabled{opacity:.5;cursor:not-allowed}
     .ye-card{padding:20px;margin-bottom:16px}.ye-filter{align-items:flex-end}.ye-field{display:flex;flex-direction:column;gap:5px}.ye-field label{font-size:10px;font-weight:750;color:#64748b;text-transform:uppercase;letter-spacing:.04em}.ye-field input,.ye-field select,.ye-field textarea{min-height:38px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#172b45;font:13px Inter,Arial,sans-serif}.ye-field textarea{min-height:64px;min-width:min(400px,80vw);resize:vertical}
     .ye-alert{padding:12px 15px;border:1px solid #86efac;border-radius:8px;background:#f0fdf4;color:#166534;margin-bottom:14px;font-size:13px}.ye-errors,.ye-warnings{padding:12px 15px;border:1px solid #fca5a5;border-radius:8px;background:#fef2f2;color:#991b1b;margin-bottom:14px;font-size:13px}.ye-warnings{border-color:#fcd34d;background:#fffbeb;color:#92400e}.ye-errors ul,.ye-warnings ul{margin:6px 0 0;padding-left:20px}
     .ye-status{display:inline-flex;padding:5px 9px;border-radius:99px;background:#ecfdf5;color:#166534;font-size:11px;font-weight:750;text-transform:uppercase}.ye-status.reopened{background:#fff7ed;color:#9a3412}
     .ye-report{scroll-margin-top:70px}.ye-report h2{margin:0 0 5px;color:#173b63;font-size:18px}.ye-subtitle{margin:0 0 14px;color:#64748b;font-size:12px}
+    .ye-result{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;margin:0 0 14px;border:1px solid;border-radius:9px;font-size:13px;font-weight:750}.ye-result.profit{border-color:#86efac;background:#f0fdf4;color:#166534}.ye-result.loss{border-color:#fca5a5;background:#fef2f2;color:#991b1b}.ye-result strong{font-size:18px;font-variant-numeric:tabular-nums}
     .ye-table-wrap{overflow:auto}.ye-table{width:100%;border-collapse:collapse;font-size:12.5px;white-space:nowrap}.ye-table th{text-align:left;padding:10px;background:#f8fafc;color:#64748b;font-size:10px;text-transform:uppercase;border-bottom:1px solid #e2e8f0}.ye-table td{padding:10px;border-bottom:1px solid #edf1f5;color:#334155}.ye-table tfoot td{font-weight:750;background:#f1f5f9}.ye-table .num{text-align:right;font-variant-numeric:tabular-nums}.ye-empty{text-align:center;color:#94a3b8!important;padding:22px!important}.ye-period{padding:14px 16px;margin:8px 0}.ye-period p{margin:4px 0;color:#475569;font-size:12px}
     .ye-period-actions{justify-content:space-between;align-items:flex-end}.ye-audit-history>summary{cursor:pointer;color:#173b63;font-weight:700}
     @media(max-width:560px){.ye-wrap{padding:16px 12px 32px}.ye-head{padding:17px;align-items:flex-start}.ye-head h1{font-size:21px}.ye-card{padding:15px}}
@@ -33,6 +35,12 @@
       <button class="ye-btn" type="button" onclick="window.print()">Print</button>
     </div>
   </header>
+
+  <nav class="ye-statement-nav" aria-label="Year-end statements">
+    @foreach($statementLabels as $statementKey => $statementLabel)
+      <a class="ye-statement-link" href="{{ route('year-end.index',['from'=>$from->toDateString(),'to'=>$to->toDateString(),'statement'=>$statementKey]) }}" @if($statement===$statementKey) aria-current="page" @endif>{{ $statementLabel }}</a>
+    @endforeach
+  </nav>
 
   @if(session('success'))<div class="ye-alert" role="status">{{ session('success') }}</div>@endif
   @if($errors->any())<div class="ye-errors" role="alert"><strong>Could not complete the request.</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
@@ -94,6 +102,10 @@
   @if($statement==='profit-loss')
   <section id="profit-loss-account" class="ye-card ye-report">
     <h2>P&amp;L A/C</h2><p class="ye-subtitle">Gross result plus other income, less operating expenses and other expenses.</p>
+    <div class="ye-result {{ $preview['summary']['net_business_profit']<0?'loss':'profit' }}" role="status">
+      <span>NET BUSINESS {{ $preview['summary']['net_business_profit']<0?'LOSS':'PROFIT' }} BEFORE HOME EXPENSES</span>
+      <strong>Rs {{ number_format(abs($preview['summary']['net_business_profit']),2) }}</strong>
+    </div>
     <div class="ye-table-wrap"><table class="ye-table">
       <thead><tr><th>Code</th><th>Account</th><th>Balance</th><th class="num">Amount (Rs)</th></tr></thead>
       <tbody>
@@ -102,7 +114,7 @@
         @foreach($preview['statements']['profit_loss']['business_expenses'] as $row)<tr><td>{{ $row['code'] }}</td><td>{{ $row['name'] }} · Business Expense</td><td>{{ $row['normal'] }}</td><td class="num">{{ $row['normal']==='Dr'?'(' : '' }}{{ number_format($row['amount'],2) }}{{ $row['normal']==='Dr'?')' : '' }}</td></tr>@endforeach
         @foreach($preview['statements']['profit_loss']['other_expenses'] as $row)<tr><td>{{ $row['code'] }}</td><td>{{ $row['name'] }} · Other Expense</td><td>{{ $row['normal'] }}</td><td class="num">{{ $row['normal']==='Dr'?'(' : '' }}{{ number_format($row['amount'],2) }}{{ $row['normal']==='Dr'?')' : '' }}</td></tr>@endforeach
       </tbody>
-      <tfoot><tr><td colspan="3">Net Business {{ $preview['summary']['net_business_profit']<0?'Loss':'Profit' }} before Home Expenses</td><td class="num">{{ number_format(abs($preview['summary']['net_business_profit']),2) }}</td></tr></tfoot>
+      <tfoot><tr><td colspan="3">NET BUSINESS {{ $preview['summary']['net_business_profit']<0?'LOSS':'PROFIT' }} BEFORE HOME EXPENSES</td><td class="num">Rs {{ number_format(abs($preview['summary']['net_business_profit']),2) }}</td></tr></tfoot>
     </table></div>
   </section>
   @endif
