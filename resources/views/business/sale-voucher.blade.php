@@ -104,11 +104,11 @@
 
     <div class="sv-body">
       <div class="sv-line-fields">
-        <div class="sv-field"><label>Code</label><input class="voucher-focus" id="quality_code" name="quality_code" maxlength="40" readonly value="{{ old('quality_code') }}" placeholder="From contract"></div>
-        <div class="sv-field"><label>Quality Description</label><input class="voucher-focus" id="yarn_type" name="yarn_type" maxlength="100" readonly value="{{ old('yarn_type') }}" placeholder="From contract"></div>
-        <div class="sv-field"><label>Qty *</label><input class="voucher-focus" id="quantity" name="quantity" type="number" step="0.001" min="0" required readonly value="{{ old('quantity') }}"></div>
+        <div class="sv-field"><label>Code</label><input class="voucher-focus" id="quality_code" name="quality_code" maxlength="40" value="{{ old('quality_code') }}" placeholder="Optional quality code"></div>
+        <div class="sv-field"><label>Quality Description</label><input class="voucher-focus" id="yarn_type" name="yarn_type" maxlength="100" value="{{ old('yarn_type') }}" placeholder="Enter quality"></div>
+        <div class="sv-field"><label>Qty *</label><input class="voucher-focus" id="quantity" name="quantity" type="number" step="0.001" min="0.001" required value="{{ old('quantity') }}"></div>
         <div class="sv-field"><label>Rate *</label><input class="voucher-focus calc" id="unit_price" name="unit_price" type="number" step="0.01" min="0" required value="{{ old('unit_price') }}"></div>
-        <div class="sv-field"><label>Amount</label><input id="amount" name="amount" type="number" readonly value="" placeholder="Auto"></div>
+        <div class="sv-field"><label>Amount</label><input id="amount" name="amount" type="number" readonly value="{{ number_format((float) old('quantity', 0) * (float) old('unit_price', 0), 2, '.', '') }}" placeholder="Auto"></div>
       </div>
 
       <input type="hidden" id="description" name="description" value="{{ old('description') }}">
@@ -180,6 +180,7 @@ const amountInput=document.getElementById('amount');
 const contracts=@json($saleContractOptions);
 const buyers=@json($buyers->map(fn($b)=>['id'=>$b->id,'code'=>$b->account_code,'name'=>$b->name])->values());
 const contractSearch=document.getElementById('contract-search'),contractId=document.getElementById('contract_number'),contractOptions=document.getElementById('contract-options');
+contractSearch.required=false;
 const buyerSearch=document.getElementById('buyer-search'),partyId=document.getElementById('party_id'),buyerOptions=document.getElementById('buyer-options');
 let selected=null,buyerAutocomplete;
 const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -272,7 +273,7 @@ function clearContract(){
 function selectContract(contract){
   contractId.value=contract.number;
   document.getElementById('broker-name').value=contract.broker_name||'No broker assigned';
-  document.getElementById('quantity').value=contract.quantity;
+  document.getElementById('quantity').value='';
   document.getElementById('quality_code').value=contract.quality_code||'';
   document.getElementById('yarn_type').value=contract.yarn_type||'';
   document.getElementById('unit_price').value=contract.unit_price;
@@ -311,6 +312,7 @@ function calc(){
   document.getElementById('total-text').textContent='Rs '+base.toFixed(2);
 }
 document.getElementById('unit_price').addEventListener('input',calc);
+document.getElementById('quantity').addEventListener('input',calc);
 function clearForm(){
   selected=null;form.action='{{ route('business.store',$pageKey) }}';method.value='POST';
   save.textContent='Save Voucher';del.hidden=true;form.reset();
@@ -339,7 +341,6 @@ del.addEventListener('click',()=>selected&&removeEntry(selected.id));
 
 focusFields.forEach((field,i)=>field.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();i===focusFields.length-1?form.requestSubmit():focusFields[i+1]?.focus()}}));
 form.addEventListener('submit',event=>{
-  if(!contractId.value){event.preventDefault();contractSearch.setCustomValidity('Choose a contract from the list');contractSearch.reportValidity()}
   if(!partyId.value){event.preventDefault();buyerSearch.setCustomValidity('Choose a buyer from the list');buyerSearch.reportValidity()}
 });
 form.addEventListener('input',()=>form.dataset.dirty='true');

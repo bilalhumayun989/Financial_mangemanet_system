@@ -196,10 +196,10 @@ class YearEndProfitDistributionService
         }
 
         $shareTotal = (int) $partners->sum(fn (ChartAccount $partner): int => (int) round((float) $partner->profit_share_percentage * 100));
-        if ($partners->isNotEmpty() && $shareTotal > 10000) {
-            $warnings[] = 'Active partner profit-sharing percentages cannot total more than 100%. Current total: '.number_format($shareTotal / 100, 2).'%.';
+        if ($partners->isNotEmpty() && $shareTotal !== 10000) {
+            $warnings[] = 'Active partner profit-sharing percentages must total exactly 100%. Current total: '.number_format($shareTotal / 100, 2).'%.';
         }
-        $companyOwnerShare = round(max(0, 10000 - $shareTotal) / 100, 2);
+        $companyOwnerShare = 0.0;
         foreach ($partners as $partner) {
             if ($partner->profit_share_percentage === null) {
                 $warnings[] = 'Set a profit-sharing percentage for '.$partner->name.'.';
@@ -269,7 +269,10 @@ class YearEndProfitDistributionService
                 'amount' => $share,
             ];
         }
-        $companyOwnerNetDebit = $distributableNetDebit >= 0 ? $remainingResult : -$remainingResult;
+        $partnerAllocationTotal = round(array_sum(array_column($shareAllocations, 'amount')), 2);
+        $companyOwnerNetDebit = $distributableNetDebit >= 0
+            ? round(abs($distributableNetDebit) - $partnerAllocationTotal, 2)
+            : -round(abs($distributableNetDebit) - $partnerAllocationTotal, 2);
 
         $closingLines = [];
         foreach ($categoryRows['revenue'] as $row) {

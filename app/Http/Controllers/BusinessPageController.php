@@ -64,7 +64,10 @@ class BusinessPageController extends Controller
         $parties = $availableParties->whereIn('type', $partyTypes)->values();
         $saleContracts = BusinessEntry::where('page', 'sale-contract')->with(['party', 'broker'])->orderByDesc('entry_date')->get();
         $saleContracts->each(function ($contract) {
-            $dispatches = BusinessEntry::whereIn('page', ['sale-voucher', 'delivery-order'])->where('contract_number', $contract->contract_number)->get();
+            $dispatches = BusinessEntry::whereIn('page', ['sale-voucher', 'delivery-order'])
+                ->where('contract_number', $contract->contract_number)
+                ->whereNotNull('confirmed_at')
+                ->get();
             $issued = $dispatches->unique(fn ($entry) => $entry->delivery_order_number ?: $entry->reference ?: 'entry:'.$entry->id)->sum('quantity');
             $contract->setAttribute('issued_quantity', (float) $issued);
             $contract->setAttribute('remaining_quantity', max(0, (float) $contract->quantity - (float) $issued));
@@ -270,7 +273,7 @@ class BusinessPageController extends Controller
             'contract_number' => $request->route('page') === 'sale-contract'
                 ? ['required', 'string', 'max:60', $contractUnique]
                 : (in_array($request->route('page'), ['sale-voucher', 'delivery-order'], true)
-                    ? ['required', 'string', 'max:60', Rule::exists('business_entries', 'contract_number')->where('page', 'sale-contract')]
+                    ? ['nullable', 'string', 'max:60', Rule::exists('business_entries', 'contract_number')->where('page', 'sale-contract')]
                     : ($request->route('page') === 'purchase-voucher'
                         ? ['nullable', 'string', 'max:60', Rule::exists('business_entries', 'reference')->where('page', 'purchase-contract')]
                         : ['nullable', 'string', 'max:60'])),
@@ -406,10 +409,18 @@ class BusinessPageController extends Controller
 
         $contract = BusinessEntry::where('page', 'sale-contract')->where('contract_number', $data['contract_number'] ?? null)->first();
         if (! $contract) {
-            throw ValidationException::withMessages(['contract_number' => 'Select a saved sale contract before issuing this delivery order.']);
+            if (empty($data['party_id'])) {
+                throw ValidationException::withMessages(['party_id' => 'Choose a buyer for a delivery order without a contract.']);
+            }
+            $available = $this->inventoryBalance() + ($editing ? (float) $editing->quantity : 0);
+            if ((float) ($data['quantity'] ?? 0) > $available) {
+                throw ValidationException::withMessages(['quantity' => "Only {$available} bags are currently in stock."]);
+            }
+
+            return;
         }
-        if (abs((float) $contract->quantity - (float) ($data['quantity'] ?? 0)) > 0.0005) {
-            throw ValidationException::withMessages(['quantity' => 'Quantity must match the selected sale contract.']);
+        if ((float) ($data['quantity'] ?? 0) > (float) $contract->quantity) {
+            throw ValidationException::withMessages(['quantity' => 'Delivery quantity cannot exceed the contract quantity.']);
         }
         if (trim((string) ($data['yarn_type'] ?? '')) !== trim((string) $contract->yarn_type)) {
             throw ValidationException::withMessages(['yarn_type' => 'Quality must match the selected sale contract.']);
@@ -421,7 +432,10 @@ class BusinessPageController extends Controller
             throw ValidationException::withMessages(['party_id' => 'The buyer must match the selected sale contract.']);
         }
 
-        $dispatches = BusinessEntry::whereIn('page', ['sale-voucher', 'delivery-order'])->where('contract_number', $contract->contract_number)->get();
+        $dispatches = BusinessEntry::whereIn('page', ['sale-voucher', 'delivery-order'])
+            ->where('contract_number', $contract->contract_number)
+            ->whereNotNull('confirmed_at')
+            ->get();
         $dispatches = $dispatches->reject(fn ($row) => $editing && $row->id === $editing->id);
         $dispatchKey = $data['delivery_order_number'] ?: ($data['reference'] ?? null);
         $sameDispatch = $dispatchKey ? $dispatches->filter(fn ($row) => ($row->delivery_order_number ?: $row->reference) === $dispatchKey) : collect();
