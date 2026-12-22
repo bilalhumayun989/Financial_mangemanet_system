@@ -13,10 +13,13 @@ class ChartAccountController extends Controller
 {
     public function store(Request $request): RedirectResponse
     {
-        $data = $this->validated($request);
-        $this->validateHierarchy($data, null, $request->boolean('is_active'));
+        DB::transaction(function () use ($request): void {
+            ChartAccount::query()->whereNotNull('party_type')->lockForUpdate()->get();
+            $data = $this->validated($request);
+            $this->validateHierarchy($data, null, $request->boolean('is_active'));
+            $this->validatePartyRange($data, null);
+            $this->validateCodeNotReservedByPartyRange($data['code']);
 
-        DB::transaction(function () use ($data, $request): void {
             ChartAccount::query()->create([
                 ...$data,
                 'is_active' => $request->boolean('is_active'),
@@ -30,25 +33,39 @@ class ChartAccountController extends Controller
 
     public function update(Request $request, ChartAccount $chartAccount): RedirectResponse
     {
-        $data = $this->validated($request, $chartAccount);
-        $this->validateHierarchy($data, $chartAccount, $request->boolean('is_active'));
+        DB::transaction(function () use ($request, $chartAccount): void {
+            ChartAccount::query()->whereNotNull('party_type')->lockForUpdate()->get();
+            $chartAccount = ChartAccount::query()->lockForUpdate()->findOrFail($chartAccount->id);
+            $data = $this->validated($request, $chartAccount);
+            $this->validateHierarchy($data, $chartAccount, $request->boolean('is_active'));
+            $this->validatePartyRange($data, $chartAccount);
 
-        if ($chartAccount->children()->exists() && ($data['posting_role'] ?? null)) {
-            throw ValidationException::withMessages([
-                'posting_role' => 'Parent accounts cannot have posting roles. Assign the role to an active leaf account.',
-            ]);
-        }
+            $isPartySubledger = $chartAccount->party_id
+                || ($chartAccount->is_system && $chartAccount->parent()->whereNotNull('party_type')->exists());
+            $this->validateCodeNotReservedByPartyRange($data['code'], $chartAccount);
+            if ($isPartySubledger && $data['code'] !== $chartAccount->code) {
+                throw ValidationException::withMessages([
+                    'code' => 'Party ledger codes are assigned automatically and cannot be changed manually.',
+                ]);
+            }
 
-        if ($chartAccount->party_id) {
-            $data['name'] = $chartAccount->name;
-            $data['parent_id'] = $chartAccount->parent_id;
-            $data['category'] = $chartAccount->category;
-            $data['normal_balance'] = $chartAccount->normal_balance;
-            $data['party_type'] = null;
-            $data['posting_role'] = null;
-        }
+            if ($chartAccount->children()->exists() && ($data['posting_role'] ?? null)) {
+                throw ValidationException::withMessages([
+                    'posting_role' => 'Parent accounts cannot have posting roles. Assign the role to an active leaf account.',
+                ]);
+            }
 
-        DB::transaction(function () use ($chartAccount, $data, $request): void {
+            if ($isPartySubledger) {
+                $data['name'] = $chartAccount->name;
+                $data['parent_id'] = $chartAccount->parent_id;
+                $data['category'] = $chartAccount->category;
+                $data['normal_balance'] = $chartAccount->normal_balance;
+                $data['party_type'] = null;
+                $data['party_code_start'] = null;
+                $data['party_code_end'] = null;
+                $data['posting_role'] = null;
+            }
+
             $chartAccount->update([
                 ...$data,
                 'is_active' => $request->boolean('is_active'),
@@ -80,6 +97,8 @@ class ChartAccountController extends Controller
                 Rule::in(array_keys(ChartAccount::PARTY_TYPES)),
                 Rule::unique('chart_accounts', 'party_type')->ignore($chartAccount),
             ],
+            'party_code_start' => ['nullable', 'regex:/^[1-9][0-9]{3}$/'],
+            'party_code_end' => ['nullable', 'regex:/^[1-9][0-9]{3}$/'],
             'posting_role' => [
                 'nullable',
                 Rule::in(array_keys(ChartAccount::POSTING_ROLES)),
@@ -173,6 +192,112 @@ class ChartAccountController extends Controller
             && ($chartAccount->category !== $data['category'] || $chartAccount->normal_balance !== $data['normal_balance'])) {
             throw ValidationException::withMessages([
                 'category' => 'The category or normal balance cannot change after transactions have posted to this account.',
+            ]);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function validatePartyRange(array $data, ?ChartAccount $chartAccount): void
+    {
+        $partyType = $data['party_type'] ?? null;
+        $start = $data['party_code_start'] ?? null;
+        $end = $data['party_code_end'] ?? null;
+
+        if (! $partyType) {
+            if ($start || $end) {
+                throw ValidationException::withMessages([
+                    'party_code_start' => 'Party code ranges can only be set on a party control account.',
+                ]);
+            }
+
+            return;
+        }
+
+        if (! $start || ! $end) {
+            throw ValidationException::withMessages([
+                'party_code_start' => 'Enter both the start and end codes for this party range.',
+            ]);
+        }
+
+        if ($start > $end) {
+            throw ValidationException::withMessages([
+                'party_code_end' => 'The end code must be greater than or equal to the start code.',
+            ]);
+        }
+
+        $categoryDigit = (string) (array_search($data['category'], array_keys(ChartAccount::CATEGORIES), true) + 1);
+        if ($start[0] !== $categoryDigit || $end[0] !== $categoryDigit) {
+            throw ValidationException::withMessages([
+                'party_code_start' => 'Party ledger ranges must use the same main category digit as the control account.',
+            ]);
+        }
+
+        if ($chartAccount && $chartAccount->code >= $start && $chartAccount->code <= $end) {
+            throw ValidationException::withMessages([
+                'party_code_start' => 'The party control account code cannot be inside its own ledger range.',
+            ]);
+        }
+
+        $overlapsAnotherRange = ChartAccount::query()
+            ->whereNotNull('party_type')
+            ->whereNotNull('party_code_start')
+            ->whereNotNull('party_code_end')
+            ->when($chartAccount, fn ($query) => $query->where('id', '!=', $chartAccount->id))
+            ->where('party_code_start', '<=', $end)
+            ->where('party_code_end', '>=', $start)
+            ->exists();
+        if ($overlapsAnotherRange) {
+            throw ValidationException::withMessages([
+                'party_code_start' => 'This party account range overlaps another configured party range.',
+            ]);
+        }
+
+        $occupiedByOtherAccounts = ChartAccount::query()
+            ->whereBetween('code', [$start, $end])
+            ->when($chartAccount, function ($query) use ($chartAccount): void {
+                $query->where('id', '!=', $chartAccount->id)
+                    ->where(fn ($accounts) => $accounts->whereNull('party_id')->orWhere('parent_id', '!=', $chartAccount->id));
+            })
+            ->exists();
+        if ($occupiedByOtherAccounts) {
+            throw ValidationException::withMessages([
+                'party_code_start' => 'The selected range contains an account that is not a subledger of this control account.',
+            ]);
+        }
+
+        $existingLedgersOutsideRange = $chartAccount?->children()
+            ->whereNotNull('party_id')
+            ->where(fn ($query) => $query->where('code', '<', $start)->orWhere('code', '>', $end))
+            ->exists();
+        if ($existingLedgersOutsideRange) {
+            throw ValidationException::withMessages([
+                'party_code_start' => 'Move existing party ledgers into the new range before saving this change.',
+            ]);
+        }
+    }
+
+    private function validateCodeNotReservedByPartyRange(string $code, ?ChartAccount $chartAccount = null): void
+    {
+        $control = ChartAccount::query()
+            ->whereNotNull('party_type')
+            ->whereNotNull('party_code_start')
+            ->whereNotNull('party_code_end')
+            ->where('party_code_start', '<=', $code)
+            ->where('party_code_end', '>=', $code)
+            ->first();
+
+        if (! $control) {
+            return;
+        }
+
+        $belongsToControl = $chartAccount
+            && $chartAccount->parent_id === $control->id
+            && ($chartAccount->party_id || $chartAccount->is_system);
+        if (! $belongsToControl) {
+            throw ValidationException::withMessages([
+                'code' => 'This code is reserved for '.$control->party_type.' party ledgers.',
             ]);
         }
     }

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers;
 
+use App\Accounting\ChartAccountService;
 use App\Models\BusinessEntry;
 use App\Models\ChartAccount;
 use App\Models\Party;
@@ -12,60 +13,126 @@ class PartyControllerTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_quick_party_creation_uses_a_preferred_code_and_advances_when_it_is_taken(): void
+    public function test_quick_party_creation_assigns_the_next_code_in_its_configured_range(): void
     {
         $firstResponse = $this->postJson(route('parties.quick-store'), [
             'type' => 'Buyer',
             'name' => 'Quick Buyer One',
-            'preferred_account_code' => '1135',
         ]);
         $secondResponse = $this->postJson(route('parties.quick-store'), [
             'type' => 'Buyer',
             'name' => 'Quick Buyer Two',
-            'preferred_account_code' => '1135',
         ]);
 
         $firstResponse->assertCreated()
             ->assertJsonPath('party.name', 'Quick Buyer One')
-            ->assertJsonPath('party.account_code', '1135');
+            ->assertJsonPath('party.account_code', '1301');
         $secondResponse->assertCreated()
             ->assertJsonPath('party.name', 'Quick Buyer Two')
-            ->assertJsonPath('party.account_code', '1136');
+            ->assertJsonPath('party.account_code', '1302');
 
         $controlAccount = ChartAccount::query()->where('party_type', 'Buyer')->firstOrFail();
         $secondParty = Party::query()->where('name', 'Quick Buyer Two')->firstOrFail();
         $this->assertDatabaseHas('chart_accounts', [
             'party_id' => $secondParty->id,
-            'code' => '1136',
+            'code' => '1302',
             'parent_id' => $controlAccount->id,
         ]);
     }
 
-    public function test_quick_party_creation_maps_an_out_of_range_preferred_code_to_its_party_range(): void
+    public function test_quick_party_creation_uses_the_party_type_range_and_ignores_a_user_supplied_code(): void
     {
         $response = $this->postJson(route('parties.quick-store'), [
-            'type' => 'Buyer',
-            'name' => 'Mapped Buyer',
+            'type' => 'Supplier',
+            'name' => 'Auto Coded Supplier',
             'preferred_account_code' => '1000',
         ]);
 
-        $response->assertCreated()->assertJsonPath('party.account_code', '1131');
+        $response->assertCreated()->assertJsonPath('party.account_code', '2301');
         $this->assertDatabaseHas('parties', [
-            'name' => 'Mapped Buyer',
-            'account_code' => '1131',
+            'name' => 'Auto Coded Supplier',
+            'account_code' => '2301',
         ]);
     }
 
-    public function test_quick_party_creation_rejects_a_malformed_preferred_code_without_creating_a_party(): void
+    public function test_quick_party_creation_derives_type_from_the_selected_code(): void
     {
         $response = $this->postJson(route('parties.quick-store'), [
+            'name' => 'Code Selected Supplier',
+            'account_code' => '2301',
             'type' => 'Buyer',
-            'name' => 'Invalid Code Buyer',
-            'preferred_account_code' => '113',
         ]);
 
-        $response->assertUnprocessable()->assertJsonValidationErrors('preferred_account_code');
-        $this->assertDatabaseMissing('parties', ['name' => 'Invalid Code Buyer']);
+        $response->assertCreated()
+            ->assertJsonPath('party.type', 'Supplier')
+            ->assertJsonPath('party.account_code', '2301');
+        $this->assertDatabaseHas('parties', [
+            'name' => 'Code Selected Supplier',
+            'type' => 'Supplier',
+            'account_code' => '2301',
+        ]);
+    }
+
+    public function test_quick_party_creation_blocks_save_when_the_configured_range_is_full(): void
+    {
+        ChartAccount::query()->where('party_type', 'Buyer')->update([
+            'party_code_start' => '1301',
+            'party_code_end' => '1301',
+        ]);
+
+        $this->postJson(route('parties.quick-store'), [
+            'type' => 'Buyer',
+            'name' => 'First Buyer In Range',
+        ])->assertCreated()->assertJsonPath('party.account_code', '1301');
+
+        $this->postJson(route('parties.quick-store'), [
+            'type' => 'Buyer',
+            'name' => 'Buyer Beyond Range',
+        ])->assertUnprocessable()
+            ->assertJsonPath('errors.type.0', 'Range full for Buyer');
+        $this->assertDatabaseMissing('parties', ['name' => 'Buyer Beyond Range']);
+    }
+
+    public function test_contact_code_selection_determines_party_type_and_only_offers_unused_codes(): void
+    {
+        $this->get(route('parties.index'))
+            ->assertOk()
+            ->assertSee('<select class="pt-input" id="account_code" name="account_code" required>', false)
+            ->assertSee('<option value="1301" data-party-type="Buyer"', false)
+            ->assertSee('<option value="2301" data-party-type="Supplier"', false)
+            ->assertSee('name="type" id="party-type"', false)
+            ->assertSee('partyType.value=type', false)
+            ->assertDontSee('Party Type', false)
+            ->assertDontSee('<optgroup', false);
+
+        $this->post(route('parties.store'), [
+            'name' => 'Code Selected Supplier',
+            'account_code' => '2301',
+            'type' => 'Buyer',
+        ])->assertRedirect(route('parties.index', ['type' => 'Supplier']));
+
+        $party = Party::query()->where('name', 'Code Selected Supplier')->firstOrFail();
+        $this->assertSame('Supplier', $party->type);
+        $this->assertSame('2301', $party->account_code);
+
+        $this->get(route('parties.index'))
+            ->assertOk()
+            ->assertDontSee('<option value="2301" data-party-type="Supplier"', false)
+            ->assertSee('<option value="2302" data-party-type="Supplier"', false);
+    }
+
+    public function test_contact_creation_rejects_an_account_code_that_is_already_used(): void
+    {
+        $existingParty = Party::create(['type' => 'Buyer', 'name' => 'Existing Buyer']);
+        app(ChartAccountService::class)->ensurePartyAccount($existingParty);
+
+        $this->from(route('parties.index'))->post(route('parties.store'), [
+            'name' => 'Duplicate Code Buyer',
+            'account_code' => '1301',
+        ])->assertRedirect(route('parties.index'))
+            ->assertSessionHasErrors('account_code');
+
+        $this->assertDatabaseMissing('parties', ['name' => 'Duplicate Code Buyer']);
     }
 
     public function test_party_has_one_ledger_by_default_and_a_linked_broker_account_when_selected(): void
@@ -73,6 +140,7 @@ class PartyControllerTest extends TestCase
         $this->post(route('parties.store'), [
             'type' => 'Buyer',
             'name' => 'Regular Buyer',
+            'account_code' => '1301',
         ])->assertRedirect(route('parties.index', ['type' => 'Buyer']));
 
         $regularParty = Party::query()->where('name', 'Regular Buyer')->firstOrFail();
@@ -82,6 +150,7 @@ class PartyControllerTest extends TestCase
         $this->post(route('parties.store'), [
             'type' => 'Supplier',
             'name' => 'Selected Broker',
+            'account_code' => '2301',
             'set_as_broker' => '1',
         ])->assertRedirect(route('parties.index', ['type' => 'Supplier']));
 
@@ -92,7 +161,67 @@ class PartyControllerTest extends TestCase
         $this->assertSame('Broker', $brokerAccount->type);
         $this->assertSame('Selected Broker', $brokerAccount->name);
         $this->assertSame($mainParty->id, $brokerAccount->main_party_id);
+        $this->assertSame('2301', $mainParty->account_code);
+        $this->assertSame('2601', $brokerAccount->account_code);
         $this->assertDatabaseCount('parties', 3);
+    }
+
+    public function test_party_type_cannot_change_after_its_ledger_code_is_assigned(): void
+    {
+        $party = Party::create(['type' => 'Buyer', 'name' => 'Fixed Type Buyer']);
+        $account = app(ChartAccountService::class)->ensurePartyAccount($party);
+
+        $this->put(route('parties.update', $party), [
+            'type' => 'Supplier',
+            'name' => 'Fixed Type Buyer',
+        ])->assertSessionHasErrors([
+            'type' => 'A party type cannot be changed after its ledger account has been created.',
+        ]);
+
+        $this->assertDatabaseHas('parties', ['id' => $party->id, 'type' => 'Buyer']);
+        $this->assertDatabaseHas('chart_accounts', ['id' => $account->id, 'code' => '1301']);
+    }
+
+    public function test_party_with_transaction_history_is_deactivated_instead_of_deleted(): void
+    {
+        $party = Party::create(['type' => 'Supplier', 'name' => 'Historical Supplier']);
+        $account = app(ChartAccountService::class)->ensurePartyAccount($party);
+        BusinessEntry::create([
+            'page' => 'cash-payment',
+            'entry_date' => '2026-12-18',
+            'party_id' => $party->id,
+            'description' => 'Historical supplier payment',
+            'amount' => 80,
+        ]);
+
+        $this->delete(route('parties.destroy', $party))
+            ->assertRedirect(route('parties.index'))
+            ->assertSessionHas('success', 'Historical Supplier has transaction history and was deactivated to preserve its ledger.');
+
+        $this->assertModelExists($party->fresh());
+        $this->assertDatabaseHas('chart_accounts', ['id' => $account->id, 'is_active' => false]);
+    }
+
+    public function test_deleting_a_party_without_activity_retires_its_code_instead_of_reusing_it(): void
+    {
+        $party = Party::create(['type' => 'Buyer', 'name' => 'Unused Buyer']);
+        $account = app(ChartAccountService::class)->ensurePartyAccount($party);
+
+        $this->delete(route('parties.destroy', $party))
+            ->assertRedirect(route('parties.index'))
+            ->assertSessionHas('success', 'Unused Buyer deleted. Its account code is retired and will not be reused.');
+
+        $this->postJson(route('parties.quick-store'), [
+            'type' => 'Buyer',
+            'name' => 'Replacement Buyer',
+        ])->assertCreated()->assertJsonPath('party.account_code', '1302');
+
+        $this->assertDatabaseHas('chart_accounts', [
+            'id' => $account->id,
+            'code' => '1301',
+            'party_id' => null,
+            'is_active' => false,
+        ]);
     }
 
     public function test_contacts_show_the_broker_checkbox_only_for_non_broker_contacts(): void
@@ -110,10 +239,12 @@ class PartyControllerTest extends TestCase
         $this->post(route('parties.store'), [
             'type' => 'Buyer',
             'name' => 'Regular Buyer',
+            'account_code' => '1301',
         ]);
         $this->post(route('parties.store'), [
             'type' => 'Buyer',
             'name' => 'Selected Broker',
+            'account_code' => '1302',
             'set_as_broker' => '1',
         ]);
 
@@ -130,6 +261,7 @@ class PartyControllerTest extends TestCase
         $this->post(route('parties.store'), [
             'type' => 'Broker',
             'name' => 'Standalone Broker',
+            'account_code' => '2601',
             'set_as_broker' => '1',
         ])->assertRedirect(route('parties.index', ['type' => 'Broker']));
 
@@ -155,6 +287,11 @@ class PartyControllerTest extends TestCase
         ])->assertRedirect(route('parties.index', ['type' => 'Buyer']));
 
         $this->assertDatabaseMissing('parties', ['id' => $brokerAccount->id]);
+        $this->assertDatabaseHas('chart_accounts', [
+            'code' => '2601',
+            'party_id' => null,
+            'is_active' => false,
+        ]);
     }
 
     public function test_broker_role_cannot_be_removed_after_the_commission_account_has_activity(): void

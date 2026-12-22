@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Accounting\ChartAccountService;
 use App\Accounting\JournalPostingService;
 use App\Models\BusinessEntry;
+use App\Models\ChartAccount;
 use App\Models\Party;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -74,7 +76,20 @@ class VoucherNumberGenerationTest extends TestCase
         $response->assertSee('id="cash-party-options"', false);
         $response->assertSee('id="cash-add-party"', false);
         $response->assertSee('id="cash-party-dialog"', false);
-        $response->assertSee('name="preferred_account_code"', false);
+        $response->assertSee('id="cash-new-party-name"', false);
+        $response->assertSee('id="cash-new-party-account-code"', false);
+        $response->assertSee('type="text" list="cash-new-party-account-codes"', false);
+        $response->assertSee('placeholder="Type or choose a code"', false);
+        $response->assertSee('list="cash-new-party-account-codes"', false);
+        $response->assertSee('<datalist id="cash-new-party-account-codes">', false);
+        $response->assertSee('partyCodeInput.addEventListener(\'input\',updatePartyType)', false);
+        $response->assertDontSee('<select id="cash-new-party-account-code"', false);
+        $response->assertSee('data-party-type="Supplier"', false);
+        $response->assertSee('data-party-type="Broker"', false);
+        $response->assertDontSee('data-party-type="Buyer"', false);
+        $response->assertDontSee('<label for="cash-new-party-type">', false);
+        $response->assertSee('name="type" id="cash-new-party-type"', false);
+        $response->assertDontSee('name="preferred_account_code"', false);
         $response->assertDontSee('list="cash-party-list"', false);
         $response->assertSee('name="party_id"', false);
         $response->assertDontSee('id="cash-id"', false);
@@ -82,6 +97,52 @@ class VoucherNumberGenerationTest extends TestCase
         $response->assertSee('Cheque on Hand', false);
         $response->assertSee('Debit (automatic)', false);
         $response->assertSee('Credit (automatic)', false);
+    }
+
+    public function test_business_party_selectors_only_show_active_ledgers_in_their_configured_ranges(): void
+    {
+        $accounts = app(ChartAccountService::class);
+        $buyer = Party::create(['type' => 'Buyer', 'name' => 'Eligible Selector Buyer']);
+        $supplier = Party::create(['type' => 'Supplier', 'name' => 'Eligible Selector Supplier']);
+        $broker = Party::create(['type' => 'Broker', 'name' => 'Eligible Selector Broker']);
+        $inactiveSupplier = Party::create(['type' => 'Supplier', 'name' => 'Inactive Selector Supplier']);
+        $outOfRangeBuyer = Party::create(['type' => 'Buyer', 'name' => 'Out Of Range Selector Buyer']);
+        $inactiveAccount = $accounts->ensurePartyAccount($inactiveSupplier);
+        $accounts->ensurePartyAccount($buyer);
+        $accounts->ensurePartyAccount($supplier);
+        $accounts->ensurePartyAccount($broker);
+        $buyerControl = ChartAccount::query()->where('party_type', 'Buyer')->firstOrFail();
+        ChartAccount::query()->create([
+            'code' => '1401',
+            'name' => $outOfRangeBuyer->name,
+            'category' => $buyerControl->category,
+            'normal_balance' => $buyerControl->normal_balance,
+            'parent_id' => $buyerControl->id,
+            'party_id' => $outOfRangeBuyer->id,
+            'is_active' => true,
+            'is_system' => true,
+        ]);
+        $inactiveAccount->update(['is_active' => false]);
+
+        $cashPayment = $this->get(route('business.page', 'cash-payment'));
+        $saleVoucher = $this->get(route('business.page', 'sale-voucher'));
+        $purchaseVoucher = $this->get(route('business.page', 'purchase-voucher'));
+
+        $cashPayment->assertOk()
+            ->assertSee('Eligible Selector Supplier')
+            ->assertSee('Eligible Selector Broker')
+            ->assertDontSee('Eligible Selector Buyer')
+            ->assertDontSee('Inactive Selector Supplier');
+        $saleVoucher->assertOk()
+            ->assertSee('Eligible Selector Buyer')
+            ->assertDontSee('Out Of Range Selector Buyer')
+            ->assertDontSee('Eligible Selector Supplier')
+            ->assertDontSee('Eligible Selector Broker');
+        $purchaseVoucher->assertOk()
+            ->assertSee('Eligible Selector Supplier')
+            ->assertSee('Eligible Selector Broker')
+            ->assertDontSee('Eligible Selector Buyer')
+            ->assertDontSee('Inactive Selector Supplier');
     }
 
     public function test_cash_receipt_form_uses_the_same_party_and_method_split_layout(): void
@@ -140,6 +201,8 @@ class VoucherNumberGenerationTest extends TestCase
             'type' => 'Broker',
             'name' => 'Broker Search Example',
         ]);
+        app(ChartAccountService::class)->ensurePartyAccount($buyer);
+        app(ChartAccountService::class)->ensurePartyAccount($broker);
 
         $response = $this->get(route('business.page', 'sale-contract'));
 
@@ -216,6 +279,8 @@ class VoucherNumberGenerationTest extends TestCase
     {
         $supplier = Party::create(['type' => 'Supplier', 'name' => 'Searchable Contract Supplier']);
         $broker = Party::create(['type' => 'Broker', 'name' => 'Searchable Contract Broker']);
+        app(ChartAccountService::class)->ensurePartyAccount($supplier);
+        app(ChartAccountService::class)->ensurePartyAccount($broker);
 
         $response = $this->get(route('business.page', 'purchase-contract'));
 

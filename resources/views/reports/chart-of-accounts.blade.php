@@ -120,17 +120,20 @@
         <div class="coa-field"><label for="new-normal-balance">Normal balance</label><select id="new-normal-balance" name="normal_balance"><option value="debit">Debit</option><option value="credit">Credit</option></select></div>
         <div class="coa-field"><label for="new-role">Automatic posting role</label><select id="new-role" name="posting_role"><option value="">No automatic role</option>@foreach($postingRoles as $key=>$label)<option value="{{ $key }}" @selected(old('posting_role')===$key)>{{ $label }}</option>@endforeach</select></div>
         <div class="coa-field"><label for="new-party-type">Party control account</label><select id="new-party-type" name="party_type"><option value="">Not a party control account</option>@foreach($partyTypes as $type=>$category)<option value="{{ $type }}" @selected(old('party_type')===$type)>{{ $type }}</option>@endforeach</select></div>
+        <div class="coa-field"><label for="new-party-code-start">Party ledger range start</label><input id="new-party-code-start" name="party_code_start" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" value="{{ old('party_code_start') }}" placeholder="Control accounts only"></div>
+        <div class="coa-field"><label for="new-party-code-end">Party ledger range end</label><input id="new-party-code-end" name="party_code_end" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" value="{{ old('party_code_end') }}" placeholder="Control accounts only"></div>
       </div>
       <label class="coa-inline"><input type="hidden" name="is_active" value="0"><input type="checkbox" name="is_active" value="1" checked> Active</label>
       <div class="coa-submit"><button class="coa-btn primary" type="submit">Add Account</button></div>
       </form>
-      <p class="coa-help">Parent accounts group balances but cannot receive postings. Assign automatic roles only to active leaf accounts. Contact subledgers are allocated beneath Receivables and Payables.</p>
+      <p class="coa-help">Parent accounts group balances but cannot receive postings. Configure a non-overlapping four-digit range on each party control account; new party ledgers receive the next code in that range automatically. Only active leaf accounts can receive transactions.</p>
       <h2 style="margin-top:26px">Accounts ({{ $accounts->count() }})</h2>
       <div class="coa-admin-table-wrap">
       <table class="coa-admin-table">
         <thead><tr><th>Code</th><th>Account</th><th>Category</th><th>Parent</th><th>Normal</th><th>Posting role</th><th>Status</th><th class="num">Debit</th><th class="num">Credit</th><th>Edit</th></tr></thead>
         <tbody>
         @forelse($accounts as $account)
+          @php($isPartySubledger = $account->party_id || ($account->is_system && $account->parent?->party_type))
           @php($debit = (float) ($account->debit_total ?? 0))
           @php($credit = (float) ($account->credit_total ?? 0))
           <tr>
@@ -139,7 +142,7 @@
             <td>{{ $categories[$account->category] ?? $account->category }}<span class="coa-party">{{ $categoryRanges[$account->category] ?? '' }}</span></td>
             <td>{{ $account->parent ? $account->parent->code.' · '.$account->parent->name : '—' }}</td>
             <td>{{ ucfirst($account->normal_balance) }}</td>
-            <td>{{ $postingRoles[$account->posting_role] ?? ($account->party_type ? $account->party_type.' control' : '—') }}</td>
+            <td>{{ $postingRoles[$account->posting_role] ?? ($account->party_type ? $account->party_type.' control · '.$account->party_code_start.'–'.$account->party_code_end : '—') }}</td>
             <td><span class="coa-badge {{ $account->is_active ? '' : 'inactive' }}">{{ $account->is_active ? 'Active' : 'Inactive' }}</span></td>
             <td class="num">{{ number_format($debit, 2) }}</td>
             <td class="num">{{ number_format($credit, 2) }}</td>
@@ -149,20 +152,22 @@
                 <form class="coa-edit" method="post" action="{{ route('chart-accounts.update',$account) }}">
                   @csrf @method('PUT')
                   <div class="coa-form-grid">
-                    <div class="coa-field"><label>Four-digit code</label><input name="code" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" value="{{ $account->code }}" required></div>
-                    <div class="coa-field"><label>Account name</label><input name="name" maxlength="150" value="{{ $account->name }}" required @readonly($account->party_id)></div>
-                    <div class="coa-field"><label>Category</label><select name="category" required @disabled($account->party_id)>@foreach($categories as $key=>$label)<option value="{{ $key }}" @selected($account->category===$key)>{{ $label }}</option>@endforeach</select></div>
-                    <div class="coa-field"><label>Parent account</label><select name="parent_id" @disabled($account->party_id)><option value="">Top-level account</option>@foreach($parents as $parent)<option value="{{ $parent->id }}" @selected($account->parent_id===$parent->id)>{{ $parent->code }} · {{ $parent->name }}</option>@endforeach</select></div>
-                    <div class="coa-field"><label>Normal balance</label><select name="normal_balance" @disabled($account->party_id)><option value="debit" @selected($account->normal_balance==='debit')>Debit</option><option value="credit" @selected($account->normal_balance==='credit')>Credit</option></select></div>
-                    <div class="coa-field"><label>Automatic posting role</label><select name="posting_role" @disabled($account->party_id || $account->children_count)>@if($account->party_id || $account->children_count)<option value="">—</option>@else<option value="">No automatic role</option>@foreach($postingRoles as $key=>$label)<option value="{{ $key }}" @selected($account->posting_role===$key)>{{ $label }}</option>@endforeach @endif</select></div>
-                    <div class="coa-field"><label>Party control account</label><select name="party_type" @disabled($account->party_id || $account->posting_role)><option value="">Not a control account</option>@foreach($partyTypes as $type=>$category)<option value="{{ $type }}" @selected($account->party_type===$type)>{{ $type }}</option>@endforeach</select></div>
+                    <div class="coa-field"><label>Four-digit code</label><input name="code" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" value="{{ $account->code }}" required @readonly($isPartySubledger)></div>
+                    <div class="coa-field"><label>Account name</label><input name="name" maxlength="150" value="{{ $account->name }}" required @readonly($isPartySubledger)></div>
+                    <div class="coa-field"><label>Category</label><select name="category" required @disabled($isPartySubledger)>@foreach($categories as $key=>$label)<option value="{{ $key }}" @selected($account->category===$key)>{{ $label }}</option>@endforeach</select></div>
+                    <div class="coa-field"><label>Parent account</label><select name="parent_id" @disabled($isPartySubledger)><option value="">Top-level account</option>@foreach($parents as $parent)<option value="{{ $parent->id }}" @selected($account->parent_id===$parent->id)>{{ $parent->code }} · {{ $parent->name }}</option>@endforeach</select></div>
+                    <div class="coa-field"><label>Normal balance</label><select name="normal_balance" @disabled($isPartySubledger)><option value="debit" @selected($account->normal_balance==='debit')>Debit</option><option value="credit" @selected($account->normal_balance==='credit')>Credit</option></select></div>
+                    <div class="coa-field"><label>Automatic posting role</label><select name="posting_role" @disabled($isPartySubledger || $account->children_count)>@if($isPartySubledger || $account->children_count)<option value="">—</option>@else<option value="">No automatic role</option>@foreach($postingRoles as $key=>$label)<option value="{{ $key }}" @selected($account->posting_role===$key)>{{ $label }}</option>@endforeach @endif</select></div>
+                    <div class="coa-field"><label>Party control account</label><select name="party_type" @disabled($isPartySubledger || $account->posting_role)><option value="">Not a party control account</option>@foreach($partyTypes as $type=>$category)<option value="{{ $type }}" @selected($account->party_type===$type)>{{ $type }}</option>@endforeach</select></div>
+                    <div class="coa-field"><label>Party ledger range start</label><input name="party_code_start" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" value="{{ $account->party_code_start }}" placeholder="Control accounts only" @disabled($isPartySubledger)></div>
+                    <div class="coa-field"><label>Party ledger range end</label><input name="party_code_end" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" value="{{ $account->party_code_end }}" placeholder="Control accounts only" @disabled($isPartySubledger)></div>
                   </div>
-                  @if($account->party_id)
+                  @if($isPartySubledger)
                     <input type="hidden" name="category" value="{{ $account->category }}">
                     <input type="hidden" name="parent_id" value="{{ $account->parent_id }}">
                     <input type="hidden" name="normal_balance" value="{{ $account->normal_balance }}">
                   @endif
-                  @if($account->party_id || $account->posting_role)
+                  @if($isPartySubledger || $account->posting_role)
                     <input type="hidden" name="party_type" value="{{ $account->party_type }}">
                   @endif
                   <label class="coa-inline" style="margin-top:12px"><input type="hidden" name="is_active" value="0"><input type="checkbox" name="is_active" value="1" @checked($account->is_active)> Active</label>

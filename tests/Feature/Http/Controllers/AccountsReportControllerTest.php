@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers;
 
+use App\Accounting\ChartAccountService;
 use App\Models\BusinessEntry;
 use App\Models\ChartAccount;
 use App\Models\Party;
@@ -58,6 +59,53 @@ class AccountsReportControllerTest extends TestCase
         $this->from(route('accounts.report', 'day-book'))
             ->post(route('reports.day-book.toggle-posted', $entry))
             ->assertSessionHasErrors('payment_method');
+
+        $this->assertDatabaseHas('business_entries', ['id' => $entry->id, 'posted' => false]);
+        $this->assertDatabaseMissing('journal_entries', ['source_business_entry_id' => $entry->id]);
+    }
+
+    public function test_inactive_party_ledger_cannot_be_posted_to(): void
+    {
+        $buyer = Party::create(['type' => 'Buyer', 'name' => 'Inactive Ledger Buyer']);
+        $account = app(ChartAccountService::class)->ensurePartyAccount($buyer);
+        $account->update(['is_active' => false]);
+        $entry = BusinessEntry::create([
+            'page' => 'cash-receipt',
+            'entry_date' => '2026-12-01',
+            'party_id' => $buyer->id,
+            'description' => 'Receipt to inactive account',
+            'payment_method' => 'Cash',
+            'amount' => 100,
+        ]);
+
+        $this->from(route('accounts.report', 'day-book'))
+            ->post(route('reports.day-book.toggle-posted', $entry))
+            ->assertSessionHasErrors([
+                'party_id' => 'The selected party account is inactive or is not a posting-level account.',
+            ]);
+
+        $this->assertDatabaseHas('business_entries', ['id' => $entry->id, 'posted' => false]);
+        $this->assertDatabaseMissing('journal_entries', ['source_business_entry_id' => $entry->id]);
+    }
+
+    public function test_party_control_account_cannot_be_used_for_direct_journal_posting(): void
+    {
+        $control = ChartAccount::query()->where('party_type', 'Buyer')->firstOrFail();
+        $cashAccount = ChartAccount::query()->where('posting_role', 'cash_in_hand')->firstOrFail();
+        $entry = BusinessEntry::create([
+            'page' => 'journal-voucher',
+            'entry_date' => '2026-12-01',
+            'description' => 'Invalid control account journal',
+            'amount' => 100,
+            'debit_account_id' => $control->id,
+            'credit_account_id' => $cashAccount->id,
+        ]);
+
+        $this->from(route('accounts.report', 'day-book'))
+            ->post(route('reports.day-book.toggle-posted', $entry))
+            ->assertSessionHasErrors([
+                'debit_account_id' => 'Party control accounts cannot receive direct postings.',
+            ]);
 
         $this->assertDatabaseHas('business_entries', ['id' => $entry->id, 'posted' => false]);
         $this->assertDatabaseMissing('journal_entries', ['source_business_entry_id' => $entry->id]);
@@ -132,12 +180,12 @@ class AccountsReportControllerTest extends TestCase
         $this->assertSame(2010.0, $debitTotal);
         $this->assertSame($debitTotal, $creditTotal);
         $this->assertCount(6, $journal->lines);
-        $this->assertContains('1131', $accountCodes);
+        $this->assertContains('1301', $accountCodes);
         $this->assertContains('4110', $accountCodes);
         $this->assertContains('5110', $accountCodes);
         $this->assertContains('1140', $accountCodes);
         $this->assertContains('6150', $accountCodes);
-        $this->assertContains('2151', $accountCodes);
+        $this->assertContains('2601', $accountCodes);
 
         $this->post(route('reports.day-book.complete', $sale->fresh()))->assertRedirect();
 

@@ -134,7 +134,7 @@
           <div class="pt-form-title" id="form-title">Party Details</div>
           <form id="party-form" method="post" action="{{ route('parties.store') }}">
             @csrf
-            <input type="hidden" name="type" id="party-type" value="{{ old('type',$typeFilter ?? 'Buyer') }}">
+            <input type="hidden" name="type" id="party-type" value="{{ old('type') }}">
             <input type="hidden" name="_method" id="method-field" value="POST">
             <input type="hidden" name="party_id" id="party-id">
             <div class="pt-form-grid">
@@ -145,7 +145,15 @@
               </div>
               <div class="pt-field">
                 <label for="account_code">A/C Code</label>
-                <input class="pt-input" id="account_code" name="account_code" maxlength="4" value="{{ old('account_code') }}" placeholder="Auto-assigned from Chart of Accounts" readonly>
+                <select class="pt-input" id="account_code" name="account_code" required>
+                  <option value="">Select an available code</option>
+                  @foreach($availablePartyCodes as $partyType => $codes)
+                    @foreach($codes as $code)
+                      <option value="{{ $code }}" data-party-type="{{ $partyType }}" @selected(old('account_code') === $code)>{{ $code }}</option>
+                    @endforeach
+                  @endforeach
+                </select>
+                @error('account_code')<span class="pt-err">{{ $message }}</span>@enderror
               </div>
               <div class="pt-field">
                 <label for="phone">Phone</label>
@@ -167,7 +175,7 @@
                 <label for="credit_limit">Credit Limit</label>
                 <input class="pt-input" id="credit_limit" name="credit_limit" type="number" step="0.01" min="0" value="{{ old('credit_limit') }}" inputmode="decimal" placeholder="0 = no limit">
               </div>
-              <div class="pt-field full pt-broker-field" id="broker-field" @if(old('type',$typeFilter ?? 'Buyer')==='Broker') hidden @endif>
+              <div class="pt-field full pt-broker-field" id="broker-field" hidden>
                 <label class="pt-checkbox-label" for="set_as_broker">
                   <input id="set_as_broker" name="set_as_broker" type="checkbox" value="1" @checked(old('set_as_broker'))>
                   <span>Set as Broker</span>
@@ -215,6 +223,7 @@
             <span class="pt-badges">
               <span class="pt-badge">{{ $party->type }}</span>
               @if($party->brokerAccount)<span class="pt-badge pt-badge-broker">Broker</span>@endif
+              @if($party->chartAccount && !$party->chartAccount->is_active)<span class="pt-badge pt-badge-broker">Inactive</span>@endif
             </span>
           </button>
           <div class="pt-party-links" aria-label="Reports for {{ $party->name }}">
@@ -233,11 +242,13 @@
 </main>
 
 <script>
-const form=document.getElementById('party-form'),methodField=document.getElementById('method-field'),partyId=document.getElementById('party-id'),partyType=document.getElementById('party-type'),brokerField=document.getElementById('broker-field'),brokerCheckbox=document.getElementById('set_as_broker'),saveButton=document.getElementById('save-button'),deleteButton=document.getElementById('delete-button'),deleteForm=document.getElementById('delete-form');
+const form=document.getElementById('party-form'),methodField=document.getElementById('method-field'),partyId=document.getElementById('party-id'),partyType=document.getElementById('party-type'),accountCode=document.getElementById('account_code'),brokerField=document.getElementById('broker-field'),brokerCheckbox=document.getElementById('set_as_broker'),saveButton=document.getElementById('save-button'),deleteButton=document.getElementById('delete-button'),deleteForm=document.getElementById('delete-form');
 const fields=['name','account_code','phone','city','address','opening_balance','credit_limit','notes'].map(id=>document.getElementById(id));
 let selectedParty=null,focusedField=null,suppressEscape=false;
 
-function clearParty(){selectedParty=null;form.action='{{ route('parties.store') }}';methodField.value='POST';partyId.value='';saveButton.textContent='Save Party';deleteButton.hidden=true;fields.forEach(f=>f.value='');brokerCheckbox.checked=false;partyType.value='{{ $typeFilter ?? 'Buyer' }}';brokerField.hidden=partyType.value==='Broker';document.querySelectorAll('.pt-party').forEach(b=>b.classList.remove('selected'));fields[0].focus()}
+function syncPartyType(){const type=accountCode.selectedOptions[0]?.dataset.partyType||'';partyType.value=type;brokerField.hidden=!type||type==='Broker';if(type==='Broker')brokerCheckbox.checked=false}
+function clearParty(){selectedParty=null;form.action='{{ route('parties.store') }}';methodField.value='POST';partyId.value='';saveButton.textContent='Save Party';deleteButton.hidden=true;[...accountCode.options].filter(option=>option.dataset.existingCode).forEach(option=>option.remove());accountCode.disabled=false;fields.forEach(f=>f.value='');partyType.value='';brokerField.hidden=true;brokerCheckbox.checked=false;document.querySelectorAll('.pt-party').forEach(b=>b.classList.remove('selected'));fields[0].focus()}
+accountCode.addEventListener('change',syncPartyType);
 
 document.querySelectorAll('.pt-party').forEach(button=>button.addEventListener('click',()=>{
   const p=JSON.parse(button.dataset.party);selectedParty=p;
@@ -245,8 +256,9 @@ document.querySelectorAll('.pt-party').forEach(button=>button.addEventListener('
   button.classList.add('selected');
   form.action=`{{ url('/parties') }}/${p.id}`;methodField.value='PUT';partyId.value=p.id;
   saveButton.textContent='Update Party';deleteButton.hidden=false;
+  if(p.account_code&&!([...accountCode.options].some(option=>option.value===p.account_code))){const option=new Option(`${p.account_code} (assigned)`,p.account_code);option.dataset.partyType=p.type;option.dataset.existingCode='true';accountCode.add(option)}
   for(const f of fields)f.value=['opening_balance','credit_limit'].includes(f.id)&&Number(p[f.id]||0)===0?'':(p[f.id]??'');
-  partyType.value=p.type;brokerField.hidden=p.type==='Broker';brokerCheckbox.checked=Boolean(p.broker_account);
+  accountCode.value=p.account_code||'';accountCode.disabled=true;partyType.value=p.type;brokerField.hidden=p.type==='Broker';brokerCheckbox.checked=Boolean(p.broker_account);
   fields[0].focus();
 }));
 
@@ -264,6 +276,7 @@ document.addEventListener('focusin',e=>{const el=e.target;if(el.matches('input:n
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(suppressEscape){suppressEscape=false;return}if(focusedField&&document.activeElement===focusedField){e.preventDefault();focusedField.blur();suppressEscape=true;setTimeout(()=>suppressEscape=false,900);return}e.preventDefault();if(form.dataset.dirty==='true'&&!confirm('Discard unsaved changes?'))return;location.href='{{ route('dashboard') }}'});
 form.addEventListener('input',()=>form.dataset.dirty='true');form.addEventListener('change',()=>form.dataset.dirty='true');
 document.getElementById('party-search').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.target.blur();suppressEscape=true;setTimeout(()=>suppressEscape=false,900)}});
+if(accountCode.value)syncPartyType();
 const selectedId={{ (int) session('selected_party', 0) }};
 if(selectedId){const sel=[...document.querySelectorAll('.pt-party')].find(b=>JSON.parse(b.dataset.party).id===selectedId);if(sel){sel.click();try{localStorage.setItem('fm-party-updated',JSON.stringify({...JSON.parse(sel.dataset.party),sentAt:Date.now()}))}catch{}}form.dataset.dirty='false'}else fields[0].focus();
 </script>

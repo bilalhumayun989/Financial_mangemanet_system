@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Accounting\ChartAccountService;
 use App\Models\BusinessEntry;
+use App\Models\ChartAccount;
+use App\Models\JournalEntry;
 use App\Models\Party;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -14,11 +16,11 @@ use Illuminate\View\View;
 
 class PartyController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, ChartAccountService $accounts): View
     {
         $typeFilter = in_array($request->query('type'), ['Buyer', 'Supplier', 'Broker'], true) ? $request->query('type') : null;
         $parties = Party::query()
-            ->with('brokerAccount')
+            ->with(['brokerAccount', 'chartAccount'])
             ->whereNull('main_party_id')
             ->when($typeFilter === 'Broker', function ($query) {
                 $query->where(fn ($query) => $query->where('type', 'Broker')->orWhereHas('brokerAccount'));
@@ -33,19 +35,47 @@ class PartyController extends Controller
             })
             ->orderBy('name')->get();
 
-        return view('parties.index', compact('parties', 'typeFilter'));
+        $availablePartyCodes = $accounts->availablePartyCodes();
+
+        return view('parties.index', compact('parties', 'typeFilter', 'availablePartyCodes'));
     }
 
     public function store(Request $request, ChartAccountService $accounts): RedirectResponse
     {
-        $party = $this->createParty($this->validated($request, true), $accounts);
+        $data = $this->validated($request, true);
+        $accountCode = $data['account_code'];
+        $type = $accounts->partyTypeForCode($accountCode);
+        if (! $type) {
+            throw ValidationException::withMessages([
+                'account_code' => 'Choose an available code from a configured active party range.',
+            ]);
+        }
+
+        $data['type'] = $type;
+        $data['set_as_broker'] = $type !== 'Broker' && $request->boolean('set_as_broker');
+        $party = $this->createParty($data, $accounts, $accountCode);
 
         return redirect()->route('parties.index', ['type' => $party->type])->with('success', "{$party->name} saved.")->with('selected_party', $party->id);
     }
 
     public function quickStore(Request $request, ChartAccountService $accounts): JsonResponse
     {
-        $party = $this->createParty($this->validated($request, true), $accounts);
+        if ($request->filled('account_code')) {
+            $data = $this->validated($request, true);
+            $accountCode = $data['account_code'];
+            $type = $accounts->partyTypeForCode($accountCode);
+            if (! $type) {
+                throw ValidationException::withMessages([
+                    'account_code' => 'Choose an available code from a configured active party range.',
+                ]);
+            }
+
+            $data['type'] = $type;
+            $data['set_as_broker'] = false;
+            $party = $this->createParty($data, $accounts, $accountCode);
+        } else {
+            $party = $this->createParty($this->validated($request), $accounts);
+        }
 
         return response()->json([
             'party' => [
@@ -60,6 +90,12 @@ class PartyController extends Controller
     public function update(Request $request, Party $party, ChartAccountService $accounts): RedirectResponse
     {
         $data = $this->validated($request);
+        if ($data['type'] !== $party->type) {
+            throw ValidationException::withMessages([
+                'type' => 'A party type cannot be changed after its ledger account has been created.',
+            ]);
+        }
+
         $setAsBroker = $data['set_as_broker'];
         unset($data['set_as_broker']);
         DB::transaction(function () use ($party, $data, $setAsBroker, $accounts): void {
@@ -78,21 +114,44 @@ class PartyController extends Controller
     public function destroy(Party $party): RedirectResponse
     {
         $name = $party->name;
-        $party->delete();
+        $hasActivity = DB::transaction(function () use ($party): bool {
+            $party = Party::query()->lockForUpdate()->findOrFail($party->id);
+            $brokerAccount = $party->brokerAccount()->lockForUpdate()->first();
+            $partyIds = collect([$party->id, $brokerAccount?->id])->filter()->values();
+            $accounts = ChartAccount::query()->whereIn('party_id', $partyIds)->lockForUpdate()->get();
+            $hasActivity = BusinessEntry::query()
+                ->whereIn('party_id', $partyIds)
+                ->orWhereIn('broker_id', $partyIds)
+                ->exists()
+                || JournalEntry::query()->whereIn('source_party_id', $partyIds)->exists()
+                || $accounts->contains(fn (ChartAccount $account): bool => $account->journalLines()->exists());
 
-        return redirect()->route('parties.index')->with('success', "{$name} deleted.");
+            $accounts->each(fn (ChartAccount $account) => $account->update(['is_active' => false]));
+            if ($hasActivity) {
+                return true;
+            }
+
+            $brokerAccount?->delete();
+            $party->delete();
+
+            return false;
+        });
+
+        return redirect()->route('parties.index')->with('success', $hasActivity
+            ? "{$name} has transaction history and was deactivated to preserve its ledger."
+            : "{$name} deleted. Its account code is retired and will not be reused.");
     }
 
-    private function createParty(array $data, ChartAccountService $accounts): Party
+    private function createParty(array $data, ChartAccountService $accounts, ?string $accountCode = null): Party
     {
         $setAsBroker = $data['set_as_broker'];
-        $preferredAccountCode = $data['preferred_account_code'] ?? null;
-        unset($data['set_as_broker'], $data['preferred_account_code']);
+        unset($data['set_as_broker']);
+        unset($data['account_code']);
 
-        return DB::transaction(function () use ($data, $setAsBroker, $preferredAccountCode, $accounts): Party {
+        return DB::transaction(function () use ($data, $setAsBroker, $accounts, $accountCode): Party {
             $party = Party::create($data);
             $this->syncBrokerAccount($party, $setAsBroker, $accounts);
-            $accounts->ensurePartyAccount($party, $preferredAccountCode);
+            $accounts->ensurePartyAccount($party, $accountCode);
             if ($party->brokerAccount) {
                 $accounts->ensurePartyAccount($party->brokerAccount);
             }
@@ -101,10 +160,10 @@ class PartyController extends Controller
         });
     }
 
-    private function validated(Request $request, bool $allowPreferredAccountCode = false): array
+    private function validated(Request $request, bool $deriveTypeFromCode = false): array
     {
         $rules = [
-            'type' => ['required', 'in:Buyer,Broker,Supplier'],
+            'type' => $deriveTypeFromCode ? ['nullable', 'in:Buyer,Broker,Supplier'] : ['required', 'in:Buyer,Broker,Supplier'],
             'name' => ['required', 'string', 'max:150'],
             'phone' => ['nullable', 'string', 'max:40'],
             'address' => ['nullable', 'string', 'max:500'],
@@ -114,12 +173,12 @@ class PartyController extends Controller
             'notes' => ['nullable', 'string', 'max:2000'],
             'set_as_broker' => ['sometimes', 'boolean'],
         ];
-        if ($allowPreferredAccountCode) {
-            $rules['preferred_account_code'] = ['nullable', 'regex:/^[1-9][0-9]{3}$/'];
+        if ($deriveTypeFromCode) {
+            $rules['account_code'] = ['required', 'regex:/^[1-9][0-9]{3}$/'];
         }
 
         $data = $request->validate($rules);
-        $data['set_as_broker'] = $data['type'] !== 'Broker' && $request->boolean('set_as_broker');
+        $data['set_as_broker'] = isset($data['type']) && $data['type'] !== 'Broker' && $request->boolean('set_as_broker');
         $data['opening_balance'] = $data['opening_balance'] ?? 0;
         $data['credit_limit'] = $data['credit_limit'] ?? 0;
 
@@ -169,7 +228,7 @@ class PartyController extends Controller
                 'set_as_broker' => 'The broker commission account cannot be removed because it has posted journal activity.',
             ]);
         }
-        $brokerChartAccount->delete();
+        $brokerChartAccount->update(['is_active' => false]);
         $brokerAccount->delete();
     }
 }

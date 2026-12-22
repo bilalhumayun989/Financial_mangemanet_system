@@ -202,24 +202,22 @@
     </div>
     <div class="cv-party-dialog-fields">
       <div class="cv-field">
-        <label for="cash-new-party-type">Party type *</label>
-        <select id="cash-new-party-type" name="type" required>
-          <option value="">Choose party type</option>
-          <option value="Buyer">Buyer</option>
-          <option value="Supplier">Supplier</option>
-          <option value="Broker">Broker</option>
-        </select>
-      </div>
-      <div class="cv-field">
         <label for="cash-new-party-name">Party name *</label>
         <input id="cash-new-party-name" name="name" maxlength="150" required autocomplete="organization">
       </div>
       <div class="cv-field">
-        <label for="cash-new-party-code">Preferred four-digit account code</label>
-        <input id="cash-new-party-code" name="preferred_account_code" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" placeholder="Optional, e.g. 1131">
+        <label for="cash-new-party-account-code">A/C Code *</label>
+        <input id="cash-new-party-account-code" name="account_code" type="text" list="cash-new-party-account-codes" maxlength="4" pattern="[1-9][0-9]{3}" inputmode="numeric" autocomplete="off" placeholder="Type or choose a code" required>
+        <datalist id="cash-new-party-account-codes">
+          @foreach($availablePartyCodes as $partyType => $codes)
+            @foreach($codes as $code)
+              <option value="{{ $code }}" data-party-type="{{ $partyType }}"></option>
+            @endforeach
+          @endforeach
+        </datalist>
       </div>
+      <input type="hidden" name="type" id="cash-new-party-type">
     </div>
-    <p class="cv-party-dialog-help">The code must fit the selected party type's account range. If it is outside that range or already used, the next available valid code is assigned. For example, 1000 is a parent code, so a Buyer is assigned a valid Buyer leaf code instead.</p>
     <p class="cv-party-dialog-error" id="cash-party-create-error" role="alert" hidden></p>
     <div class="cv-party-dialog-actions">
       <button type="button" id="cash-party-cancel">Cancel</button>
@@ -415,7 +413,9 @@
     });
   if(cashPaymentMode){
     const partyNameInput=document.getElementById('cash-new-party-name');
+    const partyCodeInput=document.getElementById('cash-new-party-account-code');
     const partyTypeInput=document.getElementById('cash-new-party-type');
+    const partyCodeTypes=Object.fromEntries([...document.getElementById('cash-new-party-account-codes').options].map(option=>[option.value,option.dataset.partyType]));
     const partyCreateError=document.getElementById('cash-party-create-error');
     const partyCreateButton=document.getElementById('cash-party-save');
     const openPartyDialog=()=>{
@@ -425,8 +425,11 @@
       partyCreateError.textContent='';
       partyNameInput.value=partySearch.value.trim();
       partyDialog.showModal();
-      partyTypeInput.focus();
+      if(partyNameInput.value)partyCodeInput.focus();else partyNameInput.focus();
     };
+    const updatePartyType=()=>{partyTypeInput.value=partyCodeTypes[partyCodeInput.value]||''};
+    partyCodeInput.addEventListener('input',updatePartyType);
+    partyCodeInput.addEventListener('change',updatePartyType);
     addPartyButton.addEventListener('click',openPartyDialog);
     document.getElementById('cash-party-close').addEventListener('click',()=>partyDialog.close());
     document.getElementById('cash-party-cancel').addEventListener('click',()=>partyDialog.close());

@@ -79,6 +79,8 @@ class ChartAccount extends Model
         'normal_balance',
         'parent_id',
         'party_type',
+        'party_code_start',
+        'party_code_end',
         'party_id',
         'posting_role',
         'is_active',

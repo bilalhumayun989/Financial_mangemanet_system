@@ -4,9 +4,12 @@ namespace Tests\Feature\Http\Controllers;
 
 use App\Accounting\ChartAccountService;
 use App\Models\ChartAccount;
+use App\Models\JournalEntry;
 use App\Models\Party;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class ChartAccountControllerTest extends TestCase
@@ -27,6 +30,8 @@ class ChartAccountControllerTest extends TestCase
             ->assertSee('Taxes and Statutory Accounts A/C')
             ->assertSee('BUYER A/C')
             ->assertSee('Visible Buyer')
+            ->assertSee('1301')
+            ->assertSee('1301–1399')
             ->assertSee('Accounts Receivable')
             ->assertSee('Add / Edit Accounts')
             ->assertSee('Add Account');
@@ -139,6 +144,8 @@ class ChartAccountControllerTest extends TestCase
             'normal_balance' => 'debit',
             'parent_id' => ChartAccount::query()->where('code', '1100')->firstOrFail()->id,
             'party_type' => 'Buyer',
+            'party_code_start' => '1181',
+            'party_code_end' => '1199',
             'is_active' => true,
             'is_system' => false,
         ]);
@@ -151,6 +158,137 @@ class ChartAccountControllerTest extends TestCase
         $this->assertDatabaseHas('parties', [
             'id' => $buyer->id,
             'account_code' => '1181',
+        ]);
+    }
+
+    public function test_party_control_account_range_is_editable_and_used_for_new_party_ledgers(): void
+    {
+        $control = ChartAccount::query()->where('party_type', 'Buyer')->firstOrFail();
+
+        $this->put(route('chart-accounts.update', $control), [
+            'code' => $control->code,
+            'name' => $control->name,
+            'category' => $control->category,
+            'normal_balance' => $control->normal_balance,
+            'parent_id' => $control->parent_id,
+            'party_type' => 'Buyer',
+            'party_code_start' => '1320',
+            'party_code_end' => '1399',
+            'is_active' => '1',
+        ])->assertRedirect(route('accounts.report', 'chart-of-accounts'));
+
+        $buyer = Party::create(['type' => 'Buyer', 'name' => 'Configured Range Buyer']);
+        $account = app(ChartAccountService::class)->ensurePartyAccount($buyer);
+
+        $this->assertSame('1320', $account->code);
+        $this->assertDatabaseHas('chart_accounts', [
+            'id' => $control->id,
+            'party_code_start' => '1320',
+            'party_code_end' => '1399',
+        ]);
+    }
+
+    public function test_party_control_account_ranges_cannot_overlap(): void
+    {
+        $brokerControl = ChartAccount::query()->where('party_type', 'Broker')->firstOrFail();
+
+        $this->from(route('accounts.report', 'chart-of-accounts'))
+            ->put(route('chart-accounts.update', $brokerControl), [
+                'code' => $brokerControl->code,
+                'name' => $brokerControl->name,
+                'category' => $brokerControl->category,
+                'normal_balance' => $brokerControl->normal_balance,
+                'parent_id' => $brokerControl->parent_id,
+                'party_type' => 'Broker',
+                'party_code_start' => '2350',
+                'party_code_end' => '2399',
+                'is_active' => '1',
+            ])
+            ->assertSessionHasErrors('party_code_start');
+
+        $this->assertDatabaseHas('chart_accounts', [
+            'id' => $brokerControl->id,
+            'party_code_start' => '2601',
+            'party_code_end' => '2699',
+        ]);
+    }
+
+    public function test_regular_chart_accounts_cannot_take_codes_reserved_for_party_ledgers(): void
+    {
+        $receivables = ChartAccount::query()->where('code', '1100')->firstOrFail();
+
+        $this->from(route('accounts.report', 'chart-of-accounts'))
+            ->post(route('chart-accounts.store'), [
+                'code' => '1320',
+                'name' => 'Unlinked Buyer Range Account',
+                'category' => 'assets',
+                'normal_balance' => 'debit',
+                'parent_id' => $receivables->id,
+                'is_active' => '1',
+            ])
+            ->assertSessionHasErrors([
+                'code' => 'This code is reserved for Buyer party ledgers.',
+            ]);
+
+        $this->assertDatabaseMissing('chart_accounts', ['code' => '1320']);
+    }
+
+    public function test_party_range_migration_reassigns_legacy_codes_without_breaking_journal_lines(): void
+    {
+        $buyer = Party::create(['type' => 'Buyer', 'name' => 'Existing Buyer']);
+        $supplier = Party::create(['type' => 'Supplier', 'name' => 'Existing Supplier']);
+        $broker = Party::create(['type' => 'Broker', 'name' => 'Existing Broker']);
+        $legacyAccounts = [
+            $buyer->id => ['1131', 'Buyer'],
+            $supplier->id => ['2111', 'Supplier'],
+            $broker->id => ['2151', 'Broker'],
+        ];
+        $legacyAccountIds = [];
+        foreach ($legacyAccounts as $partyId => [$code, $type]) {
+            $party = Party::query()->findOrFail($partyId);
+            $control = ChartAccount::query()->where('party_type', $type)->firstOrFail();
+            $account = ChartAccount::query()->create([
+                'code' => $code,
+                'name' => $party->name,
+                'category' => $control->category,
+                'normal_balance' => $control->normal_balance,
+                'parent_id' => $control->id,
+                'party_id' => $partyId,
+                'is_active' => true,
+                'is_system' => true,
+            ]);
+            $party->updateQuietly(['account_code' => $code]);
+            $legacyAccountIds[$type] = $account->id;
+        }
+        $journal = JournalEntry::query()->create([
+            'entry_date' => '2026-12-01',
+            'description' => 'Existing buyer posting',
+            'posted_at' => now(),
+        ]);
+        $journal->lines()->create([
+            'chart_account_id' => $legacyAccountIds['Buyer'],
+            'description' => 'Existing buyer line',
+            'debit' => 100,
+            'credit' => 0,
+        ]);
+
+        Schema::table('chart_accounts', function (Blueprint $table): void {
+            $table->dropColumn(['party_code_start', 'party_code_end']);
+        });
+        $migration = require database_path('migrations/2026_12_21_113842_add_party_account_code_ranges_to_chart_accounts.php');
+        $migration->up();
+
+        $this->assertDatabaseHas('chart_accounts', ['id' => $legacyAccountIds['Buyer'], 'code' => '1301']);
+        $this->assertDatabaseHas('chart_accounts', ['id' => $legacyAccountIds['Supplier'], 'code' => '2301']);
+        $this->assertDatabaseHas('chart_accounts', ['id' => $legacyAccountIds['Broker'], 'code' => '2601']);
+        $this->assertDatabaseHas('chart_accounts', [
+            'id' => ChartAccount::query()->where('party_type', 'Buyer')->value('id'),
+            'party_code_start' => '1301',
+            'party_code_end' => '1399',
+        ]);
+        $this->assertDatabaseHas('journal_lines', [
+            'journal_entry_id' => $journal->id,
+            'chart_account_id' => $legacyAccountIds['Buyer'],
         ]);
     }
 }

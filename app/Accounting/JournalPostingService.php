@@ -297,9 +297,30 @@ class JournalPostingService
             throw ValidationException::withMessages(['debit_account_id' => 'Select two different active leaf accounts for this Journal Voucher.']);
         }
 
-        return $this->pair(
+        $accounts = [
             ChartAccount::query()->findOrFail($entry->debit_account_id),
             ChartAccount::query()->findOrFail($entry->credit_account_id),
+        ];
+        foreach ($accounts as $account) {
+            if ($account->party_type) {
+                throw ValidationException::withMessages([
+                    'debit_account_id' => 'Party control accounts cannot receive direct postings.',
+                ]);
+            }
+
+            if ($account->party_id) {
+                $party = Party::query()->findOrFail($account->party_id);
+                if ($this->accounts->activePartyAccount($party)->id !== $account->id) {
+                    throw ValidationException::withMessages([
+                        'debit_account_id' => 'Only active party ledgers in their configured range can receive transactions.',
+                    ]);
+                }
+            }
+        }
+
+        return $this->pair(
+            $accounts[0],
+            $accounts[1],
             $amount,
             $entry->description,
         );

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Accounting\ChartAccountService;
 use App\Accounting\JournalPostingService;
 use App\Models\BusinessEntry;
 use App\Models\ChartAccount;
@@ -15,7 +16,7 @@ use Illuminate\View\View;
 
 class BusinessPageController extends Controller
 {
-    public function show(Request $request, string $page): View|RedirectResponse
+    public function show(Request $request, string $page, ChartAccountService $accounts): View|RedirectResponse
     {
         if ($page === 'delivery-order') {
             return redirect()->route('business.page', 'sale-voucher')->with('success', 'Delivery Orders are now managed from Sale Voucher / D.O.');
@@ -51,7 +52,15 @@ class BusinessPageController extends Controller
                 ->where(fn ($sale) => $sale->where('page', '!=', 'sale-voucher')->orWhereNotNull('confirmed_at'))], 'amount')->get();
         }
 
-        $parties = Party::orderBy('name')->get();
+        $availableParties = $accounts->activePartyQuery()->orderBy('name')->get();
+        $partyTypes = match ($page) {
+            'cash-payment' => ['Supplier', 'Broker'],
+            'cash-receipt', 'sale-voucher', 'sale-contract', 'delivery-order' => ['Buyer'],
+            'purchase-voucher', 'purchase-contract' => ['Supplier'],
+            default => ['Buyer', 'Supplier', 'Broker'],
+        };
+        $availablePartyCodes = $page === 'cash-payment' ? $accounts->availablePartyCodes($partyTypes) : [];
+        $parties = $availableParties->whereIn('type', $partyTypes)->values();
         $saleContracts = BusinessEntry::where('page', 'sale-contract')->with(['party', 'broker'])->orderByDesc('entry_date')->get();
         $saleContracts->each(function ($contract) {
             $dispatches = BusinessEntry::whereIn('page', ['sale-voucher', 'delivery-order'])->where('contract_number', $contract->contract_number)->get();
@@ -99,18 +108,20 @@ class BusinessPageController extends Controller
             : null;
 
         $postingAccounts = $page === 'journal-voucher'
-            ? ChartAccount::query()->where('is_active', true)->whereDoesntHave('children')->orderBy('code')->get()
+            ? ChartAccount::query()->where('is_active', true)->whereNull('party_type')->whereDoesntHave('children')
+                ->where(fn ($query) => $query->whereNull('party_id')->orWhereIn('party_id', $accounts->activePartyQuery()->select('parties.id')))
+                ->orderBy('code')->get()
             : collect();
 
-        return view('business.page', ['pageKey' => $page, 'title' => $config[0], 'group' => $config[1], 'effect' => $config[3], 'shortcut' => $config[2], 'entries' => $entries, 'parties' => $parties, 'brokers' => $parties->where('type', 'Broker'), 'buyers' => $parties->where('type', 'Buyer'), 'suppliers' => $parties->where('type', 'Supplier'), 'saleContracts' => $saleContracts, 'saleContractOptions' => $saleContractOptions, 'purchaseContracts' => $purchaseContracts, 'purchaseContractOptions' => $purchaseContractOptions, 'cashVouchers' => $cashVouchers, 'totals' => $totals, 'suggestedVoucherNumber' => $suggestedVoucherNumber, 'suggestedDeliveryOrderNumber' => $suggestedDeliveryOrderNumber, 'postingAccounts' => $postingAccounts]);
+        return view('business.page', ['pageKey' => $page, 'title' => $config[0], 'group' => $config[1], 'effect' => $config[3], 'shortcut' => $config[2], 'entries' => $entries, 'parties' => $parties, 'brokers' => $availableParties->where('type', 'Broker')->values(), 'buyers' => $availableParties->where('type', 'Buyer')->values(), 'suppliers' => $availableParties->where('type', 'Supplier')->values(), 'availablePartyCodes' => $availablePartyCodes, 'saleContracts' => $saleContracts, 'saleContractOptions' => $saleContractOptions, 'purchaseContracts' => $purchaseContracts, 'purchaseContractOptions' => $purchaseContractOptions, 'cashVouchers' => $cashVouchers, 'totals' => $totals, 'suggestedVoucherNumber' => $suggestedVoucherNumber, 'suggestedDeliveryOrderNumber' => $suggestedDeliveryOrderNumber, 'postingAccounts' => $postingAccounts]);
     }
 
-    public function store(Request $request, string $page, JournalPostingService $posting): RedirectResponse
+    public function store(Request $request, string $page, JournalPostingService $posting, ChartAccountService $accounts): RedirectResponse
     {
         $config = config("business.pages.{$page}");
         abort_unless($config, 404);
         if (in_array($page, ['cash-payment', 'cash-receipt'], true)) {
-            return $this->saveCashVoucher($request, $page, null, $posting);
+            return $this->saveCashVoucher($request, $page, null, $posting, $accounts);
         }
         if ($page === 'sale-voucher') {
             $request->merge(['delivery_order_number' => $this->nextDeliveryOrderNumber()]);
@@ -123,6 +134,7 @@ class BusinessPageController extends Controller
         }
         $data = $this->validated($request, $config[3]);
         $data = $this->applyPurchaseContract($data, $page);
+        $this->validatePartyLedgers($data, $page, $accounts);
         if (in_array($page, ['purchase-voucher', 'sale-voucher'], true)) {
             $data['voucher_number'] = $this->nextVoucherNumber($page);
         }
@@ -137,13 +149,13 @@ class BusinessPageController extends Controller
         return redirect()->route('business.page', $page)->with('success', 'Entry saved.');
     }
 
-    public function update(Request $request, string $page, BusinessEntry $entry, JournalPostingService $posting): RedirectResponse
+    public function update(Request $request, string $page, BusinessEntry $entry, JournalPostingService $posting, ChartAccountService $accounts): RedirectResponse
     {
         $legacyDeliveryOrder = $page === 'sale-voucher' && $entry->page === 'delivery-order';
         abort_unless(config("business.pages.{$page}") && ($entry->page === $page || $legacyDeliveryOrder), 404);
         abort_if($entry->confirmed_at, 403, 'Confirmed D.O.s are locked and cannot be edited.');
         if (in_array($page, ['cash-payment', 'cash-receipt'], true)) {
-            return $this->saveCashVoucher($request, $page, $entry, $posting);
+            return $this->saveCashVoucher($request, $page, $entry, $posting, $accounts);
         }
         if ($page === 'purchase-contract') {
             $request->merge(['reference' => $entry->reference]);
@@ -153,6 +165,7 @@ class BusinessPageController extends Controller
         }
         $data = $this->validated($request, config("business.pages.{$page}")[3]);
         $data = $this->applyPurchaseContract($data, $page);
+        $this->validatePartyLedgers($data, $page, $accounts);
         $data = $this->prepareVoucher($data, $page);
         if (in_array($page, ['sale-voucher', 'delivery-order'], true)) {
             $oldDo = $entry->delivery_order_number ?: $entry->reference;
@@ -278,6 +291,37 @@ class BusinessPageController extends Controller
         return $data;
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function validatePartyLedgers(array $data, string $page, ChartAccountService $accounts): void
+    {
+        $partyType = match ($page) {
+            'sale-contract', 'sale-voucher', 'delivery-order' => 'Buyer',
+            'purchase-contract', 'purchase-voucher' => 'Supplier',
+            default => null,
+        };
+        if ($partyType && ! empty($data['party_id'])) {
+            $party = Party::query()->findOrFail($data['party_id']);
+            if ($party->type !== $partyType) {
+                throw ValidationException::withMessages([
+                    'party_id' => 'Select an active '.$partyType.' ledger account.',
+                ]);
+            }
+            $accounts->activePartyAccount($party);
+        }
+
+        if (! empty($data['broker_id'])) {
+            $broker = Party::query()->findOrFail($data['broker_id']);
+            if ($broker->type !== 'Broker') {
+                throw ValidationException::withMessages([
+                    'broker_id' => 'Select an active broker commission account.',
+                ]);
+            }
+            $accounts->activePartyAccount($broker);
+        }
+    }
+
     private function prepareVoucher(array $data, string $page): array
     {
         if ($page === 'purchase-contract') {
@@ -391,16 +435,19 @@ class BusinessPageController extends Controller
         }
     }
 
-    private function saveCashVoucher(Request $request, string $page, ?BusinessEntry $editing, JournalPostingService $posting): RedirectResponse
+    private function saveCashVoucher(Request $request, string $page, ?BusinessEntry $editing, JournalPostingService $posting, ChartAccountService $accounts): RedirectResponse
     {
         if (! $editing) {
             $request->merge(['voucher_number' => $this->nextVoucherNumber($page)]);
         }
         $isSimpleCashVoucher = in_array($page, ['cash-payment', 'cash-receipt'], true);
+        $cashPartyTypes = $page === 'cash-payment' ? ['Supplier', 'Broker'] : ['Buyer'];
         $data = $request->validate([
             'voucher_number' => ['required', 'string', 'max:60'], 'entry_date' => ['required', 'date'],
             'reference' => ['nullable', 'string', 'max:100'], 'notes' => ['nullable', 'string', 'max:2000'],
-            'party_id' => $isSimpleCashVoucher ? ['required', 'exists:parties,id'] : ['nullable'],
+            'party_id' => $isSimpleCashVoucher
+                ? ['required', Rule::exists('parties', 'id')->where(fn ($query) => $query->whereIn('type', $cashPartyTypes))]
+                : ['nullable'],
             'lines' => ['required', 'array', 'min:1'],
             'lines.*.party_id' => $isSimpleCashVoucher ? ['nullable'] : ['required', 'exists:parties,id'],
             'lines.*.payment_method' => $isSimpleCashVoucher ? ['required', Rule::in(['Bank', 'Cash', 'Cheque on Hand'])] : ['nullable'],
@@ -414,13 +461,16 @@ class BusinessPageController extends Controller
             throw ValidationException::withMessages(['voucher_number' => 'This voucher number is already saved.']);
         }
 
-        DB::transaction(function () use ($data, $editing, $page, $isSimpleCashVoucher, $posting) {
+        DB::transaction(function () use ($data, $editing, $page, $isSimpleCashVoucher, $posting, $accounts) {
             $wasPosted = $editing?->posted ?? false;
             if ($editing) {
                 BusinessEntry::where('page', $page)->where('voucher_number', $editing->voucher_number)->delete();
             }
             foreach ($data['lines'] as $line) {
                 $party = Party::findOrFail($isSimpleCashVoucher ? $data['party_id'] : $line['party_id']);
+                if ($isSimpleCashVoucher) {
+                    $accounts->activePartyAccount($party);
+                }
                 $entry = BusinessEntry::create([
                     'page' => $page, 'voucher_number' => $data['voucher_number'], 'entry_date' => $data['entry_date'],
                     'reference' => $data['reference'] ?? null, 'notes' => $data['notes'] ?? null, 'party_id' => $party->id,
