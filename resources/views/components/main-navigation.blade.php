@@ -154,6 +154,17 @@
             @if($key)<span class="nav-drop-shortcut">Alt+{{ $key }}</span>@endif
           </a>
           @endforeach
+          <div class="nav-sub-heading">Year-end Statements</div>
+          @foreach([
+            ['Trading A/C','trading'],
+            ['Profit & Loss A/C','profit-loss'],
+            ['Business Expenses','business-expenses'],
+            ['Home Expense Statement','home-expenses'],
+            ['Partners Distribution','partners-distribution'],
+            ['Balance Sheet','balance-sheet'],
+          ] as [$item,$statement])
+            <a class="nav-drop-item" role="menuitem" href="{{ route('year-end.index',['statement'=>$statement]) }}"><span>{{ $item }}</span></a>
+          @endforeach
         </div>
       </div>
 
@@ -241,6 +252,7 @@
           </a>
           @endforeach
 
+          <a class="nav-drop-item" role="menuitem" href="{{ route('year-end.index') }}"><span>Year-end Profit &amp; Loss</span></a>
           <hr class="nav-drop-divider">
           <div class="nav-sub-heading">Recovery</div>
           <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','recovery-report') }}" data-shortcut="H"><span>Recovery Report</span><span class="nav-drop-shortcut">Alt+H</span></a>

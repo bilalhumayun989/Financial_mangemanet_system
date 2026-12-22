@@ -204,7 +204,7 @@ class ChartAccountService
             ->withCount('children')
             ->first();
 
-        if (! $account || $account->party_type || $account->children_count > 0) {
+        if (! $account || $account->party_type || $account->posting_role === 'partner_current_accounts' || $account->children_count > 0) {
             throw ValidationException::withMessages([
                 'posting_role' => 'Configure an active leaf account for the '.$role.' posting role before posting this transaction.',
             ]);

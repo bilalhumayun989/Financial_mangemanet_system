@@ -11,11 +11,15 @@ use Illuminate\Validation\ValidationException;
 
 class JournalPostingService
 {
-    public function __construct(private ChartAccountService $accounts) {}
+    public function __construct(
+        private ChartAccountService $accounts,
+        private YearEndProfitDistributionService $yearEndDistribution,
+    ) {}
 
     public function sync(BusinessEntry $entry): void
     {
         DB::transaction(function () use ($entry): void {
+            $this->yearEndDistribution->assertDateOpen($entry->entry_date);
             $journal = JournalEntry::query()->where('source_business_entry_id', $entry->id)->first();
             if (! $entry->posted && ! $entry->confirmed_at) {
                 $journal?->delete();
@@ -70,7 +74,7 @@ class JournalPostingService
                 $entry->description,
             ),
             'drawings' => $this->pair(
-                $this->role('drawings'),
+                $this->role('home_expenses'),
                 $this->role('cash_in_hand'),
                 $amount,
                 $entry->description,
@@ -305,6 +309,15 @@ class JournalPostingService
             if ($account->party_type) {
                 throw ValidationException::withMessages([
                     'debit_account_id' => 'Party control accounts cannot receive direct postings.',
+                ]);
+            }
+
+            if (in_array($account->posting_role, [
+                ...ChartAccount::SYSTEM_CONTROLLED_CLOSING_ROLES,
+                'partner_current_accounts',
+            ], true)) {
+                throw ValidationException::withMessages([
+                    'debit_account_id' => 'Year-end closing and partner account group roles cannot receive manual postings.',
                 ]);
             }
 

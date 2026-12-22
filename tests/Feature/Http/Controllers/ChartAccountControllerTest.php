@@ -233,6 +233,41 @@ class ChartAccountControllerTest extends TestCase
         $this->assertDatabaseMissing('chart_accounts', ['code' => '1320']);
     }
 
+    public function test_partner_leaf_accounts_must_use_the_configured_range_and_have_a_share(): void
+    {
+        $group = ChartAccount::query()->where('posting_role', 'partner_current_accounts')->firstOrFail();
+
+        $this->post(route('chart-accounts.store'), [
+            'code' => '3210',
+            'name' => 'Configured Partner',
+            'category' => 'equity',
+            'normal_balance' => 'credit',
+            'parent_id' => $group->id,
+            'profit_share_percentage' => '100',
+            'is_active' => '1',
+        ])->assertRedirect(route('accounts.report', 'chart-of-accounts'));
+
+        $this->assertDatabaseHas('chart_accounts', [
+            'code' => '3210',
+            'parent_id' => $group->id,
+            'profit_share_percentage' => '100.00',
+        ]);
+
+        $this->from(route('accounts.report', 'chart-of-accounts'))
+            ->post(route('chart-accounts.store'), [
+                'code' => '3301',
+                'name' => 'Out-of-range Partner',
+                'category' => 'equity',
+                'normal_balance' => 'credit',
+                'parent_id' => $group->id,
+                'profit_share_percentage' => '0',
+                'is_active' => '1',
+            ])
+            ->assertSessionHasErrors('code');
+
+        $this->assertDatabaseMissing('chart_accounts', ['code' => '3301']);
+    }
+
     public function test_party_range_migration_reassigns_legacy_codes_without_breaking_journal_lines(): void
     {
         $buyer = Party::create(['type' => 'Buyer', 'name' => 'Existing Buyer']);

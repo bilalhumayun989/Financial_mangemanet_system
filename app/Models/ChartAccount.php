@@ -45,8 +45,14 @@ class ChartAccount extends Model
         'cost_of_goods_sold' => 'Cost of Goods Sold',
         'operating_expenses' => 'Operating Expenses',
         'brokerage_expense' => 'Brokerage Commission Expense',
+        'home_expenses' => 'Home Expenses (Drawings)',
         'other_income' => 'Other Income',
         'other_expenses' => 'Other Expenses',
+        'partner_current_accounts' => 'Partner Current Accounts',
+        'trading_account' => 'Trading A/C',
+        'profit_loss_account' => 'Profit & Loss A/C',
+        'partners_distribution' => 'Partners Distribution',
+        'retained_earnings' => 'Retained Earnings',
     ];
 
     public const POSTING_ROLE_CATEGORIES = [
@@ -62,8 +68,30 @@ class ChartAccount extends Model
         'cost_of_goods_sold' => 'cost_of_goods_sold',
         'operating_expenses' => 'operating_expenses',
         'brokerage_expense' => 'operating_expenses',
+        'home_expenses' => 'equity',
         'other_income' => 'other_income',
         'other_expenses' => 'other_expenses',
+        'partner_current_accounts' => 'equity',
+        'trading_account' => 'equity',
+        'profit_loss_account' => 'equity',
+        'partners_distribution' => 'equity',
+        'retained_earnings' => 'equity',
+    ];
+
+    public const POSTING_ROLE_NORMAL_BALANCES = [
+        'home_expenses' => 'debit',
+        'partner_current_accounts' => 'credit',
+        'trading_account' => 'credit',
+        'profit_loss_account' => 'credit',
+        'partners_distribution' => 'credit',
+        'retained_earnings' => 'credit',
+    ];
+
+    public const SYSTEM_CONTROLLED_CLOSING_ROLES = [
+        'trading_account',
+        'profit_loss_account',
+        'partners_distribution',
+        'retained_earnings',
     ];
 
     public const PARTY_TYPES = [
@@ -81,6 +109,9 @@ class ChartAccount extends Model
         'party_type',
         'party_code_start',
         'party_code_end',
+        'subaccount_code_start',
+        'subaccount_code_end',
+        'profit_share_percentage',
         'party_id',
         'posting_role',
         'is_active',
@@ -93,6 +124,7 @@ class ChartAccount extends Model
         return [
             'is_active' => 'boolean',
             'is_system' => 'boolean',
+            'profit_share_percentage' => 'decimal:2',
         ];
     }
 

@@ -1,0 +1,96 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Accounting\YearEndProfitDistributionService;
+use App\Models\YearEndClose;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class YearEndProfitDistributionController extends Controller
+{
+    private const STATEMENTS = [
+        'trading' => 'Trading A/C',
+        'profit-loss' => 'P&L A/C',
+        'business-expenses' => 'Business Expenses',
+        'home-expenses' => 'Home Expense Statement',
+        'partners-distribution' => 'Partners Distribution Statement',
+        'balance-sheet' => 'Balance Sheet',
+    ];
+
+    public function index(Request $request, YearEndProfitDistributionService $distribution): View
+    {
+        $validated = $request->validate([
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date'],
+            'statement' => ['nullable', Rule::in(array_keys(self::STATEMENTS))],
+        ]);
+        $to = isset($validated['to']) ? $request->date('to') : now();
+        $from = isset($validated['from']) ? $request->date('from') : $to->copy()->startOfYear();
+        if ($from->gt($to)) {
+            return redirect()->route('year-end.index', [
+                'from' => $from->toDateString(),
+                'to' => $to->toDateString(),
+                'statement' => $validated['statement'] ?? 'profit-loss',
+            ])->withErrors(['from' => 'The start date must be on or before the end date.']);
+        }
+
+        $preview = $distribution->preview($from, $to);
+        $latestPeriod = YearEndClose::query()
+            ->whereDate('from_date', $from->toDateString())
+            ->whereDate('to_date', $to->toDateString())
+            ->latest('id')
+            ->first();
+        if ($latestPeriod?->status === 'closed' && $latestPeriod->summary) {
+            $preview['summary'] = $latestPeriod->summary['results'] ?? $preview['summary'];
+            $preview['statements'] = $latestPeriod->summary['statements'] ?? $preview['statements'];
+            $preview['warnings'] = [];
+        }
+
+        return view('reports.year-end-profit-distribution', [
+            'from' => $from,
+            'to' => $to,
+            'statement' => $validated['statement'] ?? 'profit-loss',
+            'statementLabels' => self::STATEMENTS,
+            'preview' => $preview,
+            'latestPeriod' => $latestPeriod,
+            'periodHistory' => YearEndClose::query()->latest('id')->limit(20)->get(),
+        ]);
+    }
+
+    public function close(Request $request, YearEndProfitDistributionService $distribution): RedirectResponse
+    {
+        $validated = $request->validate([
+            'from' => ['required', 'date'],
+            'to' => ['required', 'date', 'after_or_equal:from'],
+            'statement' => ['nullable', Rule::in(array_keys(self::STATEMENTS))],
+        ]);
+        $close = $distribution->close(
+            $request->date('from'),
+            $request->date('to'),
+        );
+
+        return redirect()->route('year-end.index', [
+            'from' => $close->from_date->toDateString(),
+            'to' => $close->to_date->toDateString(),
+            'statement' => $validated['statement'] ?? 'profit-loss',
+        ])->with('success', 'Year-end closing journal '.$close->close_journal_entry_id.' posted and the period is locked.');
+    }
+
+    public function reopen(Request $request, YearEndClose $yearEndClose, YearEndProfitDistributionService $distribution): RedirectResponse
+    {
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:1000'],
+            'statement' => ['nullable', Rule::in(array_keys(self::STATEMENTS))],
+        ]);
+        $close = $distribution->reopen($yearEndClose, $validated['reason']);
+
+        return redirect()->route('year-end.index', [
+            'from' => $close->from_date->toDateString(),
+            'to' => $close->to_date->toDateString(),
+            'statement' => $validated['statement'] ?? 'profit-loss',
+        ])->with('success', 'Period reopened. Reversal journal '.$close->reversal_journal_entry_id.' was posted and recorded.');
+    }
+}

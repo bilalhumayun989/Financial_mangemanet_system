@@ -122,11 +122,14 @@
         <div class="coa-field"><label for="new-party-type">Party control account</label><select id="new-party-type" name="party_type"><option value="">Not a party control account</option>@foreach($partyTypes as $type=>$category)<option value="{{ $type }}" @selected(old('party_type')===$type)>{{ $type }}</option>@endforeach</select></div>
         <div class="coa-field"><label for="new-party-code-start">Party ledger range start</label><input id="new-party-code-start" name="party_code_start" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" value="{{ old('party_code_start') }}" placeholder="Control accounts only"></div>
         <div class="coa-field"><label for="new-party-code-end">Party ledger range end</label><input id="new-party-code-end" name="party_code_end" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" value="{{ old('party_code_end') }}" placeholder="Control accounts only"></div>
+        <div class="coa-field"><label for="new-subaccount-code-start">Partner code range start</label><input id="new-subaccount-code-start" name="subaccount_code_start" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" value="{{ old('subaccount_code_start') }}" placeholder="Partner parent only"></div>
+        <div class="coa-field"><label for="new-subaccount-code-end">Partner code range end</label><input id="new-subaccount-code-end" name="subaccount_code_end" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" value="{{ old('subaccount_code_end') }}" placeholder="Partner parent only"></div>
+        <div class="coa-field"><label for="new-profit-share">Partner profit share (%)</label><input id="new-profit-share" name="profit_share_percentage" type="number" min="0" max="100" step="0.01" value="{{ old('profit_share_percentage') }}" placeholder="Partner leaf only"></div>
       </div>
       <label class="coa-inline"><input type="hidden" name="is_active" value="0"><input type="checkbox" name="is_active" value="1" checked> Active</label>
       <div class="coa-submit"><button class="coa-btn primary" type="submit">Add Account</button></div>
       </form>
-      <p class="coa-help">Parent accounts group balances but cannot receive postings. Configure a non-overlapping four-digit range on each party control account; new party ledgers receive the next code in that range automatically. Only active leaf accounts can receive transactions.</p>
+      <p class="coa-help">Parent accounts group balances but cannot receive postings. Configure the partner current-account range on its parent, then add each partner as an active leaf account with a profit-sharing percentage. Partner percentages must total 100% before a year-end close.</p>
       <h2 style="margin-top:26px">Accounts ({{ $accounts->count() }})</h2>
       <div class="coa-admin-table-wrap">
       <table class="coa-admin-table">
@@ -134,6 +137,8 @@
         <tbody>
         @forelse($accounts as $account)
           @php($isPartySubledger = $account->party_id || ($account->is_system && $account->parent?->party_type))
+          @php($isPartnerGroup = $account->posting_role === 'partner_current_accounts')
+          @php($isPartnerAccount = $account->parent?->posting_role === 'partner_current_accounts')
           @php($debit = (float) ($account->debit_total ?? 0))
           @php($credit = (float) ($account->credit_total ?? 0))
           <tr>
@@ -142,7 +147,7 @@
             <td>{{ $categories[$account->category] ?? $account->category }}<span class="coa-party">{{ $categoryRanges[$account->category] ?? '' }}</span></td>
             <td>{{ $account->parent ? $account->parent->code.' · '.$account->parent->name : '—' }}</td>
             <td>{{ ucfirst($account->normal_balance) }}</td>
-            <td>{{ $postingRoles[$account->posting_role] ?? ($account->party_type ? $account->party_type.' control · '.$account->party_code_start.'–'.$account->party_code_end : '—') }}</td>
+            <td>{{ $postingRoles[$account->posting_role] ?? ($account->party_type ? $account->party_type.' control · '.$account->party_code_start.'–'.$account->party_code_end : '—') }}@if($isPartnerAccount)<span class="coa-party">Profit share · {{ number_format((float) $account->profit_share_percentage, 2) }}%</span>@endif @if($isPartnerGroup)<span class="coa-party">Partner code range · {{ $account->subaccount_code_start }}–{{ $account->subaccount_code_end }}</span>@endif</td>
             <td><span class="coa-badge {{ $account->is_active ? '' : 'inactive' }}">{{ $account->is_active ? 'Active' : 'Inactive' }}</span></td>
             <td class="num">{{ number_format($debit, 2) }}</td>
             <td class="num">{{ number_format($credit, 2) }}</td>
@@ -161,6 +166,9 @@
                     <div class="coa-field"><label>Party control account</label><select name="party_type" @disabled($isPartySubledger || $account->posting_role)><option value="">Not a party control account</option>@foreach($partyTypes as $type=>$category)<option value="{{ $type }}" @selected($account->party_type===$type)>{{ $type }}</option>@endforeach</select></div>
                     <div class="coa-field"><label>Party ledger range start</label><input name="party_code_start" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" value="{{ $account->party_code_start }}" placeholder="Control accounts only" @disabled($isPartySubledger)></div>
                     <div class="coa-field"><label>Party ledger range end</label><input name="party_code_end" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" value="{{ $account->party_code_end }}" placeholder="Control accounts only" @disabled($isPartySubledger)></div>
+                    <div class="coa-field"><label>Partner code range start</label><input name="subaccount_code_start" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" value="{{ $account->subaccount_code_start }}" placeholder="Partner parent only" @disabled(!$isPartnerGroup)></div>
+                    <div class="coa-field"><label>Partner code range end</label><input name="subaccount_code_end" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" value="{{ $account->subaccount_code_end }}" placeholder="Partner parent only" @disabled(!$isPartnerGroup)></div>
+                    <div class="coa-field"><label>Partner profit share (%)</label><input name="profit_share_percentage" type="number" min="0" max="100" step="0.01" value="{{ $account->profit_share_percentage }}" placeholder="Partner leaf only" @disabled(!$isPartnerAccount)></div>
                   </div>
                   @if($isPartySubledger)
                     <input type="hidden" name="category" value="{{ $account->category }}">
@@ -169,6 +177,9 @@
                   @endif
                   @if($isPartySubledger || $account->posting_role)
                     <input type="hidden" name="party_type" value="{{ $account->party_type }}">
+                  @endif
+                  @if($isPartnerGroup && $account->children_count)
+                    <input type="hidden" name="posting_role" value="partner_current_accounts">
                   @endif
                   <label class="coa-inline" style="margin-top:12px"><input type="hidden" name="is_active" value="0"><input type="checkbox" name="is_active" value="1" @checked($account->is_active)> Active</label>
                   <div class="coa-actions"><button class="coa-btn primary" type="submit">Save Account</button></div>

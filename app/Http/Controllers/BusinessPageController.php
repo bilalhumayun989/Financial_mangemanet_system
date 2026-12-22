@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Accounting\ChartAccountService;
 use App\Accounting\JournalPostingService;
+use App\Accounting\YearEndProfitDistributionService;
 use App\Models\BusinessEntry;
 use App\Models\ChartAccount;
 use App\Models\Party;
@@ -201,20 +202,35 @@ class BusinessPageController extends Controller
         return redirect()->route('business.page', $page)->with('success', 'Entry updated.')->with('selected_entry', $entry->id);
     }
 
-    public function destroy(string $page, BusinessEntry $entry): RedirectResponse
+    public function destroy(string $page, BusinessEntry $entry, YearEndProfitDistributionService $yearEnd): RedirectResponse
     {
         $legacyDeliveryOrder = $page === 'sale-voucher' && $entry->page === 'delivery-order';
         abort_unless(config("business.pages.{$page}") && ($entry->page === $page || $legacyDeliveryOrder), 404);
         abort_if($entry->confirmed_at, 403, 'Confirmed D.O.s are locked and cannot be deleted.');
-        if (in_array($page, ['cash-payment', 'cash-receipt'], true)) {
-            BusinessEntry::where('page', $page)->where('voucher_number', $entry->voucher_number)->delete();
+        DB::transaction(function () use ($entry, $page, $yearEnd): void {
+            $lockedEntry = BusinessEntry::query()->lockForUpdate()->findOrFail($entry->id);
+            $yearEnd->assertDateOpen($lockedEntry->entry_date);
 
+            if (in_array($page, ['cash-payment', 'cash-receipt'], true)) {
+                BusinessEntry::query()->where('page', $page)
+                    ->where('voucher_number', $lockedEntry->voucher_number)
+                    ->get()
+                    ->each(function (BusinessEntry $voucherLine) use ($yearEnd): void {
+                        $yearEnd->assertDateOpen($voucherLine->entry_date);
+                        $voucherLine->delete();
+                    });
+
+                return;
+            }
+            if ($page === 'sale-contract' && BusinessEntry::whereIn('page', ['sale-voucher', 'delivery-order'])->where('contract_number', $lockedEntry->contract_number)->exists()) {
+                throw ValidationException::withMessages(['contract_number' => 'This contract has issued delivery orders and cannot be deleted.']);
+            }
+            $lockedEntry->delete();
+        });
+
+        if (in_array($page, ['cash-payment', 'cash-receipt'], true)) {
             return redirect()->route('business.page', $page)->with('success', config("business.pages.{$page}")[0].' voucher deleted.');
         }
-        if ($page === 'sale-contract' && BusinessEntry::whereIn('page', ['sale-voucher', 'delivery-order'])->where('contract_number', $entry->contract_number)->exists()) {
-            throw ValidationException::withMessages(['contract_number' => 'This contract has issued delivery orders and cannot be deleted.']);
-        }
-        $entry->delete();
 
         return redirect()->route('business.page', $page)->with('success', 'Entry deleted.');
     }

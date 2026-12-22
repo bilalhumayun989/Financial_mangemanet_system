@@ -18,7 +18,9 @@ class ChartAccountController extends Controller
             $data = $this->validated($request);
             $this->validateHierarchy($data, null, $request->boolean('is_active'));
             $this->validatePartyRange($data, null);
+            $this->validatePartnerAccount($data, null);
             $this->validateCodeNotReservedByPartyRange($data['code']);
+            $this->validateCodeNotReservedByPartnerRange($data['code'], $data);
 
             ChartAccount::query()->create([
                 ...$data,
@@ -39,6 +41,8 @@ class ChartAccountController extends Controller
             $data = $this->validated($request, $chartAccount);
             $this->validateHierarchy($data, $chartAccount, $request->boolean('is_active'));
             $this->validatePartyRange($data, $chartAccount);
+            $this->validatePartnerAccount($data, $chartAccount);
+            $this->validateCodeNotReservedByPartnerRange($data['code'], $data, $chartAccount);
 
             $isPartySubledger = $chartAccount->party_id
                 || ($chartAccount->is_system && $chartAccount->parent()->whereNotNull('party_type')->exists());
@@ -49,7 +53,9 @@ class ChartAccountController extends Controller
                 ]);
             }
 
-            if ($chartAccount->children()->exists() && ($data['posting_role'] ?? null)) {
+            if ($chartAccount->children()->exists()
+                && ($data['posting_role'] ?? null)
+                && $data['posting_role'] !== 'partner_current_accounts') {
                 throw ValidationException::withMessages([
                     'posting_role' => 'Parent accounts cannot have posting roles. Assign the role to an active leaf account.',
                 ]);
@@ -63,6 +69,9 @@ class ChartAccountController extends Controller
                 $data['party_type'] = null;
                 $data['party_code_start'] = null;
                 $data['party_code_end'] = null;
+                $data['subaccount_code_start'] = null;
+                $data['subaccount_code_end'] = null;
+                $data['profit_share_percentage'] = null;
                 $data['posting_role'] = null;
             }
 
@@ -99,6 +108,9 @@ class ChartAccountController extends Controller
             ],
             'party_code_start' => ['nullable', 'regex:/^[1-9][0-9]{3}$/'],
             'party_code_end' => ['nullable', 'regex:/^[1-9][0-9]{3}$/'],
+            'subaccount_code_start' => ['nullable', 'regex:/^[1-9][0-9]{3}$/'],
+            'subaccount_code_end' => ['nullable', 'regex:/^[1-9][0-9]{3}$/'],
+            'profit_share_percentage' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'posting_role' => [
                 'nullable',
                 Rule::in(array_keys(ChartAccount::POSTING_ROLES)),
@@ -126,6 +138,13 @@ class ChartAccountController extends Controller
                 'posting_role' => 'The automatic posting role must match the account category.',
             ]);
         }
+        if ($role
+            && isset(ChartAccount::POSTING_ROLE_NORMAL_BALANCES[$role])
+            && ChartAccount::POSTING_ROLE_NORMAL_BALANCES[$role] !== $data['normal_balance']) {
+            throw ValidationException::withMessages([
+                'normal_balance' => 'The normal balance must match the configured posting role.',
+            ]);
+        }
 
         $partyType = $data['party_type'] ?? null;
         if ($partyType && ChartAccount::PARTY_TYPES[$partyType] !== $data['category']) {
@@ -150,7 +169,9 @@ class ChartAccountController extends Controller
             $parent = $parent->parent;
         }
 
-        if (($data['posting_role'] ?? null) && $chartAccount?->children()->exists()) {
+        if (($data['posting_role'] ?? null)
+            && $data['posting_role'] !== 'partner_current_accounts'
+            && $chartAccount?->children()->exists()) {
             throw ValidationException::withMessages([
                 'posting_role' => 'Parent accounts cannot have posting roles. Assign the role to an active leaf account.',
             ]);
@@ -278,6 +299,116 @@ class ChartAccountController extends Controller
         }
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function validatePartnerAccount(array $data, ?ChartAccount $chartAccount): void
+    {
+        $isPartnerGroup = ($data['posting_role'] ?? null) === 'partner_current_accounts';
+        $rangeStart = $data['subaccount_code_start'] ?? null;
+        $rangeEnd = $data['subaccount_code_end'] ?? null;
+        $sharePercentage = $data['profit_share_percentage'] ?? null;
+
+        if ($isPartnerGroup) {
+            if (! $rangeStart || ! $rangeEnd || $rangeStart > $rangeEnd) {
+                throw ValidationException::withMessages([
+                    'subaccount_code_start' => 'Enter a valid start and end code for partner current accounts.',
+                ]);
+            }
+
+            $equityCategoryDigit = (string) (array_search('equity', array_keys(ChartAccount::CATEGORIES), true) + 1);
+            if ($rangeStart[0] !== $equityCategoryDigit || $rangeEnd[0] !== $equityCategoryDigit) {
+                throw ValidationException::withMessages([
+                    'subaccount_code_start' => 'Partner current account codes must be in the equity category.',
+                ]);
+            }
+
+            if ($chartAccount && $chartAccount->code >= $rangeStart && $chartAccount->code <= $rangeEnd) {
+                throw ValidationException::withMessages([
+                    'subaccount_code_start' => 'The partner account group code cannot be inside its subaccount range.',
+                ]);
+            }
+
+            $occupiedCodes = ChartAccount::query()
+                ->whereBetween('code', [$rangeStart, $rangeEnd])
+                ->when($chartAccount, fn ($query) => $query->where(fn ($accounts) => $accounts
+                    ->whereNull('parent_id')
+                    ->orWhere('parent_id', '!=', $chartAccount->id)))
+                ->exists();
+            if ($occupiedCodes) {
+                throw ValidationException::withMessages([
+                    'subaccount_code_start' => 'The partner range contains accounts outside this partner account group.',
+                ]);
+            }
+
+            $childrenOutsideRange = $chartAccount?->children()
+                ->where(fn ($query) => $query->where('code', '<', $rangeStart)->orWhere('code', '>', $rangeEnd))
+                ->exists();
+            if ($childrenOutsideRange) {
+                throw ValidationException::withMessages([
+                    'subaccount_code_start' => 'Move existing child accounts into the configured partner range before saving.',
+                ]);
+            }
+
+            if ($sharePercentage !== null) {
+                throw ValidationException::withMessages([
+                    'profit_share_percentage' => 'Only partner leaf accounts can have a profit-sharing percentage.',
+                ]);
+            }
+
+            return;
+        }
+
+        if ($rangeStart || $rangeEnd) {
+            throw ValidationException::withMessages([
+                'subaccount_code_start' => 'Subaccount ranges can only be set on the partner current accounts parent.',
+            ]);
+        }
+
+        if ($chartAccount?->posting_role === 'partner_current_accounts'
+            && $chartAccount->children()->whereNotNull('profit_share_percentage')->exists()) {
+            throw ValidationException::withMessages([
+                'posting_role' => 'A partner account group cannot be changed while it contains partner accounts.',
+            ]);
+        }
+
+        $parent = ! empty($data['parent_id'])
+            ? ChartAccount::query()->find($data['parent_id'])
+            : $chartAccount?->parent;
+        if ($parent?->posting_role === 'partner_current_accounts') {
+            if (! empty($data['posting_role'])) {
+                throw ValidationException::withMessages([
+                    'posting_role' => 'Partner current account leaves cannot use a system posting role.',
+                ]);
+            }
+            if (! $parent->subaccount_code_start || ! $parent->subaccount_code_end
+                || $data['code'] < $parent->subaccount_code_start
+                || $data['code'] > $parent->subaccount_code_end) {
+                throw ValidationException::withMessages([
+                    'code' => 'Partner current account codes must be within the configured partner range.',
+                ]);
+            }
+            if ($sharePercentage === null) {
+                throw ValidationException::withMessages([
+                    'profit_share_percentage' => 'Set a profit-sharing percentage for each partner account.',
+                ]);
+            }
+            if ($chartAccount?->children()->exists()) {
+                throw ValidationException::withMessages([
+                    'profit_share_percentage' => 'Partner current accounts must be leaf accounts.',
+                ]);
+            }
+
+            return;
+        }
+
+        if ($sharePercentage !== null) {
+            throw ValidationException::withMessages([
+                'profit_share_percentage' => 'Profit-sharing percentages can only be set on partner current accounts.',
+            ]);
+        }
+    }
+
     private function validateCodeNotReservedByPartyRange(string $code, ?ChartAccount $chartAccount = null): void
     {
         $control = ChartAccount::query()
@@ -298,6 +429,35 @@ class ChartAccountController extends Controller
         if (! $belongsToControl) {
             throw ValidationException::withMessages([
                 'code' => 'This code is reserved for '.$control->party_type.' party ledgers.',
+            ]);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function validateCodeNotReservedByPartnerRange(string $code, array $data, ?ChartAccount $chartAccount = null): void
+    {
+        $group = ChartAccount::query()
+            ->where('posting_role', 'partner_current_accounts')
+            ->when($chartAccount?->posting_role === 'partner_current_accounts', fn ($query) => $query->where('id', '!=', $chartAccount->id))
+            ->first();
+        $start = $chartAccount?->posting_role === 'partner_current_accounts'
+            ? ($data['subaccount_code_start'] ?? null)
+            : $group?->subaccount_code_start;
+        $end = $chartAccount?->posting_role === 'partner_current_accounts'
+            ? ($data['subaccount_code_end'] ?? null)
+            : $group?->subaccount_code_end;
+
+        if (! $start || ! $end || $code < $start || $code > $end) {
+            return;
+        }
+
+        $isPartnerLeaf = ($chartAccount && $chartAccount->parent_id === $group?->id)
+            || (! $chartAccount && (int) ($data['parent_id'] ?? 0) === (int) $group?->id);
+        if (! $isPartnerLeaf) {
+            throw ValidationException::withMessages([
+                'code' => 'This code is reserved for partner current accounts.',
             ]);
         }
     }

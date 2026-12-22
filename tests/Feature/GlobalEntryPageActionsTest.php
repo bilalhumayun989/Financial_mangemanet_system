@@ -72,10 +72,30 @@ class GlobalEntryPageActionsTest extends TestCase
         $html = $dashboard->getContent();
         $stockHeading = strpos($html, '<div class="nav-drop-heading">Stock</div>');
         $reportsHeading = strpos($html, '<div class="nav-drop-heading">Main Reports</div>');
+        $accountsHeading = strpos($html, '<div class="nav-drop-heading">Accounts</div>');
+        $purchaseHeading = strpos($html, '<div class="nav-drop-heading">Purchase</div>');
         $this->assertNotFalse($stockHeading);
         $this->assertNotFalse($reportsHeading);
+        $this->assertNotFalse($accountsHeading);
+        $this->assertNotFalse($purchaseHeading);
         $stockMenu = substr($html, $stockHeading, $reportsHeading - $stockHeading);
+        $accountsMenu = substr($html, $accountsHeading, $purchaseHeading - $accountsHeading);
         $this->assertStringContainsString('href="'.route('accounts.report', 'stock-report').'"', $stockMenu);
+        $this->assertStringNotContainsString('href="'.route('year-end.index').'"', $accountsMenu);
+        $this->assertStringNotContainsString('statement=other-expenses', $accountsMenu);
+        foreach ([
+            'trading',
+            'profit-loss',
+            'business-expenses',
+            'home-expenses',
+            'partners-distribution',
+            'balance-sheet',
+        ] as $statement) {
+            $this->assertStringContainsString(
+                'href="'.route('year-end.index', ['statement' => $statement]).'"',
+                $accountsMenu,
+            );
+        }
         $dashboard->assertDontSee('Inventory Management');
         $dashboard->assertDontSee('Invoice Parties');
 
