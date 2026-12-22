@@ -19,7 +19,7 @@ class YearEndProfitDistributionTest extends TestCase
     public function test_it_closes_a_profitable_period_and_persists_the_statements(): void
     {
         $period = ['from' => '2026-01-01', 'to' => '2026-12-31'];
-        $this->createPartners([['code' => '3210', 'name' => 'Partner A', 'share' => 60], ['code' => '3211', 'name' => 'Partner B', 'share' => 40]]);
+        $this->createPartners([['code' => '3210', 'name' => 'Partner A', 'share' => 10], ['code' => '3211', 'name' => 'Partner B', 'share' => 0]]);
         $this->addJournal('cash_in_hand', 'sales_revenue', 200);
         $this->addJournal('cost_of_goods_sold', 'inventory', 50);
         $this->addJournal('operating_expenses', 'cash_in_hand', 30);
@@ -33,16 +33,16 @@ class YearEndProfitDistributionTest extends TestCase
         $this->assertSame('closed', $close->status);
         $this->assertEquals(125, $close->summary['results']['net_business_profit']);
         $this->assertEquals(110, $close->summary['results']['distributable_result']);
-        $this->assertEquals(0, $close->summary['results']['retained_earnings']);
-        $this->assertSame(0.0, $close->summary['results']['company_owner']['percentage']);
-        $this->assertSame(0.0, $close->summary['results']['company_owner']['amount']);
+        $this->assertEquals(99, $close->summary['results']['retained_earnings']);
+        $this->assertSame(90.0, $close->summary['results']['company_owner']['percentage']);
+        $this->assertSame(99.0, $close->summary['results']['company_owner']['amount']);
         $closeJournal = JournalEntry::query()->with('lines')->findOrFail($close->close_journal_entry_id);
         $retainedEarnings = ChartAccount::query()->where('posting_role', 'retained_earnings')->sole();
         $this->assertDatabaseHas('journal_lines', [
             'journal_entry_id' => $closeJournal->id,
             'chart_account_id' => $retainedEarnings->id,
             'debit' => 0,
-            'credit' => 0,
+            'credit' => 99,
         ]);
         $this->assertEquals($closeJournal->lines->sum('debit'), $closeJournal->lines->sum('credit'));
         $this->assertEquals(110, $close->summary['statements']['balance_sheet_totals']['assets']);
@@ -75,7 +75,7 @@ class YearEndProfitDistributionTest extends TestCase
     public function test_it_allocates_a_loss_using_the_configured_shares(): void
     {
         $period = ['from' => '2026-01-01', 'to' => '2026-12-31'];
-        $this->createPartners([['code' => '3210', 'name' => 'Partner A', 'share' => 40], ['code' => '3211', 'name' => 'Partner B', 'share' => 60]]);
+        $this->createPartners([['code' => '3210', 'name' => 'Partner A', 'share' => 40], ['code' => '3211', 'name' => 'Partner B', 'share' => 30]]);
         $this->addJournal('cash_in_hand', 'sales_revenue', 100);
         $this->addJournal('cost_of_goods_sold', 'inventory', 50);
         $this->addJournal('operating_expenses', 'cash_in_hand', 80);
@@ -91,7 +91,7 @@ class YearEndProfitDistributionTest extends TestCase
         $this->assertEquals(-40, $preview['summary']['distributable_result']);
         $this->assertSame(16.0, $preview['summary']['partners'][0]['amount']);
         $this->assertSame(12.0, $preview['summary']['partners'][1]['amount']);
-        $this->assertSame(0.0, $preview['summary']['company_owner']['amount']);
+        $this->assertSame(12.0, $preview['summary']['company_owner']['amount']);
 
         $this->post(route('year-end.close'), $period)->assertRedirect();
 
@@ -100,7 +100,7 @@ class YearEndProfitDistributionTest extends TestCase
         $this->assertDatabaseHas('journal_lines', [
             'journal_entry_id' => $close->close_journal_entry_id,
             'chart_account_id' => $retainedEarnings->id,
-            'debit' => 0,
+            'debit' => 12,
             'credit' => 0,
         ]);
     }
@@ -115,14 +115,30 @@ class YearEndProfitDistributionTest extends TestCase
         $this->assertDatabaseCount('year_end_closes', 0);
     }
 
-    public function test_it_rejects_close_when_partner_shares_are_less_than_one_hundred_percent(): void
+    public function test_it_closes_when_partner_shares_leave_a_remainder_for_the_owner(): void
     {
         $this->createPartners([['code' => '3210', 'name' => 'Partner A', 'share' => 60], ['code' => '3211', 'name' => 'Partner B', 'share' => 40]]);
 
         $this->post(route('year-end.close'), ['from' => '2026-01-01', 'to' => '2026-12-31'])
-            ->assertSessionHasErrors('period');
+            ->assertRedirect();
 
-        $this->assertDatabaseCount('year_end_closes', 0);
+        $this->assertDatabaseCount('year_end_closes', 1);
+    }
+
+    public function test_it_allocates_a_fixed_partner_amount_and_retains_the_remainder_for_the_owner(): void
+    {
+        $this->createPartners([['code' => '3210', 'name' => 'Partner A', 'fixed_amount' => 25]]);
+        $this->addJournal('cash_in_hand', 'sales_revenue', 100);
+        $this->addJournal('cost_of_goods_sold', 'inventory', 10);
+
+        $preview = app(YearEndProfitDistributionService::class)->preview(
+            Carbon::parse('2026-01-01'),
+            Carbon::parse('2026-12-31'),
+        );
+
+        $this->assertEquals(25, $preview['summary']['partners'][0]['amount']);
+        $this->assertEquals(65, $preview['summary']['company_owner']['amount']);
+        $this->assertSame('Fixed amount', $preview['summary']['partners'][0]['share_label']);
     }
 
     public function test_year_end_statement_links_render_only_the_selected_report(): void
@@ -232,7 +248,8 @@ class YearEndProfitDistributionTest extends TestCase
                 'parent_id' => $parent->id,
                 'is_active' => true,
                 'is_system' => false,
-                'profit_share_percentage' => $partner['share'],
+                'profit_share_percentage' => $partner['share'] ?? null,
+                'fixed_distribution_amount' => $partner['fixed_amount'] ?? null,
             ]);
         }
     }

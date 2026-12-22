@@ -205,7 +205,7 @@ class BusinessPageController extends Controller
         return redirect()->route('business.page', $page)->with('success', 'Entry updated.')->with('selected_entry', $entry->id);
     }
 
-    public function destroy(string $page, BusinessEntry $entry, YearEndProfitDistributionService $yearEnd): RedirectResponse
+    public function destroy(string $page, BusinessEntry $entry, \App\Accounting\YearEndProfitDistributionService $yearEnd): RedirectResponse
     {
         $legacyDeliveryOrder = $page === 'sale-voucher' && $entry->page === 'delivery-order';
         abort_unless(config("business.pages.{$page}") && ($entry->page === $page || $legacyDeliveryOrder), 404);

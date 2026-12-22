@@ -195,14 +195,16 @@ class YearEndProfitDistributionService
             }
         }
 
-        $shareTotal = (int) $partners->sum(fn (ChartAccount $partner): int => (int) round((float) $partner->profit_share_percentage * 100));
-        if ($partners->isNotEmpty() && $shareTotal !== 10000) {
-            $warnings[] = 'Active partner profit-sharing percentages must total exactly 100%. Current total: '.number_format($shareTotal / 100, 2).'%.';
+        $percentagePartners = $partners->filter(fn (ChartAccount $partner): bool => $partner->profit_share_percentage !== null);
+        $fixedAmountPartners = $partners->filter(fn (ChartAccount $partner): bool => $partner->fixed_distribution_amount !== null);
+        $shareTotal = (int) $percentagePartners->sum(fn (ChartAccount $partner): int => (int) round((float) $partner->profit_share_percentage * 100));
+        if ($shareTotal > 10000) {
+            $warnings[] = 'Partner profit-sharing percentages cannot total more than 100%. Current total: '.number_format($shareTotal / 100, 2).'%.';
         }
-        $companyOwnerShare = 0.0;
+        $companyOwnerShare = round(max(0, 10000 - $shareTotal) / 100, 2);
         foreach ($partners as $partner) {
-            if ($partner->profit_share_percentage === null) {
-                $warnings[] = 'Set a profit-sharing percentage for '.$partner->name.'.';
+            if (($partner->profit_share_percentage === null) === ($partner->fixed_distribution_amount === null)) {
+                $warnings[] = 'Set either a percentage or a fixed distribution amount for '.$partner->name.'.';
             }
         }
 
@@ -255,9 +257,24 @@ class YearEndProfitDistributionService
         $distributableNetDebit = round($businessNetDebit + $homeNetDebit, 2);
         $shareAllocations = [];
         $remainingResult = abs($distributableNetDebit);
-        foreach ($partners as $partner) {
+        foreach ($fixedAmountPartners as $partner) {
+            $share = min(round((float) $partner->fixed_distribution_amount, 2), $remainingResult);
+            if ($share < (float) $partner->fixed_distribution_amount) {
+                $warnings[] = 'Fixed distribution for '.$partner->name.' exceeds the available period result.';
+            }
+            $remainingResult = round($remainingResult - $share, 2);
+            $shareAllocations[] = [
+                'account' => $partner,
+                'percentage' => null,
+                'share_label' => 'Fixed amount',
+                'signed_amount' => $distributableNetDebit >= 0 ? $share : -$share,
+                'amount' => $share,
+            ];
+        }
+        $percentageBase = $remainingResult;
+        foreach ($percentagePartners as $partner) {
             $share = min(
-                round(abs($distributableNetDebit) * (float) $partner->profit_share_percentage / 100, 2),
+                round($percentageBase * (float) $partner->profit_share_percentage / 100, 2),
                 $remainingResult,
             );
             $allocation = $distributableNetDebit >= 0 ? $share : -$share;
@@ -265,6 +282,7 @@ class YearEndProfitDistributionService
             $shareAllocations[] = [
                 'account' => $partner,
                 'percentage' => (float) $partner->profit_share_percentage,
+                'share_label' => number_format((float) $partner->profit_share_percentage, 2).'% of result',
                 'signed_amount' => $allocation,
                 'amount' => $share,
             ];
@@ -408,6 +426,7 @@ class YearEndProfitDistributionService
                     'code' => $allocation['account']->code,
                     'name' => $allocation['account']->name,
                     'percentage' => $allocation['percentage'],
+                    'share_label' => $allocation['share_label'],
                     'amount' => $allocation['amount'],
                     'result' => $distributableNetDebit > 0 ? 'LOSS' : ($distributableNetDebit < 0 ? 'PROFIT' : 'NO PROFIT / LOSS'),
                 ], $shareAllocations),

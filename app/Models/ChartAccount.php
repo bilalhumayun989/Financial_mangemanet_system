@@ -112,6 +112,7 @@ class ChartAccount extends Model
         'subaccount_code_start',
         'subaccount_code_end',
         'profit_share_percentage',
+        'fixed_distribution_amount',
         'party_id',
         'posting_role',
         'is_active',
@@ -125,6 +126,7 @@ class ChartAccount extends Model
             'is_active' => 'boolean',
             'is_system' => 'boolean',
             'profit_share_percentage' => 'decimal:2',
+            'fixed_distribution_amount' => 'decimal:2',
         ];
     }
 

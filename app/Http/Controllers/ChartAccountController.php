@@ -72,6 +72,7 @@ class ChartAccountController extends Controller
                 $data['subaccount_code_start'] = null;
                 $data['subaccount_code_end'] = null;
                 $data['profit_share_percentage'] = null;
+                $data['fixed_distribution_amount'] = null;
                 $data['posting_role'] = null;
             }
 
@@ -111,6 +112,7 @@ class ChartAccountController extends Controller
             'subaccount_code_start' => ['nullable', 'regex:/^[1-9][0-9]{3}$/'],
             'subaccount_code_end' => ['nullable', 'regex:/^[1-9][0-9]{3}$/'],
             'profit_share_percentage' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'fixed_distribution_amount' => ['nullable', 'numeric', 'min:0'],
             'posting_role' => [
                 'nullable',
                 Rule::in(array_keys(ChartAccount::POSTING_ROLES)),
@@ -308,6 +310,7 @@ class ChartAccountController extends Controller
         $rangeStart = $data['subaccount_code_start'] ?? null;
         $rangeEnd = $data['subaccount_code_end'] ?? null;
         $sharePercentage = $data['profit_share_percentage'] ?? null;
+        $fixedDistributionAmount = $data['fixed_distribution_amount'] ?? null;
 
         if ($isPartnerGroup) {
             if (! $rangeStart || ! $rangeEnd || $rangeStart > $rangeEnd) {
@@ -350,9 +353,9 @@ class ChartAccountController extends Controller
                 ]);
             }
 
-            if ($sharePercentage !== null) {
+            if ($sharePercentage !== null || $fixedDistributionAmount !== null) {
                 throw ValidationException::withMessages([
-                    'profit_share_percentage' => 'Only partner leaf accounts can have a profit-sharing percentage.',
+                    'profit_share_percentage' => 'Only partner leaf accounts can have a distribution percentage or amount.',
                 ]);
             }
 
@@ -366,7 +369,9 @@ class ChartAccountController extends Controller
         }
 
         if ($chartAccount?->posting_role === 'partner_current_accounts'
-            && $chartAccount->children()->whereNotNull('profit_share_percentage')->exists()) {
+            && $chartAccount->children()->where(fn ($query) => $query
+                ->whereNotNull('profit_share_percentage')
+                ->orWhereNotNull('fixed_distribution_amount'))->exists()) {
             throw ValidationException::withMessages([
                 'posting_role' => 'A partner account group cannot be changed while it contains partner accounts.',
             ]);
@@ -388,9 +393,9 @@ class ChartAccountController extends Controller
                     'code' => 'Partner current account codes must be within the configured partner range.',
                 ]);
             }
-            if ($sharePercentage === null) {
+            if (($sharePercentage === null) === ($fixedDistributionAmount === null)) {
                 throw ValidationException::withMessages([
-                    'profit_share_percentage' => 'Set a profit-sharing percentage for each partner account.',
+                    'profit_share_percentage' => 'Set either a profit-sharing percentage or a fixed distribution amount for each partner account.',
                 ]);
             }
             if ($chartAccount?->children()->exists()) {
@@ -402,9 +407,9 @@ class ChartAccountController extends Controller
             return;
         }
 
-        if ($sharePercentage !== null) {
+        if ($sharePercentage !== null || $fixedDistributionAmount !== null) {
             throw ValidationException::withMessages([
-                'profit_share_percentage' => 'Profit-sharing percentages can only be set on partner current accounts.',
+                'profit_share_percentage' => 'Distribution percentages and amounts can only be set on partner current accounts.',
             ]);
         }
     }

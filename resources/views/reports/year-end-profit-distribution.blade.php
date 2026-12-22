@@ -146,7 +146,7 @@
       <thead><tr><th>Account code</th><th>Partner account</th><th>Share</th><th>Result</th><th class="num">Amount (Rs)</th></tr></thead>
       <tbody>
         @forelse($preview['summary']['partners'] as $partner)
-          <tr><td>{{ $partner['code'] }}</td><td>{{ $partner['name'] }}</td><td>{{ number_format($partner['percentage'],2) }}%</td><td>{{ $partner['result'] }}</td><td class="num">{{ number_format($partner['amount'],2) }}</td></tr>
+          <tr><td>{{ $partner['code'] }}</td><td>{{ $partner['name'] }}</td><td>{{ $partner['share_label'] }}</td><td>{{ $partner['result'] }}</td><td class="num">{{ number_format($partner['amount'],2) }}</td></tr>
         @empty
           <tr><td colspan="5" class="ye-empty">Configure partner current-account leaves and profit-sharing percentages in Chart of Accounts.</td></tr>
         @endforelse

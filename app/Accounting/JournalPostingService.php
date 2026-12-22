@@ -153,9 +153,15 @@ class JournalPostingService
         if ($type === 'expense') {
             return $this->pair($this->role('operating_expenses'), $this->role('cash_in_hand'), $amount, $entry->description);
         }
+        if ($type === 'asset') {
+            return $this->pair($this->role('inventory'), $this->role('cash_in_hand'), $amount, $entry->description);
+        }
+        if ($type === 'liability') {
+            return $this->manualJournalLines($entry, $amount);
+        }
 
         throw ValidationException::withMessages([
-            'entry_type' => 'Choose Cash In, Cash Out, Deposit, Withdrawal, Income or Expense before posting this cash detail.',
+            'entry_type' => 'Choose a supported cash detail type or select debit and credit accounts for an Asset or Liability entry.',
         ]);
     }
 

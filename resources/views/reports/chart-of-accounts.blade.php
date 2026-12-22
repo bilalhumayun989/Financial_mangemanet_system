@@ -125,11 +125,12 @@
         <div class="coa-field"><label for="new-subaccount-code-start">Partner code range start</label><input id="new-subaccount-code-start" name="subaccount_code_start" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" value="{{ old('subaccount_code_start') }}" placeholder="Partner parent only"></div>
         <div class="coa-field"><label for="new-subaccount-code-end">Partner code range end</label><input id="new-subaccount-code-end" name="subaccount_code_end" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" value="{{ old('subaccount_code_end') }}" placeholder="Partner parent only"></div>
         <div class="coa-field"><label for="new-profit-share">Partner profit share (%)</label><input id="new-profit-share" name="profit_share_percentage" type="number" min="0" max="100" step="0.01" value="{{ old('profit_share_percentage') }}" placeholder="Partner leaf only"></div>
+        <div class="coa-field"><label for="new-fixed-distribution-amount">Fixed distribution amount (Rs)</label><input id="new-fixed-distribution-amount" name="fixed_distribution_amount" type="number" min="0" step="0.01" value="{{ old('fixed_distribution_amount') }}" placeholder="Partner leaf only"></div>
       </div>
       <label class="coa-inline"><input type="hidden" name="is_active" value="0"><input type="checkbox" name="is_active" value="1" checked> Active</label>
       <div class="coa-submit"><button class="coa-btn primary" type="submit">Add Account</button></div>
       </form>
-      <p class="coa-help">Parent accounts group balances but cannot receive postings. Configure the partner current-account range on its parent, then add each partner as an active leaf account with a profit-sharing percentage. Partner percentages must total 100% before a year-end close.</p>
+      <p class="coa-help">Parent accounts group balances but cannot receive postings. Add each partner or owner as an active leaf account and set either a profit-sharing percentage or a fixed amount. Percentages may total less than 100%; the owner keeps the remainder in Retained Earnings.</p>
       <h2 style="margin-top:26px">Accounts ({{ $accounts->count() }})</h2>
       <div class="coa-admin-table-wrap">
       <table class="coa-admin-table">
@@ -169,6 +170,7 @@
                     <div class="coa-field"><label>Partner code range start</label><input name="subaccount_code_start" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" value="{{ $account->subaccount_code_start }}" placeholder="Partner parent only" @disabled(!$isPartnerGroup)></div>
                     <div class="coa-field"><label>Partner code range end</label><input name="subaccount_code_end" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" value="{{ $account->subaccount_code_end }}" placeholder="Partner parent only" @disabled(!$isPartnerGroup)></div>
                     <div class="coa-field"><label>Partner profit share (%)</label><input name="profit_share_percentage" type="number" min="0" max="100" step="0.01" value="{{ $account->profit_share_percentage }}" placeholder="Partner leaf only" @disabled(!$isPartnerAccount)></div>
+                    <div class="coa-field"><label>Fixed distribution amount (Rs)</label><input name="fixed_distribution_amount" type="number" min="0" step="0.01" value="{{ $account->fixed_distribution_amount }}" placeholder="Partner leaf only" @disabled(!$isPartnerAccount)></div>
                   </div>
                   @if($isPartySubledger)
                     <input type="hidden" name="category" value="{{ $account->category }}">
