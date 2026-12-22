@@ -66,6 +66,9 @@ class BusinessPageController extends Controller
         $saleContracts->each(function ($contract) {
             $dispatches = BusinessEntry::whereIn('page', ['sale-voucher', 'delivery-order'])
                 ->where('contract_number', $contract->contract_number)
+                ->where('party_id', $contract->party_id)
+                ->where('quality_code', $contract->quality_code)
+                ->where('yarn_type', $contract->yarn_type)
                 ->whereNotNull('confirmed_at')
                 ->get();
             $issued = $dispatches->unique(fn ($entry) => $entry->delivery_order_number ?: $entry->reference ?: 'entry:'.$entry->id)->sum('quantity');
@@ -412,9 +415,9 @@ class BusinessPageController extends Controller
             if (empty($data['party_id'])) {
                 throw ValidationException::withMessages(['party_id' => 'Choose a buyer for a delivery order without a contract.']);
             }
-            $available = $this->inventoryBalance() + ($editing ? (float) $editing->quantity : 0);
+            $available = $this->inventoryBalance($data['yarn_type'] ?? null) + ($editing ? (float) $editing->quantity : 0);
             if ((float) ($data['quantity'] ?? 0) > $available) {
-                throw ValidationException::withMessages(['quantity' => "Only {$available} bags are currently in stock."]);
+                throw ValidationException::withMessages(['quantity' => 'Only '.number_format(max(0, $available), 3).' bags of this quality are currently in stock.']);
             }
 
             return;
@@ -434,6 +437,9 @@ class BusinessPageController extends Controller
 
         $dispatches = BusinessEntry::whereIn('page', ['sale-voucher', 'delivery-order'])
             ->where('contract_number', $contract->contract_number)
+            ->where('party_id', $contract->party_id)
+            ->where('quality_code', $contract->quality_code)
+            ->where('yarn_type', $contract->yarn_type)
             ->whereNotNull('confirmed_at')
             ->get();
         $dispatches = $dispatches->reject(fn ($row) => $editing && $row->id === $editing->id);
@@ -454,13 +460,17 @@ class BusinessPageController extends Controller
             ->sum('quantity');
         $remaining = (float) $contract->quantity - $issued;
         if ((float) ($data['quantity'] ?? 0) > $remaining) {
-            throw ValidationException::withMessages(['quantity' => "This contract has only {$remaining} bags remaining."]);
+            $available = max(0, $remaining);
+            $message = $remaining > 0
+                ? "This contract has {$available} bags remaining, but this D.O. requests {$data['quantity']} bags."
+                : 'No bags remain on this contract. Its confirmed D.O.s have already issued '.number_format($issued, 3).' of '.number_format((float) $contract->quantity, 3).' contracted bags.'.($issued > (float) $contract->quantity ? ' The contract is over-issued by '.number_format($issued - (float) $contract->quantity, 3).' bags; review the confirmed D.O.s before adding another one.' : '');
+            throw ValidationException::withMessages(['quantity' => $message]);
         }
 
         if ($sameDispatch->isEmpty()) {
-            $available = $this->inventoryBalance() + ($editing ? (float) $editing->quantity : 0);
+            $available = $this->inventoryBalance($contract->yarn_type) + ($editing ? (float) $editing->quantity : 0);
             if ((float) ($data['quantity'] ?? 0) > $available) {
-                throw ValidationException::withMessages(['quantity' => "Only {$available} bags are currently in stock."]);
+                throw ValidationException::withMessages(['quantity' => 'Only '.number_format(max(0, $available), 3).' bags of '.$contract->yarn_type.' are currently in stock.']);
             }
         }
     }
@@ -579,9 +589,13 @@ class BusinessPageController extends Controller
         return $deliveryOrderNumber;
     }
 
-    private function inventoryBalance(): float
+    private function inventoryBalance(?string $yarnType = null): float
     {
-        $movements = BusinessEntry::whereIn('page', ['purchase-voucher', 'sale-voucher', 'delivery-order'])->where(fn ($query) => $query->where('page', '!=', 'delivery-order')->orWhereNotNull('contract_number'))->orderBy('id')->get();
+        $movements = BusinessEntry::whereIn('page', ['purchase-voucher', 'sale-voucher', 'delivery-order'])
+            ->when($yarnType, fn ($query) => $query->where('yarn_type', $yarnType))
+            ->where(fn ($query) => $query->where('page', '!=', 'delivery-order')->orWhereNotNull('contract_number'))
+            ->orderBy('id')
+            ->get();
 
         return (float) $movements->groupBy(fn ($entry) => $entry->reference ? 'ref:'.$entry->reference : 'entry:'.$entry->id)->sum(function ($group) {
             $entry = $group->first(fn ($row) => $row->page === 'delivery-order') ?? $group->first();
