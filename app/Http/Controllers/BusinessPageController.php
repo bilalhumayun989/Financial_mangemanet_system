@@ -266,9 +266,11 @@ class BusinessPageController extends Controller
             $deliveryOrderUnique->ignore($request->route('entry')->id);
         }
 
+        $page = $request->route('page');
+        $partyRequired = in_array($page, ['sale-voucher', 'delivery-order', 'purchase-contract', 'sale-contract'], true);
         $data = $request->validate([
             'entry_date' => ['required', 'date'], 'reference' => $referenceRules,
-            'party_id' => [in_array($request->route('page'), ['sale-voucher', 'delivery-order', 'purchase-voucher', 'purchase-contract', 'sale-contract'], true) ? 'required' : 'nullable', Rule::exists('parties', 'id')->when(in_array($request->route('page'), ['sale-voucher', 'delivery-order', 'sale-contract'], true), fn ($rule) => $rule->where('type', 'Buyer'))->when(in_array($request->route('page'), ['purchase-voucher', 'purchase-contract'], true), fn ($rule) => $rule->where('type', 'Supplier'))],
+            'party_id' => [$partyRequired ? 'required' : 'nullable', Rule::exists('parties', 'id')->when(in_array($page, ['sale-voucher', 'delivery-order', 'sale-contract'], true), fn ($rule) => $rule->where('type', 'Buyer'))->when(in_array($page, ['purchase-voucher', 'purchase-contract'], true), fn ($rule) => $rule->where('type', 'Supplier'))],
             'broker_id' => ['nullable', Rule::exists('parties', 'id')->where('type', 'Broker')], 'entry_type' => ['nullable', 'string', 'max:60'],
             'description' => ['required', 'string', 'max:200'], 'yarn_type' => ['nullable', 'string', 'max:100'],
             'quantity' => [in_array($request->route('page'), ['purchase-contract', 'sale-contract', 'sale-voucher', 'delivery-order', 'purchase-voucher'], true) || in_array($effect, ['goods_in', 'goods_out', 'bags_in', 'bags_out'], true) ? 'required' : 'nullable', 'numeric', in_array($request->route('page'), ['purchase-contract', 'sale-contract', 'sale-voucher', 'delivery-order', 'purchase-voucher'], true) ? 'min:0.001' : 'min:0'],

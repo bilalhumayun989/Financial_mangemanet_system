@@ -170,8 +170,8 @@ class JournalPostingService
 
     private function purchaseLines(BusinessEntry $entry, float $amount): array
     {
-        $party = Party::query()->findOrFail($entry->party_id);
-        if ($party->type !== 'Supplier') {
+        $party = $entry->party_id ? Party::query()->findOrFail($entry->party_id) : null;
+        if ($party && $party->type !== 'Supplier') {
             throw ValidationException::withMessages(['party_id' => 'Purchase vouchers must use a supplier account.']);
         }
 
@@ -195,7 +195,9 @@ class JournalPostingService
             ];
         }
         $lines[] = [
-            'chart_account_id' => $this->accounts->activePartyAccount($party)->id,
+            'chart_account_id' => $party
+                ? $this->accounts->activePartyAccount($party)->id
+                : $this->role('unassigned_purchase_payable')->id,
             'description' => $entry->description,
             'debit' => 0,
             'credit' => $amount,

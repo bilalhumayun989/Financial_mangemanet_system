@@ -372,6 +372,24 @@ class VoucherNumberGenerationTest extends TestCase
         ]);
     }
 
+    public function test_purchase_voucher_can_be_saved_without_a_supplier_contact(): void
+    {
+        $response = $this->post(route('business.store', 'purchase-voucher'), [
+            'entry_date' => '2026-12-18',
+            'description' => 'Direct cotton purchase',
+            'quantity' => 10,
+            'unit_price' => 100,
+        ]);
+
+        $response->assertRedirect(route('business.page', 'purchase-voucher'));
+        $this->assertDatabaseHas('business_entries', [
+            'page' => 'purchase-voucher',
+            'voucher_number' => 'PV-0001',
+            'party_id' => null,
+            'description' => 'Direct cotton purchase',
+        ]);
+    }
+
     public function test_purchase_voucher_form_loads_contract_details_and_exposes_invoice_fields(): void
     {
         $supplier = Party::create(['type' => 'Supplier', 'name' => 'Contract Supplier']);

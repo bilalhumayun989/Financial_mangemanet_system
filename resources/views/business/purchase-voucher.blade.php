@@ -92,11 +92,11 @@
         <div class="pv-field"><label>Contract Date</label><input id="contract-date" readonly placeholder="From contract"><small class="pv-help">Original agreement date.</small></div>
         <div class="pv-field"><label>Contract Qty</label><input id="contract-quantity" readonly placeholder="From contract"><small class="pv-help">Total quantity agreed in the contract.</small></div>
         <div class="pv-field"><label>Contract Amount</label><input id="contract-amount" readonly placeholder="From contract"><small class="pv-help">Total contract value, not this receipt.</small></div>
-        <div class="pv-field span2 pv-autocomplete"><label for="supplier-search">Supplier *</label>
-          <input class="purchase-focus" id="supplier-search" role="combobox" aria-autocomplete="list" aria-controls="supplier-options" aria-expanded="false" required value="{{ $oldSupplier?->account_code ? $oldSupplier->account_code.' · '.$oldSupplier->name : $oldSupplier?->name }}" placeholder="Type supplier name or account code" autocomplete="off">
+        <div class="pv-field span2 pv-autocomplete"><label for="supplier-search">Supplier (optional)</label>
+          <input class="purchase-focus" id="supplier-search" role="combobox" aria-autocomplete="list" aria-controls="supplier-options" aria-expanded="false" value="{{ $oldSupplier?->account_code ? $oldSupplier->account_code.' · '.$oldSupplier->name : $oldSupplier?->name }}" placeholder="Choose a supplier or leave blank" autocomplete="off">
           <div class="pv-options" id="supplier-options" role="listbox" hidden></div>
           <input type="hidden" id="party_id" name="party_id" value="{{ old('party_id') }}">
-          <small class="pv-help">Loaded from the contract, or choose manually.</small>
+          <small class="pv-help">Choose a supplier, or leave blank to post to Unassigned Purchase Payable.</small>
         </div>
         <div class="pv-field span2 pv-autocomplete"><label for="broker-search">Broker</label><input class="purchase-focus" id="broker-search" role="combobox" aria-autocomplete="list" aria-controls="broker-options" aria-expanded="false" value="{{ $oldBroker?->account_code ? $oldBroker->account_code.' · '.$oldBroker->name : $oldBroker?->name }}" placeholder="Type broker name or account code" autocomplete="off"><div class="pv-options" id="broker-options" role="listbox" hidden></div><input type="hidden" id="broker_id" name="broker_id" value="{{ old('broker_id') }}"><small class="pv-help">Loaded from the contract; optional for direct purchases.</small></div>
         <div class="pv-field span2"><label>Invoice Number</label><input class="purchase-focus" id="inventory_number" name="inventory_number" maxlength="60" value="{{ old('inventory_number') }}"><small class="pv-help">Supplier's invoice reference number.</small></div>
@@ -340,7 +340,7 @@
   form.addEventListener('input',()=>form.dataset.dirty='true');form.addEventListener('change',()=>form.dataset.dirty='true');
   form.addEventListener('submit',event=>{
     contractSearch.setCustomValidity(contractSearch.value.trim()&&!contractId.value?'Choose a purchase contract from the list.':'');
-    supplierSearch.setCustomValidity(!supplierId.value?'Choose a supplier from the list.':'');
+    supplierSearch.setCustomValidity(supplierSearch.value.trim()&&!supplierId.value?'Choose a supplier from the list or clear the field.':'');
     brokerSearch.setCustomValidity(!brokerSearch.readOnly&&brokerSearch.value.trim()&&!brokerId.value?'Choose a broker from the list or clear the field.':'');
     const invalid=[contractSearch,supplierSearch,brokerSearch].find(input=>!input.checkValidity());
     if(invalid){event.preventDefault();invalid.reportValidity()}
