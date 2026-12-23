@@ -165,6 +165,7 @@
   }
 
   function addRecordPrintButtons(){
+    if(document.querySelector('main')?.dataset.pageKey==='purchase-voucher')return;
     document.querySelectorAll('.print-entry[data-entry]').forEach(button=>{
       button.dataset.printRecord='true';
       recordPrintSources.set(button,button);
@@ -274,7 +275,10 @@
     if(action==='delete'){if(del&&!del.hidden)del.click();else document.querySelector('.delete-entry,.purchase-delete,.cash-remove')?.click();}
     if(action==='delete-row'){del&&!del.hidden?del.click():document.querySelector('.delete-entry,.purchase-delete,.cash-remove,.party')?.click();}
     if(action==='edit')records()[0]?.click();
-    if(action==='print'||action==='pdf')printCurrentEntry();
+    if(action==='print'||action==='pdf'){
+      if(document.querySelector('main')?.dataset.pageKey==='purchase-voucher')window.print();
+      else printCurrentEntry();
+    }
     if(action==='csv')downloadCsv();
     if(action==='search'){
       if(search){search.focus();search.scrollIntoView({block:'center',behavior:'smooth'});}

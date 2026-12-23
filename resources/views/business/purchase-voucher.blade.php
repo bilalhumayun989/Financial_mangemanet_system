@@ -58,6 +58,26 @@
 .pv-table .empty-row td{text-align:center;padding:28px;color:#94a3b8;font-style:italic}
 .pv-rowbtn{border:0;background:transparent;color:#00C9C0;font-size:12px;font-weight:600;cursor:pointer;text-decoration:underline;padding:0}
 .pv-rowbtn.del{color:#dc2626}
+.pv-print-sheet{display:none}
+@media print{
+  @page{size:A4 portrait;margin:12mm}
+  body *{visibility:hidden!important}
+  #purchase-print-sheet,#purchase-print-sheet *{visibility:visible!important}
+  #purchase-print-sheet{display:block!important;position:absolute!important;top:0;left:0;width:100%;padding:0;margin:0;background:#fff;color:#333;font-family:Arial,sans-serif}
+  .pv-print-header{position:relative;height:55px;color:#454545}
+  .pv-print-brand{position:absolute;top:0;left:0;display:flex;flex-direction:column;font-size:10pt;line-height:1.35}
+  .pv-print-brand strong{font-size:11pt;font-weight:500}
+  .pv-print-header h1{position:absolute;top:4px;left:50%;transform:translateX(-50%);margin:0;font-size:20pt;font-weight:400;letter-spacing:1px;white-space:nowrap}
+  .pv-print-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));column-gap:14px;row-gap:19px;margin-top:54px;font-size:11pt;color:#454545}
+  .pv-print-item{display:flex;align-items:baseline;gap:10px;min-width:0;min-height:25px}
+  .pv-print-item b{flex:none;font-size:10.5pt;font-weight:500;letter-spacing:.25px;white-space:nowrap}
+  .pv-print-item span{flex:1;min-width:25px;min-height:24px;padding:0 3px 2px;border-bottom:1px solid #d1d5db;overflow-wrap:anywhere}
+  .pv-print-pv{grid-area:1/1/2/3}.pv-print-contract{grid-area:1/3/2/5}.pv-print-date{grid-area:1/5/2/7}
+  .pv-print-party{grid-area:2/1/3/7}.pv-print-invoice-name{grid-area:3/1/4/5}.pv-print-invoice-number{grid-area:3/5/4/7}
+  .pv-print-quality{grid-area:4/1/5/7}.pv-print-bags{grid-area:5/1/6/3}.pv-print-rate{grid-area:5/3/6/5}
+  .pv-print-amount{grid-area:6/1/7/4}.pv-print-freight{grid-area:6/4/7/7}
+  .pv-print-freight-paid{grid-area:7/1/8/4}.pv-print-bilty{grid-area:7/4/8/7}.pv-print-details{grid-area:8/1/9/5}
+}
 
 @media(max-width:1050px){.pv-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.pv-grid .span4{grid-column:span 3}}
 @media(max-width:700px){.pv-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pv-grid .span4{grid-column:1/-1}.pv-line-fields{grid-template-columns:repeat(3,minmax(0,1fr))}.pv-head-row{flex-direction:column;align-items:flex-start}.pv-head{padding:16px}.pv-body{padding:14px 16px}}
@@ -131,6 +151,29 @@
   <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
 </div>
 
+<section class="pv-print-sheet" id="purchase-print-sheet" aria-label="Purchase voucher printout">
+  <header class="pv-print-header">
+    <div class="pv-print-brand"><strong>SMI SOFTWARES</strong><span>0321,0300-9664258</span></div>
+    <h1>GODOWN INWARD</h1>
+  </header>
+  <div class="pv-print-grid">
+    <div class="pv-print-item pv-print-pv"><b>P.V. #</b><span data-print="voucher_number"></span></div>
+    <div class="pv-print-item pv-print-contract"><b>CONT</b><span data-print="contract_number"></span></div>
+    <div class="pv-print-item pv-print-date"><b>DATE</b><span data-print="entry_date"></span></div>
+    <div class="pv-print-item pv-print-party"><b>PARTY</b><span data-print="party_name"></span></div>
+    <div class="pv-print-item pv-print-invoice-name"><b>INVOICE NAME</b><span data-print="invoice_name"></span></div>
+    <div class="pv-print-item pv-print-invoice-number"><b>INV #</b><span data-print="inventory_number"></span></div>
+    <div class="pv-print-item pv-print-quality"><b>QUALITY</b><span data-print="quality"></span></div>
+    <div class="pv-print-item pv-print-bags"><b>BAGS</b><span data-print="quantity"></span></div>
+    <div class="pv-print-item pv-print-rate"><b>RATE</b><span data-print="unit_price"></span></div>
+    <div class="pv-print-item pv-print-amount"><b>AMOUNT</b><span data-print="amount"></span></div>
+    <div class="pv-print-item pv-print-freight"><b>FREIGHT RS</b><span data-print="bilty_amount"></span></div>
+    <div class="pv-print-item pv-print-freight-paid"><b>FREIGHT PAID</b><span data-print="freight"></span></div>
+    <div class="pv-print-item pv-print-bilty"><b>BILTY #</b><span data-print="booking_ref"></span></div>
+    <div class="pv-print-item pv-print-details"><b>DETAILS</b><span data-print="details"></span></div>
+  </div>
+</section>
+
 <div class="pv-ledger" id="purchase-ledger">
   <div class="pv-ledger-header">
     <div style="font-size:14px;font-weight:700;color:#0a0f1a">Saved Purchase Vouchers ({{ $entries->count() }})</div>
@@ -154,6 +197,7 @@
           <td>{{ number_format((float)$entry->quantity,3) }}</td>
           <td>Rs {{ number_format((float)$entry->amount,2) }}</td>
           <td style="display:flex;gap:10px">
+            <button type="button" class="pv-rowbtn purchase-print" data-entry='@json($entry)'>Print</button>
             <button type="button" class="pv-rowbtn purchase-edit" data-entry='@json($entry)'>Edit</button>
             <button type="button" class="pv-rowbtn del purchase-delete" data-id="{{ $entry->id }}">Delete</button>
           </td>
@@ -177,7 +221,35 @@
   const contractSearch=document.getElementById('contract-search'),contractId=document.getElementById('contract_number'),contractOptions=document.getElementById('contract-options');
   const supplierSearch=document.getElementById('supplier-search'),supplierId=document.getElementById('party_id'),supplierOptions=document.getElementById('supplier-options');
   const brokerSearch=document.getElementById('broker-search'),brokerId=document.getElementById('broker_id'),brokerOptions=document.getElementById('broker-options');
-  let selected=null,contractAutocomplete,supplierAutocomplete,brokerAutocomplete;
+  let selected=null,printEntry=null,contractAutocomplete,supplierAutocomplete,brokerAutocomplete;
+  function formPrintData(){
+    const value=id=>document.getElementById(id)?.value??'';
+    return{
+      voucher_number:value('voucher_number'),contract_number:contractId.value,entry_date:value('entry_date'),
+      party_name:suppliers.find(party=>String(party.id)===String(supplierId.value))?.name||'',invoice_name:value('invoice_name'),inventory_number:value('inventory_number'),
+      quality:[value('quality_code'),value('yarn_type')].filter(Boolean).join(' '),quantity:value('quantity'),
+      unit_price:value('unit_price'),amount:amount.value,bilty_amount:value('bilty_amount'),
+      freight:value('freight')==='1'?'Yes':'0',booking_ref:value('booking_ref'),details:value('remarks')||value('description'),
+    };
+  }
+  function entryPrintData(entry){
+    return{
+      voucher_number:entry.voucher_number||entry.reference,contract_number:entry.contract_number,entry_date:entry.entry_date,
+      party_name:entry.party?.name||'',invoice_name:entry.invoice_name,inventory_number:entry.inventory_number,
+      quality:[entry.quality_code,entry.yarn_type].filter(Boolean).join(' '),quantity:entry.quantity,
+      unit_price:entry.unit_price,amount:entry.amount,bilty_amount:entry.bilty_amount,
+      freight:entry.freight?'Yes':'0',booking_ref:entry.booking_ref,details:entry.remarks||entry.description,
+    };
+  }
+  function renderPrint(data){
+    const rawDate=String(data.entry_date||'').slice(0,10),date=rawDate?new Date(`${rawDate}T00:00:00`):null;
+    const dateText=date&&!Number.isNaN(date.valueOf())?`${String(date.getMonth()+1).padStart(2,'0')}/${String(date.getDate()).padStart(2,'0')}/${String(date.getFullYear()).slice(-2)}`:'';
+    const number=value=>value!==null&&value!==undefined&&value!==''?new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(Number(value)||0):'';
+    const values={...data,entry_date:dateText,quantity:number(data.quantity),unit_price:number(data.unit_price),amount:number(data.amount),bilty_amount:number(data.bilty_amount)};
+    document.querySelectorAll('#purchase-print-sheet [data-print]').forEach(node=>{node.textContent=values[node.dataset.print]??''});
+  }
+  window.addEventListener('beforeprint',()=>renderPrint(printEntry?entryPrintData(printEntry):selected?entryPrintData(selected):formPrintData()));
+  document.querySelectorAll('.purchase-print').forEach(button=>button.addEventListener('click',()=>{printEntry=JSON.parse(button.dataset.entry);window.print();printEntry=null}));
   form.addEventListener('submit',()=>{
     const typedContract=contractSearch.value.trim();
     const selectedContract=purchaseContracts.find(contract=>typedContract===contract.number||typedContract.startsWith(`${contract.number} · `));
