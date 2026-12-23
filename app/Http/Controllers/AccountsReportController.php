@@ -222,13 +222,15 @@ class AccountsReportController extends Controller
                 'cash-payment' => 'Cash Payment', 'cash-receipt' => 'Cash Receipt', 'cash-detail' => 'Cash Detail',
                 'purchase-contract' => 'Purchase Contract', 'purchase-voucher' => 'Purchase Voucher',
                 'sale-contract' => 'Sale Contract', 'sale-voucher' => 'Sale Voucher', 'delivery-order' => 'Delivery Order',
-                'capital-tracking' => 'Capital Tracking', 'drawings' => 'Drawings', 'journal-voucher' => 'Journal Voucher',
+                'capital-tracking' => 'Capital Tracking', 'home-expenses' => 'Home Expenses', 'journal-voucher' => 'Journal Voucher',
             ];
             $dayEntries = BusinessEntry::with(['party', 'broker'])
                 ->whereDate('entry_date', '>=', $from->toDateString())
                 ->whereDate('entry_date', '<=', $to->toDateString())
-                ->whereIn('page', array_keys($transactionOptions))
-                ->when($transaction !== '*', fn ($q) => $q->where('page', $transaction))
+                ->whereIn('page', [...array_keys($transactionOptions), 'drawings'])
+                ->when($transaction !== '*', fn ($q) => $transaction === 'home-expenses'
+                    ? $q->whereIn('page', ['home-expenses', 'drawings'])
+                    : $q->where('page', $transaction))
                 ->where('posted', $posted === 'yes')->orderBy('entry_date')->orderBy('id')->get()
                 ->filter(function ($entry) use ($voucherFrom, $voucherTo) {
                     $identifier = (string) ($entry->voucher_number ?: $entry->delivery_order_number ?: $entry->reference ?: '');
@@ -437,7 +439,8 @@ class AccountsReportController extends Controller
         $expenses = (float) $entries->where('page', 'expenses')->sum('amount');
         $receivables = (float) $partyRows->where('party.type', 'Buyer')->sum('debit');
         $payables = (float) $partyRows->where('party.type', 'Supplier')->sum('credit');
-        $capital = (float) $entries->where('page', 'capital-tracking')->sum('amount') - (float) $entries->where('page', 'drawings')->sum('amount');
+        $capital = (float) $entries->where('page', 'capital-tracking')->sum('amount')
+            - (float) $entries->whereIn('page', ['home-expenses', 'drawings'])->sum('amount');
         $assets = (float) $entries->where('page', 'asset-management')->sum('amount');
         $stockGroups = $entries->whereIn('page', ['purchase-voucher', 'sale-voucher', 'delivery-order'])
             ->filter(fn ($entry) => $entry->page === 'purchase-voucher' || $entry->lifted)

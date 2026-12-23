@@ -145,10 +145,12 @@
     @include('business.cash-payment')
   @else
   {{-- Generic entry page --}}
-  <div class="bp-stats">
-    <div class="bp-stat">Inventory balance <strong>{{ number_format((float)$totals['inventory'],3) }} units</strong></div>
-    <div class="bp-stat">Capital after drawings <strong>Rs {{ number_format((float)$totals['capital'],2) }}</strong></div>
-  </div>
+  @if($pageKey!=='home-expenses')
+    <div class="bp-stats">
+      <div class="bp-stat">Inventory balance <strong>{{ number_format((float)$totals['inventory'],3) }} units</strong></div>
+      <div class="bp-stat">Capital after Home Expenses <strong>Rs {{ number_format((float)$totals['capital'],2) }}</strong></div>
+    </div>
+  @endif
 
   <div class="bp-form-card">
     <div class="accent-stripe"></div>
@@ -156,6 +158,12 @@
       @csrf
       <input type="hidden" id="method-field" name="_method" value="POST">
       <div class="bp-form-grid">
+@if($pageKey==='home-expenses')
+          <div class="bp-field"><label for="entry_date">Date *</label><input class="bp-input" id="entry_date" name="entry_date" type="date" required value="{{ old('entry_date',now()->toDateString()) }}"></div>
+          <div class="bp-field span2"><label for="description">Expense Name *</label><input class="bp-input" id="description" name="description" maxlength="200" required value="{{ old('description') }}"></div>
+          <div class="bp-field"><label for="amount">Amount *</label><input class="bp-input" id="amount" name="amount" type="number" step="0.01" min="0.01" required value="{{ old('amount') }}"></div>
+          <div class="bp-field span4"><label for="notes">Note</label><input class="bp-input" id="notes" name="notes" maxlength="2000" value="{{ old('notes') }}"></div>
+        @else
         <div class="bp-field"><label for="entry_date">Date *</label><input class="bp-input" id="entry_date" name="entry_date" type="date" required value="{{ old('entry_date',now()->toDateString()) }}"></div>
         <div class="bp-field"><label for="reference">{{ $pageKey==='purchase-contract'?'Contract #':'Reference' }}{{ $pageKey==='purchase-contract'?' *':'' }}</label><input class="bp-input" id="reference" name="reference" maxlength="100" @required($pageKey==='purchase-contract') value="{{ old('reference') }}" placeholder="{{ $pageKey==='purchase-contract'?'Purchase contract number':'Links documents' }}"></div>
         <div class="bp-field"><label for="party_id">{{ $pageKey==='purchase-contract'?'Supplier':($pageKey==='delivery-order'?'Buyer':'Party') }}{{ in_array($pageKey,['purchase-contract','delivery-order'],true)?' *':'' }}</label>
@@ -172,7 +180,7 @@
           <div class="bp-field"><label for="contract_number">Sale Contract # *</label><select class="bp-select" id="contract_number" name="contract_number" required><option value="">Select contract</option>@foreach($saleContracts as $contract)<option value="{{ $contract->contract_number }}" data-buyer="{{ $contract->party_id }}" data-broker="{{ $contract->broker_id }}" data-yarn="{{ $contract->yarn_type }}" data-rate="{{ $contract->unit_price }}" data-remaining="{{ $contract->remaining_quantity }}" @selected(old('contract_number')===$contract->contract_number)>{{ $contract->contract_number }} · {{ $contract->party?->name }} · {{ number_format((float)$contract->remaining_quantity,3) }} bags remaining</option>@endforeach</select></div>
           <div class="bp-field"><label for="delivery_order_number">D.O. # *</label><input class="bp-input" id="delivery_order_number" name="delivery_order_number" maxlength="60" required value="{{ old('delivery_order_number') }}"></div>
         @endif
-        @php($defaultEntryType = old('entry_type', request('entry_type', $pageKey === 'drawings' ? 'Home Expense' : null)))
+        @php($defaultEntryType = old('entry_type', request('entry_type')))
         <div class="bp-field"><label for="entry_type">Entry Type</label>
           <select class="bp-select" id="entry_type" name="entry_type">
             <option value="">Select type</option>
@@ -199,6 +207,7 @@
           <input type="hidden" id="lifted" name="lifted" value="0">
         @endif
         <div class="bp-field span2"><label for="notes">Notes</label><input class="bp-input" id="notes" name="notes" maxlength="2000" value="{{ old('notes') }}"></div>
+        @endif
       </div>
       <div class="bp-actions">
         <button class="bp-btn primary" id="save-button">Save</button>
@@ -207,14 +216,14 @@
       </div>
     </form>
     <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
-    <p class="bp-hint">Enter moves to the next field; Enter on the last field saves. Esc leaves a field. Same reference links an order/contract/voucher movement.</p>
+    <p class="bp-hint">@if($pageKey==='home-expenses')Save the household expense name, amount, and optional note here.@else Enter moves to the next field; Enter on the last field saves. Esc leaves a field. Same reference links an order/contract/voucher movement.@endif</p>
   </div>
 
   <div class="bp-table-card">
     <div class="bp-table-header">
       <div class="bp-table-title">Saved Entries ({{ $entries->count() }})</div>
       <form class="bp-table-search" method="get">
-        <input name="search" type="search" placeholder="Search reference, descriptionâ€¦" value="{{ request('search') }}">
+        <input name="search" type="search" placeholder="{{ $pageKey==='home-expenses'?'Search expense name or note':'Search reference, descriptionâ€¦' }}" value="{{ request('search') }}">
         <button class="bp-btn">Search</button>
       </form>
     </div>
@@ -223,6 +232,9 @@
         <thead>
           <tr>
             <th>Date</th>
+            @if($pageKey==='home-expenses')
+              <th>Expense Name</th><th>Amount</th><th>Note</th>
+            @else
             <th>{{ in_array($pageKey,['purchase-contract','delivery-order'],true)?($pageKey==='delivery-order'?'D.O. #':'Contract #'):'Reference' }}</th>
             @if($pageKey==='delivery-order')<th>Contract #</th>@endif
             @if($pageKey==='cash-detail')<th>Entry Type</th>@endif
@@ -230,12 +242,19 @@
             <th>{{ $pageKey==='purchase-contract'?'Supplier':($pageKey==='delivery-order'?'Buyer':'Party') }}</th>
             @if(in_array($pageKey,['purchase-contract','delivery-order'],true))<th>Broker</th>@endif
             <th>Qty</th><th>Amount</th><th>Actions</th>
+            @endif
+            @if($pageKey==='home-expenses')<th>Actions</th>@endif
           </tr>
         </thead>
         <tbody>
           @forelse($entries as $entry)
           <tr>
             <td>{{ $entry->entry_date->format('Y-m-d') }}</td>
+            @if($pageKey==='home-expenses')
+              <td>{{ $entry->description }}</td>
+              <td>Rs {{ number_format((float)$entry->amount,2) }}</td>
+              <td>{{ $entry->notes ?: '—' }}</td>
+            @else
             <td>{{ $entry->reference ?: 'â€”' }}</td>
             @if($pageKey==='delivery-order')<td>{{ $entry->contract_number ?: '—' }}</td>@endif
             @if($pageKey==='cash-detail')<td>{{ $entry->entry_type ?: 'â€”' }}</td>@endif
@@ -244,13 +263,14 @@
             @if(in_array($pageKey,['purchase-contract','delivery-order'],true))<td>{{ optional($parties->firstWhere('id',$entry->broker_id))->name ?: '—' }}</td>@endif
             <td>{{ $entry->quantity ?? 'â€”' }}</td>
             <td>Rs {{ number_format((float)$entry->amount,2) }}</td>
+            @endif
             <td style="display:flex;gap:10px">
               <button type="button" class="bp-rowbtn edit-entry" data-entry='@json($entry)'>Edit</button>
               <button type="button" class="bp-rowbtn danger delete-entry" data-id="{{ $entry->id }}">Delete</button>
             </td>
           </tr>
           @empty
-          <tr class="empty-row"><td colspan="{{ $pageKey==='delivery-order'?9:($pageKey==='purchase-contract'?8:($pageKey==='cash-detail'?8:7)) }}">No entries saved yet.</td></tr>
+          <tr class="empty-row"><td colspan="{{ $pageKey==='home-expenses'?5:($pageKey==='delivery-order'?9:($pageKey==='purchase-contract'?8:($pageKey==='cash-detail'?8:7))) }}">No entries saved yet.</td></tr>
           @endforelse
         </tbody>
       </table>

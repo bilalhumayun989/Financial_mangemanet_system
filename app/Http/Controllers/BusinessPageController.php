@@ -22,11 +22,15 @@ class BusinessPageController extends Controller
         if ($page === 'delivery-order') {
             return redirect()->route('business.page', 'sale-voucher')->with('success', 'Delivery Orders are now managed from Sale Voucher / D.O.');
         }
+        if ($page === 'drawings') {
+            return redirect()->route('business.page', 'home-expenses');
+        }
         $config = config("business.pages.{$page}");
         abort_unless($config, 404);
 
-        $searchablePages = ['cash-payment', 'cash-receipt', 'journal-voucher', 'cash-detail', 'capital-tracking', 'drawings', 'purchase-contract', 'purchase-voucher', 'sale-contract', 'sale-voucher', 'delivery-order'];
-        $entries = BusinessEntry::when(! in_array($page, ['searching-program', 'sale-voucher'], true), fn ($q) => $q->where('page', $page))
+        $searchablePages = ['cash-payment', 'cash-receipt', 'journal-voucher', 'cash-detail', 'capital-tracking', 'home-expenses', 'drawings', 'purchase-contract', 'purchase-voucher', 'sale-contract', 'sale-voucher', 'delivery-order'];
+        $entries = BusinessEntry::when(! in_array($page, ['searching-program', 'sale-voucher', 'home-expenses'], true), fn ($q) => $q->where('page', $page))
+            ->when($page === 'home-expenses', fn ($q) => $q->whereIn('page', ['home-expenses', 'drawings']))
             ->when($page === 'sale-voucher', fn ($q) => $q->whereIn('page', ['sale-voucher', 'delivery-order']))
             ->when($page === 'searching-program', fn ($q) => $q->whereIn('page', $searchablePages))
             ->when(in_array($page, ['cash-payment', 'cash-receipt'], true), fn ($q) => $q->whereNotNull('voucher_number'))
@@ -45,7 +49,9 @@ class BusinessPageController extends Controller
         });
         $totals = [
             'inventory' => $inventory,
-            'capital' => BusinessEntry::whereIn('page', ['capital-tracking', 'drawings'])->selectRaw("COALESCE(SUM(CASE WHEN page='drawings' THEN -amount ELSE amount END),0) as total")->value('total'),
+            'capital' => BusinessEntry::whereIn('page', ['capital-tracking', 'home-expenses', 'drawings'])
+                ->selectRaw("COALESCE(SUM(CASE WHEN page IN ('home-expenses', 'drawings') THEN -amount ELSE amount END),0) as total")
+                ->value('total'),
         ];
         if ($page === 'balance-sheet') {
             $totals['party_balances'] = Party::query()->withSum(['businessEntries as activity_balance' => fn ($query) => $query
@@ -159,7 +165,8 @@ class BusinessPageController extends Controller
     public function update(Request $request, string $page, BusinessEntry $entry, JournalPostingService $posting, ChartAccountService $accounts): RedirectResponse
     {
         $legacyDeliveryOrder = $page === 'sale-voucher' && $entry->page === 'delivery-order';
-        abort_unless(config("business.pages.{$page}") && ($entry->page === $page || $legacyDeliveryOrder), 404);
+        $legacyHomeExpense = $page === 'home-expenses' && $entry->page === 'drawings';
+        abort_unless(config("business.pages.{$page}") && ($entry->page === $page || $legacyDeliveryOrder || $legacyHomeExpense), 404);
         abort_if($entry->confirmed_at, 403, 'Confirmed D.O.s are locked and cannot be edited.');
         if (in_array($page, ['cash-payment', 'cash-receipt'], true)) {
             return $this->saveCashVoucher($request, $page, $entry, $posting, $accounts);
@@ -174,6 +181,9 @@ class BusinessPageController extends Controller
         $data = $this->applyPurchaseContract($data, $page);
         $this->validatePartyLedgers($data, $page, $accounts);
         $data = $this->prepareVoucher($data, $page);
+        if ($legacyHomeExpense) {
+            $data['page'] = $page;
+        }
         if (in_array($page, ['sale-voucher', 'delivery-order'], true)) {
             $oldDo = $entry->delivery_order_number ?: $entry->reference;
             $newDo = $data['delivery_order_number'] ?: ($data['reference'] ?? null);
@@ -208,10 +218,11 @@ class BusinessPageController extends Controller
         return redirect()->route('business.page', $page)->with('success', 'Entry updated.')->with('selected_entry', $entry->id);
     }
 
-    public function destroy(string $page, BusinessEntry $entry, \App\Accounting\YearEndProfitDistributionService $yearEnd): RedirectResponse
+    public function destroy(string $page, BusinessEntry $entry, YearEndProfitDistributionService $yearEnd): RedirectResponse
     {
         $legacyDeliveryOrder = $page === 'sale-voucher' && $entry->page === 'delivery-order';
-        abort_unless(config("business.pages.{$page}") && ($entry->page === $page || $legacyDeliveryOrder), 404);
+        $legacyHomeExpense = $page === 'home-expenses' && $entry->page === 'drawings';
+        abort_unless(config("business.pages.{$page}") && ($entry->page === $page || $legacyDeliveryOrder || $legacyHomeExpense), 404);
         abort_if($entry->confirmed_at, 403, 'Confirmed D.O.s are locked and cannot be deleted.');
         DB::transaction(function () use ($entry, $page, $yearEnd): void {
             $lockedEntry = BusinessEntry::query()->lockForUpdate()->findOrFail($entry->id);
@@ -261,7 +272,7 @@ class BusinessPageController extends Controller
             'broker_id' => ['nullable', Rule::exists('parties', 'id')->where('type', 'Broker')], 'entry_type' => ['nullable', 'string', 'max:60'],
             'description' => ['required', 'string', 'max:200'], 'yarn_type' => ['nullable', 'string', 'max:100'],
             'quantity' => [in_array($request->route('page'), ['purchase-contract', 'sale-contract', 'sale-voucher', 'delivery-order', 'purchase-voucher'], true) || in_array($effect, ['goods_in', 'goods_out', 'bags_in', 'bags_out'], true) ? 'required' : 'nullable', 'numeric', in_array($request->route('page'), ['purchase-contract', 'sale-contract', 'sale-voucher', 'delivery-order', 'purchase-voucher'], true) ? 'min:0.001' : 'min:0'],
-            'unit_price' => [in_array($request->route('page'), ['purchase-contract', 'sale-voucher', 'delivery-order', 'purchase-voucher', 'sale-contract'], true) ? 'required' : 'nullable', 'numeric', 'min:0'], 'amount' => [$request->route('page') === 'journal-voucher' ? 'required' : 'nullable', 'numeric', $request->route('page') === 'journal-voucher' ? 'gt:0' : 'min:0'], 'lifted' => ['nullable', 'boolean'], 'notes' => ['nullable', 'string', 'max:2000'],
+            'unit_price' => [in_array($request->route('page'), ['purchase-contract', 'sale-voucher', 'delivery-order', 'purchase-voucher', 'sale-contract'], true) ? 'required' : 'nullable', 'numeric', 'min:0'], 'amount' => [in_array($request->route('page'), ['journal-voucher', 'home-expenses'], true) ? 'required' : 'nullable', 'numeric', in_array($request->route('page'), ['journal-voucher', 'home-expenses'], true) ? 'gt:0' : 'min:0'], 'lifted' => ['nullable', 'boolean'], 'notes' => ['nullable', 'string', 'max:2000'],
             'debit_account_id' => [Rule::requiredIf($request->route('page') === 'journal-voucher'), 'nullable', 'integer', Rule::exists('chart_accounts', 'id')->where('is_active', true)],
             'credit_account_id' => [Rule::requiredIf($request->route('page') === 'journal-voucher'), 'nullable', 'integer', Rule::exists('chart_accounts', 'id')->where('is_active', true)],
             'voucher_number' => ['nullable', 'string', 'max:60'], 'contract_number' => ['nullable', 'string', 'max:60'], 'delivery_order_number' => [in_array($request->route('page'), ['sale-voucher', 'delivery-order'], true) ? 'required' : 'nullable', 'string', 'max:60', $deliveryOrderUnique],

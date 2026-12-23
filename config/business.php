@@ -19,7 +19,7 @@ return [
         'journal-voucher' => ['Journal Voucher', 'Accounts / Entry Screens', '7', 'amount'],
         'cash-detail' => ['Cash Detail', 'Accounts', '2', 'cash'],
         'capital-tracking' => ['Capital Tracking', 'Accounts', '3', 'capital'],
-        'drawings' => ['Drawings', 'Accounts', '4', 'amount'],
+        'home-expenses' => ['Home Expenses', 'Accounts', '4', 'amount'],
         'purchase-contract' => ['Purchase Contract', 'Purchase', '8', 'none'],
         'purchase-voucher' => ['Purchase Voucher: Inward, Credit Slip', 'Purchase', '9', 'goods_in'],
         'sale-contract' => ['Sale Contract', 'Sale', 'Q', 'none'],

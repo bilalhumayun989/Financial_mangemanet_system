@@ -128,7 +128,7 @@
           @php($debitTotal=0.0)
           @php($creditTotal=0.0)
           @forelse($dayEntries as $entry)
-            @php($isDebit=in_array($entry->page,['cash-payment','purchase-voucher','drawings'],true))
+            @php($isDebit=in_array($entry->page,['cash-payment','purchase-voucher','home-expenses','drawings'],true))
             @php($debitAmount=$isDebit?(float)$entry->amount:0.0)
             @php($creditAmount=$isDebit?0.0:(float)$entry->amount)
             @php($debitTotal+=$debitAmount)
@@ -136,7 +136,7 @@
             <tr>
               <td>{{ $entry->entry_date->format('d/m/Y') }}</td>
               <td>{{ $entry->voucher_number ?: $entry->delivery_order_number ?: $entry->reference ?: $entry->id }}</td>
-              <td>{{ $transactionOptions[$entry->page] ?? str($entry->page)->replace('-',' ')->title() }}</td>
+              <td>{{ $entry->page === 'drawings' ? 'Home Expenses' : ($transactionOptions[$entry->page] ?? str($entry->page)->replace('-',' ')->title()) }}</td>
               <td>{{ $entry->party?->name ?: '—' }}</td>
               <td>{{ $entry->line_narration ?: $entry->description }}</td>
               <td class="num">{{ $debitAmount?number_format($debitAmount,2):'—' }}</td>

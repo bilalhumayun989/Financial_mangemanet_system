@@ -73,7 +73,7 @@ class JournalPostingService
                 $amount,
                 $entry->description,
             ),
-            'drawings' => $this->pair(
+            'drawings', 'home-expenses' => $this->pair(
                 $this->role('home_expenses'),
                 $this->role('cash_in_hand'),
                 $amount,

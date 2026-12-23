@@ -142,7 +142,7 @@
           @foreach([
             ['Cash Detail','2','cash-detail'],
             ['Capital Tracking','3','capital-tracking'],
-            ['Drawings','4','drawings'],
+            ['Home Expenses','4','home-expenses'],
             ['Cash Payment','5','cash-payment'],
             ['Cash Receipt','6','cash-receipt'],
             ['Journal Voucher','7','journal-voucher'],
@@ -197,7 +197,7 @@
         <div class="nav-dropdown" role="menu">
           <div class="nav-drop-heading">Enter Expense</div>
           <a class="nav-drop-item" role="menuitem" href="{{ route('business.page', ['page' => 'cash-detail', 'entry_type' => 'Expense']) }}"><span>Business Expense</span></a>
-          <a class="nav-drop-item" role="menuitem" href="{{ route('business.page', ['page' => 'cash-detail', 'entry_type' => 'Home Expense']) }}"><span>Home Expense</span></a>
+          <a class="nav-drop-item" role="menuitem" href="{{ route('business.page', 'home-expenses') }}"><span>Home Expenses</span></a>
         </div>
       </div>
 

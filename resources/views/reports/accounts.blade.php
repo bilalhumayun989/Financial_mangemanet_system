@@ -170,7 +170,7 @@
       <div class="rp-stat"><span>Cash Balance</span><strong>Rs {{ number_format($totals['cash'],2) }}</strong></div>
       <div class="rp-stat"><span>Receivables (Buyers)</span><strong>Rs {{ number_format($totals['receivables'],2) }}</strong></div>
       <div class="rp-stat"><span>Payables (Suppliers)</span><strong>Rs {{ number_format($totals['payables'],2) }}</strong></div>
-      <div class="rp-stat"><span>Capital after Drawings</span><strong>Rs {{ number_format($totals['capital'],2) }}</strong></div>
+      <div class="rp-stat"><span>Capital after Home Expenses</span><strong>Rs {{ number_format($totals['capital'],2) }}</strong></div>
       <div class="rp-stat"><span>Recorded Assets</span><strong>Rs {{ number_format($totals['assets'],2) }}</strong></div>
       <div class="rp-stat"><span>Stock in Hand</span><strong>{{ number_format($totals['stock_quantity'],3) }} bags</strong></div>
     </div>

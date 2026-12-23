@@ -45,7 +45,7 @@ class ChartAccount extends Model
         'cost_of_goods_sold' => 'Cost of Goods Sold',
         'operating_expenses' => 'Operating Expenses',
         'brokerage_expense' => 'Brokerage Commission Expense',
-        'home_expenses' => 'Home Expenses (Drawings)',
+        'home_expenses' => 'Home Expenses',
         'other_income' => 'Other Income',
         'other_expenses' => 'Other Expenses',
         'partner_current_accounts' => 'Partner Current Accounts',
