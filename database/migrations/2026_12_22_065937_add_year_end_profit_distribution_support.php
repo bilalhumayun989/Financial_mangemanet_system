@@ -13,8 +13,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('chart_accounts', function (Blueprint $table): void {
-            $table->char('subaccount_code_start', 4)->nullable()->after('party_code_end');
-            $table->char('subaccount_code_end', 4)->nullable()->after('subaccount_code_start');
+            $table->string('subaccount_code_start', 5)->nullable()->after('party_code_end');
+            $table->string('subaccount_code_end', 5)->nullable()->after('subaccount_code_start');
             $table->decimal('profit_share_percentage', 5, 2)->nullable()->after('subaccount_code_end');
         });
 

@@ -70,8 +70,8 @@
       <details class="coa-range">
         <summary class="coa-btn">Change range</summary>
         <form class="coa-range-form" method="get" action="{{ route('accounts.report','chart-of-accounts') }}">
-          <div class="coa-field"><label for="start_code">Start code</label><input id="start_code" name="start_code" type="number" min="1000" max="9999" value="{{ $startCode }}" required></div>
-          <div class="coa-field"><label for="end_code">End code</label><input id="end_code" name="end_code" type="number" min="1000" max="9999" value="{{ $endCode }}" required></div>
+          <div class="coa-field"><label for="start_code">Start code</label><input id="start_code" name="start_code" type="number" min="1000" max="27999" value="{{ $startCode }}" required></div>
+          <div class="coa-field"><label for="end_code">End code</label><input id="end_code" name="end_code" type="number" min="1000" max="27999" value="{{ $endCode }}" required></div>
           <button class="coa-btn" type="submit" name="preview" value="1">Preview</button>
         </form>
       </details>
@@ -81,7 +81,7 @@
   @if(session('success'))<div class="coa-alert" role="status">{{ session('success') }}</div>@endif
   @if($errors->any())<div class="coa-error" role="alert">{{ $errors->first() }}</div>@endif
 
-  @php($accountGroups = $accounts->groupBy(fn ($account) => $account->party?->type ? strtoupper($account->party->type).' A/C' : ($categories[$account->category] ?? $account->category).' A/C'))
+  @php($accountGroups = $accounts->groupBy(fn ($account) => $account->party?->type ? strtoupper($account->party->type).' A/C' : ($account->parent?->party_type ? ($account->parent->parent?->name ?: strtoupper($account->parent->party_type).' A/C') : ($account->parent?->name ?: $account->name))))
   <section class="coa-document" aria-label="Chart of accounts report">
     <header class="coa-document-head">
       <h2>Chart Of A/C</h2>
@@ -113,17 +113,17 @@
       <form method="post" action="{{ route('chart-accounts.store') }}">
       @csrf
       <div class="coa-form-grid">
-        <div class="coa-field"><label for="new-code">Four-digit code</label><input id="new-code" name="code" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" value="{{ old('code') }}" required></div>
+        <div class="coa-field"><label for="new-code">Account code</label><input id="new-code" name="code" inputmode="numeric" pattern="[1-9][0-9]{3,4}" maxlength="5" value="{{ old('code') }}" required></div>
         <div class="coa-field"><label for="new-name">Account name</label><input id="new-name" name="name" maxlength="150" value="{{ old('name') }}" required></div>
         <div class="coa-field"><label for="new-category">Category</label><select id="new-category" name="category" required>@foreach($categories as $key=>$label)<option value="{{ $key }}" @selected(old('category')===$key)>{{ $label }}</option>@endforeach</select></div>
         <div class="coa-field"><label for="new-parent">Parent account</label><select id="new-parent" name="parent_id"><option value="">Top-level account</option>@foreach($parents as $parent)<option value="{{ $parent->id }}" @selected(old('parent_id')==$parent->id)>{{ $parent->code }} · {{ $parent->name }}</option>@endforeach</select></div>
         <div class="coa-field"><label for="new-normal-balance">Normal balance</label><select id="new-normal-balance" name="normal_balance"><option value="debit">Debit</option><option value="credit">Credit</option></select></div>
         <div class="coa-field"><label for="new-role">Automatic posting role</label><select id="new-role" name="posting_role"><option value="">No automatic role</option>@foreach($postingRoles as $key=>$label)<option value="{{ $key }}" @selected(old('posting_role')===$key)>{{ $label }}</option>@endforeach</select></div>
         <div class="coa-field"><label for="new-party-type">Party control account</label><select id="new-party-type" name="party_type"><option value="">Not a party control account</option>@foreach($partyTypes as $type=>$category)<option value="{{ $type }}" @selected(old('party_type')===$type)>{{ $type }}</option>@endforeach</select></div>
-        <div class="coa-field"><label for="new-party-code-start">Party ledger range start</label><input id="new-party-code-start" name="party_code_start" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" value="{{ old('party_code_start') }}" placeholder="Control accounts only"></div>
-        <div class="coa-field"><label for="new-party-code-end">Party ledger range end</label><input id="new-party-code-end" name="party_code_end" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" value="{{ old('party_code_end') }}" placeholder="Control accounts only"></div>
-        <div class="coa-field"><label for="new-subaccount-code-start">Partner code range start</label><input id="new-subaccount-code-start" name="subaccount_code_start" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" value="{{ old('subaccount_code_start') }}" placeholder="Partner parent only"></div>
-        <div class="coa-field"><label for="new-subaccount-code-end">Partner code range end</label><input id="new-subaccount-code-end" name="subaccount_code_end" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" value="{{ old('subaccount_code_end') }}" placeholder="Partner parent only"></div>
+        <div class="coa-field"><label for="new-party-code-start">Party ledger range start</label><input id="new-party-code-start" name="party_code_start" inputmode="numeric" pattern="[1-9][0-9]{3,4}" maxlength="5" value="{{ old('party_code_start') }}" placeholder="Control accounts only"></div>
+        <div class="coa-field"><label for="new-party-code-end">Party ledger range end</label><input id="new-party-code-end" name="party_code_end" inputmode="numeric" pattern="[1-9][0-9]{3,4}" maxlength="5" value="{{ old('party_code_end') }}" placeholder="Control accounts only"></div>
+        <div class="coa-field"><label for="new-subaccount-code-start">Partner code range start</label><input id="new-subaccount-code-start" name="subaccount_code_start" inputmode="numeric" pattern="[1-9][0-9]{3,4}" maxlength="5" value="{{ old('subaccount_code_start') }}" placeholder="Partner parent only"></div>
+        <div class="coa-field"><label for="new-subaccount-code-end">Partner code range end</label><input id="new-subaccount-code-end" name="subaccount_code_end" inputmode="numeric" pattern="[1-9][0-9]{3,4}" maxlength="5" value="{{ old('subaccount_code_end') }}" placeholder="Partner parent only"></div>
         <div class="coa-field"><label for="new-profit-share">Partner profit share (%)</label><input id="new-profit-share" name="profit_share_percentage" type="number" min="0" max="100" step="0.01" value="{{ old('profit_share_percentage') }}" placeholder="Partner leaf only"></div>
         <div class="coa-field"><label for="new-fixed-distribution-amount">Fixed distribution amount (Rs)</label><input id="new-fixed-distribution-amount" name="fixed_distribution_amount" type="number" min="0" step="0.01" value="{{ old('fixed_distribution_amount') }}" placeholder="Partner leaf only"></div>
       </div>
@@ -158,17 +158,17 @@
                 <form class="coa-edit" method="post" action="{{ route('chart-accounts.update',$account) }}">
                   @csrf @method('PUT')
                   <div class="coa-form-grid">
-                    <div class="coa-field"><label>Four-digit code</label><input name="code" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" value="{{ $account->code }}" required @readonly($isPartySubledger)></div>
+                    <div class="coa-field"><label>Account code</label><input name="code" inputmode="numeric" pattern="[1-9][0-9]{3,4}" maxlength="5" value="{{ $account->code }}" required @readonly($isPartySubledger)></div>
                     <div class="coa-field"><label>Account name</label><input name="name" maxlength="150" value="{{ $account->name }}" required @readonly($isPartySubledger)></div>
                     <div class="coa-field"><label>Category</label><select name="category" required @disabled($isPartySubledger)>@foreach($categories as $key=>$label)<option value="{{ $key }}" @selected($account->category===$key)>{{ $label }}</option>@endforeach</select></div>
                     <div class="coa-field"><label>Parent account</label><select name="parent_id" @disabled($isPartySubledger)><option value="">Top-level account</option>@foreach($parents as $parent)<option value="{{ $parent->id }}" @selected($account->parent_id===$parent->id)>{{ $parent->code }} · {{ $parent->name }}</option>@endforeach</select></div>
                     <div class="coa-field"><label>Normal balance</label><select name="normal_balance" @disabled($isPartySubledger)><option value="debit" @selected($account->normal_balance==='debit')>Debit</option><option value="credit" @selected($account->normal_balance==='credit')>Credit</option></select></div>
                     <div class="coa-field"><label>Automatic posting role</label><select name="posting_role" @disabled($isPartySubledger || $account->children_count)>@if($isPartySubledger || $account->children_count)<option value="">—</option>@else<option value="">No automatic role</option>@foreach($postingRoles as $key=>$label)<option value="{{ $key }}" @selected($account->posting_role===$key)>{{ $label }}</option>@endforeach @endif</select></div>
                     <div class="coa-field"><label>Party control account</label><select name="party_type" @disabled($isPartySubledger || $account->posting_role)><option value="">Not a party control account</option>@foreach($partyTypes as $type=>$category)<option value="{{ $type }}" @selected($account->party_type===$type)>{{ $type }}</option>@endforeach</select></div>
-                    <div class="coa-field"><label>Party ledger range start</label><input name="party_code_start" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" value="{{ $account->party_code_start }}" placeholder="Control accounts only" @disabled($isPartySubledger)></div>
-                    <div class="coa-field"><label>Party ledger range end</label><input name="party_code_end" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" value="{{ $account->party_code_end }}" placeholder="Control accounts only" @disabled($isPartySubledger)></div>
-                    <div class="coa-field"><label>Partner code range start</label><input name="subaccount_code_start" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" value="{{ $account->subaccount_code_start }}" placeholder="Partner parent only" @disabled(!$isPartnerGroup)></div>
-                    <div class="coa-field"><label>Partner code range end</label><input name="subaccount_code_end" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" value="{{ $account->subaccount_code_end }}" placeholder="Partner parent only" @disabled(!$isPartnerGroup)></div>
+                    <div class="coa-field"><label>Party ledger range start</label><input name="party_code_start" inputmode="numeric" pattern="[1-9][0-9]{3,4}" maxlength="5" value="{{ $account->party_code_start }}" placeholder="Control accounts only" @disabled($isPartySubledger)></div>
+                    <div class="coa-field"><label>Party ledger range end</label><input name="party_code_end" inputmode="numeric" pattern="[1-9][0-9]{3,4}" maxlength="5" value="{{ $account->party_code_end }}" placeholder="Control accounts only" @disabled($isPartySubledger)></div>
+                    <div class="coa-field"><label>Partner code range start</label><input name="subaccount_code_start" inputmode="numeric" pattern="[1-9][0-9]{3,4}" maxlength="5" value="{{ $account->subaccount_code_start }}" placeholder="Partner parent only" @disabled(!$isPartnerGroup)></div>
+                    <div class="coa-field"><label>Partner code range end</label><input name="subaccount_code_end" inputmode="numeric" pattern="[1-9][0-9]{3,4}" maxlength="5" value="{{ $account->subaccount_code_end }}" placeholder="Partner parent only" @disabled(!$isPartnerGroup)></div>
                     <div class="coa-field"><label>Partner profit share (%)</label><input name="profit_share_percentage" type="number" min="0" max="100" step="0.01" value="{{ $account->profit_share_percentage }}" placeholder="Partner leaf only" @disabled(!$isPartnerAccount)></div>
                     <div class="coa-field"><label>Fixed distribution amount (Rs)</label><input name="fixed_distribution_amount" type="number" min="0" step="0.01" value="{{ $account->fixed_distribution_amount }}" placeholder="Partner leaf only" @disabled(!$isPartnerAccount)></div>
                   </div>

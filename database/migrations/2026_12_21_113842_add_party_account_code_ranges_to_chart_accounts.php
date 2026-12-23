@@ -13,8 +13,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('chart_accounts', function (Blueprint $table) {
-            $table->char('party_code_start', 4)->nullable()->after('party_type');
-            $table->char('party_code_end', 4)->nullable()->after('party_code_start');
+            $table->string('party_code_start', 5)->nullable()->after('party_type');
+            $table->string('party_code_end', 5)->nullable()->after('party_code_start');
         });
 
         DB::transaction(function (): void {

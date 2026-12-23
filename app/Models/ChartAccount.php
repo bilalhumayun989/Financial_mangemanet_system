@@ -21,15 +21,15 @@ class ChartAccount extends Model
     ];
 
     public const CATEGORY_RANGES = [
-        'assets' => '1000-1999',
-        'liabilities' => '2000-2999',
-        'equity' => '3000-3999',
-        'revenue' => '4000-4999',
-        'cost_of_goods_sold' => '5000-5999',
-        'operating_expenses' => '6000-6999',
-        'other_income' => '7000-7999',
-        'other_expenses' => '8000-8999',
-        'taxes_statutory' => '9000-9999',
+        'equity' => '1000-1999, 15000-16999',
+        'liabilities' => '2000-2999, 5000-8999, 26000-26999',
+        'assets' => '3000-3999, 9000-13999, 22000-23999',
+        'cost_of_goods_sold' => '14000-14999',
+        'operating_expenses' => '4000-4999, 24000-24999',
+        'revenue' => '17000-21999',
+        'taxes_statutory' => '25000-25999',
+        'other_income' => '27000-27999',
+        'other_expenses' => '',
     ];
 
     public const POSTING_ROLES = [
@@ -70,7 +70,7 @@ class ChartAccount extends Model
         'brokerage_expense' => 'operating_expenses',
         'home_expenses' => 'equity',
         'other_income' => 'other_income',
-        'other_expenses' => 'other_expenses',
+        'other_expenses' => 'operating_expenses',
         'partner_current_accounts' => 'equity',
         'trading_account' => 'equity',
         'profit_loss_account' => 'equity',

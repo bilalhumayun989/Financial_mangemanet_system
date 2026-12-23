@@ -174,7 +174,7 @@ class PartyController extends Controller
             'set_as_broker' => ['sometimes', 'boolean'],
         ];
         if ($deriveTypeFromCode) {
-            $rules['account_code'] = ['required', 'regex:/^[1-9][0-9]{3}$/'];
+            $rules['account_code'] = ['required', 'regex:/^[1-9][0-9]{3,4}$/'];
         }
 
         $data = $request->validate($rules);

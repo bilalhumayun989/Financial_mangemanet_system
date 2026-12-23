@@ -26,16 +26,16 @@ class PartyControllerTest extends TestCase
 
         $firstResponse->assertCreated()
             ->assertJsonPath('party.name', 'Quick Buyer One')
-            ->assertJsonPath('party.account_code', '1301');
+            ->assertJsonPath('party.account_code', '23001');
         $secondResponse->assertCreated()
             ->assertJsonPath('party.name', 'Quick Buyer Two')
-            ->assertJsonPath('party.account_code', '1302');
+            ->assertJsonPath('party.account_code', '23002');
 
         $controlAccount = ChartAccount::query()->where('party_type', 'Buyer')->firstOrFail();
         $secondParty = Party::query()->where('name', 'Quick Buyer Two')->firstOrFail();
         $this->assertDatabaseHas('chart_accounts', [
             'party_id' => $secondParty->id,
-            'code' => '1302',
+            'code' => '23002',
             'parent_id' => $controlAccount->id,
         ]);
     }
@@ -48,10 +48,13 @@ class PartyControllerTest extends TestCase
             'preferred_account_code' => '1000',
         ]);
 
-        $response->assertCreated()->assertJsonPath('party.account_code', '2301');
+        $response->assertCreated();
+        $assignedCode = (int) $response->json('party.account_code');
+        $this->assertGreaterThanOrEqual(6001, $assignedCode);
+        $this->assertLessThanOrEqual(6999, $assignedCode);
         $this->assertDatabaseHas('parties', [
             'name' => 'Auto Coded Supplier',
-            'account_code' => '2301',
+            'account_code' => (string) $assignedCode,
         ]);
     }
 
@@ -59,17 +62,17 @@ class PartyControllerTest extends TestCase
     {
         $response = $this->postJson(route('parties.quick-store'), [
             'name' => 'Code Selected Supplier',
-            'account_code' => '2301',
+            'account_code' => '6001',
             'type' => 'Buyer',
         ]);
 
         $response->assertCreated()
             ->assertJsonPath('party.type', 'Supplier')
-            ->assertJsonPath('party.account_code', '2301');
+            ->assertJsonPath('party.account_code', '6001');
         $this->assertDatabaseHas('parties', [
             'name' => 'Code Selected Supplier',
             'type' => 'Supplier',
-            'account_code' => '2301',
+            'account_code' => '6001',
         ]);
     }
 
@@ -98,8 +101,8 @@ class PartyControllerTest extends TestCase
         $this->get(route('parties.index'))
             ->assertOk()
             ->assertSee('<select class="pt-input" id="account_code" name="account_code" required>', false)
-            ->assertSee('<option value="1301" data-party-type="Buyer"', false)
-            ->assertSee('<option value="2301" data-party-type="Supplier"', false)
+            ->assertSee('<option value="23001" data-party-type="Buyer"', false)
+            ->assertSee('<option value="6001" data-party-type="Supplier"', false)
             ->assertSee('name="type" id="party-type"', false)
             ->assertSee('partyType.value=type', false)
             ->assertDontSee('Party Type', false)
@@ -107,18 +110,18 @@ class PartyControllerTest extends TestCase
 
         $this->post(route('parties.store'), [
             'name' => 'Code Selected Supplier',
-            'account_code' => '2301',
+            'account_code' => '6001',
             'type' => 'Buyer',
         ])->assertRedirect(route('parties.index', ['type' => 'Supplier']));
 
         $party = Party::query()->where('name', 'Code Selected Supplier')->firstOrFail();
         $this->assertSame('Supplier', $party->type);
-        $this->assertSame('2301', $party->account_code);
+        $this->assertSame('6001', $party->account_code);
 
         $this->get(route('parties.index'))
             ->assertOk()
-            ->assertDontSee('<option value="2301" data-party-type="Supplier"', false)
-            ->assertSee('<option value="2302" data-party-type="Supplier"', false);
+            ->assertDontSee('<option value="6001" data-party-type="Supplier"', false)
+            ->assertSee('<option value="6002" data-party-type="Supplier"', false);
     }
 
     public function test_contact_creation_rejects_an_account_code_that_is_already_used(): void
@@ -128,7 +131,7 @@ class PartyControllerTest extends TestCase
 
         $this->from(route('parties.index'))->post(route('parties.store'), [
             'name' => 'Duplicate Code Buyer',
-            'account_code' => '1301',
+            'account_code' => '23001',
         ])->assertRedirect(route('parties.index'))
             ->assertSessionHasErrors('account_code');
 
@@ -140,7 +143,7 @@ class PartyControllerTest extends TestCase
         $this->post(route('parties.store'), [
             'type' => 'Buyer',
             'name' => 'Regular Buyer',
-            'account_code' => '1301',
+            'account_code' => '23001',
         ])->assertRedirect(route('parties.index', ['type' => 'Buyer']));
 
         $regularParty = Party::query()->where('name', 'Regular Buyer')->firstOrFail();
@@ -150,7 +153,7 @@ class PartyControllerTest extends TestCase
         $this->post(route('parties.store'), [
             'type' => 'Supplier',
             'name' => 'Selected Broker',
-            'account_code' => '2301',
+            'account_code' => '6001',
             'set_as_broker' => '1',
         ])->assertRedirect(route('parties.index', ['type' => 'Supplier']));
 
@@ -161,8 +164,8 @@ class PartyControllerTest extends TestCase
         $this->assertSame('Broker', $brokerAccount->type);
         $this->assertSame('Selected Broker', $brokerAccount->name);
         $this->assertSame($mainParty->id, $brokerAccount->main_party_id);
-        $this->assertSame('2301', $mainParty->account_code);
-        $this->assertSame('2601', $brokerAccount->account_code);
+        $this->assertSame('6001', $mainParty->account_code);
+        $this->assertSame('5001', $brokerAccount->account_code);
         $this->assertDatabaseCount('parties', 3);
     }
 
@@ -179,7 +182,7 @@ class PartyControllerTest extends TestCase
         ]);
 
         $this->assertDatabaseHas('parties', ['id' => $party->id, 'type' => 'Buyer']);
-        $this->assertDatabaseHas('chart_accounts', ['id' => $account->id, 'code' => '1301']);
+        $this->assertDatabaseHas('chart_accounts', ['id' => $account->id, 'code' => '23001']);
     }
 
     public function test_party_with_transaction_history_is_deactivated_instead_of_deleted(): void
@@ -214,11 +217,11 @@ class PartyControllerTest extends TestCase
         $this->postJson(route('parties.quick-store'), [
             'type' => 'Buyer',
             'name' => 'Replacement Buyer',
-        ])->assertCreated()->assertJsonPath('party.account_code', '1302');
+        ])->assertCreated()->assertJsonPath('party.account_code', '23002');
 
         $this->assertDatabaseHas('chart_accounts', [
             'id' => $account->id,
-            'code' => '1301',
+            'code' => '23001',
             'party_id' => null,
             'is_active' => false,
         ]);
@@ -239,12 +242,12 @@ class PartyControllerTest extends TestCase
         $this->post(route('parties.store'), [
             'type' => 'Buyer',
             'name' => 'Regular Buyer',
-            'account_code' => '1301',
+            'account_code' => '23001',
         ]);
         $this->post(route('parties.store'), [
             'type' => 'Buyer',
             'name' => 'Selected Broker',
-            'account_code' => '1302',
+            'account_code' => '23002',
             'set_as_broker' => '1',
         ]);
 
@@ -261,7 +264,7 @@ class PartyControllerTest extends TestCase
         $this->post(route('parties.store'), [
             'type' => 'Broker',
             'name' => 'Standalone Broker',
-            'account_code' => '2601',
+            'account_code' => '5001',
             'set_as_broker' => '1',
         ])->assertRedirect(route('parties.index', ['type' => 'Broker']));
 
@@ -288,7 +291,7 @@ class PartyControllerTest extends TestCase
 
         $this->assertDatabaseMissing('parties', ['id' => $brokerAccount->id]);
         $this->assertDatabaseHas('chart_accounts', [
-            'code' => '2601',
+            'code' => '5001',
             'party_id' => null,
             'is_active' => false,
         ]);

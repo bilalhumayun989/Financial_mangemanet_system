@@ -166,11 +166,11 @@ class AccountsReportController extends Controller
         }
         $parties = Party::with('brokerAccount')->orderBy('type')->orderBy('name')->get();
         $startCode = max(1000, (int) $request->query('start_code', 1000));
-        $endCode = max($startCode, (int) $request->query('end_code', 9999));
+        $endCode = min(27999, max($startCode, (int) $request->query('end_code', 27999)));
         $chartPreview = $request->boolean('preview');
         if ($report === 'chart-of-accounts') {
             $accounts = ChartAccount::query()
-                ->with(['parent', 'party'])
+                ->with(['parent', 'parent.parent', 'party'])
                 ->withCount(['children', 'journalLines'])
                 ->withSum('journalLines as debit_total', 'debit')
                 ->withSum('journalLines as credit_total', 'credit')
@@ -178,11 +178,10 @@ class AccountsReportController extends Controller
                     ->where('legacy_account_code', 'like', 'DEMO-%')
                     ->orWhere('name', 'like', '%(Seed)%')
                     ->orWhere('notes', 'like', '%Seed dataset%'))
-                ->when($chartPreview, fn ($query) => $query->whereBetween('code', [
-                    str_pad((string) $startCode, 4, '0', STR_PAD_LEFT),
-                    str_pad((string) min(9999, $endCode), 4, '0', STR_PAD_LEFT),
-                ]))
-                ->orderBy('code')
+                ->when($chartPreview, fn ($query) => $query
+                    ->whereRaw('CAST(code AS INTEGER) >= ?', [$startCode])
+                    ->whereRaw('CAST(code AS INTEGER) <= ?', [$endCode]))
+                ->orderByRaw('LENGTH(code), code')
                 ->get();
 
             return view('reports.chart-of-accounts', [
@@ -199,7 +198,7 @@ class AccountsReportController extends Controller
                 'postingRoles' => ChartAccount::POSTING_ROLES,
                 'partyTypes' => ChartAccount::PARTY_TYPES,
                 'startCode' => $startCode,
-                'endCode' => min(9999, $endCode),
+                'endCode' => $endCode,
                 'chartPreview' => $chartPreview,
             ]);
         }

@@ -105,9 +105,9 @@ class ChartAccountService
             $control = $controls->get($partyType);
             if (! $control
                 || ! is_string($control->party_code_start)
-                || ! preg_match('/^[1-9][0-9]{3}$/', $control->party_code_start)
+                || ! preg_match('/^[1-9][0-9]{3,4}$/', $control->party_code_start)
                 || ! is_string($control->party_code_end)
-                || ! preg_match('/^[1-9][0-9]{3}$/', $control->party_code_end)
+                || ! preg_match('/^[1-9][0-9]{3,4}$/', $control->party_code_end)
                 || $control->party_code_start > $control->party_code_end) {
                 continue;
             }
@@ -125,7 +125,7 @@ class ChartAccountService
 
     public function partyTypeForCode(string $code): ?string
     {
-        if (! preg_match('/^[1-9][0-9]{3}$/', $code)) {
+        if (! preg_match('/^[1-9][0-9]{3,4}$/', $code)) {
             return null;
         }
 
@@ -168,11 +168,11 @@ class ChartAccountService
     {
         $start = $parent->party_code_start;
         $end = $parent->party_code_end;
-        if (! is_string($start) || ! preg_match('/^[1-9][0-9]{3}$/', $start)
-            || ! is_string($end) || ! preg_match('/^[1-9][0-9]{3}$/', $end)
+        if (! is_string($start) || ! preg_match('/^[1-9][0-9]{3,4}$/', $start)
+            || ! is_string($end) || ! preg_match('/^[1-9][0-9]{3,4}$/', $end)
             || $start > $end) {
             throw ValidationException::withMessages([
-                'account_code' => 'Configure a valid four-digit account range for '.$parent->party_type.' contacts.',
+                'account_code' => 'Configure a valid account range for '.$parent->party_type.' contacts.',
             ]);
         }
 

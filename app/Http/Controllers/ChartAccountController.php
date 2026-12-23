@@ -95,7 +95,7 @@ class ChartAccountController extends Controller
         return $request->validate([
             'code' => [
                 'required',
-                'regex:/^[1-9][0-9]{3}$/',
+                'regex:/^[1-9][0-9]{3,4}$/',
                 Rule::unique('chart_accounts', 'code')->ignore($chartAccount),
             ],
             'name' => ['required', 'string', 'max:150'],
@@ -107,10 +107,10 @@ class ChartAccountController extends Controller
                 Rule::in(array_keys(ChartAccount::PARTY_TYPES)),
                 Rule::unique('chart_accounts', 'party_type')->ignore($chartAccount),
             ],
-            'party_code_start' => ['nullable', 'regex:/^[1-9][0-9]{3}$/'],
-            'party_code_end' => ['nullable', 'regex:/^[1-9][0-9]{3}$/'],
-            'subaccount_code_start' => ['nullable', 'regex:/^[1-9][0-9]{3}$/'],
-            'subaccount_code_end' => ['nullable', 'regex:/^[1-9][0-9]{3}$/'],
+            'party_code_start' => ['nullable', 'regex:/^[1-9][0-9]{3,4}$/'],
+            'party_code_end' => ['nullable', 'regex:/^[1-9][0-9]{3,4}$/'],
+            'subaccount_code_start' => ['nullable', 'regex:/^[1-9][0-9]{3,4}$/'],
+            'subaccount_code_end' => ['nullable', 'regex:/^[1-9][0-9]{3,4}$/'],
             'profit_share_percentage' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'fixed_distribution_amount' => ['nullable', 'numeric', 'min:0'],
             'posting_role' => [
@@ -127,13 +127,6 @@ class ChartAccountController extends Controller
      */
     private function validateHierarchy(array $data, ?ChartAccount $chartAccount, bool $isActive): void
     {
-        $categoryDigit = array_search($data['category'], array_keys(ChartAccount::CATEGORIES), true) + 1;
-        if ((int) $data['code'][0] !== $categoryDigit) {
-            throw ValidationException::withMessages([
-                'code' => 'The first digit of the account code must match its main account category.',
-            ]);
-        }
-
         $role = $data['posting_role'] ?? null;
         if ($role && ChartAccount::POSTING_ROLE_CATEGORIES[$role] !== $data['category']) {
             throw ValidationException::withMessages([
@@ -250,13 +243,6 @@ class ChartAccountController extends Controller
             ]);
         }
 
-        $categoryDigit = (string) (array_search($data['category'], array_keys(ChartAccount::CATEGORIES), true) + 1);
-        if ($start[0] !== $categoryDigit || $end[0] !== $categoryDigit) {
-            throw ValidationException::withMessages([
-                'party_code_start' => 'Party ledger ranges must use the same main category digit as the control account.',
-            ]);
-        }
-
         if ($chartAccount && $chartAccount->code >= $start && $chartAccount->code <= $end) {
             throw ValidationException::withMessages([
                 'party_code_start' => 'The party control account code cannot be inside its own ledger range.',
@@ -316,13 +302,6 @@ class ChartAccountController extends Controller
             if (! $rangeStart || ! $rangeEnd || $rangeStart > $rangeEnd) {
                 throw ValidationException::withMessages([
                     'subaccount_code_start' => 'Enter a valid start and end code for partner current accounts.',
-                ]);
-            }
-
-            $equityCategoryDigit = (string) (array_search('equity', array_keys(ChartAccount::CATEGORIES), true) + 1);
-            if ($rangeStart[0] !== $equityCategoryDigit || $rangeEnd[0] !== $equityCategoryDigit) {
-                throw ValidationException::withMessages([
-                    'subaccount_code_start' => 'Partner current account codes must be in the equity category.',
                 ]);
             }
 

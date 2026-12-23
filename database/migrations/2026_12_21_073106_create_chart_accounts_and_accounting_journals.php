@@ -34,7 +34,7 @@ return new class extends Migration
 
         Schema::create('chart_accounts', function (Blueprint $table) {
             $table->id();
-            $table->char('code', 4)->unique();
+            $table->string('code', 5)->unique();
             $table->string('name', 150);
             $table->string('category', 30);
             $table->string('normal_balance', 6)->default('debit');

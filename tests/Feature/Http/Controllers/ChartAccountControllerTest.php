@@ -16,7 +16,7 @@ class ChartAccountControllerTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_chart_of_accounts_renders_four_digit_hierarchy_and_all_categories(): void
+    public function test_chart_of_accounts_renders_the_configured_group_hierarchy(): void
     {
         $buyer = Party::create(['type' => 'Buyer', 'name' => 'Visible Buyer']);
         app(ChartAccountService::class)->ensurePartyAccount($buyer);
@@ -26,12 +26,12 @@ class ChartAccountControllerTest extends TestCase
         $response->assertOk()
             ->assertSee('Chart Of A/C')
             ->assertSee('1000')
-            ->assertSee('9000')
-            ->assertSee('Taxes and Statutory Accounts A/C')
+            ->assertSee('27000')
+            ->assertSee('MISC & Commission Income')
             ->assertSee('BUYER A/C')
             ->assertSee('Visible Buyer')
-            ->assertSee('1301')
-            ->assertSee('1301–1399')
+            ->assertSee('23001')
+            ->assertSee('23001–23999')
             ->assertSee('Accounts Receivable')
             ->assertSee('Add / Edit Accounts')
             ->assertSee('Add Account');
@@ -63,7 +63,7 @@ class ChartAccountControllerTest extends TestCase
         ]);
     }
 
-    public function test_account_creation_rejects_non_four_digit_codes_and_wrong_category_prefixes(): void
+    public function test_account_creation_rejects_codes_outside_the_supported_length(): void
     {
         $this->from(route('accounts.report', 'chart-of-accounts'))
             ->post(route('chart-accounts.store'), [
@@ -77,15 +77,15 @@ class ChartAccountControllerTest extends TestCase
 
         $this->from(route('accounts.report', 'chart-of-accounts'))
             ->post(route('chart-accounts.store'), [
-                'code' => '4131',
-                'name' => 'Wrong Category',
+                'code' => '123456',
+                'name' => 'Too Long',
                 'category' => 'assets',
                 'normal_balance' => 'debit',
                 'is_active' => '1',
             ])
             ->assertSessionHasErrors('code');
 
-        $this->assertDatabaseMissing('chart_accounts', ['code' => '4131']);
+        $this->assertDatabaseMissing('chart_accounts', ['code' => '123456']);
     }
 
     public function test_parent_accounts_cannot_be_assigned_posting_roles(): void
@@ -200,16 +200,16 @@ class ChartAccountControllerTest extends TestCase
                 'normal_balance' => $brokerControl->normal_balance,
                 'parent_id' => $brokerControl->parent_id,
                 'party_type' => 'Broker',
-                'party_code_start' => '2350',
-                'party_code_end' => '2399',
+                'party_code_start' => '6200',
+                'party_code_end' => '6299',
                 'is_active' => '1',
             ])
             ->assertSessionHasErrors('party_code_start');
 
         $this->assertDatabaseHas('chart_accounts', [
             'id' => $brokerControl->id,
-            'party_code_start' => '2601',
-            'party_code_end' => '2699',
+            'party_code_start' => '5001',
+            'party_code_end' => '5999',
         ]);
     }
 
@@ -219,7 +219,7 @@ class ChartAccountControllerTest extends TestCase
 
         $this->from(route('accounts.report', 'chart-of-accounts'))
             ->post(route('chart-accounts.store'), [
-                'code' => '1320',
+                'code' => '23050',
                 'name' => 'Unlinked Buyer Range Account',
                 'category' => 'assets',
                 'normal_balance' => 'debit',
@@ -230,7 +230,7 @@ class ChartAccountControllerTest extends TestCase
                 'code' => 'This code is reserved for Buyer party ledgers.',
             ]);
 
-        $this->assertDatabaseMissing('chart_accounts', ['code' => '1320']);
+        $this->assertDatabaseMissing('chart_accounts', ['code' => '23050']);
     }
 
     public function test_partner_leaf_accounts_must_use_the_configured_range_and_have_a_share(): void
