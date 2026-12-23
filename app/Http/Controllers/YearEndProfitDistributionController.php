@@ -8,6 +8,7 @@ use App\Models\BusinessEntry;
 use App\Models\YearEndClose;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -31,7 +32,7 @@ class YearEndProfitDistributionController extends Controller
             'statement' => ['nullable', Rule::in(array_keys(self::STATEMENTS))],
         ]);
         $to = isset($validated['to']) ? $request->date('to') : now();
-        $from = isset($validated['from']) ? $request->date('from') : $to->copy()->startOfYear();
+        $from = isset($validated['from']) ? $request->date('from') : $to->copy()->startOfMonth();
         if ($from->gt($to)) {
             return redirect()->route('year-end.index', [
                 'from' => $from->toDateString(),
@@ -43,6 +44,30 @@ class YearEndProfitDistributionController extends Controller
         $legacyPostingWarnings = $this->postLegacyTransactions($from->toDateString(), $to->toDateString(), $posting);
         $preview = $distribution->preview($from, $to);
         $preview['warnings'] = [...$preview['warnings'], ...$legacyPostingWarnings];
+        $tradingVoucherLines = DB::table('journal_entries as journals')
+            ->join('journal_lines as lines', 'lines.journal_entry_id', '=', 'journals.id')
+            ->join('chart_accounts as accounts', 'accounts.id', '=', 'lines.chart_account_id')
+            ->leftJoin('business_entries as entries', 'entries.id', '=', 'journals.source_business_entry_id')
+            ->whereBetween('journals.entry_date', [$from->toDateString(), $to->toDateString()])
+            ->whereIn('entries.page', ['purchase-voucher', 'sale-voucher', 'delivery-order', 'bags-purchase', 'bags-sale'])
+            ->orderBy('journals.entry_date')
+            ->orderBy('journals.id')
+            ->orderBy('lines.id')
+            ->get([
+                'journals.entry_date',
+                'journals.reference',
+                'journals.description as journal_description',
+                'entries.page',
+                'entries.voucher_number',
+                'entries.delivery_order_number',
+                'entries.reference as entry_reference',
+                'entries.description as entry_description',
+                'accounts.code as account_code',
+                'accounts.name as account_name',
+                'lines.description as line_description',
+                'lines.debit',
+                'lines.credit',
+            ]);
         $latestPeriod = YearEndClose::query()
             ->whereDate('from_date', $from->toDateString())
             ->whereDate('to_date', $to->toDateString())
@@ -60,6 +85,7 @@ class YearEndProfitDistributionController extends Controller
             'statement' => $validated['statement'] ?? 'profit-loss',
             'statementLabels' => self::STATEMENTS,
             'preview' => $preview,
+            'tradingVoucherLines' => $tradingVoucherLines,
             'latestPeriod' => $latestPeriod,
             'periodHistory' => YearEndClose::query()->latest('id')->limit(20)->get(),
         ]);
@@ -93,9 +119,6 @@ class YearEndProfitDistributionController extends Controller
                 ->where('status', 'closed')
                 ->whereColumn('year_end_closes.from_date', '<=', 'business_entries.entry_date')
                 ->whereColumn('year_end_closes.to_date', '>=', 'business_entries.entry_date'))
-            ->whereNotExists(fn ($query) => $query->selectRaw('1')
-                ->from('journal_entries')
-                ->whereColumn('journal_entries.source_business_entry_id', 'business_entries.id'))
             ->orderBy('id')
             ->get()
             ->each(function (BusinessEntry $entry) use ($posting, &$warnings): void {

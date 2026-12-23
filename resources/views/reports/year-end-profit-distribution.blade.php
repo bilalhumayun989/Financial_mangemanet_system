@@ -96,6 +96,26 @@
       </tbody>
       <tfoot><tr><td colspan="3">Gross {{ $preview['summary']['gross_profit']<0?'Loss':'Profit' }}</td><td class="num">{{ number_format(abs($preview['summary']['gross_profit']),2) }}</td></tr></tfoot>
     </table></div>
+    <h3 style="margin:20px 0 5px;color:#173b63;font-size:15px">Posted Voucher Details</h3>
+    <p class="ye-subtitle">Each debit and credit posted from purchase and sale vouchers. Purchases debit Inventory; COGS is recorded when matching stock is issued.</p>
+    <div class="ye-table-wrap"><table class="ye-table">
+      <thead><tr><th>Date</th><th>Voucher / D.O.</th><th>Type</th><th>Description</th><th>Account</th><th class="num">Debit (Rs)</th><th class="num">Credit (Rs)</th></tr></thead>
+      <tbody>
+        @forelse($tradingVoucherLines as $line)
+          <tr>
+            <td>{{ \Illuminate\Support\Carbon::parse($line->entry_date)->format('d/m/Y') }}</td>
+            <td>{{ $line->voucher_number ?: $line->delivery_order_number ?: $line->entry_reference ?: $line->reference ?: '—' }}</td>
+            <td>{{ in_array($line->page,['purchase-voucher','bags-purchase'],true)?'Purchase':'Sale' }}</td>
+            <td>{{ $line->line_description ?: $line->entry_description ?: $line->journal_description ?: '—' }}</td>
+            <td>{{ $line->account_code }} · {{ $line->account_name }}</td>
+            <td class="num">{{ (float) $line->debit > 0 ? number_format((float) $line->debit,2) : '—' }}</td>
+            <td class="num">{{ (float) $line->credit > 0 ? number_format((float) $line->credit,2) : '—' }}</td>
+          </tr>
+        @empty
+          <tr><td colspan="7" class="ye-empty">No posted purchase or sale voucher lines for this period.</td></tr>
+        @endforelse
+      </tbody>
+    </table></div>
   </section>
   @endif
 

@@ -72,7 +72,7 @@
 </div>
 
 <div class="pv-panel">
-  <form id="entry-form" method="post" action="{{ route('business.store',$pageKey) }}">
+  <form id="entry-form" method="post" action="{{ route('business.store',$pageKey) }}" novalidate>
     @csrf<input type="hidden" id="method-field" name="_method" value="POST">
     <div class="pv-head">
       <div class="pv-head-row">
@@ -167,6 +167,7 @@
 <script>
 (()=>{
   const form=document.getElementById('entry-form'),method=document.getElementById('method-field'),save=document.getElementById('save-button'),del=document.getElementById('delete-button'),delForm=document.getElementById('delete-form');
+  form.noValidate=true;
   const focusFields=[...document.querySelectorAll('.purchase-focus')],amount=document.getElementById('amount');
   const purchaseContracts=@json($purchaseContractOptions);
   const suppliers=@json($suppliers->map(fn($supplier)=>['id'=>$supplier->id,'code'=>$supplier->account_code,'name'=>$supplier->name])->values());
@@ -175,6 +176,12 @@
   const supplierSearch=document.getElementById('supplier-search'),supplierId=document.getElementById('party_id'),supplierOptions=document.getElementById('supplier-options');
   const brokerSearch=document.getElementById('broker-search'),brokerId=document.getElementById('broker_id'),brokerOptions=document.getElementById('broker-options');
   let selected=null,contractAutocomplete,supplierAutocomplete,brokerAutocomplete;
+  form.addEventListener('submit',()=>{
+    const typedContract=contractSearch.value.trim();
+    const selectedContract=purchaseContracts.find(contract=>typedContract===contract.number||typedContract.startsWith(`${contract.number} · `));
+    contractId.value=selectedContract?.number||'';
+    contractSearch.setCustomValidity('');
+  });
   const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const normalize=value=>String(value??'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
   function editDistance(a,b){

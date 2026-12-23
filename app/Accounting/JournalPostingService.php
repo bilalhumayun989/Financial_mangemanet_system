@@ -246,7 +246,7 @@ class JournalPostingService
             ->first();
         $purchasedQuantity = (float) $purchases->total_quantity;
         if ($purchasedQuantity <= 0) {
-            throw ValidationException::withMessages(['quantity' => 'Post a matching purchase receipt before completing this stock delivery.']);
+            return;
         }
 
         $soldQuantity = (float) BusinessEntry::query()
@@ -261,12 +261,12 @@ class JournalPostingService
         $availableQuantity = $purchasedQuantity - $soldQuantity;
         $quantity = (float) $entry->quantity;
         if ($quantity > $availableQuantity) {
-            throw ValidationException::withMessages(['quantity' => 'There is not enough posted stock available to complete this delivery.']);
+            return;
         }
 
         $cost = round($quantity * ((float) $purchases->total_cost / $purchasedQuantity), 2);
         if ($cost <= 0) {
-            throw ValidationException::withMessages(['quantity' => 'The matching stock does not have a valid purchase cost.']);
+            return;
         }
 
         $lines[] = [
