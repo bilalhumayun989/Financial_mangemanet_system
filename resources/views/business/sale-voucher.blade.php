@@ -92,13 +92,16 @@
       </div>
       <div class="sv-head-grid">
         <div class="sv-field"><label>Voucher #</label><input class="voucher-focus" id="voucher_number" name="voucher_number" maxlength="60" readonly value="{{ old('voucher_number', $suggestedVoucherNumber) }}"></div>
+        <div class="sv-field"><label>D.O. # *</label><input class="voucher-focus" id="delivery_order_number" name="delivery_order_number" maxlength="60" required readonly value="{{ old('delivery_order_number', $suggestedDeliveryOrderNumber) }}"></div>
+        <div class="sv-field"><label for="invoice_name">Invoice Name</label><input class="voucher-focus" id="invoice_name" name="invoice_name" maxlength="150" value="{{ old('invoice_name') }}"></div>
+        <div class="sv-field"><label for="inventory_number">Invoice Number</label><input class="voucher-focus" id="inventory_number" name="inventory_number" maxlength="60" value="{{ old('inventory_number') }}"></div>
+        <div class="sv-field"><label for="sold_to">Invoice Sold To</label><input class="voucher-focus" id="sold_to" name="sold_to" maxlength="150" value="{{ old('sold_to') }}"></div>
         <div class="sv-field"><label>Date *</label><input class="voucher-focus" id="entry_date" name="entry_date" type="date" required value="{{ old('entry_date',now()->toDateString()) }}"></div>
         @php($oldContract=$saleContracts->firstWhere('contract_number',old('contract_number')))
         @php($oldParty=$buyers->firstWhere('id',(int) old('party_id')))
         <div class="sv-field sv-autocomplete"><label for="buyer-search">Buyer / Party *</label><input class="voucher-focus" id="buyer-search" role="combobox" aria-autocomplete="list" aria-controls="buyer-options" aria-expanded="false" required value="{{ $oldParty?->account_code ? $oldParty->account_code.' · '.$oldParty->name : $oldParty?->name }}" placeholder="Type buyer name or account code" autocomplete="off"><div class="sv-options" id="buyer-options" role="listbox" hidden></div><input type="hidden" id="party_id" name="party_id" value="{{ old('party_id') }}"></div>
         <div class="sv-field sv-autocomplete"><label for="contract-search">Contract # *</label><input class="voucher-focus" id="contract-search" role="combobox" aria-autocomplete="list" aria-controls="contract-options" aria-expanded="false" required value="{{ $oldContract ? $oldContract->contract_number.' · '.$oldContract->party?->name : '' }}" placeholder="Type contract number or buyer" autocomplete="off"><div class="sv-options" id="contract-options" role="listbox" hidden></div><input type="hidden" id="contract_number" name="contract_number" value="{{ old('contract_number') }}"></div>
         <div class="sv-field"><label for="broker-name">Broker (from contract)</label><input class="voucher-focus" id="broker-name" readonly value="{{ $oldContract?->broker?->name ?: ($oldContract ? 'No broker assigned' : '') }}" placeholder="From selected contract"></div>
-        <div class="sv-field"><label>D.O. # *</label><input class="voucher-focus" id="delivery_order_number" name="delivery_order_number" maxlength="60" required readonly value="{{ old('delivery_order_number', $suggestedDeliveryOrderNumber) }}"></div>
       </div>
     </div>
 
@@ -318,6 +321,8 @@ function clearForm(){
   save.textContent='Save Voucher';del.hidden=true;form.reset();
   document.getElementById('entry_date').value='{{ now()->toDateString() }}';
   contractAutocomplete.setSelected(null);buyerAutocomplete.setSelected(null);
+  document.getElementById('voucher_number').value='{{ $suggestedVoucherNumber }}';
+  document.getElementById('delivery_order_number').value='{{ $suggestedDeliveryOrderNumber }}';
   calc();form.dataset.dirty='false';focusFields[0]?.focus();
 }
 document.getElementById('new-button').addEventListener('click',clearForm);
@@ -329,6 +334,17 @@ document.querySelectorAll('.edit-entry').forEach(b=>b.addEventListener('click',(
   save.textContent='Update Voucher';del.hidden=false;
   const contract=contracts.find(item=>item.number===entry.contract_number);
   contractAutocomplete.setSelected(contract);
+  document.getElementById('voucher_number').value=entry.voucher_number||'';
+  document.getElementById('invoice_name').value=entry.invoice_name||'';
+  document.getElementById('inventory_number').value=entry.inventory_number||'';
+  document.getElementById('sold_to').value=entry.sold_to||'';
+  document.getElementById('quality_code').value=entry.quality_code||'';
+  document.getElementById('yarn_type').value=entry.yarn_type||'';
+  document.getElementById('quantity').value=entry.quantity||'';
+  const buyer=buyers.find(item=>String(item.id)===String(entry.party_id));
+  if(buyer)buyerAutocomplete.setSelected(buyer);
+  else buyerAutocomplete.setSelected(null);
+  document.getElementById('description').value=entry.description||'';
   document.getElementById('entry_date').value=entry.entry_date?.slice(0,10)||'';
   document.getElementById('delivery_order_number').value=entry.delivery_order_number||entry.reference||'';
   document.getElementById('unit_price').value=entry.unit_price||'';

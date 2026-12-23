@@ -393,11 +393,8 @@ class BusinessPageController extends Controller
             $data['tax_rate'] = 0;
             $data['broker_id'] = null;
             $data['booking_ref'] = null;
-            $data['inventory_number'] = null;
             $data['commission_account'] = null;
             $data['commission_pb'] = null;
-            $data['invoice_name'] = null;
-            $data['sold_to'] = null;
             $data['invoice_sold'] = false;
             $data['invoice_rate_percent'] = null;
             $data['it_amount'] = null;

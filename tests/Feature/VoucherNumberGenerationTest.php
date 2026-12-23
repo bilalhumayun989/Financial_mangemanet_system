@@ -179,14 +179,16 @@ class VoucherNumberGenerationTest extends TestCase
         $response->assertSee('aria-controls="buyer-options"', false);
         $response->assertSee('name="contract_number"', false);
         $response->assertSee('name="party_id"', false);
+        $response->assertSee('name="invoice_name"', false);
+        $response->assertSee('name="inventory_number"', false);
+        $response->assertSee('name="sold_to"', false);
         $response->assertSee('id="broker-name" readonly value=""', false);
         $response->assertSee('"broker_id":'.$broker->id.',"broker_name":"Sale Contract Broker"', false);
-        $response->assertSee('id="quantity" name="quantity" type="number" step="0.001" min="0" required readonly', false);
-        $response->assertSee('id="yarn_type" name="yarn_type" maxlength="100" readonly', false);
+        $response->assertSee('id="quantity" name="quantity" type="number" step="0.001" min="0.001" required', false);
+        $response->assertSee('id="yarn_type" name="yarn_type" maxlength="100"', false);
         $response->assertSee('id="delivery_order_number" name="delivery_order_number" maxlength="60" required readonly value="DO-0001"', false);
         $response->assertDontSee('id="tax_percent"', false);
         $response->assertDontSee('id="booking_ref"', false);
-        $response->assertDontSee('id="inventory_number"', false);
         $response->assertDontSee('id="broker_id"', false);
         $response->assertDontSee('id="commission_account"', false);
     }
@@ -618,7 +620,7 @@ class VoucherNumberGenerationTest extends TestCase
         ]);
     }
 
-    public function test_sale_voucher_store_uses_contract_details_without_tax_or_invoice_fields(): void
+    public function test_sale_voucher_store_keeps_invoice_details_and_uses_contract_details_without_tax(): void
     {
         [$contract, $buyer] = $this->createSaleContractWithStock();
 
@@ -632,6 +634,9 @@ class VoucherNumberGenerationTest extends TestCase
             'yarn_type' => $contract->yarn_type,
             'quantity' => $contract->quantity,
             'unit_price' => $contract->unit_price,
+            'invoice_name' => 'Invoice Office',
+            'inventory_number' => 'INV-2048',
+            'sold_to' => 'Customer Company',
             'entry_type' => 'Outward',
         ]);
 
@@ -651,9 +656,10 @@ class VoucherNumberGenerationTest extends TestCase
             'tax_percent' => 0,
             'broker_id' => null,
             'booking_ref' => null,
-            'inventory_number' => null,
+            'inventory_number' => 'INV-2048',
             'commission_account' => null,
-            'invoice_name' => null,
+            'invoice_name' => 'Invoice Office',
+            'sold_to' => 'Customer Company',
         ]);
         $this->assertDatabaseMissing('business_entries', [
             'page' => 'sale-voucher',
@@ -661,7 +667,7 @@ class VoucherNumberGenerationTest extends TestCase
         ]);
     }
 
-    public function test_sale_voucher_store_rejects_quantity_that_does_not_match_contract(): void
+    public function test_sale_voucher_store_accepts_an_editable_quantity_for_contract(): void
     {
         [$contract, $buyer] = $this->createSaleContractWithStock();
 
@@ -678,8 +684,12 @@ class VoucherNumberGenerationTest extends TestCase
             'entry_type' => 'Outward',
         ]);
 
-        $response->assertSessionHasErrors('quantity');
-        $this->assertDatabaseCount('business_entries', 2);
+        $response->assertRedirect(route('business.page', 'sale-voucher'));
+        $this->assertDatabaseHas('business_entries', [
+            'page' => 'sale-voucher',
+            'contract_number' => $contract->contract_number,
+            'quantity' => 9,
+        ]);
     }
 
     public function test_sale_voucher_store_rejects_quality_that_does_not_match_contract(): void
