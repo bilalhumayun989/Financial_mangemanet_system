@@ -182,6 +182,11 @@ class VoucherNumberGenerationTest extends TestCase
         $response->assertSee('name="invoice_name"', false);
         $response->assertSee('name="inventory_number"', false);
         $response->assertSee('name="sold_to"', false);
+        $response->assertSee('id="sale-print-sheet"', false);
+        $response->assertSee('(Godown Copy)', false);
+        $response->assertSee('(Office Copy)', false);
+        $response->assertSee('data-sale-print="unit_price"', false);
+        $response->assertSee('data-sale-print="amount"', false);
         $response->assertSee('id="broker-name" readonly value=""', false);
         $response->assertSee('"broker_id":'.$broker->id.',"broker_name":"Sale Contract Broker"', false);
         $response->assertSee('id="quantity" name="quantity" type="number" step="0.001" min="0.001" required', false);

@@ -65,6 +65,24 @@
 .sv-table .empty-row td{text-align:center;padding:28px;color:#94a3b8;font-style:italic}
 .sv-rowbtn{border:0;background:transparent;color:#00C9C0;font-size:12px;font-weight:600;cursor:pointer;text-decoration:underline;padding:0}
 .sv-rowbtn.del{color:#dc2626}
+.sv-print-sheet{display:none}
+@media print{
+  @page{size:A4 portrait;margin:12mm}
+  body *{visibility:hidden!important}
+  #sale-print-sheet,#sale-print-sheet *{visibility:visible!important}
+  #sale-print-sheet{display:block!important;position:absolute!important;top:0;left:0;width:100%;padding:0;margin:0;background:#fff;color:#454545;font-family:Arial,sans-serif}
+  .sv-print-copy{min-height:125mm;page-break-inside:avoid;position:relative}
+  .sv-print-heading{text-align:center;font-size:19pt;font-weight:400;margin:7mm 0 12mm}
+  .sv-print-heading small{font-size:11pt}
+  .sv-print-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9mm 5mm;font-size:11pt}
+  .sv-print-item{display:flex;align-items:baseline;gap:9px;min-width:0;min-height:8mm}
+  .sv-print-item b{flex:none;font-size:10pt;font-weight:500;white-space:nowrap}
+  .sv-print-item span{flex:1;min-width:15mm;min-height:7mm;padding:0 3px 2px;border-bottom:1px solid #d1d5db;overflow-wrap:anywhere}
+  .sv-print-do{grid-column:1/3}.sv-print-date{grid-column:4/7}.sv-print-party,.sv-print-address,.sv-print-quality,.sv-print-remarks{grid-column:1/7}
+  .sv-print-quantity{grid-column:1/4}.sv-print-half{grid-column:4/7}.sv-print-due{grid-column:1/4}.sv-print-by{grid-column:4/7}
+  .sv-print-rate{grid-column:1/3}.sv-print-amount{grid-column:3/6}
+  .sv-print-signatures{position:absolute;bottom:10mm;left:0;right:0;display:flex;justify-content:space-around;font-size:10pt}
+}
 
 @media(max-width:900px){.sv-head-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.sv-head-grid .span2,.sv-head-grid .span3{grid-column:auto}.sv-line-fields{grid-template-columns:repeat(3,minmax(0,1fr))}.sv-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.sv-head-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sv-line-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.sv-summary{grid-template-columns:1fr}.sv-head-row{flex-direction:column;align-items:flex-start}.sv-head{padding:16px}.sv-body{padding:14px 16px}}
@@ -133,6 +151,43 @@
   </form>
   <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
 </div>
+
+<section class="sv-print-sheet" id="sale-print-sheet" aria-label="Sale voucher Godown and Office copies">
+  <article class="sv-print-copy godown">
+    <h1 class="sv-print-heading">D.O <small>(Godown Copy)</small></h1>
+    <div class="sv-print-grid">
+      <div class="sv-print-item sv-print-do"><b>D.O#</b><span data-sale-print="delivery_order_number"></span></div>
+      <div class="sv-print-item sv-print-date"><b>DATE</b><span data-sale-print="entry_date"></span></div>
+      <div class="sv-print-item sv-print-party"><b>PARTY</b><span data-sale-print="party_name"></span></div>
+      <div class="sv-print-item sv-print-address"><b>ADDRESS</b><span data-sale-print="address"></span></div>
+      <div class="sv-print-item sv-print-quality"><b>QUALITY</b><span data-sale-print="quality"></span></div>
+      <div class="sv-print-item sv-print-quantity"><b>QUANTITY</b><span data-sale-print="quantity"></span></div>
+      <div class="sv-print-item sv-print-half"><b>HALF</b><span data-sale-print="half_quantity"></span></div>
+      <div class="sv-print-item sv-print-due"><b>DUE DATE</b><span data-sale-print="due_date"></span></div>
+      <div class="sv-print-item sv-print-by"><b>BY HAND</b><span data-sale-print="by_hand"></span></div>
+      <div class="sv-print-item sv-print-remarks"><b>REMARKS</b><span data-sale-print="remarks"></span></div>
+    </div>
+    <div class="sv-print-signatures"><span>BUYER SIGN __________________</span><span>SELLER SIGN __________________</span></div>
+  </article>
+  <article class="sv-print-copy office">
+    <h1 class="sv-print-heading">D.O <small>(Office Copy)</small></h1>
+    <div class="sv-print-grid">
+      <div class="sv-print-item sv-print-do"><b>D.O#</b><span data-sale-print="delivery_order_number"></span></div>
+      <div class="sv-print-item sv-print-date"><b>DATE</b><span data-sale-print="entry_date"></span></div>
+      <div class="sv-print-item sv-print-party"><b>PARTY</b><span data-sale-print="party_name"></span></div>
+      <div class="sv-print-item sv-print-address"><b>ADDRESS</b><span data-sale-print="address"></span></div>
+      <div class="sv-print-item sv-print-quality"><b>QUALITY</b><span data-sale-print="quality"></span></div>
+      <div class="sv-print-item sv-print-quantity"><b>QUANTITY</b><span data-sale-print="quantity"></span></div>
+      <div class="sv-print-item sv-print-half"><b>HALF</b><span data-sale-print="half_quantity"></span></div>
+      <div class="sv-print-item sv-print-rate"><b>RATE</b><span data-sale-print="unit_price"></span></div>
+      <div class="sv-print-item sv-print-amount"><b>AMOUNT</b><span data-sale-print="amount"></span></div>
+      <div class="sv-print-item sv-print-due"><b>DUE DATE</b><span data-sale-print="due_date"></span></div>
+      <div class="sv-print-item sv-print-by"><b>BY HAND</b><span data-sale-print="by_hand"></span></div>
+      <div class="sv-print-item sv-print-remarks"><b>REMARKS</b><span data-sale-print="remarks"></span></div>
+    </div>
+    <div class="sv-print-signatures"><span>BUYER SIGN __________________</span><span>SELLER SIGN __________________</span></div>
+  </article>
+</section>
 
 <!-- Ledger -->
 <div class="sv-ledger" id="sv-ledger">
@@ -327,6 +382,42 @@ function clearForm(){
 }
 document.getElementById('new-button').addEventListener('click',clearForm);
 document.getElementById('new-voucher-button').addEventListener('click',clearForm);
+
+function salePrintData(entry){
+  const buyer=buyers.find(item=>String(item.id)===String(entry.party_id));
+  const quantity=Number(entry.quantity)||0,rate=Number(entry.unit_price)||0;
+  return{
+    delivery_order_number:entry.delivery_order_number||entry.reference||'',
+    entry_date:entry.entry_date||'',party_name:entry.party?.name||buyer?.name||'',
+    address:entry.party?.address||'',quality:[entry.quality_code,entry.yarn_type].filter(Boolean).join(' '),
+    quantity,half_quantity:quantity/2,unit_price:rate,amount:Number(entry.amount)||quantity*rate,
+    due_date:entry.due_date||'',by_hand:entry.payment_method==='Cash'?'Cash':'',remarks:entry.remarks||entry.notes||'',
+  };
+}
+function renderSalePrint(entry){
+  const data=salePrintData(entry);
+  const date=value=>{const raw=String(value||'').slice(0,10);if(!raw)return '';const parsed=new Date(`${raw}T00:00:00`);return Number.isNaN(parsed.valueOf())?'':`${String(parsed.getDate()).padStart(2,'0')}/${String(parsed.getMonth()+1).padStart(2,'0')}/${String(parsed.getFullYear()).slice(-2)}`};
+  const number=value=>value!==null&&value!==undefined&&value!==''?new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(Number(value)||0):'';
+  const values={...data,entry_date:date(data.entry_date),due_date:date(data.due_date),quantity:number(data.quantity),half_quantity:number(data.half_quantity),unit_price:number(data.unit_price),amount:number(data.amount)};
+  document.querySelectorAll('#sale-print-sheet [data-sale-print]').forEach(node=>{node.textContent=values[node.dataset.salePrint]??''});
+}
+document.querySelectorAll('.print-entry').forEach(button=>button.addEventListener('click',()=>{
+  renderSalePrint(JSON.parse(button.dataset.entry));
+  window.print();
+}));
+document.querySelector('[data-tool-action="print"]')?.addEventListener('click',()=>{
+  const contractNumber=contractId.value;
+  const buyer=buyers.find(item=>String(item.id)===String(partyId.value));
+  const quantity=Number(document.getElementById('quantity').value)||0,rate=Number(document.getElementById('unit_price').value)||0;
+  renderSalePrint({
+    delivery_order_number:document.getElementById('delivery_order_number').value,entry_date:document.getElementById('entry_date').value,
+    party_id:partyId.value,party:buyer?{name:buyer.name}:null,
+    quality_code:document.getElementById('quality_code').value,yarn_type:document.getElementById('yarn_type').value,
+    quantity,unit_price:rate,amount:quantity*rate,due_date:'',payment_method:'',remarks:document.getElementById('notes').value,
+    contract_number:contractNumber,
+  });
+  window.print();
+});
 
 document.querySelectorAll('.edit-entry').forEach(b=>b.addEventListener('click',()=>{
   const entry=JSON.parse(b.dataset.entry);selected=entry;
