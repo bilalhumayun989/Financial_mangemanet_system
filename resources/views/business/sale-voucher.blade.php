@@ -161,8 +161,8 @@
       <div class="sv-print-item sv-print-party"><b>PARTY</b><span data-sale-print="party_name"></span></div>
       <div class="sv-print-item sv-print-address"><b>ADDRESS</b><span data-sale-print="address"></span></div>
       <div class="sv-print-item sv-print-quality"><b>QUALITY</b><span data-sale-print="quality"></span></div>
-      <div class="sv-print-item sv-print-quantity"><b>QUANTITY</b><span data-sale-print="quantity"></span></div>
-      <div class="sv-print-item sv-print-half"><b>HALF</b><span data-sale-print="half_quantity"></span></div>
+      <div class="sv-print-item sv-print-quantity"><b>QUANTITY</b><span>** <span data-sale-print="quantity"></span> **</span></div>
+      <div class="sv-print-item sv-print-half"><b>HALF</b><span>** <span data-sale-print="half_quantity"></span> **</span></div>
       <div class="sv-print-item sv-print-due"><b>DUE DATE</b><span data-sale-print="due_date"></span></div>
       <div class="sv-print-item sv-print-by"><b>BY HAND</b><span data-sale-print="by_hand"></span></div>
       <div class="sv-print-item sv-print-remarks"><b>REMARKS</b><span data-sale-print="remarks"></span></div>
@@ -177,8 +177,8 @@
       <div class="sv-print-item sv-print-party"><b>PARTY</b><span data-sale-print="party_name"></span></div>
       <div class="sv-print-item sv-print-address"><b>ADDRESS</b><span data-sale-print="address"></span></div>
       <div class="sv-print-item sv-print-quality"><b>QUALITY</b><span data-sale-print="quality"></span></div>
-      <div class="sv-print-item sv-print-quantity"><b>QUANTITY</b><span data-sale-print="quantity"></span></div>
-      <div class="sv-print-item sv-print-half"><b>HALF</b><span data-sale-print="half_quantity"></span></div>
+      <div class="sv-print-item sv-print-quantity"><b>QUANTITY</b><span>** <span data-sale-print="quantity"></span> **</span></div>
+      <div class="sv-print-item sv-print-half"><b>HALF</b><span>** <span data-sale-print="half_quantity"></span> **</span></div>
       <div class="sv-print-item sv-print-rate"><b>RATE</b><span data-sale-print="unit_price"></span></div>
       <div class="sv-print-item sv-print-amount"><b>AMOUNT</b><span data-sale-print="amount"></span></div>
       <div class="sv-print-item sv-print-due"><b>DUE DATE</b><span data-sale-print="due_date"></span></div>
