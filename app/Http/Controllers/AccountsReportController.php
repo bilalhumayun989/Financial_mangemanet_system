@@ -7,6 +7,7 @@ use App\Models\BusinessEntry;
 use App\Models\ChartAccount;
 use App\Models\JournalLine;
 use App\Models\Party;
+use App\Models\YarnQuality;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -288,9 +289,7 @@ class AccountsReportController extends Controller
             $isSalePaper = $report === 'daily-sale-paper';
             $entryPage = $isSalePaper ? 'sale-voucher' : 'purchase-voucher';
             $partyType = $isSalePaper ? 'Buyer' : 'Supplier';
-            $qualities = BusinessEntry::where('page', $entryPage)
-                ->when($isSalePaper, fn ($query) => $query->whereNotNull('confirmed_at'))
-                ->whereNotNull('yarn_type')->distinct()->orderBy('yarn_type')->pluck('yarn_type');
+            $qualities = YarnQuality::query()->where('is_active', true)->orderBy('name')->get(['name', 'sku']);
             $saleRows = BusinessEntry::where('page', $entryPage)->whereDate('entry_date', '>=', $from->toDateString())->whereDate('entry_date', '<=', $to->toDateString())
                 ->when($isSalePaper, fn ($query) => $query->whereNotNull('confirmed_at'))
                 ->when($quality !== '' && $quality !== '%', fn ($q) => $q->where(fn ($sub) => $sub->where('yarn_type', 'like', '%'.$quality.'%')->orWhere('quality_code', 'like', '%'.$quality.'%')))

@@ -1,0 +1,77 @@
+<?php
+
+namespace App\Accounting;
+
+use App\Models\YarnQuality;
+use Illuminate\Validation\ValidationException;
+
+class YarnQualityCatalog
+{
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public function resolve(array $data, bool $persist = true): array
+    {
+        $name = trim((string) ($data['yarn_type'] ?? ''));
+        $sku = mb_strtoupper(trim((string) ($data['quality_code'] ?? '')));
+
+        if ($name === '' && $sku === '') {
+            return $data;
+        }
+
+        $nameKey = mb_strtolower($name);
+        $qualityByName = $name !== ''
+            ? YarnQuality::query()->where('name_key', $nameKey)->first()
+            : null;
+        $qualityBySku = $sku !== ''
+            ? YarnQuality::query()->where('sku', $sku)->first()
+            : null;
+
+        if ($sku !== '' && $qualityBySku === null && $name === '') {
+            throw ValidationException::withMessages([
+                'quality_code' => 'Enter a yarn quality name with a new SKU, or choose an existing saved SKU.',
+            ]);
+        }
+
+        if ($qualityBySku && $name !== '' && $qualityBySku->name_key !== $nameKey) {
+            throw ValidationException::withMessages([
+                'quality_code' => 'This SKU already belongs to '.$qualityBySku->name.'.',
+            ]);
+        }
+
+        if ($qualityByName && $sku !== '' && $qualityByName->sku !== $sku) {
+            throw ValidationException::withMessages([
+                'quality_code' => 'This quality already uses SKU '.$qualityByName->sku.'.',
+            ]);
+        }
+
+        $quality = $qualityByName ?? $qualityBySku;
+        if ($quality === null) {
+            $sku = $sku !== '' ? $sku : $this->nextSku();
+            if ($persist) {
+                $quality = YarnQuality::query()->create([
+                    'sku' => $sku,
+                    'name' => $name,
+                    'name_key' => $nameKey,
+                    'is_active' => true,
+                ]);
+            }
+        }
+
+        $data['quality_code'] = $quality?->sku ?? $sku;
+        $data['yarn_type'] = $quality?->name ?? $name;
+
+        return $data;
+    }
+
+    private function nextSku(): string
+    {
+        $sequence = 1;
+        do {
+            $sku = 'YRN-'.str_pad((string) $sequence++, 6, '0', STR_PAD_LEFT);
+        } while (YarnQuality::query()->where('sku', $sku)->exists());
+
+        return $sku;
+    }
+}

@@ -86,7 +86,7 @@
     </div>
     <div class="rp-divider"></div>
     <div class="rp-scroll"><table class="rp-table">
-      <thead><tr><th>D.O. Date</th><th>Voucher</th><th>Party</th><th>LGR</th><th>Quality</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">@ / Bag</th><th class="num">Brokerage</th><th class="num">Paid</th><th class="num">Due</th></tr></thead>
+      <thead><tr><th>D.O. Date</th><th>Voucher</th><th>Party</th><th>LGR</th><th>Yarn Quality / SKU</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">@ / Bag</th><th class="num">Brokerage</th><th class="num">Paid</th><th class="num">Due</th></tr></thead>
       <tbody>
         @forelse($brokerageRows as $entry)
         <tr class="group-row"><td colspan="11">{{ $entry->broker?->account_code ?: $entry->broker_id }} · {{ $entry->broker?->name ?: 'Broker' }}</td></tr>
@@ -95,7 +95,7 @@
           <td>{{ $entry->delivery_order_number ?: $entry->voucher_number ?: $entry->reference ?: '—' }}</td>
           <td>{{ $entry->party?->name ?: '—' }}</td>
           <td>{{ $entry->party?->account_code ?: $entry->party_id ?: '—' }}</td>
-          <td>{{ $entry->yarn_type ?: $entry->quality_code ?: $entry->description }}</td>
+          <td>{{ $entry->yarn_type ?: $entry->description }} · {{ $entry->quality_code ?: 'No SKU' }}</td>
           <td class="num">{{ number_format((float)$entry->quantity,2) }}</td>
           <td class="num">{{ number_format((float)$entry->unit_price,2) }}</td>
           <td class="num">{{ number_format((float)$entry->brokerage_rate,2) }}</td>

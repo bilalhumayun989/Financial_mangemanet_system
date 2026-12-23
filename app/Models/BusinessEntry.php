@@ -30,6 +30,11 @@ class BusinessEntry extends Model
         return $this->hasOne(JournalEntry::class, 'source_business_entry_id');
     }
 
+    public function yarnQuality(): BelongsTo
+    {
+        return $this->belongsTo(YarnQuality::class, 'quality_code', 'sku');
+    }
+
     public function debitAccount(): BelongsTo
     {
         return $this->belongsTo(ChartAccount::class, 'debit_account_id');

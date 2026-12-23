@@ -77,7 +77,7 @@
       </div>
       <div class="rp-divider"></div>
       <div class="rp-scroll"><table class="rp-table">
-        <thead><tr><th>Code</th><th>A/C Title</th><th class="num">In Stock</th><th class="num">Not Lifted</th><th class="num">Godown Stock</th>@if($showRate)<th class="num">Avg Rate</th><th class="num">Est. Avg. Value</th>@endif</tr></thead>
+        <thead><tr><th>Yarn SKU</th><th>Yarn Quality</th><th class="num">In Stock</th><th class="num">Not Lifted</th><th class="num">Godown Stock</th>@if($showRate)<th class="num">Avg Rate</th><th class="num">Est. Avg. Value</th>@endif</tr></thead>
         <tbody>
           @forelse($stockSummary as $row)
           <tr><td>{{ $row['code'] }}</td><td>{{ $row['type'] }}</td><td class="num">{{ number_format($row['in_stock'],3) }}</td><td class="num">{{ number_format($row['not_lifted'],3) }}</td><td class="num">{{ number_format($row['godown'],3) }}</td>@if($showRate)<td class="num">{{ number_format($row['avg_rate'],2) }}</td><td class="num">{{ number_format($row['estimated_value'],2) }}</td>@endif</tr>
@@ -96,12 +96,12 @@
     <div class="rp-paper-head"><h2>{{ strtoupper($title) }}</h2><p>Delivery orders and stock status</p></div>
     <div class="rp-divider"></div>
     <div class="rp-scroll"><table class="rp-table">
-      <thead><tr><th>Date</th><th>D.O. / Reference</th><th>Buyer</th><th>Contract</th><th>Yarn Type</th><th class="num">Ordered (Bags)</th><th>Status</th></tr></thead>
+      <thead><tr><th>Date</th><th>D.O. / Reference</th><th>Buyer</th><th>Contract</th><th>Yarn SKU</th><th>Yarn Quality</th><th class="num">Ordered (Bags)</th><th>Status</th></tr></thead>
       <tbody>
         @forelse($pendingDos as $entry)
-        <tr><td>{{ $entry->entry_date->format('d/m/Y') }}</td><td>{{ $entry->delivery_order_number ?: $entry->reference ?: $entry->voucher_number ?: '—' }}</td><td>{{ $entry->party?->name ?: '—' }}</td><td>{{ $entry->contract_number ?: '—' }}</td><td>{{ $entry->yarn_type ?: $entry->description }}</td><td class="num">{{ number_format((float)$entry->quantity,3) }}</td><td>Not lifted</td></tr>
+        <tr><td>{{ $entry->entry_date->format('d/m/Y') }}</td><td>{{ $entry->delivery_order_number ?: $entry->reference ?: $entry->voucher_number ?: '—' }}</td><td>{{ $entry->party?->name ?: '—' }}</td><td>{{ $entry->contract_number ?: '—' }}</td><td>{{ $entry->quality_code ?: '—' }}</td><td>{{ $entry->yarn_type ?: $entry->description }}</td><td class="num">{{ number_format((float)$entry->quantity,3) }}</td><td>Not lifted</td></tr>
         @empty
-        <tr class="empty-row"><td colspan="7">No pending delivery orders.</td></tr>
+        <tr class="empty-row"><td colspan="8">No pending delivery orders.</td></tr>
         @endforelse
       </tbody>
     </table></div>

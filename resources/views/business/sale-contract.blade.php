@@ -130,8 +130,8 @@
 
     <div class="sc-body">
       <div class="sc-line-fields">
-        <div class="sc-field"><label>Code</label><input class="contract-focus" id="quality_code" name="quality_code" maxlength="40" value="{{ old('quality_code') }}"></div>
-        <div class="sc-field"><label>Description / Yarn Quality</label><input class="contract-focus" id="yarn_type" name="yarn_type" maxlength="100" value="{{ old('yarn_type') }}" placeholder="Yarn type / count"></div>
+        <div class="sc-field"><label>Yarn SKU</label><input class="contract-focus" id="quality_code" name="quality_code" maxlength="40" data-yarn-quality-sku value="{{ old('quality_code') }}"></div>
+        <div class="sc-field"><label>Description / Yarn Quality</label><input class="contract-focus" id="yarn_type" name="yarn_type" maxlength="100" data-yarn-quality-name value="{{ old('yarn_type') }}" placeholder="Yarn type / count"></div>
         <div class="sc-field"><label>Qty Narration *</label><input class="contract-focus" id="description" name="description" maxlength="200" required value="{{ old('description') }}" placeholder="Contracted yarn details"></div>
         <div class="sc-field"><label>Qty (bags) *</label><input class="contract-focus contract-calc" id="quantity" name="quantity" type="number" min="0.001" step="0.001" required value="{{ old('quantity') }}"></div>
         <div class="sc-field"><label>Ex-Rate *</label><input class="contract-focus contract-calc" id="unit_price" name="unit_price" type="number" min="0" step="0.01" required value="{{ old('unit_price') }}"></div>
@@ -157,6 +157,7 @@
       <p style="font-size:11.5px;color:#94a3b8;margin-top:12px">A sale contract reserves the agreed quantity but does not reduce physical stock. Stock is reduced when a linked D.O. is marked complete.</p>
     </div>
   </form>
+  <x-yarn-quality-lookup :qualities="$yarnQualities" />
   <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
 </div>
 
@@ -179,7 +180,7 @@
           <td>{{ $entry->entry_date->format('d/m/Y') }}</td>
           <td>{{ $entry->party?->name ?: '—' }}</td>
           <td>{{ $entry->broker?->name ?: '—' }}</td>
-          <td>{{ $entry->yarn_type ?: $entry->description }}</td>
+          <td>{{ $entry->yarn_type ?: $entry->description }} · {{ $entry->quality_code ?: 'No SKU' }}</td>
           <td>{{ number_format((float)$entry->quantity,3) }}</td>
           <td>{{ number_format((float)$entry->issued_quantity,3) }}</td>
           <td><strong>{{ number_format((float)$entry->remaining_quantity,3) }}</strong></td>

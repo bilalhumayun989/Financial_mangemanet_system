@@ -126,8 +126,8 @@
 
     <div class="sv-body">
       <div class="sv-line-fields">
-        <div class="sv-field"><label>Code</label><input class="voucher-focus" id="quality_code" name="quality_code" maxlength="40" value="{{ old('quality_code') }}" placeholder="Optional quality code"></div>
-        <div class="sv-field"><label>Quality Description</label><input class="voucher-focus" id="yarn_type" name="yarn_type" maxlength="100" value="{{ old('yarn_type') }}" placeholder="Enter quality"></div>
+        <div class="sv-field"><label>Yarn SKU</label><input class="voucher-focus" id="quality_code" name="quality_code" maxlength="40" data-yarn-quality-sku list="yarn-quality-skus" value="{{ old('quality_code') }}" placeholder="Auto from quality"></div>
+        <div class="sv-field"><label>Yarn Quality</label><input class="voucher-focus" id="yarn_type" name="yarn_type" maxlength="100" data-yarn-quality-name value="{{ old('yarn_type') }}" placeholder="Enter quality"></div>
         <div class="sv-field"><label>Qty *</label><input class="voucher-focus" id="quantity" name="quantity" type="number" step="0.001" min="0.001" required value="{{ old('quantity') }}"></div>
         <div class="sv-field"><label>Rate *</label><input class="voucher-focus calc" id="unit_price" name="unit_price" type="number" step="0.01" min="0" required value="{{ old('unit_price') }}"></div>
         <div class="sv-field"><label>Amount</label><input id="amount" name="amount" type="number" readonly value="{{ number_format((float) old('quantity', 0) * (float) old('unit_price', 0), 2, '.', '') }}" placeholder="Auto"></div>
@@ -150,6 +150,7 @@
       </div>
     </div>
   </form>
+  <x-yarn-quality-lookup :qualities="$yarnQualities" />
   <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
 </div>
 
@@ -211,7 +212,7 @@
           <td>{{ $entry->entry_date->format('d/m/Y') }}</td>
           <td>{{ $entry->party?->name ?: '—' }}</td>
           <td>{{ $entry->delivery_order_number ?: '—' }}</td>
-          <td>{{ $entry->yarn_type ?: $entry->description }}</td>
+          <td>{{ $entry->yarn_type ?: $entry->description }} · {{ $entry->quality_code ?: 'No SKU' }}</td>
           <td>{{ number_format((float)$entry->quantity,3) }}</td>
           <td>Rs {{ number_format((float)$entry->amount,2) }}</td>
           <td>{{ $entry->confirmed_at ? ($entry->lifted ? 'Work complete' : 'Approved') : 'Draft' }}</td>

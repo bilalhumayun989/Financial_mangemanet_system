@@ -130,8 +130,8 @@
 
           <div class="pc-section-label">Yarn and pricing</div>
           <div class="bp-field span2"><label for="description">Contract Description *</label><input class="bp-input" id="description" name="description" maxlength="200" required value="{{ old('description') }}" placeholder="Yarn type, quality, or purchase terms"></div>
-          <div class="bp-field"><label for="yarn_type">Yarn Quality</label><input class="bp-input" id="yarn_type" name="yarn_type" maxlength="100" value="{{ old('yarn_type') }}" placeholder="e.g. 30/1 Cotton"></div>
-          <div class="bp-field"><label for="quality_code">Quality Code</label><input class="bp-input" id="quality_code" name="quality_code" maxlength="40" value="{{ old('quality_code') }}" placeholder="Optional code"></div>
+          <div class="bp-field"><label for="yarn_type">Yarn Quality</label><input class="bp-input" id="yarn_type" name="yarn_type" maxlength="100" data-yarn-quality-name value="{{ old('yarn_type') }}" placeholder="e.g. 30/1 Cotton"></div>
+          <div class="bp-field"><label for="quality_code">Yarn SKU</label><input class="bp-input" id="quality_code" name="quality_code" maxlength="40" data-yarn-quality-sku value="{{ old('quality_code') }}" placeholder="Auto from quality"></div>
           <div class="bp-field"><label for="quantity">Contract Bags *</label><input class="bp-input" id="quantity" name="quantity" type="number" step="0.001" min="0.001" required value="{{ old('quantity') }}" placeholder="Enter bag quantity"></div>
           <div class="bp-field"><label for="unit_price">Rate per Bag (Rs) *</label><input class="bp-input" id="unit_price" name="unit_price" type="number" step="0.01" min="0.01" required value="{{ old('unit_price') }}" placeholder="Enter rate"></div>
           <div class="bp-field"><label for="amount">Contract Amount</label><div class="pc-amount-wrap"><input class="bp-input" id="amount" name="amount" type="number" step="0.01" min="0" readonly value="{{ old('amount') }}" placeholder="Auto-calculated"></div></div>
@@ -246,6 +246,7 @@
         </script>
         <div class="bp-actions"><button class="bp-btn primary" id="save-button">Save Contract</button><button class="bp-btn" type="button" id="new-button">New Contract</button><button class="bp-btn danger" type="button" id="delete-button" hidden>Delete Contract</button></div>
       </form>
+      <x-yarn-quality-lookup :qualities="$yarnQualities" />
       <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
       <p class="bp-hint">Enter moves to the next field. Enter on the last field saves. Esc leaves the field, then returns to the dashboard.</p>
     </div>
@@ -260,6 +261,7 @@
       <article class="pc-contract-card">
         <div class="pc-card-top"><span class="pc-card-id">{{ $entry->reference ?: 'Purchase contract' }}</span><time class="pc-card-date" datetime="{{ $entry->entry_date->toDateString() }}">{{ $entry->entry_date->format('d M Y') }}</time></div>
         <h3 class="pc-card-description">{{ $entry->description ?: ($entry->yarn_type ?: 'Purchase agreement') }}</h3>
+        @if($entry->yarn_type || $entry->quality_code)<p class="pc-card-description">Yarn Quality / SKU: {{ $entry->yarn_type ?: '—' }} · {{ $entry->quality_code ?: 'No SKU' }}</p>@endif
         <div class="pc-card-parties"><div class="pc-party-item"><span>Supplier</span><strong title="{{ $supplier?->name ?: 'Supplier not set' }}">{{ $supplier?->name ?: 'Supplier not set' }}</strong></div><div class="pc-party-item"><span>Broker</span><strong title="{{ $broker?->name ?: 'Direct purchase' }}">{{ $broker?->name ?: 'Direct purchase' }}</strong></div></div>
         <div class="pc-card-metrics"><div class="pc-card-metric"><span>Contract bags</span><strong>{{ number_format((float)$entry->quantity,3) }}</strong></div><div class="pc-card-metric"><span>Rate / bag</span><strong>Rs {{ number_format((float)$entry->unit_price,2) }}</strong></div><div class="pc-card-metric total"><span>Contract value</span><strong>Rs {{ number_format((float)$entry->amount,2) }}</strong></div></div>
         <footer class="pc-card-bottom"><small>Supplier commitment</small><div class="pc-actions"><button type="button" class="bp-rowbtn edit-entry" data-entry='@json($entry)'>Edit</button><button type="button" class="bp-rowbtn danger delete-entry" data-id="{{ $entry->id }}">Delete</button></div></footer>

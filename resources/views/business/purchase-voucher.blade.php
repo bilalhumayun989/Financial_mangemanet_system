@@ -127,8 +127,8 @@
 
     <div class="pv-body">
       <div class="pv-line-fields">
-        <div class="pv-field"><label>Quality Code</label><input class="purchase-focus" id="quality_code" name="quality_code" maxlength="40" value="{{ old('quality_code') }}"><small class="pv-help">Code loaded from the selected contract.</small></div>
-        <div class="pv-field"><label>Yarn Quality</label><input class="purchase-focus" id="yarn_type" name="yarn_type" maxlength="100" value="{{ old('yarn_type') }}" placeholder="Yarn quality"><small class="pv-help">Quality or yarn type being received.</small></div>
+        <div class="pv-field"><label>Yarn SKU</label><input class="purchase-focus" id="quality_code" name="quality_code" maxlength="40" data-yarn-quality-sku value="{{ old('quality_code') }}"><small class="pv-help">Unique stock keeping unit for this quality.</small></div>
+        <div class="pv-field"><label>Yarn Quality</label><input class="purchase-focus" id="yarn_type" name="yarn_type" maxlength="100" data-yarn-quality-name value="{{ old('yarn_type') }}" placeholder="Yarn quality"><small class="pv-help">Choose a saved quality or enter a new one.</small></div>
         <div class="pv-field"><label>Description *</label><input class="purchase-focus" id="description" name="description" maxlength="200" required value="{{ old('description') }}"><small class="pv-help">Short description of this purchase.</small></div>
         <div class="pv-field"><label>Received Quantity *</label><input class="purchase-focus purchase-calc" id="quantity" name="quantity" type="number" step="0.001" min="0" required value="{{ old('quantity') }}"><small class="pv-help">Quantity received on this invoice.</small></div>
         <div class="pv-field"><label>Rate per Unit *</label><input class="purchase-focus purchase-calc" id="unit_price" name="unit_price" type="number" step="0.01" min="0" required value="{{ old('unit_price') }}"><small class="pv-help">Agreed rate loaded from the contract.</small></div>
@@ -148,6 +148,7 @@
       </div>
     </div>
   </form>
+  <x-yarn-quality-lookup :qualities="$yarnQualities" />
   <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
 </div>
 
@@ -193,7 +194,7 @@
           <td>{{ $entry->party?->name ?: '—' }}</td>
           <td>{{ $entry->contract_number ?: '—' }}</td>
           <td>{{ $entry->inventory_number ?: '—' }}</td>
-          <td>{{ $entry->yarn_type ?: $entry->description }}</td>
+          <td>{{ $entry->yarn_type ?: $entry->description }} · {{ $entry->quality_code ?: 'No SKU' }}</td>
           <td>{{ number_format((float)$entry->quantity,3) }}</td>
           <td>Rs {{ number_format((float)$entry->amount,2) }}</td>
           <td style="display:flex;gap:10px">

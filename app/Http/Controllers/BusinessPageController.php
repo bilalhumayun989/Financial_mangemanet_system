@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Accounting\ChartAccountService;
 use App\Accounting\JournalPostingService;
+use App\Accounting\YarnQualityCatalog;
 use App\Accounting\YearEndProfitDistributionService;
 use App\Models\BusinessEntry;
 use App\Models\ChartAccount;
 use App\Models\Party;
+use App\Models\YarnQuality;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -87,6 +89,7 @@ class BusinessPageController extends Controller
         $cashVouchers = in_array($page, ['cash-payment', 'cash-receipt'], true) ? $entries->groupBy('voucher_number')->map(fn ($lines) => ['header' => $lines->first(), 'lines' => $lines, 'total' => (float) $lines->sum('amount')])->values() : collect();
         $saleContractOptions = $saleContracts->map(fn ($contract) => [
             'number' => $contract->contract_number,
+            'quality_code' => $contract->quality_code,
             'party_id' => $contract->party_id,
             'party_name' => $contract->party?->name,
             'broker_id' => $contract->broker_id,
@@ -119,6 +122,7 @@ class BusinessPageController extends Controller
         $suggestedDeliveryOrderNumber = $page === 'sale-voucher'
             ? $this->nextDeliveryOrderNumber()
             : null;
+        $yarnQualities = YarnQuality::query()->where('is_active', true)->orderBy('name')->get(['sku', 'name']);
 
         $postingAccounts = $page === 'journal-voucher'
             ? ChartAccount::query()->where('is_active', true)->whereNull('party_type')->whereDoesntHave('children')
@@ -126,10 +130,10 @@ class BusinessPageController extends Controller
                 ->orderBy('code')->get()
             : collect();
 
-        return view('business.page', ['pageKey' => $page, 'title' => $config[0], 'group' => $config[1], 'effect' => $config[3], 'shortcut' => $config[2], 'entries' => $entries, 'parties' => $parties, 'brokers' => $availableParties->where('type', 'Broker')->values(), 'buyers' => $availableParties->where('type', 'Buyer')->values(), 'suppliers' => $availableParties->where('type', 'Supplier')->values(), 'availablePartyCodes' => $availablePartyCodes, 'saleContracts' => $saleContracts, 'saleContractOptions' => $saleContractOptions, 'purchaseContracts' => $purchaseContracts, 'purchaseContractOptions' => $purchaseContractOptions, 'cashVouchers' => $cashVouchers, 'totals' => $totals, 'suggestedVoucherNumber' => $suggestedVoucherNumber, 'suggestedDeliveryOrderNumber' => $suggestedDeliveryOrderNumber, 'postingAccounts' => $postingAccounts]);
+        return view('business.page', ['pageKey' => $page, 'title' => $config[0], 'group' => $config[1], 'effect' => $config[3], 'shortcut' => $config[2], 'entries' => $entries, 'parties' => $parties, 'brokers' => $availableParties->where('type', 'Broker')->values(), 'buyers' => $availableParties->where('type', 'Buyer')->values(), 'suppliers' => $availableParties->where('type', 'Supplier')->values(), 'availablePartyCodes' => $availablePartyCodes, 'saleContracts' => $saleContracts, 'saleContractOptions' => $saleContractOptions, 'purchaseContracts' => $purchaseContracts, 'purchaseContractOptions' => $purchaseContractOptions, 'cashVouchers' => $cashVouchers, 'totals' => $totals, 'suggestedVoucherNumber' => $suggestedVoucherNumber, 'suggestedDeliveryOrderNumber' => $suggestedDeliveryOrderNumber, 'postingAccounts' => $postingAccounts, 'yarnQualities' => $yarnQualities]);
     }
 
-    public function store(Request $request, string $page, JournalPostingService $posting, ChartAccountService $accounts): RedirectResponse
+    public function store(Request $request, string $page, JournalPostingService $posting, ChartAccountService $accounts, YarnQualityCatalog $qualities): RedirectResponse
     {
         $config = config("business.pages.{$page}");
         abort_unless($config, 404);
@@ -152,9 +156,11 @@ class BusinessPageController extends Controller
             $data['voucher_number'] = $this->nextVoucherNumber($page);
         }
         $data = $this->prepareVoucher($data, $page);
+        $data = $qualities->resolve($data, false);
         $this->ensureSaleDispatchAvailable($data, $page);
         $data['page'] = $page;
-        DB::transaction(function () use ($data, $posting): void {
+        DB::transaction(function () use ($data, $posting, $qualities): void {
+            $data = $qualities->resolve($data);
             $entry = BusinessEntry::query()->create($data);
             $posting->sync($entry);
         });
@@ -162,7 +168,7 @@ class BusinessPageController extends Controller
         return redirect()->route('business.page', $page)->with('success', 'Entry saved.');
     }
 
-    public function update(Request $request, string $page, BusinessEntry $entry, JournalPostingService $posting, ChartAccountService $accounts): RedirectResponse
+    public function update(Request $request, string $page, BusinessEntry $entry, JournalPostingService $posting, ChartAccountService $accounts, YarnQualityCatalog $qualities): RedirectResponse
     {
         $legacyDeliveryOrder = $page === 'sale-voucher' && $entry->page === 'delivery-order';
         $legacyHomeExpense = $page === 'home-expenses' && $entry->page === 'drawings';
@@ -181,6 +187,7 @@ class BusinessPageController extends Controller
         $data = $this->applyPurchaseContract($data, $page);
         $this->validatePartyLedgers($data, $page, $accounts);
         $data = $this->prepareVoucher($data, $page);
+        $data = $qualities->resolve($data, false);
         if ($legacyHomeExpense) {
             $data['page'] = $page;
         }
@@ -210,7 +217,8 @@ class BusinessPageController extends Controller
         if ($legacyDeliveryOrder) {
             $data['page'] = 'sale-voucher';
         }
-        DB::transaction(function () use ($entry, $data, $posting): void {
+        DB::transaction(function () use ($entry, $data, $posting, $qualities): void {
+            $data = $qualities->resolve($data);
             $entry->update($data);
             $posting->sync($entry->fresh());
         });

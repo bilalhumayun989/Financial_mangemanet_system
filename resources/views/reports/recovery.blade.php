@@ -98,7 +98,7 @@
           <td>{{ $entry->recovery_due_date->format('d/m/Y') }}</td>
           <td>{{ $entry->voucher_number ?: $entry->delivery_order_number ?: $entry->reference ?: '—' }}</td>
           <td>{{ $entry->party?->name ?: '—' }}</td>
-          <td>{{ $entry->yarn_type ?: $entry->description }}</td>
+          <td>{{ $entry->yarn_type ?: $entry->description }} · {{ $entry->quality_code ?: 'No SKU' }}</td>
           <td class="num">{{ number_format((float)$entry->quantity,3) }}</td>
           <td class="num">{{ number_format((float)$entry->unit_price,2) }}</td>
           <td class="num">{{ number_format((float)$entry->amount,2) }}</td>

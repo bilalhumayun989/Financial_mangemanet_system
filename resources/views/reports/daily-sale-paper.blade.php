@@ -60,7 +60,7 @@
     <div class="rp-p-grid">
       <div class="rp-p-field"><label>Start Date</label><input type="date" name="from" value="{{ $from->toDateString() }}" required autofocus></div>
       <div class="rp-p-field"><label>End Date</label><input type="date" name="to" value="{{ $to->toDateString() }}" required></div>
-      <div class="rp-p-field"><label>Quality</label><input name="quality" list="qualities" value="{{ $quality }}" placeholder="All qualities (%)"><datalist id="qualities">@foreach($qualities as $q)<option value="{{ $q }}">@endforeach</datalist></div>
+      <div class="rp-p-field"><label>Yarn Quality / SKU</label><input name="quality" list="qualities" value="{{ $quality }}" placeholder="All qualities (%)"><datalist id="qualities">@foreach($qualities as $q)<option value="{{ $q->name }}" label="{{ $q->sku }}">@endforeach</datalist></div>
       <div class="rp-p-field"><label>{{ $partyType }}</label>
         <select name="buyer_id"><option value="">All {{ strtolower($partyType) }}s</option>@foreach($parties as $buyer)<option value="{{ $buyer->id }}" @selected($buyerId===$buyer->id)>{{ $buyer->name }} · {{ $buyer->account_code ?: $buyer->id }}</option>@endforeach</select>
       </div>
@@ -84,8 +84,8 @@
     <div class="rp-scroll"><table class="rp-table">
       <thead><tr>
         <th>Date</th><th>V #</th><th>{{ $partyType }}</th><th>LGR</th>
-        @if($isSalePaper)<th class="num">Rate</th><th class="num">Qty</th><th class="num">Amount</th><th>Quality</th><th>LGR (Broker)</th><th>Broker</th>
-        @else<th>Quality</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th><th>LGR</th><th>Invoice Name</th>@endif
+        @if($isSalePaper)<th class="num">Rate</th><th class="num">Qty</th><th class="num">Amount</th><th>Yarn Quality / SKU</th><th>LGR (Broker)</th><th>Broker</th>
+        @else<th>Yarn Quality / SKU</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th><th>LGR</th><th>Invoice Name</th>@endif
       </tr></thead>
       <tbody>
         @forelse($saleRows as $entry)
@@ -98,11 +98,11 @@
           <td class="num">{{ number_format((float)$entry->unit_price,2) }}</td>
           <td class="num">{{ number_format((float)$entry->quantity,3) }}</td>
           <td class="num">{{ number_format((float)$entry->amount,2) }}</td>
-          <td>{{ $entry->yarn_type ?: $entry->quality_code ?: '—' }}</td>
+          <td>{{ $entry->yarn_type ?: '—' }} · {{ $entry->quality_code ?: 'No SKU' }}</td>
           <td>{{ $entry->broker?->account_code ?: $entry->broker_id ?: '—' }}</td>
           <td>{{ $entry->broker?->name ?: '—' }}</td>
           @else
-          <td>{{ $entry->yarn_type ?: $entry->quality_code ?: '—' }}</td>
+          <td>{{ $entry->yarn_type ?: '—' }} · {{ $entry->quality_code ?: 'No SKU' }}</td>
           <td class="num">{{ number_format((float)$entry->quantity,3) }}</td>
           <td class="num">{{ number_format((float)$entry->unit_price,2) }}</td>
           <td class="num">{{ number_format((float)$entry->amount,2) }}</td>

@@ -192,7 +192,10 @@
           <div class="bp-field"><label for="debit_account_id">Debit Account *</label><select class="bp-select" id="debit_account_id" name="debit_account_id" required><option value="">Select debit account</option>@foreach($postingAccounts as $account)<option value="{{ $account->id }}" @selected(old('debit_account_id')==$account->id)>{{ $account->code }} · {{ $account->name }}</option>@endforeach</select></div>
           <div class="bp-field"><label for="credit_account_id">Credit Account *</label><select class="bp-select" id="credit_account_id" name="credit_account_id" required><option value="">Select credit account</option>@foreach($postingAccounts as $account)<option value="{{ $account->id }}" @selected(old('credit_account_id')==$account->id)>{{ $account->code }} · {{ $account->name }}</option>@endforeach</select></div>
         @endif
-        <div class="bp-field"><label for="yarn_type">Yarn Type</label><input class="bp-input" id="yarn_type" name="yarn_type" maxlength="100" value="{{ old('yarn_type') }}" placeholder="e.g. 30s Cotton"></div>
+        <div class="bp-field"><label for="yarn_type">Yarn Quality</label><input class="bp-input" id="yarn_type" name="yarn_type" maxlength="100" @if($pageKey==='stock-inventory' || in_array($effect,['goods_in','goods_out','bags_in','bags_out'],true)) data-yarn-quality-name @endif value="{{ old('yarn_type') }}" placeholder="e.g. 30s Cotton"></div>
+        @if($pageKey==='stock-inventory' || in_array($effect,['goods_in','goods_out','bags_in','bags_out'],true))
+          <div class="bp-field"><label for="quality_code">Yarn SKU</label><input class="bp-input" id="quality_code" name="quality_code" maxlength="40" data-yarn-quality-sku value="{{ old('quality_code') }}" placeholder="Auto from quality"></div>
+        @endif
         <div class="bp-field"><label for="quantity">Quantity / Bags{{ in_array($pageKey,['purchase-contract','delivery-order'],true)?' *':'' }}</label><input class="bp-input" id="quantity" name="quantity" type="number" step="0.001" min="0" @required(in_array($pageKey,['purchase-contract','delivery-order'],true)) value="{{ old('quantity') }}"></div>
         <div class="bp-field"><label for="unit_price">Unit Price{{ in_array($pageKey,['purchase-contract','delivery-order'],true)?' *':'' }}</label><input class="bp-input" id="unit_price" name="unit_price" type="number" step="0.01" min="0" @required(in_array($pageKey,['purchase-contract','delivery-order'],true)) value="{{ old('unit_price') }}"></div>
         <div class="bp-field"><label for="amount">Amount</label><input class="bp-input" id="amount" name="amount" type="number" step="0.01" min="0" @readonly(in_array($pageKey,['purchase-contract','delivery-order'],true)) value="{{ old('amount') }}"></div>
@@ -215,6 +218,9 @@
         <button class="bp-btn danger" type="button" id="delete-button" hidden>Delete</button>
       </div>
     </form>
+    @if($pageKey==='stock-inventory' || in_array($effect,['goods_in','goods_out','bags_in','bags_out'],true))
+      <x-yarn-quality-lookup :qualities="$yarnQualities" />
+    @endif
     <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
     <p class="bp-hint">@if($pageKey==='home-expenses')Save the household expense name, amount, and optional note here.@else Enter moves to the next field; Enter on the last field saves. Esc leaves a field. Same reference links an order/contract/voucher movement.@endif</p>
   </div>

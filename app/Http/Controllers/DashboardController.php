@@ -40,7 +40,7 @@ class DashboardController extends Controller
             return $group->first(fn ($row) => $row->page === 'delivery-order') ?? $group->first();
         });
         $stock = $effective->sum(fn ($entry) => $entry->page === 'purchase-voucher' ? (float) $entry->quantity : -(float) $entry->quantity);
-        $stockTypes = $effective->groupBy(fn ($e) => $e->yarn_type ?: 'Unspecified')->map(fn ($group) => $group->sum(fn ($e) => $e->page === 'purchase-voucher' ? (float) $e->quantity : -(float) $e->quantity))->filter(fn ($n) => $n > 0)->sortDesc();
+        $stockTypes = $effective->groupBy(fn ($entry) => ($entry->quality_code ? $entry->quality_code.' · ' : '').($entry->yarn_type ?: 'Unspecified'))->map(fn ($group) => $group->sum(fn ($entry) => $entry->page === 'purchase-voucher' ? (float) $entry->quantity : -(float) $entry->quantity))->filter(fn ($quantity) => $quantity > 0)->sortDesc();
         $draftDos = BusinessEntry::whereIn('page', ['delivery-order', 'sale-voucher'])
             ->whereNotNull('contract_number')->whereNull('confirmed_at')->with('party')
             ->latest('entry_date')->latest()->get()
