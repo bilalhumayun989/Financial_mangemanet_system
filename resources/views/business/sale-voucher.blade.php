@@ -80,6 +80,7 @@
   .sv-print-item span{flex:1;min-width:15mm;min-height:7mm;padding:0 3px 2px;border-bottom:1px solid #d1d5db;overflow-wrap:anywhere}
   .sv-print-do{grid-column:1/3}.sv-print-date{grid-column:4/7}.sv-print-party,.sv-print-address,.sv-print-quality,.sv-print-remarks{grid-column:1/7}
   .sv-print-quantity{grid-column:1/4}.sv-print-half{grid-column:4/7}.sv-print-due{grid-column:1/4}.sv-print-by{grid-column:4/7}
+  .sv-print-words{grid-column:1/7;margin-top:-8mm;padding-left:38mm;font-size:10pt;letter-spacing:.35px}
   .sv-print-rate{grid-column:1/3}.sv-print-amount{grid-column:3/6}
   .sv-print-signatures{position:absolute;bottom:10mm;left:0;right:0;display:flex;justify-content:space-around;font-size:10pt}
 }
@@ -163,6 +164,7 @@
       <div class="sv-print-item sv-print-quality"><b>QUALITY</b><span data-sale-print="quality"></span></div>
       <div class="sv-print-item sv-print-quantity"><b>QUANTITY</b><span>** <span data-sale-print="quantity"></span> **</span></div>
       <div class="sv-print-item sv-print-half"><b>HALF</b><span>** <span data-sale-print="half_quantity"></span> **</span></div>
+      <div class="sv-print-words" data-sale-print="quantity_words"></div>
       <div class="sv-print-item sv-print-due"><b>DUE DATE</b><span data-sale-print="due_date"></span></div>
       <div class="sv-print-item sv-print-by"><b>BY HAND</b><span data-sale-print="by_hand"></span></div>
       <div class="sv-print-item sv-print-remarks"><b>REMARKS</b><span data-sale-print="remarks"></span></div>
@@ -179,6 +181,7 @@
       <div class="sv-print-item sv-print-quality"><b>QUALITY</b><span data-sale-print="quality"></span></div>
       <div class="sv-print-item sv-print-quantity"><b>QUANTITY</b><span>** <span data-sale-print="quantity"></span> **</span></div>
       <div class="sv-print-item sv-print-half"><b>HALF</b><span>** <span data-sale-print="half_quantity"></span> **</span></div>
+      <div class="sv-print-words" data-sale-print="quantity_words"></div>
       <div class="sv-print-item sv-print-rate"><b>RATE</b><span data-sale-print="unit_price"></span></div>
       <div class="sv-print-item sv-print-amount"><b>AMOUNT</b><span data-sale-print="amount"></span></div>
       <div class="sv-print-item sv-print-due"><b>DUE DATE</b><span data-sale-print="due_date"></span></div>
@@ -396,9 +399,28 @@ function salePrintData(entry){
 }
 function renderSalePrint(entry){
   const data=salePrintData(entry);
+  const inWords=value=>{
+    let number=Math.floor(Number(value)||0);
+    if(number===0)return 'ZERO BAGS. ONLY';
+    const ones=['','ONE','TWO','THREE','FOUR','FIVE','SIX','SEVEN','EIGHT','NINE','TEN','ELEVEN','TWELVE','THIRTEEN','FOURTEEN','FIFTEEN','SIXTEEN','SEVENTEEN','EIGHTEEN','NINETEEN'];
+    const tens=['','','TWENTY','THIRTY','FORTY','FIFTY','SIXTY','SEVENTY','EIGHTY','NINETY'];
+    const underThousand=chunk=>{
+      const parts=[];
+      if(chunk>=100){parts.push(`${ones[Math.floor(chunk/100)]} HUNDRED`);chunk%=100}
+      if(chunk>=20){parts.push(`${tens[Math.floor(chunk/10)]}${chunk%10?` ${ones[chunk%10]}`:''}`)}
+      else if(chunk>0){parts.push(ones[chunk])}
+      return parts.join(' ');
+    };
+    const parts=[];
+    for(const [size,label] of [[1000000,'MILLION'],[1000,'THOUSAND'],[1,'']]){
+      const chunk=Math.floor(number/size);
+      if(chunk){parts.push(`${underThousand(chunk)}${label?` ${label}`:''}`);number%=size}
+    }
+    return `${parts.join(' ')} BAGS. ONLY`;
+  };
   const date=value=>{const raw=String(value||'').slice(0,10);if(!raw)return '';const parsed=new Date(`${raw}T00:00:00`);return Number.isNaN(parsed.valueOf())?'':`${String(parsed.getDate()).padStart(2,'0')}/${String(parsed.getMonth()+1).padStart(2,'0')}/${String(parsed.getFullYear()).slice(-2)}`};
   const number=value=>value!==null&&value!==undefined&&value!==''?new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(Number(value)||0):'';
-  const values={...data,entry_date:date(data.entry_date),due_date:date(data.due_date),quantity:number(data.quantity),half_quantity:number(data.half_quantity),unit_price:number(data.unit_price),amount:number(data.amount)};
+  const values={...data,entry_date:date(data.entry_date),due_date:date(data.due_date),quantity:number(data.quantity),quantity_words:inWords(data.quantity),half_quantity:number(data.half_quantity),unit_price:number(data.unit_price),amount:number(data.amount)};
   document.querySelectorAll('#sale-print-sheet [data-sale-print]').forEach(node=>{node.textContent=values[node.dataset.salePrint]??''});
 }
 document.querySelectorAll('.print-entry').forEach(button=>button.addEventListener('click',()=>{
