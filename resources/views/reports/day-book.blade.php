@@ -78,7 +78,7 @@
 
   @if(session('success'))<div class="db-flash">{{ session('success') }}</div>@endif
   @if(session('confirmation_warning'))<div class="db-flash" style="border-color:#f59e0b;background:#fffbeb;color:#92400e">{{ session('confirmation_warning') }}</div>@endif
-  @if($errors->has('posted'))<div class="db-flash" style="border-color:#fca5a5;background:#fef2f2;color:#991b1b">{{ $errors->first('posted') }}</div>@endif
+  @if($errors->any())<div class="db-flash" style="border-color:#fca5a5;background:#fef2f2;color:#991b1b">@foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
 
   @if(!$preview)
   <form class="db-params" method="get">
@@ -142,7 +142,7 @@
               <td class="num">{{ $debitAmount?number_format($debitAmount,2):'—' }}</td>
               <td class="num">{{ $creditAmount?number_format($creditAmount,2):'—' }}</td>
               <td>
-                @if(in_array($entry->page,['sale-voucher','delivery-order'],true) && $entry->contract_number)
+                @if(in_array($entry->page,['sale-voucher','delivery-order'],true))
                   @if($entry->confirmed_at)
                     <span class="db-post-status"><span class="db-posted-y">Approved</span></span>
                     @if(!$entry->lifted)

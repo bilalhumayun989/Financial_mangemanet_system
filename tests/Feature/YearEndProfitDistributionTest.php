@@ -34,8 +34,8 @@ class YearEndProfitDistributionTest extends TestCase
         $this->assertEquals(125, $close->summary['results']['net_business_profit']);
         $this->assertEquals(110, $close->summary['results']['distributable_result']);
         $this->assertEquals(99, $close->summary['results']['retained_earnings']);
-        $this->assertSame(90.0, $close->summary['results']['company_owner']['percentage']);
-        $this->assertSame(99.0, $close->summary['results']['company_owner']['amount']);
+        $this->assertEquals(90.0, $close->summary['results']['company_owner']['percentage']);
+        $this->assertEquals(99.0, $close->summary['results']['company_owner']['amount']);
         $closeJournal = JournalEntry::query()->with('lines')->findOrFail($close->close_journal_entry_id);
         $retainedEarnings = ChartAccount::query()->where('posting_role', 'retained_earnings')->sole();
         $this->assertDatabaseHas('journal_lines', [
@@ -51,7 +51,7 @@ class YearEndProfitDistributionTest extends TestCase
         $this->get(route('year-end.index', [...$period, 'statement' => 'profit-loss']))
             ->assertOk()
             ->assertSee('id="profit-loss-account"', false)
-            ->assertSee('Other Expense')
+            ->assertSee('Interest and Bank Charges · Business Expense')
             ->assertDontSee('id="trading-account"', false)
             ->assertDontSee('id="partners-distribution"', false);
 

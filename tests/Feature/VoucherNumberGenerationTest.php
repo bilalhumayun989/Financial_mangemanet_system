@@ -923,6 +923,82 @@ class VoucherNumberGenerationTest extends TestCase
         $this->get($stockUrl)->assertOk()->assertSee('0.000');
     }
 
+    public function test_sale_voucher_without_contract_is_confirmed_from_day_book(): void
+    {
+        [, $buyer] = $this->createSaleContractWithStock();
+        $date = '2026-12-18';
+
+        $this->post(route('business.store', 'sale-voucher'), [
+            'entry_date' => $date,
+            'party_id' => $buyer->id,
+            'description' => 'Direct sale without contract',
+            'yarn_type' => 'Cotton 30s',
+            'quantity' => 4,
+            'unit_price' => 150,
+        ])->assertRedirect(route('business.page', 'sale-voucher'));
+
+        $entry = BusinessEntry::query()->where('page', 'sale-voucher')->sole();
+        $this->assertNull($entry->contract_number);
+        $dayBookUrl = route('accounts.report', [
+            'report' => 'day-book',
+            'from' => $date,
+            'to' => $date,
+            'transaction' => 'sale-voucher',
+            'posted' => 'no',
+            'preview' => 1,
+        ]);
+        $this->get($dayBookUrl)->assertOk()->assertSee('Draft')->assertSee('Confirm D.O.');
+        $this->get(route('dashboard'))->assertOk()->assertSee($entry->delivery_order_number);
+
+        $this->from($dayBookUrl)->post(route('reports.day-book.toggle-posted', $entry))
+            ->assertRedirect($dayBookUrl)
+            ->assertSessionHasErrors('posted');
+
+        $this->post(route('reports.day-book.confirm', $entry))->assertRedirect();
+
+        $entry->refresh();
+        $this->assertNotNull($entry->confirmed_at);
+        $this->assertTrue($entry->posted);
+        $journal = $entry->journalEntry()->with('lines')->firstOrFail();
+        $this->assertSame(600.0, (float) $journal->lines->sum('debit'));
+        $this->assertSame(600.0, (float) $journal->lines->sum('credit'));
+
+        $this->post(route('reports.day-book.complete', $entry))->assertRedirect();
+        $this->assertTrue($entry->fresh()->lifted);
+    }
+
+    public function test_confirming_a_draft_cannot_over_issue_its_sale_contract(): void
+    {
+        [$contract, $buyer] = $this->createSaleContractWithStock();
+        $draft = fn (string $number) => BusinessEntry::create([
+            'page' => 'sale-voucher',
+            'entry_date' => '2026-12-18',
+            'voucher_number' => 'SV-'.$number,
+            'delivery_order_number' => 'DO-'.$number,
+            'reference' => 'DO-'.$number,
+            'contract_number' => $contract->contract_number,
+            'party_id' => $buyer->id,
+            'description' => $contract->description,
+            'yarn_type' => $contract->yarn_type,
+            'quality_code' => $contract->quality_code,
+            'quantity' => 8,
+            'unit_price' => 100,
+            'amount' => 800,
+        ]);
+        $first = $draft('0001');
+        $second = $draft('0002');
+
+        $this->post(route('reports.day-book.confirm', $first))->assertRedirect();
+        $this->assertNotNull($first->fresh()->confirmed_at);
+
+        $this->from(route('accounts.report', 'day-book'))
+            ->post(route('reports.day-book.confirm', $second))
+            ->assertSessionHasErrors(['quantity' => 'Contract SC-0001 has only 2.000 bags remaining, but this D.O. issues 8.000 bags. Edit the D.O. quantity before confirming.']);
+
+        $this->assertDatabaseHas('business_entries', ['id' => $second->id, 'confirmed_at' => null, 'posted' => false]);
+        $this->assertDatabaseMissing('journal_entries', ['source_business_entry_id' => $second->id]);
+    }
+
     private function createSaleContractWithStock(): array
     {
         $buyer = Party::create([

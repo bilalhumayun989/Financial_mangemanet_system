@@ -37,7 +37,7 @@ class AccountsReportController extends Controller
 
     public function toggleDayBookPosted(BusinessEntry $entry, JournalPostingService $posting): RedirectResponse
     {
-        if (in_array($entry->page, ['sale-voucher', 'delivery-order'], true) && $entry->contract_number) {
+        if ($this->isSaleDispatch($entry)) {
             return redirect()->back()->withErrors([
                 'posted' => $entry->confirmed_at
                     ? 'A confirmed D.O. cannot be unposted.'
@@ -56,7 +56,7 @@ class AccountsReportController extends Controller
 
     public function confirmDayBookEntry(Request $request, BusinessEntry $entry, JournalPostingService $posting): RedirectResponse
     {
-        abort_unless(in_array($entry->page, ['sale-voucher', 'delivery-order'], true) && $entry->contract_number, 404);
+        abort_unless($this->isSaleDispatch($entry), 404);
         $validated = $request->validate([
             'override_pin' => ['nullable', 'string', 'max:255'],
         ]);
@@ -65,6 +65,10 @@ class AccountsReportController extends Controller
             $lockedEntry = BusinessEntry::query()->lockForUpdate()->findOrFail($entry->id);
             if ($lockedEntry->confirmed_at) {
                 return ['already_confirmed' => true];
+            }
+            $contractError = $this->contractOverIssueError($lockedEntry);
+            if ($contractError) {
+                return ['error' => $contractError];
             }
 
             $party = Party::query()->lockForUpdate()->findOrFail($lockedEntry->party_id);
@@ -117,6 +121,10 @@ class AccountsReportController extends Controller
             return ['confirmed' => true, 'overridden' => $overLimit];
         });
 
+        if (isset($result['error'])) {
+            return redirect()->back()->withErrors(['quantity' => $result['error']]);
+        }
+
         if (isset($result['warning'])) {
             return redirect()->back()
                 ->with('confirmation_warning', $result['warning'])
@@ -131,7 +139,7 @@ class AccountsReportController extends Controller
             'report' => 'day-book',
             'from' => $entry->entry_date->toDateString(),
             'to' => $entry->entry_date->toDateString(),
-            'transaction' => 'sale-voucher',
+            'transaction' => $entry->page,
             'posted' => 'yes',
             'preview' => 1,
         ])->with('success', $result['overridden']
@@ -141,7 +149,7 @@ class AccountsReportController extends Controller
 
     public function completeDayBookEntry(BusinessEntry $entry, JournalPostingService $posting): RedirectResponse
     {
-        abort_unless(in_array($entry->page, ['sale-voucher', 'delivery-order'], true) && $entry->contract_number, 404);
+        abort_unless($this->isSaleDispatch($entry), 404);
         if (! $entry->confirmed_at) {
             return redirect()->back()->withErrors(['lifted' => 'Approve this D.O. before marking its work complete.']);
         }
@@ -456,6 +464,52 @@ class AccountsReportController extends Controller
             'entries' => $entries, 'ledgerEntries' => $ledgerEntries, 'selectedParty' => $selectedParty, 'from' => $from, 'to' => $to, 'totals' => $totals,
             'startCode' => $startCode, 'endCode' => $endCode, 'chartPreview' => $chartPreview, 'trialBalanceParty' => $trialBalanceParty,
         ]);
+    }
+
+    /**
+     * Sale vouchers and D.O.s are approved through the Day Book confirmation
+     * (credit check) instead of a plain post toggle, with or without a contract.
+     */
+    private function isSaleDispatch(BusinessEntry $entry): bool
+    {
+        return in_array($entry->page, ['sale-voucher', 'delivery-order'], true);
+    }
+
+    /**
+     * Drafts only reserve contract bags once confirmed, so several drafts can be
+     * saved against one contract. Re-check the remaining bags at approval time.
+     */
+    private function contractOverIssueError(BusinessEntry $entry): ?string
+    {
+        if (! $entry->contract_number) {
+            return null;
+        }
+
+        $contract = BusinessEntry::query()->where('page', 'sale-contract')
+            ->where('contract_number', $entry->contract_number)
+            ->first();
+        if (! $contract) {
+            return null;
+        }
+
+        $dispatchKey = $entry->delivery_order_number ?: $entry->reference;
+        $issued = (float) BusinessEntry::query()
+            ->whereIn('page', ['sale-voucher', 'delivery-order'])
+            ->where('contract_number', $contract->contract_number)
+            ->whereNotNull('confirmed_at')
+            ->where('id', '!=', $entry->id)
+            ->get()
+            ->reject(fn (BusinessEntry $row): bool => $dispatchKey && ($row->delivery_order_number ?: $row->reference) === $dispatchKey)
+            ->unique(fn (BusinessEntry $row): string => $row->delivery_order_number ?: $row->reference ?: 'entry:'.$row->id)
+            ->sum('quantity');
+        $remaining = round((float) $contract->quantity - $issued, 3);
+        if ((float) $entry->quantity <= $remaining + 0.0005) {
+            return null;
+        }
+
+        return 'Contract '.$contract->contract_number.' has only '.number_format(max(0, $remaining), 3)
+            .' bags remaining, but this D.O. issues '.number_format((float) $entry->quantity, 3)
+            .' bags. Edit the D.O. quantity before confirming.';
     }
 
     private function ledgerEffect(BusinessEntry $entry, Party $party): float

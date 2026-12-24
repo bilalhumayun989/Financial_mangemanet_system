@@ -175,17 +175,22 @@ class AccountsReportControllerTest extends TestCase
         $journal = $sale->fresh()->journalEntry()->with('lines.chartAccount')->firstOrFail();
         $debitTotal = (float) $journal->lines->sum('debit');
         $creditTotal = (float) $journal->lines->sum('credit');
-        $accountCodes = $journal->lines->pluck('chartAccount.code')->all();
+        $accountIds = $journal->lines->pluck('chart_account_id')->all();
+        $expectedAccountIds = [
+            ChartAccount::query()->where('party_id', $buyer->id)->value('id'),
+            ChartAccount::query()->where('party_id', $broker->id)->value('id'),
+            ...collect(['sales_revenue', 'cost_of_goods_sold', 'inventory', 'brokerage_expense'])
+                ->map(fn (string $role) => ChartAccount::query()->where('posting_role', $role)->value('id'))
+                ->all(),
+        ];
 
         $this->assertSame(2010.0, $debitTotal);
         $this->assertSame($debitTotal, $creditTotal);
         $this->assertCount(6, $journal->lines);
-        $this->assertContains('1301', $accountCodes);
-        $this->assertContains('4110', $accountCodes);
-        $this->assertContains('5110', $accountCodes);
-        $this->assertContains('1140', $accountCodes);
-        $this->assertContains('6150', $accountCodes);
-        $this->assertContains('2601', $accountCodes);
+        foreach ($expectedAccountIds as $accountId) {
+            $this->assertNotNull($accountId);
+            $this->assertContains($accountId, $accountIds);
+        }
 
         $this->post(route('reports.day-book.complete', $sale->fresh()))->assertRedirect();
 
