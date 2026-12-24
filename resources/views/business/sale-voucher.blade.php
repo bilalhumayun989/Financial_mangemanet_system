@@ -126,7 +126,7 @@
 
     <div class="sv-body">
       <div class="sv-line-fields">
-        <div class="sv-field"><label>Yarn SKU</label><input class="voucher-focus" id="quality_code" name="quality_code" maxlength="40" data-yarn-quality-sku list="yarn-quality-skus" value="{{ old('quality_code') }}" placeholder="Auto from quality"></div>
+        <div class="sv-field"><label>Yarn SKU</label><input class="voucher-focus" id="quality_code" name="quality_code" maxlength="40" data-yarn-quality-sku value="{{ old('quality_code') }}" placeholder="Auto from quality"></div>
         <div class="sv-field"><label>Yarn Quality</label><input class="voucher-focus" id="yarn_type" name="yarn_type" maxlength="100" data-yarn-quality-name value="{{ old('yarn_type') }}" placeholder="Enter quality"></div>
         <div class="sv-field"><label>Qty *</label><input class="voucher-focus" id="quantity" name="quantity" type="number" step="0.001" min="0.001" required value="{{ old('quantity') }}"></div>
         <div class="sv-field"><label>Rate *</label><input class="voucher-focus calc" id="unit_price" name="unit_price" type="number" step="0.01" min="0" required value="{{ old('unit_price') }}"></div>

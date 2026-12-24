@@ -13,8 +13,8 @@ class YarnQualityCatalog
      */
     public function resolve(array $data, bool $persist = true): array
     {
-        $name = trim((string) ($data['yarn_type'] ?? ''));
-        $sku = mb_strtoupper(trim((string) ($data['quality_code'] ?? '')));
+        $name = self::normalizeName((string) ($data['yarn_type'] ?? ''));
+        $sku = self::normalizeSku((string) ($data['quality_code'] ?? ''));
 
         if ($name === '' && $sku === '') {
             return $data;
@@ -65,9 +65,26 @@ class YarnQualityCatalog
         return $data;
     }
 
+    /**
+     * Trim and collapse repeated spaces so "30s  Cotton" and "30s Cotton" are one quality.
+     */
+    public static function normalizeName(string $name): string
+    {
+        return trim((string) preg_replace('/\s+/u', ' ', $name));
+    }
+
+    public static function normalizeSku(string $sku): string
+    {
+        return mb_strtoupper(self::normalizeName($sku));
+    }
+
     private function nextSku(): string
     {
-        $sequence = 1;
+        $sequence = (int) YarnQuality::query()
+            ->where('sku', 'like', 'YRN-%')
+            ->pluck('sku')
+            ->map(fn (string $sku): int => preg_match('/^YRN-(\d+)$/', $sku, $matches) ? (int) $matches[1] : 0)
+            ->max() + 1;
         do {
             $sku = 'YRN-'.str_pad((string) $sequence++, 6, '0', STR_PAD_LEFT);
         } while (YarnQuality::query()->where('sku', $sku)->exists());

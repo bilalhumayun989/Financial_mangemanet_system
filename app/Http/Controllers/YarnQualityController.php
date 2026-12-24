@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Accounting\YarnQualityCatalog;
 use App\Models\BusinessEntry;
 use App\Models\YarnQuality;
 use Illuminate\Http\RedirectResponse;
@@ -49,8 +50,8 @@ class YarnQualityController extends Controller
      */
     private function validated(Request $request, ?YarnQuality $quality = null): array
     {
-        $name = trim((string) $request->input('name'));
-        $sku = mb_strtoupper(trim((string) $request->input('sku')));
+        $name = YarnQualityCatalog::normalizeName((string) $request->input('name'));
+        $sku = YarnQualityCatalog::normalizeSku((string) $request->input('sku'));
         $request->merge([
             'name' => $name,
             'name_key' => mb_strtolower($name),

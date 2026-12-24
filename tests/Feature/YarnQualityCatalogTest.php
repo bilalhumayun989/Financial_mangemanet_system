@@ -78,6 +78,46 @@ class YarnQualityCatalogTest extends TestCase
         $this->assertDatabaseCount('business_entries', 0);
     }
 
+    public function test_existing_quality_name_fetches_its_sku_ignoring_case_and_extra_spaces(): void
+    {
+        YarnQuality::query()->create([
+            'name' => '30/1 Cotton',
+            'name_key' => '30/1 cotton',
+            'sku' => 'COT-30-001',
+            'is_active' => true,
+        ]);
+
+        $this->post(route('business.store', 'stock-inventory'), [
+            'entry_date' => '2026-12-23',
+            'description' => 'Yarn stock receipt',
+            'yarn_type' => '  30/1   COTTON ',
+        ])->assertRedirect(route('business.page', 'stock-inventory'));
+
+        $entry = BusinessEntry::query()->sole();
+        $this->assertSame('30/1 Cotton', $entry->yarn_type);
+        $this->assertSame('COT-30-001', $entry->quality_code);
+        $this->assertDatabaseCount('yarn_qualities', 1);
+    }
+
+    public function test_new_quality_name_without_sku_creates_the_next_sku_automatically(): void
+    {
+        YarnQuality::query()->create([
+            'name' => 'Old Quality',
+            'name_key' => 'old quality',
+            'sku' => 'YRN-000007',
+            'is_active' => true,
+        ]);
+
+        $this->post(route('business.store', 'stock-inventory'), [
+            'entry_date' => '2026-12-23',
+            'description' => 'Yarn stock receipt',
+            'yarn_type' => '20/1  Polyester',
+        ])->assertRedirect(route('business.page', 'stock-inventory'));
+
+        $this->assertDatabaseHas('yarn_qualities', ['name' => '20/1 Polyester', 'sku' => 'YRN-000008']);
+        $this->assertDatabaseHas('business_entries', ['yarn_type' => '20/1 Polyester', 'quality_code' => 'YRN-000008']);
+    }
+
     public function test_business_forms_share_quality_names_and_sku_choices(): void
     {
         YarnQuality::query()->create([
