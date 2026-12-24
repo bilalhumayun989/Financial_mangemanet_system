@@ -24,7 +24,7 @@ class YearEndProfitDistributionController extends Controller
         'balance-sheet' => 'Balance Sheet',
     ];
 
-    public function index(Request $request, YearEndProfitDistributionService $distribution, JournalPostingService $posting): View
+    public function index(Request $request, YearEndProfitDistributionService $distribution, JournalPostingService $posting): View|RedirectResponse
     {
         $validated = $request->validate([
             'from' => ['nullable', 'date'],

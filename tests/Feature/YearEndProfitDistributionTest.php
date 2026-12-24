@@ -254,12 +254,93 @@ class YearEndProfitDistributionTest extends TestCase
         }
     }
 
-    private function addJournal(string $debitRole, string $creditRole, float $amount): void
+    public function test_leaf_accounts_added_under_the_home_expense_group_are_deducted_before_distribution(): void
+    {
+        $this->createPartners([['code' => '3210', 'name' => 'Partner A', 'share' => 50]]);
+        $homeRoleAccount = ChartAccount::query()->where('posting_role', 'home_expenses')->sole();
+        $homeElectricity = ChartAccount::query()->create([
+            'code' => '15901',
+            'name' => 'Home Electricity',
+            'category' => 'equity',
+            'normal_balance' => 'debit',
+            'parent_id' => $homeRoleAccount->parent_id,
+            'is_active' => true,
+            'is_system' => false,
+        ]);
+        $this->addJournal('cash_in_hand', 'sales_revenue', 200);
+        $this->addJournal('home_expenses', 'cash_in_hand', 30);
+        $this->addJournalToAccounts($homeElectricity, ChartAccount::query()->where('posting_role', 'cash_in_hand')->sole(), 20);
+
+        $preview = app(YearEndProfitDistributionService::class)->preview(Carbon::parse('2026-01-01'), Carbon::parse('2026-12-31'));
+
+        $this->assertEquals(50, $preview['summary']['home_expenses']);
+        $this->assertEquals(150, $preview['summary']['distributable_result']);
+        $this->assertContains('Home Electricity', array_column($preview['statements']['home_expense']['rows'], 'name'));
+        $this->assertEquals(75, $preview['summary']['partners'][0]['amount']);
+    }
+
+    public function test_balance_sheet_balances_with_earlier_unclosed_profit_and_tax_accounts(): void
+    {
+        $this->createPartners([['code' => '3210', 'name' => 'Partner A', 'share' => 50]]);
+        $this->addJournal('cash_in_hand', 'sales_revenue', 100, '2026-01-10');
+        $this->addJournal('cash_in_hand', 'output_tax', 40, '2026-01-10');
+        $this->addJournal('cash_in_hand', 'sales_revenue', 60);
+
+        $preview = app(YearEndProfitDistributionService::class)->preview(Carbon::parse('2026-06-01'), Carbon::parse('2026-06-30'));
+        $totals = $preview['statements']['balance_sheet_totals'];
+
+        $this->assertEquals(200, $totals['assets']);
+        $this->assertEquals(40, $totals['liabilities']);
+        $this->assertEquals(200, $totals['liabilities_and_equity']);
+        $this->assertContains('Unclosed profit / loss from earlier periods', array_column($preview['statements']['balance_sheet'], 'name'));
+    }
+
+    public function test_reversed_period_dates_redirect_with_an_error(): void
+    {
+        $this->get(route('year-end.index', ['from' => '2026-12-31', 'to' => '2026-01-01']))
+            ->assertRedirect()
+            ->assertSessionHasErrors('from');
+    }
+
+    public function test_fixed_amount_partner_closing_line_uses_fixed_amount_label(): void
+    {
+        $this->createPartners([
+            ['code' => '3210', 'name' => 'Fixed Partner', 'fixed_amount' => 40],
+            ['code' => '3211', 'name' => 'Share Partner', 'share' => 50],
+        ]);
+        $this->addJournal('cash_in_hand', 'sales_revenue', 100);
+
+        $close = app(YearEndProfitDistributionService::class)->close(Carbon::parse('2026-01-01'), Carbon::parse('2026-12-31'));
+        $fixedPartner = ChartAccount::query()->where('code', '3210')->sole();
+
+        $this->assertDatabaseHas('journal_lines', [
+            'journal_entry_id' => $close->close_journal_entry_id,
+            'chart_account_id' => $fixedPartner->id,
+            'description' => 'Partner profit share · Fixed amount',
+            'credit' => 40,
+        ]);
+    }
+
+    private function addJournalToAccounts(ChartAccount $debitAccount, ChartAccount $creditAccount, float $amount, string $date = '2026-06-15'): void
+    {
+        $journal = JournalEntry::query()->create([
+            'entry_date' => $date,
+            'description' => 'Year-end test transaction',
+            'posted_at' => now(),
+        ]);
+
+        $journal->lines()->createMany([
+            ['chart_account_id' => $debitAccount->id, 'debit' => $amount, 'credit' => 0],
+            ['chart_account_id' => $creditAccount->id, 'debit' => 0, 'credit' => $amount],
+        ]);
+    }
+
+    private function addJournal(string $debitRole, string $creditRole, float $amount, string $date = '2026-06-15'): void
     {
         $debitAccount = ChartAccount::query()->where('posting_role', $debitRole)->sole();
         $creditAccount = ChartAccount::query()->where('posting_role', $creditRole)->sole();
         $journal = JournalEntry::query()->create([
-            'entry_date' => '2026-06-15',
+            'entry_date' => $date,
             'description' => 'Year-end test transaction',
             'posted_at' => now(),
         ]);

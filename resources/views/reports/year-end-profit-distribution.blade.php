@@ -196,7 +196,7 @@
       <thead><tr><th>Code</th><th>Account</th><th>Category</th><th>Balance</th><th class="num">Amount (Rs)</th></tr></thead>
       <tbody>
         @forelse($preview['statements']['balance_sheet'] as $row)
-          <tr><td>{{ $row['code'] }}</td><td>{{ $row['name'] }}</td><td>{{ $row['category'] }}</td><td>{{ $row['normal'] }}</td><td class="num">{{ number_format($row['amount'],2) }}</td></tr>
+          <tr><td>{{ $row['code'] }}</td><td>{{ $row['name'] }}</td><td>{{ \App\Models\ChartAccount::CATEGORIES[$row['category']] ?? $row['category'] }}</td><td>{{ $row['normal'] }}</td><td class="num">{{ number_format($row['amount'],2) }}</td></tr>
         @empty
           <tr><td colspan="5" class="ye-empty">No posted balances exist as of this date.</td></tr>
         @endforelse

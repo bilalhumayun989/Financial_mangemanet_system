@@ -14,6 +14,11 @@ use Illuminate\Validation\ValidationException;
 
 class YearEndProfitDistributionService
 {
+    /**
+     * Categories that are closed to the Trading and P&L accounts at year end.
+     */
+    private const RESULT_CATEGORIES = ['revenue', 'cost_of_goods_sold', 'other_income', 'operating_expenses', 'other_expenses'];
+
     public function preview(DateTimeInterface $from, DateTimeInterface $to): array
     {
         return $this->calculate($from, $to);
@@ -163,14 +168,7 @@ class YearEndProfitDistributionService
         $distribution = $this->requiredRole('partners_distribution');
         $homeExpensesAccount = $this->requiredRole('home_expenses');
         $retainedEarnings = $this->requiredRole('retained_earnings');
-        $homeExpenseAccounts = ChartAccount::query()
-            ->whereIn('posting_role', ['home_expenses', 'drawings'])
-            ->withCount('children')
-            ->get()
-            ->keyBy('id')
-            ->values()
-            ->filter(fn (ChartAccount $account): bool => $account->children_count === 0)
-            ->values();
+        $homeExpenseAccounts = $this->homeExpenseAccounts($accounts, $homeExpensesAccount);
         $partnerGroup = ChartAccount::query()
             ->where('posting_role', 'partner_current_accounts')
             ->where('is_active', true)
@@ -238,6 +236,9 @@ class YearEndProfitDistributionService
         foreach ($homeExpenseAccounts as $homeExpenseAccount) {
             $homeBalance = $periodBalances->get($homeExpenseAccount->id);
             $netDebit = round((float) ($homeBalance?->debit_total ?? 0) - (float) ($homeBalance?->credit_total ?? 0), 2);
+            if ($netDebit === 0.0 && ! $homeExpenseAccount->posting_role) {
+                continue;
+            }
             $homeNetDebit = round($homeNetDebit + $netDebit, 2);
             if ($netDebit !== 0.0 && ! $homeExpenseAccount->is_active) {
                 $warnings[] = 'Reactivate the Home Expenses account '.$homeExpenseAccount->code.' before closing; it has period activity.';
@@ -334,7 +335,7 @@ class YearEndProfitDistributionService
                 if ($amount !== 0.0) {
                     $closingLines[] = [
                         'chart_account_id' => $partner->id,
-                        'description' => ($distributableNetDebit > 0 ? 'Partner loss share · ' : 'Partner profit share · ').number_format($allocation['percentage'], 2).'%',
+                        'description' => ($distributableNetDebit > 0 ? 'Partner loss share · ' : 'Partner profit share · ').$allocation['share_label'],
                         'debit' => max(0, $amount),
                         'credit' => max(0, -$amount),
                     ];
@@ -378,25 +379,44 @@ class YearEndProfitDistributionService
             'liabilities' => 0.0,
             'equity' => 0.0,
         ];
+        $unclosedResultNetDebit = 0.0;
         foreach ($accounts->where('children_count', 0) as $account) {
             $balance = $asOfBalances->get($account->id);
             $netDebit = round((float) ($balance?->debit_total ?? 0) - (float) ($balance?->credit_total ?? 0), 2);
-            if ($netDebit !== 0.0) {
-                $balanceSheetRows[] = [
-                    'code' => $account->code,
-                    'name' => $account->name,
-                    'category' => $account->category,
-                    'amount' => abs($netDebit),
-                    'normal' => $netDebit > 0 ? 'Dr' : 'Cr',
-                ];
-                if ($account->category === 'assets') {
-                    $balanceSheetTotals['assets'] += $netDebit;
-                } elseif ($account->category === 'liabilities') {
-                    $balanceSheetTotals['liabilities'] -= $netDebit;
-                } elseif ($account->category === 'equity') {
-                    $balanceSheetTotals['equity'] -= $netDebit;
-                }
+            if ($netDebit === 0.0) {
+                continue;
             }
+            if (in_array($account->category, self::RESULT_CATEGORIES, true)) {
+                $unclosedResultNetDebit += $netDebit;
+
+                continue;
+            }
+
+            $balanceSheetRows[] = [
+                'code' => $account->code,
+                'name' => $account->name,
+                'category' => $account->category,
+                'amount' => abs($netDebit),
+                'normal' => $netDebit > 0 ? 'Dr' : 'Cr',
+            ];
+            if ($account->category === 'assets') {
+                $balanceSheetTotals['assets'] += $netDebit;
+            } elseif (in_array($account->category, ['liabilities', 'taxes_statutory'], true)) {
+                $balanceSheetTotals['liabilities'] -= $netDebit;
+            } elseif ($account->category === 'equity') {
+                $balanceSheetTotals['equity'] -= $netDebit;
+            }
+        }
+        $unclosedResultNetDebit = round($unclosedResultNetDebit, 2);
+        if ($unclosedResultNetDebit !== 0.0) {
+            $balanceSheetRows[] = [
+                'code' => '—',
+                'name' => 'Unclosed profit / loss from earlier periods',
+                'category' => 'equity',
+                'amount' => abs($unclosedResultNetDebit),
+                'normal' => $unclosedResultNetDebit > 0 ? 'Dr' : 'Cr',
+            ];
+            $balanceSheetTotals['equity'] -= $unclosedResultNetDebit;
         }
         $balanceSheetTotals = array_map(fn (float $amount): float => round($amount, 2), $balanceSheetTotals);
 
@@ -456,6 +476,48 @@ class YearEndProfitDistributionService
                 ],
             ],
         ];
+    }
+
+    /**
+     * Home expense leaves: the role accounts plus any leaf added under the
+     * dedicated Home Expense group (for example 15001 Home Electricity).
+     *
+     * @param  Collection<int, ChartAccount>  $accounts
+     * @return Collection<int, ChartAccount>
+     */
+    private function homeExpenseAccounts(Collection $accounts, ChartAccount $homeExpensesAccount): Collection
+    {
+        $groupId = $homeExpensesAccount->parent_id;
+        $group = $groupId ? $accounts->get($groupId) : null;
+        $isDedicatedGroup = $group
+            && ! $group->posting_role
+            && ! $group->party_type
+            && $accounts->where('parent_id', $group->id)
+                ->every(fn (ChartAccount $child): bool => in_array($child->posting_role, [null, 'home_expenses'], true) && ! $child->party_type);
+
+        return $accounts
+            ->filter(function (ChartAccount $account) use ($accounts, $group, $isDedicatedGroup): bool {
+                if ($account->children_count > 0) {
+                    return false;
+                }
+                if (in_array($account->posting_role, ['home_expenses', 'drawings'], true)) {
+                    return true;
+                }
+                if (! $isDedicatedGroup || $account->category !== 'equity' || $account->posting_role) {
+                    return false;
+                }
+
+                $parent = $accounts->get($account->parent_id);
+                while ($parent) {
+                    if ($parent->id === $group->id) {
+                        return true;
+                    }
+                    $parent = $accounts->get($parent->parent_id);
+                }
+
+                return false;
+            })
+            ->values();
     }
 
     private function lockPeriodPostingAccount(): void

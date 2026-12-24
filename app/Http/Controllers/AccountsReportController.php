@@ -598,7 +598,7 @@ class AccountsReportController extends Controller
                 'net_income' => round($totalIncome - $totalExpenses, 2),
             ];
         } else {
-            $balanceSheetCategories = ['assets', 'liabilities', 'equity'];
+            $balanceSheetCategories = ['assets', 'liabilities', 'taxes_statutory', 'equity'];
             $rows = $accounts
                 ->filter(fn (ChartAccount $account): bool => in_array($account->category, $balanceSheetCategories, true))
                 ->map(function (ChartAccount $account): ChartAccount {
@@ -620,7 +620,7 @@ class AccountsReportController extends Controller
                 ->sum(fn (ChartAccount $account): float => (float) $account->report_debit - (float) $account->report_credit);
             $currentEarnings = round($income - $expenses, 2);
             $assets = (float) $rows->where('category', 'assets')->sum('statement_amount');
-            $liabilities = (float) $rows->where('category', 'liabilities')->sum('statement_amount');
+            $liabilities = (float) $rows->whereIn('category', ['liabilities', 'taxes_statutory'])->sum('statement_amount');
             $equity = (float) $rows->where('category', 'equity')->sum('statement_amount');
             if ($currentEarnings !== 0.0) {
                 $rows->push((object) [
