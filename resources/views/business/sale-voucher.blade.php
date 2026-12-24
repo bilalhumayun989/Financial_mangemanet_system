@@ -119,7 +119,7 @@
         @php($oldContract=$saleContracts->firstWhere('contract_number',old('contract_number')))
         @php($oldParty=$buyers->firstWhere('id',(int) old('party_id')))
         <div class="sv-field sv-autocomplete"><label for="buyer-search">Buyer / Party *</label><input class="voucher-focus" id="buyer-search" role="combobox" aria-autocomplete="list" aria-controls="buyer-options" aria-expanded="false" required value="{{ $oldParty?->account_code ? $oldParty->account_code.' · '.$oldParty->name : $oldParty?->name }}" placeholder="Type buyer name or account code" autocomplete="off"><div class="sv-options" id="buyer-options" role="listbox" hidden></div><input type="hidden" id="party_id" name="party_id" value="{{ old('party_id') }}"></div>
-        <div class="sv-field sv-autocomplete"><label for="contract-search">Contract # *</label><input class="voucher-focus" id="contract-search" role="combobox" aria-autocomplete="list" aria-controls="contract-options" aria-expanded="false" required value="{{ $oldContract ? $oldContract->contract_number.' · '.$oldContract->party?->name : '' }}" placeholder="Type contract number or buyer" autocomplete="off"><div class="sv-options" id="contract-options" role="listbox" hidden></div><input type="hidden" id="contract_number" name="contract_number" value="{{ old('contract_number') }}"></div>
+        <div class="sv-field sv-autocomplete"><label for="contract-search">Contract # (optional)</label><input class="voucher-focus" id="contract-search" role="combobox" aria-autocomplete="list" aria-controls="contract-options" aria-expanded="false" required value="{{ $oldContract ? $oldContract->contract_number.' · '.$oldContract->party?->name : '' }}" placeholder="Type contract number or buyer" autocomplete="off"><div class="sv-options" id="contract-options" role="listbox" hidden></div><input type="hidden" id="contract_number" name="contract_number" value="{{ old('contract_number') }}"></div>
         <div class="sv-field"><label for="broker-name">Broker (from contract)</label><input class="voucher-focus" id="broker-name" readonly value="{{ $oldContract?->broker?->name ?: ($oldContract ? 'No broker assigned' : '') }}" placeholder="From selected contract"></div>
       </div>
     </div>
@@ -128,8 +128,8 @@
       <div class="sv-line-fields">
         <div class="sv-field"><label>Yarn SKU</label><input class="voucher-focus" id="quality_code" name="quality_code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" data-yarn-quality-sku value="{{ old('quality_code') }}" placeholder="Auto from quality"></div>
         <div class="sv-field"><label>Yarn Quality</label><input class="voucher-focus" id="yarn_type" name="yarn_type" maxlength="100" data-yarn-quality-name value="{{ old('yarn_type') }}" placeholder="Enter quality"></div>
-        <div class="sv-field"><label>Qty *</label><input class="voucher-focus" id="quantity" name="quantity" type="number" step="0.001" min="0.001" required value="{{ old('quantity') }}"></div>
-        <div class="sv-field"><label>Rate *</label><input class="voucher-focus calc" id="unit_price" name="unit_price" type="number" step="0.01" min="0" required value="{{ old('unit_price') }}"></div>
+        <div class="sv-field"><label>Qty (bags) *</label><input class="voucher-focus" id="quantity" name="quantity" type="number" step="1" min="1" inputmode="numeric" data-whole-number required value="{{ old('quantity') }}"></div>
+        <div class="sv-field"><label>Rate *</label><input class="voucher-focus calc" id="unit_price" name="unit_price" type="number" step="0.01" min="0" inputmode="decimal" data-money required value="{{ old('unit_price') }}"></div>
         <div class="sv-field"><label>Amount</label><input id="amount" name="amount" type="number" readonly value="{{ number_format((float) old('quantity', 0) * (float) old('unit_price', 0), 2, '.', '') }}" placeholder="Auto"></div>
       </div>
 
@@ -151,6 +151,7 @@
     </div>
   </form>
   <x-yarn-quality-lookup :qualities="$yarnQualities" />
+  <x-entry-history :entries="$entries" />
   <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
 </div>
 
@@ -213,7 +214,7 @@
           <td>{{ $entry->party?->name ?: '—' }}</td>
           <td>{{ $entry->delivery_order_number ?: '—' }}</td>
           <td>{{ $entry->yarn_type ?: $entry->description }} · {{ $entry->quality_code ?: 'No SKU' }}</td>
-          <td>{{ number_format((float)$entry->quantity,3) }}</td>
+          <td>{{ rtrim(rtrim(number_format((float)$entry->quantity,3),'0'),'.') }}</td>
           <td>Rs {{ number_format((float)$entry->amount,2) }}</td>
           <td>{{ $entry->confirmed_at ? ($entry->lifted ? 'Work complete' : 'Approved') : 'Draft' }}</td>
           <td style="display:flex;gap:10px">
@@ -272,6 +273,7 @@ function setupAutocomplete({input,optionsElement,items,getLabel,getSearchText,on
   let matches=[],highlight=-1;
   function close(){optionsElement.hidden=true;input.setAttribute('aria-expanded','false');highlight=-1}
   function render(){
+    if(input.readOnly)return;
     const query=normalize(input.value);
     matches=items.map(item=>({item,score:matchScore(getSearchText(item),query)})).filter(result=>result.score>0).sort((a,b)=>b.score-a.score||getLabel(a.item).localeCompare(getLabel(b.item))).map(result=>result.item);
     highlight=-1;
@@ -303,6 +305,7 @@ function setupAutocomplete({input,optionsElement,items,getLabel,getSearchText,on
   input.addEventListener('focus',render);
   input.addEventListener('blur',()=>setTimeout(close,150));
   input.addEventListener('keydown',event=>{
+    if(input.readOnly)return;
     if(['ArrowDown','ArrowUp','Enter','Escape'].includes(event.key)){event.preventDefault();event.stopPropagation()}
     if(event.key==='Escape'){close();return}
     if(event.key==='ArrowDown'){if(optionsElement.hidden)render();highlightOption(highlight+1);return}
@@ -311,7 +314,7 @@ function setupAutocomplete({input,optionsElement,items,getLabel,getSearchText,on
   });
   return {
     setSelected(item){
-      if(!item){input.value='';onClear();input.setCustomValidity('Choose a result from the list');return}
+      if(!item){input.value='';onClear();input.setCustomValidity('');close();return}
       input.value=getLabel(item);
       input.setCustomValidity('');
       onSelect(item);
@@ -321,7 +324,10 @@ function setupAutocomplete({input,optionsElement,items,getLabel,getSearchText,on
 
 function contractLabel(contract){return `${contract.number} · ${contract.party_name||'No buyer'}`}
 function buyerLabel(buyer){return buyer.code?`${buyer.code} · ${buyer.name}`:buyer.name}
+const contractLockedFields=()=>[buyerSearch,document.getElementById('quality_code'),document.getElementById('yarn_type')];
+function setContractLock(locked){contractLockedFields().forEach(field=>{field.readOnly=locked})}
 function clearContract(){
+  setContractLock(false);
   contractId.value='';
   document.getElementById('broker-name').value='';
   document.getElementById('quantity').value='';
@@ -341,7 +347,9 @@ function selectContract(contract){
   document.getElementById('unit_price').value=contract.unit_price;
   document.getElementById('description').value=contract.description||contract.yarn_type||'Sale voucher';
   const buyer=buyers.find(item=>String(item.id)===String(contract.party_id));
+  setContractLock(false);
   if(buyerAutocomplete)buyerAutocomplete.setSelected(buyer);
+  setContractLock(true);
   calc();
 }
 const contractAutocomplete=setupAutocomplete({
@@ -442,8 +450,9 @@ document.querySelector('[data-tool-action="print"]')?.addEventListener('click',(
   window.print();
 });
 
-document.querySelectorAll('.edit-entry').forEach(b=>b.addEventListener('click',()=>{
-  const entry=JSON.parse(b.dataset.entry);selected=entry;
+const wholeBags=value=>value===null||value===undefined||value===''?'':String(Number(value));
+function loadEntry(entry){
+  selected=entry;
   form.action=`{{ url('/business/'.$pageKey) }}/${entry.id}`;method.value='PUT';
   save.textContent='Update Voucher';del.hidden=false;
   const contract=contracts.find(item=>item.number===entry.contract_number);
@@ -454,16 +463,27 @@ document.querySelectorAll('.edit-entry').forEach(b=>b.addEventListener('click',(
   document.getElementById('sold_to').value=entry.sold_to||'';
   document.getElementById('quality_code').value=entry.quality_code||'';
   document.getElementById('yarn_type').value=entry.yarn_type||'';
-  document.getElementById('quantity').value=entry.quantity||'';
-  const buyer=buyers.find(item=>String(item.id)===String(entry.party_id));
-  if(buyer)buyerAutocomplete.setSelected(buyer);
-  else buyerAutocomplete.setSelected(null);
+  document.getElementById('quantity').value=wholeBags(entry.quantity);
+  if(!contract){
+    const buyer=buyers.find(item=>String(item.id)===String(entry.party_id));
+    buyerAutocomplete.setSelected(buyer||null);
+  }
   document.getElementById('description').value=entry.description||'';
   document.getElementById('entry_date').value=entry.entry_date?.slice(0,10)||'';
   document.getElementById('delivery_order_number').value=entry.delivery_order_number||entry.reference||'';
   document.getElementById('unit_price').value=entry.unit_price||'';
   calc();form.dataset.dirty='false';focusFields[0]?.focus();
-}));
+}
+document.querySelectorAll('.edit-entry').forEach(b=>b.addEventListener('click',()=>loadEntry(JSON.parse(b.dataset.entry))));
+window.entryPage={
+  clear:clearForm,
+  load:loadEntry,
+  refresh:calc,
+  canEdit:entry=>!entry.confirmed_at,
+  getState:()=>selected,
+  setState:value=>{selected=value??null},
+  firstField:()=>focusFields.find(field=>!field.readOnly),
+};
 
 function removeEntry(id){if(confirm('Delete this sale voucher?')){deleteForm.action=`{{ url('/business/'.$pageKey) }}/${id}`;deleteForm.requestSubmit()}}
 document.querySelectorAll('.delete-entry').forEach(b=>b.addEventListener('click',()=>removeEntry(b.dataset.id)));
@@ -483,7 +503,12 @@ document.addEventListener('keydown',e=>{
 });
 const initialContract=contracts.find(item=>item.number===@json(old('contract_number')));
 const initialBuyer=buyers.find(item=>String(item.id)===@json((string) old('party_id')));
-if(initialContract)contractAutocomplete.setSelected(initialContract);
+if(initialContract){
+  const typedQuantity=document.getElementById('quantity').value,typedRate=document.getElementById('unit_price').value;
+  contractAutocomplete.setSelected(initialContract);
+  if(typedQuantity)document.getElementById('quantity').value=typedQuantity;
+  if(typedRate)document.getElementById('unit_price').value=typedRate;
+}
 else if(initialBuyer)buyerAutocomplete.setSelected(initialBuyer);
 focusFields[0]?.focus();calc();
 })();

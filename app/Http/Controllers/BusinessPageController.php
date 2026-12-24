@@ -19,6 +19,11 @@ use Illuminate\View\View;
 
 class BusinessPageController extends Controller
 {
+    /**
+     * Trade pages where bags are counted in whole numbers and money has at most two decimals.
+     */
+    private const WHOLE_BAG_PAGES = ['purchase-contract', 'sale-contract', 'sale-voucher', 'delivery-order', 'purchase-voucher'];
+
     public function show(Request $request, string $page, ChartAccountService $accounts): View|RedirectResponse
     {
         if ($page === 'delivery-order') {
@@ -276,23 +281,31 @@ class BusinessPageController extends Controller
 
         $page = $request->route('page');
         $partyRequired = in_array($page, ['sale-voucher', 'delivery-order', 'purchase-contract', 'sale-contract'], true);
+        $isTradePage = in_array($page, self::WHOLE_BAG_PAGES, true);
+        if ($isTradePage && preg_match('/^\s*(\d+)(?:\.0*)?\s*$/', (string) $request->input('quantity'), $wholeBags)) {
+            $request->merge(['quantity' => $wholeBags[1]]);
+        }
         $data = $request->validate([
             'entry_date' => ['required', 'date'], 'reference' => $referenceRules,
             'party_id' => [$partyRequired ? 'required' : 'nullable', Rule::exists('parties', 'id')->when(in_array($page, ['sale-voucher', 'delivery-order', 'sale-contract'], true), fn ($rule) => $rule->where('type', 'Buyer'))->when(in_array($page, ['purchase-voucher', 'purchase-contract'], true), fn ($rule) => $rule->where('type', 'Supplier'))],
             'broker_id' => ['nullable', Rule::exists('parties', 'id')->where('type', 'Broker')], 'entry_type' => ['nullable', 'string', 'max:60'],
             'description' => ['required', 'string', 'max:200'], 'yarn_type' => ['nullable', 'string', 'max:100'],
-            'quantity' => [in_array($request->route('page'), ['purchase-contract', 'sale-contract', 'sale-voucher', 'delivery-order', 'purchase-voucher'], true) || in_array($effect, ['goods_in', 'goods_out', 'bags_in', 'bags_out'], true) ? 'required' : 'nullable', 'numeric', in_array($request->route('page'), ['purchase-contract', 'sale-contract', 'sale-voucher', 'delivery-order', 'purchase-voucher'], true) ? 'min:0.001' : 'min:0'],
-            'unit_price' => [in_array($request->route('page'), ['purchase-contract', 'sale-voucher', 'delivery-order', 'purchase-voucher', 'sale-contract'], true) ? 'required' : 'nullable', 'numeric', 'min:0'], 'amount' => [in_array($request->route('page'), ['journal-voucher', 'home-expenses'], true) ? 'required' : 'nullable', 'numeric', in_array($request->route('page'), ['journal-voucher', 'home-expenses'], true) ? 'gt:0' : 'min:0'], 'lifted' => ['nullable', 'boolean'], 'notes' => ['nullable', 'string', 'max:2000'],
+            'quantity' => $isTradePage
+                ? ['required', 'integer', 'min:1']
+                : [in_array($effect, ['goods_in', 'goods_out', 'bags_in', 'bags_out'], true) ? 'required' : 'nullable', 'numeric', 'min:0'],
+            'unit_price' => $isTradePage
+                ? ['required', 'numeric', 'min:0', 'decimal:0,2']
+                : ['nullable', 'numeric', 'min:0'], 'amount' => [in_array($request->route('page'), ['journal-voucher', 'home-expenses'], true) ? 'required' : 'nullable', 'numeric', in_array($request->route('page'), ['journal-voucher', 'home-expenses'], true) ? 'gt:0' : 'min:0'], 'lifted' => ['nullable', 'boolean'], 'notes' => ['nullable', 'string', 'max:2000'],
             'debit_account_id' => [Rule::requiredIf($request->route('page') === 'journal-voucher'), 'nullable', 'integer', Rule::exists('chart_accounts', 'id')->where('is_active', true)],
             'credit_account_id' => [Rule::requiredIf($request->route('page') === 'journal-voucher'), 'nullable', 'integer', Rule::exists('chart_accounts', 'id')->where('is_active', true)],
             'voucher_number' => ['nullable', 'string', 'max:60'], 'contract_number' => ['nullable', 'string', 'max:60'], 'delivery_order_number' => [in_array($request->route('page'), ['sale-voucher', 'delivery-order'], true) ? 'required' : 'nullable', 'string', 'max:60', $deliveryOrderUnique],
             'due_date' => ['nullable', 'date'], 'booking_ref' => ['nullable', 'string', 'max:60'], 'inventory_number' => ['nullable', 'string', 'max:60'],
             'quality_code' => ['nullable', 'regex:/^\d{4}$/'], 'line_narration' => ['nullable', 'string', 'max:200'],
-            'tax_percent' => ['nullable', 'numeric', 'min:0', 'max:100'], 'tax_rate' => ['nullable', 'numeric', 'min:0'], 'sales_tax' => ['nullable', 'numeric', 'min:0'],
+            'tax_percent' => ['nullable', 'numeric', 'min:0', 'max:100', 'decimal:0,2'], 'tax_rate' => ['nullable', 'numeric', 'min:0'], 'sales_tax' => ['nullable', 'numeric', 'min:0'],
             'commission_account' => ['nullable', 'string', 'max:100'], 'commission_pb' => ['nullable', 'string', 'max:100'], 'invoice_name' => ['nullable', 'string', 'max:150'], 'sold_to' => ['nullable', 'string', 'max:150'],
             'invoice_sold' => ['nullable', 'boolean'], 'invoice_rate_percent' => ['nullable', 'numeric', 'min:0', 'max:100'], 'it_amount' => ['nullable', 'numeric', 'min:0'], 'it_received_amount' => ['nullable', 'numeric', 'min:0'], 'freight' => ['nullable', 'boolean'],
             'invoice_rate' => ['nullable', 'numeric', 'min:0'], 'invoice_received_amount' => ['nullable', 'numeric', 'min:0'], 'invoice_sale_date' => ['nullable', 'date'], 'remarks' => ['nullable', 'string', 'max:2000'], 'bilty_amount' => ['nullable', 'numeric', 'min:0'],
-            'delivery_schedule' => ['nullable', 'string', 'max:5000'], 'brokerage' => ['nullable', 'numeric', 'min:0'],
+            'delivery_schedule' => ['nullable', 'string', 'max:5000'], 'brokerage' => ['nullable', 'numeric', 'min:0', 'decimal:0,2'],
             'payment_terms' => ['nullable', 'string', 'max:100'],
             'contract_number' => $request->route('page') === 'sale-contract'
                 ? ['required', 'string', 'max:60', $contractUnique]

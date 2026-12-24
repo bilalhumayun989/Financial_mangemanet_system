@@ -86,10 +86,19 @@ class YarnQualityCatalog
 
     private function nextSku(): string
     {
-        for ($sequence = 1000; $sequence <= 9999; $sequence++) {
-            $sku = str_pad((string) $sequence, 4, '0', STR_PAD_LEFT);
-            if (! YarnQuality::query()->where('sku', $sku)->exists()) {
-                return $sku;
+        $usedSkus = YarnQuality::query()
+            ->pluck('sku')
+            ->filter(fn (string $sku): bool => preg_match('/^\d{4}$/', $sku) === 1)
+            ->map(fn (string $sku): int => (int) $sku)
+            ->flip();
+        $highest = $usedSkus->keys()->filter(fn (int $sku): bool => $sku >= 1000)->max() ?? 999;
+        $candidates = [
+            ...($highest < 9999 ? range($highest + 1, 9999) : []),
+            ...($highest >= 1000 ? range(1000, $highest) : []),
+        ];
+        foreach ($candidates as $sequence) {
+            if (! $usedSkus->has($sequence)) {
+                return (string) $sequence;
             }
         }
 

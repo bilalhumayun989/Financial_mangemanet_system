@@ -83,7 +83,7 @@
 
 <div class="sc-stock-bar">
   Physical stock available
-  <strong>{{ number_format((float)$totals['inventory'],3) }} bags</strong>
+  <strong>{{ rtrim(rtrim(number_format((float)$totals['inventory'],3),'0'),'.') }} bags</strong>
   <span>Contracts reserve quantity. Stock is deducted after D.O. work is marked complete.</span>
 </div>
 
@@ -119,12 +119,11 @@
           <input type="hidden" id="broker_id" name="broker_id" value="{{ old('broker_id') }}">
         </div>
         <div class="sc-field"><label>Commission A/C</label><input class="contract-focus" id="commission_account" name="commission_account" maxlength="100" value="{{ old('commission_account') }}"></div>
-        <div class="sc-field"><label>Brokerage</label><input class="contract-focus" id="brokerage" name="brokerage" type="number" min="0" step="0.01" value="{{ old('brokerage') }}"></div>
+        <div class="sc-field"><label>Brokerage (Rs / bag)</label><input class="contract-focus" id="brokerage" name="brokerage" type="number" min="0" step="0.01" inputmode="decimal" data-money value="{{ old('brokerage') }}"></div>
         <div class="sc-field span3"><label>Delivery Schedule</label><input class="contract-focus" id="delivery_schedule" name="delivery_schedule" maxlength="5000" value="{{ old('delivery_schedule') }}" placeholder="Delivery dates / quantities"></div>
         <div class="sc-field"><label>Invoice Name</label><input class="contract-focus" id="invoice_name" name="invoice_name" maxlength="150" value="{{ old('invoice_name') }}"></div>
         <div class="sc-field"><label>Description Address</label><input class="contract-focus" id="sold_to" name="sold_to" maxlength="150" value="{{ old('sold_to') }}"></div>
-        <div class="sc-field span2"><label>Invoice Party</label><input class="contract-focus" maxlength="150" value="{{ old('invoice_name') }}" aria-label="Invoice party name"></div>
-        <div class="sc-field span2"><label>Other Terms</label><input class="contract-focus" id="remarks" name="remarks" maxlength="2000" value="{{ old('remarks') }}"></div>
+        <div class="sc-field span4"><label>Other Terms</label><input class="contract-focus" id="remarks" name="remarks" maxlength="2000" value="{{ old('remarks') }}"></div>
       </div>
     </div>
 
@@ -133,9 +132,9 @@
         <div class="sc-field"><label>Yarn SKU</label><input class="contract-focus" id="quality_code" name="quality_code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" data-yarn-quality-sku value="{{ old('quality_code') }}"></div>
         <div class="sc-field"><label>Description / Yarn Quality</label><input class="contract-focus" id="yarn_type" name="yarn_type" maxlength="100" data-yarn-quality-name value="{{ old('yarn_type') }}" placeholder="Yarn type / count"></div>
         <div class="sc-field"><label>Qty Narration *</label><input class="contract-focus" id="description" name="description" maxlength="200" required value="{{ old('description') }}" placeholder="Contracted yarn details"></div>
-        <div class="sc-field"><label>Qty (bags) *</label><input class="contract-focus contract-calc" id="quantity" name="quantity" type="number" min="0.001" step="0.001" required value="{{ old('quantity') }}"></div>
-        <div class="sc-field"><label>Ex-Rate *</label><input class="contract-focus contract-calc" id="unit_price" name="unit_price" type="number" min="0" step="0.01" required value="{{ old('unit_price') }}"></div>
-        <div class="sc-field"><label>Tax %</label><input class="contract-focus contract-calc" id="tax_percent" name="tax_percent" type="number" min="0" max="100" step="0.01" value="{{ old('tax_percent') }}" placeholder="Optional"></div>
+        <div class="sc-field"><label>Qty (bags) *</label><input class="contract-focus contract-calc" id="quantity" name="quantity" type="number" min="1" step="1" inputmode="numeric" data-whole-number required value="{{ old('quantity') }}"></div>
+        <div class="sc-field"><label>Ex-Rate *</label><input class="contract-focus contract-calc" id="unit_price" name="unit_price" type="number" min="0" step="0.01" inputmode="decimal" data-money required value="{{ old('unit_price') }}"></div>
+        <div class="sc-field"><label>Tax %</label><input class="contract-focus contract-calc" id="tax_percent" name="tax_percent" type="number" min="0" max="100" step="0.01" inputmode="decimal" data-money value="{{ old('tax_percent') }}" placeholder="Optional"></div>
       </div>
 
       <div class="sc-bottom-grid">
@@ -158,6 +157,7 @@
     </div>
   </form>
   <x-yarn-quality-lookup :qualities="$yarnQualities" />
+  <x-entry-history :entries="$entries" />
   <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
 </div>
 
@@ -181,9 +181,9 @@
           <td>{{ $entry->party?->name ?: '—' }}</td>
           <td>{{ $entry->broker?->name ?: '—' }}</td>
           <td>{{ $entry->yarn_type ?: $entry->description }} · {{ $entry->quality_code ?: 'No SKU' }}</td>
-          <td>{{ number_format((float)$entry->quantity,3) }}</td>
-          <td>{{ number_format((float)$entry->issued_quantity,3) }}</td>
-          <td><strong>{{ number_format((float)$entry->remaining_quantity,3) }}</strong></td>
+          <td>{{ rtrim(rtrim(number_format((float)$entry->quantity,3),'0'),'.') }}</td>
+          <td>{{ rtrim(rtrim(number_format((float)$entry->issued_quantity,3),'0'),'.') }}</td>
+          <td><strong>{{ rtrim(rtrim(number_format((float)$entry->remaining_quantity,3),'0'),'.') }}</strong></td>
           <td>Rs {{ number_format((float)$entry->amount,2) }}</td>
           <td><span class="sc-status {{ $entry->remaining_quantity>0?'':'closed' }}">{{ $entry->remaining_quantity>0?'Open':'Complete' }}</span></td>
           <td style="display:flex;gap:10px">
@@ -301,9 +301,29 @@
   function remove(id){if(confirm('Delete this sale contract? Contracts with issued D.O.s cannot be deleted.')){deleteForm.action=`{{ url('/business/'.$pageKey) }}/${id}`;deleteForm.requestSubmit()}}
   del.addEventListener('click',()=>selected&&remove(selected.id));
   document.querySelectorAll('.contract-delete').forEach(b=>b.addEventListener('click',()=>remove(b.dataset.id)));
-  document.querySelectorAll('.contract-edit').forEach(b=>b.addEventListener('click',()=>{const e=JSON.parse(b.dataset.entry);selected=e;form.action=`{{ url('/business/'.$pageKey) }}/${e.id}`;method.value='PUT';save.textContent='Update Contract';del.hidden=false;for(const field of form.querySelectorAll('[name]'))if(e[field.name]!==undefined&&field.type!=='hidden')field.value=e[field.name]??'';document.getElementById('entry_date').value=e.entry_date?.slice(0,10)||'';document.getElementById('due_date').value=e.due_date?.slice(0,10)||'';document.getElementById('remarks_box').value=e.remarks??'';buyerAutocomplete.setSelected(buyers.find(buyer=>String(buyer.id)===String(e.party_id))||null);brokerAutocomplete.setSelected(brokers.find(broker=>String(broker.id)===String(e.broker_id))||null);calc();form.dataset.dirty='false';focusFields[0]?.focus()}));
+  function loadEntry(e){
+    selected=e;form.action=`{{ url('/business/'.$pageKey) }}/${e.id}`;method.value='PUT';save.textContent='Update Contract';del.hidden=false;
+    for(const field of form.querySelectorAll('[name]'))if(e[field.name]!==undefined&&field.type!=='hidden')field.value=e[field.name]??'';
+    document.getElementById('entry_date').value=e.entry_date?.slice(0,10)||'';
+    document.getElementById('due_date').value=e.due_date?.slice(0,10)||'';
+    document.getElementById('quantity').value=e.quantity===null||e.quantity===undefined?'':String(Number(e.quantity));
+    document.getElementById('remarks_box').value=e.remarks??'';
+    buyerAutocomplete.setSelected(buyers.find(buyer=>String(buyer.id)===String(e.party_id))||null);
+    brokerAutocomplete.setSelected(brokers.find(broker=>String(broker.id)===String(e.broker_id))||null);
+    calc();form.dataset.dirty='false';focusFields[0]?.focus();
+  }
+  document.querySelectorAll('.contract-edit').forEach(b=>b.addEventListener('click',()=>loadEntry(JSON.parse(b.dataset.entry))));
+  window.entryPage={
+    clear,
+    load:loadEntry,
+    refresh:calc,
+    getState:()=>selected,
+    setState:value=>{selected=value??null},
+    firstField:()=>focusFields.find(field=>!field.readOnly),
+  };
   focusFields.forEach((f,i)=>f.addEventListener('keydown',event=>{if(event.key==='Enter'&&f.tagName!=='TEXTAREA'){event.preventDefault();i===focusFields.length-1?form.requestSubmit():focusFields[i+1]?.focus()}}));
   document.getElementById('remarks_box').addEventListener('input',e=>document.getElementById('remarks').value=e.target.value);
+  document.getElementById('remarks').addEventListener('input',e=>document.getElementById('remarks_box').value=e.target.value);
   form.addEventListener('submit',event=>{
     if(!buyerId.value){event.preventDefault();buyerSearch.setCustomValidity('Choose a buyer from the list.');buyerSearch.reportValidity();return}
     if(brokerSearch.value.trim()&&!brokerId.value){event.preventDefault();brokerSearch.setCustomValidity('Choose a broker from the list or clear the field.');brokerSearch.reportValidity()}

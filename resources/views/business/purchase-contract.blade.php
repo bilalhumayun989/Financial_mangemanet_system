@@ -107,7 +107,7 @@
 <div class="pc-workspace">
   <section class="pc-overview" aria-label="Purchase contract summary">
     <div class="pc-metric"><span>Saved Contracts</span><strong>{{ number_format($contractCount) }}</strong></div>
-    <div class="pc-metric"><span>Total Contract Bags</span><strong>{{ number_format($contractBags,3) }}</strong></div>
+    <div class="pc-metric"><span>Total Contract Bags</span><strong>{{ rtrim(rtrim(number_format($contractBags,3),'0'),'.') }}</strong></div>
     <div class="pc-metric"><span>Total Contract Value</span><strong>Rs {{ number_format($contractValue,2) }}</strong></div>
   </section>
 
@@ -132,8 +132,8 @@
           <div class="bp-field span2"><label for="description">Contract Description *</label><input class="bp-input" id="description" name="description" maxlength="200" required value="{{ old('description') }}" placeholder="Yarn type, quality, or purchase terms"></div>
           <div class="bp-field"><label for="yarn_type">Yarn Quality</label><input class="bp-input" id="yarn_type" name="yarn_type" maxlength="100" data-yarn-quality-name value="{{ old('yarn_type') }}" placeholder="e.g. 30/1 Cotton"></div>
           <div class="bp-field"><label for="quality_code">Yarn SKU</label><input class="bp-input" id="quality_code" name="quality_code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" data-yarn-quality-sku value="{{ old('quality_code') }}" placeholder="Auto from quality"></div>
-          <div class="bp-field"><label for="quantity">Contract Bags *</label><input class="bp-input" id="quantity" name="quantity" type="number" step="0.001" min="0.001" required value="{{ old('quantity') }}" placeholder="Enter bag quantity"></div>
-          <div class="bp-field"><label for="unit_price">Rate per Bag (Rs) *</label><input class="bp-input" id="unit_price" name="unit_price" type="number" step="0.01" min="0.01" required value="{{ old('unit_price') }}" placeholder="Enter rate"></div>
+          <div class="bp-field"><label for="quantity">Contract Bags *</label><input class="bp-input" id="quantity" name="quantity" type="number" step="1" min="1" inputmode="numeric" data-whole-number required value="{{ old('quantity') }}" placeholder="Whole bags"></div>
+          <div class="bp-field"><label for="unit_price">Rate per Bag (Rs) *</label><input class="bp-input" id="unit_price" name="unit_price" type="number" step="0.01" min="0.01" inputmode="decimal" data-money required value="{{ old('unit_price') }}" placeholder="Enter rate"></div>
           <div class="bp-field"><label for="amount">Contract Amount</label><div class="pc-amount-wrap"><input class="bp-input" id="amount" name="amount" type="number" step="0.01" min="0" readonly value="{{ old('amount') }}" placeholder="Auto-calculated"></div></div>
           <div class="bp-field span2"><label for="notes">Notes / Terms</label><input class="bp-input" id="notes" name="notes" maxlength="2000" value="{{ old('notes') }}" placeholder="Optional delivery or payment terms"></div>
         </div>
@@ -219,14 +219,13 @@
           const oldBroker=brokers.find(party=>String(party.id)===String(brokerId.value));
           if(oldSupplier)supplierAutocomplete.setSelected(oldSupplier);
           if(oldBroker)brokerAutocomplete.setSelected(oldBroker);
-          document.getElementById('new-button').addEventListener('click',()=>{
-            supplierAutocomplete.setSelected(null);brokerAutocomplete.setSelected(null);
-          });
-          document.querySelectorAll('.edit-entry').forEach(button=>button.addEventListener('click',()=>{
-            const entry=JSON.parse(button.dataset.entry);
-            supplierAutocomplete.setSelected(suppliers.find(party=>String(party.id)===String(entry.party_id))||null);
-            brokerAutocomplete.setSelected(brokers.find(party=>String(party.id)===String(entry.broker_id))||null);
-          }));
+          window.purchaseContractParties={
+            clear(){supplierAutocomplete.setSelected(null);brokerAutocomplete.setSelected(null)},
+            load(entry){
+              supplierAutocomplete.setSelected(suppliers.find(party=>String(party.id)===String(entry.party_id))||null);
+              brokerAutocomplete.setSelected(brokers.find(party=>String(party.id)===String(entry.broker_id))||null);
+            },
+          };
           window.addEventListener('storage',event=>{
             if(event.key!=='fm-party-updated'||!event.newValue)return;
             let party;
@@ -247,6 +246,7 @@
         <div class="bp-actions"><button class="bp-btn primary" id="save-button">Save Contract</button><button class="bp-btn" type="button" id="new-button">New Contract</button><button class="bp-btn danger" type="button" id="delete-button" hidden>Delete Contract</button></div>
       </form>
       <x-yarn-quality-lookup :qualities="$yarnQualities" />
+      <x-entry-history :entries="$entries" />
       <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
       <p class="bp-hint">Enter moves to the next field. Enter on the last field saves. Esc leaves the field, then returns to the dashboard.</p>
     </div>
@@ -263,7 +263,7 @@
         <h3 class="pc-card-description">{{ $entry->description ?: ($entry->yarn_type ?: 'Purchase agreement') }}</h3>
         @if($entry->yarn_type || $entry->quality_code)<p class="pc-card-description">Yarn Quality / SKU: {{ $entry->yarn_type ?: '—' }} · {{ $entry->quality_code ?: 'No SKU' }}</p>@endif
         <div class="pc-card-parties"><div class="pc-party-item"><span>Supplier</span><strong title="{{ $supplier?->name ?: 'Supplier not set' }}">{{ $supplier?->name ?: 'Supplier not set' }}</strong></div><div class="pc-party-item"><span>Broker</span><strong title="{{ $broker?->name ?: 'Direct purchase' }}">{{ $broker?->name ?: 'Direct purchase' }}</strong></div></div>
-        <div class="pc-card-metrics"><div class="pc-card-metric"><span>Contract bags</span><strong>{{ number_format((float)$entry->quantity,3) }}</strong></div><div class="pc-card-metric"><span>Rate / bag</span><strong>Rs {{ number_format((float)$entry->unit_price,2) }}</strong></div><div class="pc-card-metric total"><span>Contract value</span><strong>Rs {{ number_format((float)$entry->amount,2) }}</strong></div></div>
+        <div class="pc-card-metrics"><div class="pc-card-metric"><span>Contract bags</span><strong>{{ rtrim(rtrim(number_format((float)$entry->quantity,3),'0'),'.') }}</strong></div><div class="pc-card-metric"><span>Rate / bag</span><strong>Rs {{ number_format((float)$entry->unit_price,2) }}</strong></div><div class="pc-card-metric total"><span>Contract value</span><strong>Rs {{ number_format((float)$entry->amount,2) }}</strong></div></div>
         <footer class="pc-card-bottom"><small>Supplier commitment</small><div class="pc-actions"><button type="button" class="bp-rowbtn edit-entry" data-entry='@json($entry)'>Edit</button><button type="button" class="bp-rowbtn danger delete-entry" data-id="{{ $entry->id }}">Delete</button></div></footer>
       </article>
       @empty

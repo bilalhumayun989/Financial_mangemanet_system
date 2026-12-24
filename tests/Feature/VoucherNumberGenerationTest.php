@@ -189,7 +189,7 @@ class VoucherNumberGenerationTest extends TestCase
         $response->assertSee('data-sale-print="amount"', false);
         $response->assertSee('id="broker-name" readonly value=""', false);
         $response->assertSee('"broker_id":'.$broker->id.',"broker_name":"Sale Contract Broker"', false);
-        $response->assertSee('id="quantity" name="quantity" type="number" step="0.001" min="0.001" required', false);
+        $response->assertSee('id="quantity" name="quantity" type="number" step="1" min="1" inputmode="numeric" data-whole-number required', false);
         $response->assertSee('id="yarn_type" name="yarn_type" maxlength="100"', false);
         $response->assertSee('id="delivery_order_number" name="delivery_order_number" maxlength="60" required readonly value="DO-0001"', false);
         $response->assertDontSee('id="tax_percent"', false);
@@ -997,6 +997,45 @@ class VoucherNumberGenerationTest extends TestCase
 
         $this->assertDatabaseHas('business_entries', ['id' => $second->id, 'confirmed_at' => null, 'posted' => false]);
         $this->assertDatabaseMissing('journal_entries', ['source_business_entry_id' => $second->id]);
+    }
+
+    public function test_trade_pages_accept_whole_bags_and_two_decimal_money_only(): void
+    {
+        $supplier = Party::create(['type' => 'Supplier', 'name' => 'Whole Bag Supplier']);
+        $base = [
+            'entry_date' => '2026-12-18',
+            'party_id' => $supplier->id,
+            'description' => 'Cotton receipt',
+            'yarn_type' => 'Cotton 30s',
+        ];
+
+        $this->post(route('business.store', 'purchase-voucher'), [...$base, 'quantity' => '10.5', 'unit_price' => '100'])
+            ->assertSessionHasErrors('quantity');
+        $this->post(route('business.store', 'purchase-voucher'), [...$base, 'quantity' => '10', 'unit_price' => '100.255'])
+            ->assertSessionHasErrors('unit_price');
+        $this->post(route('business.store', 'purchase-contract'), [...$base, 'quantity' => '0', 'unit_price' => '100'])
+            ->assertSessionHasErrors('quantity');
+        $this->assertDatabaseCount('business_entries', 0);
+
+        $this->post(route('business.store', 'purchase-voucher'), [...$base, 'quantity' => '10.000', 'unit_price' => '100.25'])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('business.page', 'purchase-voucher'));
+
+        $entry = BusinessEntry::query()->sole();
+        $this->assertSame('10.000', $entry->quantity);
+        $this->assertSame('1002.50', $entry->amount);
+    }
+
+    public function test_contract_and_voucher_pages_offer_f7_clear_and_f8_previous_records(): void
+    {
+        foreach (['sale-contract', 'sale-voucher', 'purchase-contract', 'purchase-voucher'] as $page) {
+            $this->get(route('business.page', $page))
+                ->assertOk()
+                ->assertSee('window.entryHistoryEnabled=true', false)
+                ->assertSee('window.entryPage=', false)
+                ->assertSee('data-whole-number', false)
+                ->assertSee('data-money', false);
+        }
     }
 
     private function createSaleContractWithStock(): array

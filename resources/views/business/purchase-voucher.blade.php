@@ -130,8 +130,8 @@
         <div class="pv-field"><label>Yarn SKU</label><input class="purchase-focus" id="quality_code" name="quality_code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" data-yarn-quality-sku value="{{ old('quality_code') }}"><small class="pv-help">Unique four-digit stock keeping unit for this quality.</small></div>
         <div class="pv-field"><label>Yarn Quality</label><input class="purchase-focus" id="yarn_type" name="yarn_type" maxlength="100" data-yarn-quality-name value="{{ old('yarn_type') }}" placeholder="Yarn quality"><small class="pv-help">Choose a saved quality or enter a new one.</small></div>
         <div class="pv-field"><label>Description *</label><input class="purchase-focus" id="description" name="description" maxlength="200" required value="{{ old('description') }}"><small class="pv-help">Short description of this purchase.</small></div>
-        <div class="pv-field"><label>Received Quantity *</label><input class="purchase-focus purchase-calc" id="quantity" name="quantity" type="number" step="0.001" min="0" required value="{{ old('quantity') }}"><small class="pv-help">Quantity received on this invoice.</small></div>
-        <div class="pv-field"><label>Rate per Unit *</label><input class="purchase-focus purchase-calc" id="unit_price" name="unit_price" type="number" step="0.01" min="0" required value="{{ old('unit_price') }}"><small class="pv-help">Agreed rate loaded from the contract.</small></div>
+        <div class="pv-field"><label>Received Quantity *</label><input class="purchase-focus purchase-calc" id="quantity" name="quantity" type="number" step="1" min="1" inputmode="numeric" data-whole-number required value="{{ old('quantity') }}"><small class="pv-help">Whole bags received on this invoice.</small></div>
+        <div class="pv-field"><label>Rate per Unit *</label><input class="purchase-focus purchase-calc" id="unit_price" name="unit_price" type="number" step="0.01" min="0" inputmode="decimal" data-money required value="{{ old('unit_price') }}"><small class="pv-help">Agreed rate loaded from the contract.</small></div>
         <div class="pv-field"><label>Amount</label><input id="amount" name="amount" readonly value="" placeholder="Auto"><small class="pv-help">Calculated from received quantity and rate.</small></div>
       </div>
 
@@ -149,6 +149,7 @@
     </div>
   </form>
   <x-yarn-quality-lookup :qualities="$yarnQualities" />
+  <x-entry-history :entries="$entries" />
   <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
 </div>
 
@@ -195,7 +196,7 @@
           <td>{{ $entry->contract_number ?: '—' }}</td>
           <td>{{ $entry->inventory_number ?: '—' }}</td>
           <td>{{ $entry->yarn_type ?: $entry->description }} · {{ $entry->quality_code ?: 'No SKU' }}</td>
-          <td>{{ number_format((float)$entry->quantity,3) }}</td>
+          <td>{{ rtrim(rtrim(number_format((float)$entry->quantity,3),'0'),'.') }}</td>
           <td>Rs {{ number_format((float)$entry->amount,2) }}</td>
           <td style="display:flex;gap:10px">
             <button type="button" class="pv-rowbtn purchase-print" data-entry='@json($entry)'>Print</button>
@@ -370,7 +371,7 @@
       return;
     }
     document.getElementById('contract-date').value=contract.date||'';
-    document.getElementById('contract-quantity').value=Number(contract.quantity).toFixed(3);
+    document.getElementById('contract-quantity').value=String(Number(contract.quantity));
     document.getElementById('contract-amount').value=Number(contract.amount).toFixed(2);
     const supplier=suppliers.find(party=>String(party.id)===String(contract.party_id));
     const broker=brokers.find(party=>String(party.id)===String(contract.broker_id));
@@ -392,8 +393,8 @@
   function remove(id){if(confirm('Delete this purchase voucher?')){delForm.action=`{{ url('/business/'.$pageKey) }}/${id}`;delForm.requestSubmit()}}
   del.addEventListener('click',()=>selected&&remove(selected.id));
   document.querySelectorAll('.purchase-delete').forEach(b=>b.addEventListener('click',()=>remove(b.dataset.id)));
-  document.querySelectorAll('.purchase-edit').forEach(b=>b.addEventListener('click',()=>{
-    const e=JSON.parse(b.dataset.entry);
+  const wholeBags=value=>value===null||value===undefined||value===''?'':String(Number(value));
+  function loadEntry(e){
     selected=e;form.action=`{{ url('/business/'.$pageKey) }}/${e.id}`;method.value='PUT';save.textContent='Update Purchase Voucher';del.hidden=false;
     contractAutocomplete.setSelected(null);
     for(const field of form.querySelectorAll('[name]'))if(e[field.name]!==undefined&&field.type!=='hidden')field.type==='checkbox'?field.checked=Boolean(e[field.name]):field.value=e[field.name]??'';
@@ -402,13 +403,22 @@
     const contract=purchaseContracts.find(item=>item.number===e.contract_number);
     if(contract){
       contractAutocomplete.setSelected(contract);
-      document.getElementById('quantity').value=e.quantity??'';
     }else{
       supplierAutocomplete.setSelected(suppliers.find(party=>String(party.id)===String(e.party_id))||null);
       brokerAutocomplete.setSelected(brokers.find(party=>String(party.id)===String(e.broker_id))||null);
     }
+    document.getElementById('quantity').value=wholeBags(e.quantity);
     calc();form.dataset.dirty='false';focusFields[0]?.focus();
-  }));
+  }
+  document.querySelectorAll('.purchase-edit').forEach(b=>b.addEventListener('click',()=>loadEntry(JSON.parse(b.dataset.entry))));
+  window.entryPage={
+    clear,
+    load:loadEntry,
+    refresh:calc,
+    getState:()=>selected,
+    setState:value=>{selected=value??null},
+    firstField:()=>focusFields.find(field=>!field.readOnly),
+  };
   focusFields.forEach((f,i)=>f.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();i===focusFields.length-1?form.requestSubmit():focusFields[i+1]?.focus()}}));
   form.addEventListener('input',()=>form.dataset.dirty='true');form.addEventListener('change',()=>form.dataset.dirty='true');
   form.addEventListener('submit',event=>{

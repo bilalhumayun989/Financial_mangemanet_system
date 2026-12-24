@@ -290,8 +290,27 @@
 const form=document.getElementById('entry-form'),method=document.getElementById('method-field'),save=document.getElementById('save-button'),del=document.getElementById('delete-button'),deleteForm=document.getElementById('delete-form');
 const fields=['entry_date','reference','{{ $pageKey==='purchase-contract'?'supplier-search':'party_id' }}','{{ $pageKey==='purchase-contract'?'broker-search':'broker_id' }}','contract_number','delivery_order_number','entry_type','description','debit_account_id','credit_account_id','yarn_type','quality_code','quantity','unit_price','amount','lifted','notes'].map(id=>document.getElementById(id)).filter(Boolean);
 let selected=null,escapeLeft=false;
-function fresh(){selected=null;form.action='{{ route('business.store',$pageKey) }}';method.value='POST';save.textContent='Save';del.hidden=true;fields.forEach((f,i)=>f.value=i===0?'{{ now()->toDateString() }}':f.id==='reference'&&'{{ $pageKey }}'==='purchase-contract'?@json($suggestedVoucherNumber):f.id==='lifted'?'0':'');form.dataset.dirty='false';fields[0].focus()}
-document.querySelectorAll('.edit-entry').forEach(b=>b.addEventListener('click',()=>{const e=JSON.parse(b.dataset.entry);selected=e;form.action=`{{ url('/business/'.$pageKey) }}/${e.id}`;method.value='PUT';save.textContent='Update';del.hidden=false;for(const f of fields){if(['supplier-search','broker-search'].includes(f.id))continue;f.value=e[f.id]??''}if('{{ $pageKey }}'==='delivery-order'){const option=contractSelect?.selectedOptions[0];document.getElementById('quantity').max=Number(option?.dataset.remaining||0)+Number(e.quantity||0)}form.dataset.dirty='false';fields[0].focus()}));
+function fresh(){selected=null;form.action='{{ route('business.store',$pageKey) }}';method.value='POST';save.textContent='{{ $pageKey==='purchase-contract'?'Save Contract':'Save' }}';del.hidden=true;fields.forEach((f,i)=>f.value=i===0?'{{ now()->toDateString() }}':f.id==='reference'&&'{{ $pageKey }}'==='purchase-contract'?@json($suggestedVoucherNumber):f.id==='lifted'?'0':'');for(const id of ['party_id','broker_id']){const hidden=document.getElementById(id);if(hidden?.type==='hidden')hidden.value=''}window.purchaseContractParties?.clear();updateContractAmount?.();form.dataset.dirty='false';fields[0].focus()}
+function loadEntry(e){
+  selected=e;form.action=`{{ url('/business/'.$pageKey) }}/${e.id}`;method.value='PUT';save.textContent='{{ $pageKey==='purchase-contract'?'Update Contract':'Update' }}';del.hidden=false;
+  for(const f of fields){
+    if(['supplier-search','broker-search'].includes(f.id))continue;
+    const value=e[f.id]??'';
+    f.value=f.type==='date'?String(value).slice(0,10):f.dataset.wholeNumber!==undefined&&value!==''?String(Number(value)):value;
+  }
+  window.purchaseContractParties?.load(e);
+  if('{{ $pageKey }}'==='delivery-order'){const option=contractSelect?.selectedOptions[0];document.getElementById('quantity').max=Number(option?.dataset.remaining||0)+Number(e.quantity||0)}
+  updateContractAmount?.();form.dataset.dirty='false';fields[0].focus();
+}
+document.querySelectorAll('.edit-entry').forEach(b=>b.addEventListener('click',()=>loadEntry(JSON.parse(b.dataset.entry))));
+window.entryPage={
+  clear:fresh,
+  load:loadEntry,
+  refresh:()=>updateContractAmount?.(),
+  getState:()=>selected,
+  setState:value=>{selected=value??null},
+  firstField:()=>fields.find(field=>!field.readOnly&&!field.disabled),
+};
 document.querySelectorAll('.delete-entry').forEach(b=>b.addEventListener('click',()=>{if(confirm('Delete this entry?')){deleteForm.action=`{{ url('/business/'.$pageKey) }}/${b.dataset.id}`;deleteForm.requestSubmit()}}));
 document.getElementById('new-button').addEventListener('click',fresh);
 del.addEventListener('click',()=>{if(selected&&confirm('Delete this entry?')){deleteForm.action=`{{ url('/business/'.$pageKey) }}/${selected.id}`;deleteForm.requestSubmit()}});
