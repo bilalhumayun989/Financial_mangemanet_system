@@ -40,11 +40,9 @@ class AccountsReportController extends Controller
 
     public function toggleDayBookPosted(BusinessEntry $entry, JournalPostingService $posting): RedirectResponse
     {
-        if ($this->isSaleDispatch($entry)) {
+        if ($this->isSaleDispatch($entry) && $entry->confirmed_at) {
             return redirect()->back()->withErrors([
-                'posted' => $entry->confirmed_at
-                    ? 'A confirmed D.O. cannot be unposted.'
-                    : 'Confirm this D.O. after the credit check instead of posting it directly.',
+                'posted' => 'A confirmed D.O. cannot be unposted.',
             ]);
         }
 
@@ -53,6 +51,12 @@ class AccountsReportController extends Controller
             $entry->update(['posted' => $isPosted]);
             $posting->sync($entry->fresh());
         });
+
+        if ($this->isSaleDispatch($entry)) {
+            return redirect()->back()->with('success', $isPosted
+                ? 'D.O. posted. Confirm it from the Dashboard to book the sale.'
+                : 'D.O. unposted and removed from the Dashboard confirmation list.');
+        }
 
         return redirect()->back()->with('success', $isPosted ? 'Entry marked as posted.' : 'Entry marked as unposted.');
     }
@@ -68,6 +72,9 @@ class AccountsReportController extends Controller
             $lockedEntry = BusinessEntry::query()->lockForUpdate()->findOrFail($entry->id);
             if ($lockedEntry->confirmed_at) {
                 return ['already_confirmed' => true];
+            }
+            if (! $lockedEntry->posted) {
+                return ['error' => 'Post this D.O. in the Day Book first, then confirm it from the Dashboard.'];
             }
             $contractError = $this->contractOverIssueError($lockedEntry);
             if ($contractError) {
@@ -138,23 +145,18 @@ class AccountsReportController extends Controller
             return redirect()->back()->with('success', 'This D.O. is already approved.');
         }
 
-        return redirect()->route('accounts.report', [
-            'report' => 'day-book',
-            'from' => $entry->entry_date->toDateString(),
-            'to' => $entry->entry_date->toDateString(),
-            'transaction' => $entry->page,
-            'posted' => 'yes',
-            'preview' => 1,
-        ])->with('success', $result['overridden']
-            ? 'D.O. approved with an authorized credit-limit override.'
-            : 'D.O. approved and locked.');
+        $label = $entry->delivery_order_number ?: $entry->voucher_number ?: 'D.O.';
+
+        return redirect()->back()->with('success', $result['overridden']
+            ? "{$label} confirmed with an authorized credit-limit override. The sale is booked and the D.O. is locked."
+            : "{$label} confirmed. The sale is booked and the D.O. is locked.");
     }
 
     public function completeDayBookEntry(BusinessEntry $entry, JournalPostingService $posting): RedirectResponse
     {
         abort_unless($this->isSaleDispatch($entry), 404);
         if (! $entry->confirmed_at) {
-            return redirect()->back()->withErrors(['lifted' => 'Approve this D.O. before marking its work complete.']);
+            return redirect()->back()->withErrors(['lifted' => 'Confirm this D.O. on the Dashboard before marking its work complete.']);
         }
 
         DB::transaction(function () use ($entry, $posting): void {

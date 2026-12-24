@@ -284,12 +284,23 @@ button{font:inherit}
   .metric-value{font-size:18px}
   .qa-grid{grid-template-columns:1fr}
 }
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.dash-flash{margin:0 0 14px;padding:11px 15px;border:1px solid #86efac;border-radius:9px;background:#f0fdf4;color:#166534;font-size:13px}
+.dash-flash.warn{border-color:#fcd34d;background:#fffbeb;color:#92400e}
+.dash-flash.error{border-color:#fca5a5;background:#fef2f2;color:#991b1b}
+.do-confirm-form{display:inline-flex;gap:5px;align-items:center;margin:0}
+.do-confirm-form input{width:96px;height:26px;padding:0 7px;border:1px solid #d1d9e0;border-radius:5px;font-size:11px}
+.do-confirm-btn{height:26px;padding:0 10px;border:1px solid #0a0f1a;border-radius:5px;background:#0a0f1a;color:#8DFFF9;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
+.do-confirm-btn:hover{background:#1e293b}
 </style>
 </head>
 <body>
 @include('components.main-navigation')
 
 <main class="dash">
+  @if(session('success'))<div class="dash-flash" role="status">{{ session('success') }}</div>@endif
+  @if(session('confirmation_warning'))<div class="dash-flash warn" role="alert">{{ session('confirmation_warning') }}</div>@endif
+  @if($errors->any())<div class="dash-flash error" role="alert">@foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
 
   {{-- â•â•â• TOP BAR â•â•â• --}}
   <div class="dash-topbar">
@@ -430,16 +441,16 @@ button{font:inherit}
     </a>
 
     {{-- Pending DOs --}}
-    <a class="metric-card {{ $draftDos->isNotEmpty()?'mc-red':'mc-cyan' }}" href="{{ route('accounts.report',['report'=>'day-book','transaction'=>'sale-voucher','posted'=>'no']) }}">
+    <a class="metric-card {{ $draftDos->isNotEmpty()?'mc-red':'mc-cyan' }}" href="{{ $draftDos->isNotEmpty() ? '#do-confirmations' : route('accounts.report',['report'=>'day-book','transaction'=>'sale-voucher','posted'=>'no']) }}">
       <div class="metric-icon">
         <svg viewBox="0 0 20 20"><path d="M2 4h16v2l-5 4v7l-6-2V10L2 6V4z"/></svg>
       </div>
-      <div class="metric-label">D.O. Drafts</div>
+      <div class="metric-label">D.O. to Confirm</div>
       <div class="metric-value">
         <span class="metric-amt {{ $draftDos->isNotEmpty()?'red-val':'' }}">{{ $draftDos->count() }} orders</span>
       </div>
       <div class="metric-footer">
-        <span class="sub-label">{{ $draftDos->isNotEmpty()?'Review in Day Book':'All approved' }}</span>
+        <span class="sub-label">{{ $draftDos->isNotEmpty()?'Posted · confirm below':'Nothing to confirm' }}{{ $unpostedDoCount ? ' · '.$unpostedDoCount.' unposted in Day Book' : '' }}</span>
         <span class="metric-arrow"><svg viewBox="0 0 14 14"><path d="M2 7h10M8 3l4 4-4 4"/></svg></span>
       </div>
     </a>
@@ -554,24 +565,42 @@ button{font:inherit}
         </div>
       </div>
 
-      {{-- Draft D.O.s awaiting approval --}}
+      {{-- Posted D.O.s awaiting confirmation --}}
       @if($draftDos->isNotEmpty())
-      <div class="dos-card" style="margin-bottom:16px">
+      <div class="dos-card" id="do-confirmations" style="margin-bottom:16px">
         <div class="dos-head">
-          <h3>D.O. Drafts · Awaiting Approval</h3>
-          <span class="dos-count">{{ $draftDos->count() }} draft</span>
+          <h3>Posted D.O.s · Awaiting Confirmation</h3>
+          <span class="dos-count">{{ $draftDos->count() }} to confirm</span>
         </div>
         <div class="dos-scroll">
           <table class="rt">
-            <thead><tr><th>Date</th><th>D.O.</th><th>Buyer</th><th>Amount</th><th>Review</th></tr></thead>
+            <thead><tr><th>Date</th><th>D.O.</th><th>Buyer</th><th>Amount</th><th>Confirm</th></tr></thead>
             <tbody>
               @foreach($draftDos as $entry)
               <tr>
                 <td>{{ $entry->entry_date->format('d M') }}</td>
-                <td>{{ $entry->delivery_order_number ?: $entry->reference ?: '—' }}</td>
+                <td><a href="{{ route('business.page',['page'=>'sale-voucher','record'=>$entry->id]) }}" title="View this D.O.">{{ $entry->delivery_order_number ?: $entry->reference ?: '—' }}</a></td>
                 <td style="max-width:100px;overflow:hidden;text-overflow:ellipsis">{{ $entry->party?->name ?? '—' }}</td>
                 <td>{{ number_format((float)$entry->amount,2) }}</td>
-                <td><a href="{{ route('accounts.report',['report'=>'day-book','from'=>$entry->entry_date->toDateString(),'to'=>$entry->entry_date->toDateString(),'transaction'=>$entry->page,'posted'=>'no','preview'=>1]) }}">Review in Day Book</a></td>
+                <td>
+                  @if(session('confirmation_warning_entry') == $entry->id)
+                    @if($overridePinConfigured)
+                    <form method="post" action="{{ route('reports.day-book.confirm',$entry) }}" class="do-confirm-form">
+                      @csrf
+                      <label class="sr-only" for="override-pin-{{ $entry->id }}">Authorized override PIN</label>
+                      <input id="override-pin-{{ $entry->id }}" name="override_pin" type="password" maxlength="255" autocomplete="off" placeholder="Override PIN" required>
+                      <button class="do-confirm-btn" type="submit">Override &amp; confirm</button>
+                    </form>
+                    @else
+                      <span style="font-size:11px;color:#b45309">Over credit limit; no override PIN set.</span>
+                    @endif
+                  @else
+                    <form method="post" action="{{ route('reports.day-book.confirm',$entry) }}" class="do-confirm-form">
+                      @csrf
+                      <button class="do-confirm-btn" type="submit">Confirm</button>
+                    </form>
+                  @endif
+                </td>
               </tr>
               @endforeach
             </tbody>

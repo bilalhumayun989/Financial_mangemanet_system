@@ -231,7 +231,7 @@ class BusinessPageController extends Controller
         return redirect()->route('business.page', $page)->with('success', 'Entry updated.')->with('selected_entry', $entry->id);
     }
 
-    public function destroy(string $page, BusinessEntry $entry, YearEndProfitDistributionService $yearEnd): RedirectResponse
+    public function destroy(Request $request, string $page, BusinessEntry $entry, YearEndProfitDistributionService $yearEnd): RedirectResponse
     {
         $legacyDeliveryOrder = $page === 'sale-voucher' && $entry->page === 'delivery-order';
         $legacyHomeExpense = $page === 'home-expenses' && $entry->page === 'drawings';
@@ -258,11 +258,14 @@ class BusinessPageController extends Controller
             $lockedEntry->delete();
         });
 
-        if (in_array($page, ['cash-payment', 'cash-receipt'], true)) {
-            return redirect()->route('business.page', $page)->with('success', config("business.pages.{$page}")[0].' voucher deleted.');
+        $message = in_array($page, ['cash-payment', 'cash-receipt'], true)
+            ? config("business.pages.{$page}")[0].' voucher deleted.'
+            : 'Entry deleted.';
+        if ($request->input('return') === 'back') {
+            return redirect()->back()->with('success', $message);
         }
 
-        return redirect()->route('business.page', $page)->with('success', 'Entry deleted.');
+        return redirect()->route('business.page', $page)->with('success', $message);
     }
 
     private function validated(Request $request, string $effect): array

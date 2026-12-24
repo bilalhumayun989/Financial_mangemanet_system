@@ -27,6 +27,13 @@ class JournalPostingService
                 return;
             }
 
+            // A posted D.O. waits on the Dashboard; its sale is booked only once confirmed.
+            if (in_array($entry->page, ['sale-voucher', 'delivery-order'], true) && ! $entry->confirmed_at) {
+                $journal?->delete();
+
+                return;
+            }
+
             if (in_array($entry->page, ['purchase-contract', 'sale-contract', 'purchase-order', 'sales-order'], true)) {
                 $journal?->delete();
 

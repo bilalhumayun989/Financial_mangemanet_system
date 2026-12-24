@@ -41,11 +41,14 @@ class DashboardController extends Controller
         });
         $stock = $effective->sum(fn ($entry) => $entry->page === 'purchase-voucher' ? (float) $entry->quantity : -(float) $entry->quantity);
         $stockTypes = $effective->groupBy(fn ($entry) => ($entry->quality_code ? $entry->quality_code.' · ' : '').($entry->yarn_type ?: 'Unspecified'))->map(fn ($group) => $group->sum(fn ($entry) => $entry->page === 'purchase-voucher' ? (float) $entry->quantity : -(float) $entry->quantity))->filter(fn ($quantity) => $quantity > 0)->sortDesc();
-        $draftDos = BusinessEntry::whereIn('page', ['delivery-order', 'sale-voucher'])
+        $unconfirmedDos = BusinessEntry::whereIn('page', ['delivery-order', 'sale-voucher'])
             ->where(fn ($query) => $query->where('page', '!=', 'delivery-order')->orWhereNotNull('contract_number'))
             ->whereNull('confirmed_at')->with('party')
             ->latest('entry_date')->latest()->get()
             ->unique(fn ($entry) => $entry->delivery_order_number ?: $entry->reference ?: 'entry:'.$entry->id)->values();
+        $draftDos = $unconfirmedDos->where('posted', true)->values();
+        $unpostedDoCount = $unconfirmedDos->where('posted', false)->count();
+        $overridePinConfigured = filled(config('app.sale_do_override_pin'));
         $pendingDos = $filtered()->whereIn('page', ['delivery-order', 'sale-voucher'])->where(fn ($query) => $query->where('page', '!=', 'delivery-order')->orWhereNotNull('contract_number'))->whereNotNull('confirmed_at')->where('lifted', false)->with('party')->get()
             ->unique(fn ($entry) => $entry->delivery_order_number ?: $entry->reference ?: 'entry:'.$entry->id)->values();
         $pendingAmount = (float) $pendingDos->sum('amount');
@@ -66,6 +69,6 @@ class DashboardController extends Controller
         $hasReceivable = $filtered()->where('page', 'sale-voucher')->whereNotNull('confirmed_at')->exists();
         $hasPayable = $filtered()->where('page', 'purchase-voucher')->exists();
 
-        return view('dashboard', compact('range', 'sale', 'purchase', 'cashBalance', 'stock', 'stockTypes', 'draftDos', 'pendingDos', 'pendingAmount', 'receivable', 'payable', 'months', 'monthlySale', 'monthlyPurchase', 'monthlyProfit', 'topBuyers', 'recent', 'duePayments', 'yearEntries', 'hasSale', 'hasPurchase', 'cashEntries', 'hasReceivable', 'hasPayable', 'effective'));
+        return view('dashboard', compact('range', 'sale', 'purchase', 'cashBalance', 'stock', 'stockTypes', 'draftDos', 'unpostedDoCount', 'overridePinConfigured', 'pendingDos', 'pendingAmount', 'receivable', 'payable', 'months', 'monthlySale', 'monthlyPurchase', 'monthlyProfit', 'topBuyers', 'recent', 'duePayments', 'yearEntries', 'hasSale', 'hasPurchase', 'cashEntries', 'hasReceivable', 'hasPayable', 'effective'));
     }
 }

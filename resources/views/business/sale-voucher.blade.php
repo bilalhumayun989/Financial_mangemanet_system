@@ -139,7 +139,7 @@
       <input type="hidden" id="notes" name="notes" value="">
 
       <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:14px;flex-wrap:wrap">
-        <span style="font-size:12px;color:#64748b">Approve in the Day Book; mark work complete after dispatch.</span>
+        <span style="font-size:12px;color:#64748b">Saved D.O.s go to the Day Book · post them there · confirm on the Dashboard · mark work complete after dispatch.</span>
         <div class="sv-total-box"><div class="label">Voucher Amount</div><div class="amount" id="total-text">—</div></div>
       </div>
 
@@ -216,7 +216,7 @@
           <td>{{ $entry->yarn_type ?: $entry->description }} · {{ $entry->quality_code ?: 'No SKU' }}</td>
           <td>{{ rtrim(rtrim(number_format((float)$entry->quantity,3),'0'),'.') }}</td>
           <td>Rs {{ number_format((float)$entry->amount,2) }}</td>
-          <td>{{ $entry->confirmed_at ? ($entry->lifted ? 'Work complete' : 'Approved') : 'Draft' }}</td>
+          <td>{{ $entry->confirmed_at ? ($entry->lifted ? 'Work complete' : 'Confirmed') : ($entry->posted ? 'Posted · confirm on Dashboard' : 'Draft · post in Day Book') }}</td>
           <td style="display:flex;gap:10px">
             <button type="button" class="sv-rowbtn print-entry" data-entry='@json($entry)'>Print</button>
             @if(!$entry->confirmed_at)

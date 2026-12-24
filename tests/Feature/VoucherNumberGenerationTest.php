@@ -718,7 +718,7 @@ class VoucherNumberGenerationTest extends TestCase
         $this->assertDatabaseCount('business_entries', 2);
     }
 
-    public function test_sale_do_starts_as_a_dashboard_draft_and_cannot_be_posted_without_confirmation(): void
+    public function test_sale_do_is_posted_in_the_day_book_then_confirmed_on_the_dashboard(): void
     {
         [$contract, $buyer] = $this->createSaleContractWithStock();
         $date = now()->toDateString();
@@ -745,8 +745,8 @@ class VoucherNumberGenerationTest extends TestCase
 
         $this->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('Awaiting Approval')
-            ->assertSee($entry->delivery_order_number);
+            ->assertDontSee('Awaiting Confirmation')
+            ->assertSee('1 unposted in Day Book');
 
         $dayBookUrl = route('accounts.report', [
             'report' => 'day-book',
@@ -769,33 +769,37 @@ class VoucherNumberGenerationTest extends TestCase
             ->assertViewHas('to', fn ($to) => $to->toDateString() === $date)
             ->assertViewHas('dayEntries', fn ($entries) => $entries->contains('id', $entry->id))
             ->assertSee('Draft')
-            ->assertSee('Confirm D.O.');
+            ->assertSee('>Post</button>', false)
+            ->assertDontSee('Confirm D.O.');
+
+        $this->from(route('dashboard'))->post(route('reports.day-book.confirm', $entry))
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHasErrors(['quantity' => 'Post this D.O. in the Day Book first, then confirm it from the Dashboard.']);
+        $this->assertDatabaseHas('business_entries', ['id' => $entry->id, 'confirmed_at' => null]);
 
         $this->from($dayBookUrl)->post(route('reports.day-book.toggle-posted', $entry))
             ->assertRedirect($dayBookUrl)
-            ->assertSessionHasErrors('posted');
+            ->assertSessionHas('success', 'D.O. posted. Confirm it from the Dashboard to book the sale.');
+        $this->assertDatabaseHas('business_entries', ['id' => $entry->id, 'posted' => true, 'confirmed_at' => null]);
+        $this->assertDatabaseMissing('journal_entries', ['source_business_entry_id' => $entry->id]);
 
-        $this->assertDatabaseHas('business_entries', [
-            'id' => $entry->id,
-            'confirmed_at' => null,
-            'posted' => false,
-        ]);
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Posted D.O.s · Awaiting Confirmation')
+            ->assertSee($entry->delivery_order_number)
+            ->assertSee(route('reports.day-book.confirm', $entry), false);
 
-        $this->post(route('reports.day-book.confirm', $entry))
-            ->assertRedirect(route('accounts.report', [
-                'report' => 'day-book',
-                'from' => $date,
-                'to' => $date,
-                'transaction' => 'sale-voucher',
-                'posted' => 'yes',
-                'preview' => 1,
-            ]));
+        $this->from(route('dashboard'))->post(route('reports.day-book.confirm', $entry))
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHas('success', $entry->delivery_order_number.' confirmed. The sale is booked and the D.O. is locked.');
         $this->assertDatabaseHas('business_entries', [
             'id' => $entry->id,
             'posted' => true,
             'confirmation_override' => false,
             'lifted' => false,
         ]);
+        $this->assertDatabaseHas('journal_entries', ['source_business_entry_id' => $entry->id]);
+        $this->get(route('dashboard'))->assertOk()->assertDontSee('Posted D.O.s · Awaiting Confirmation');
         $this->get(route('accounts.report', [
             'report' => 'day-book',
             'from' => $date,
@@ -803,7 +807,7 @@ class VoucherNumberGenerationTest extends TestCase
             'transaction' => 'sale-voucher',
             'posted' => 'yes',
             'preview' => 1,
-        ]))->assertOk()->assertSee('Approved')->assertSee('Mark work complete');
+        ]))->assertOk()->assertSee('Confirmed')->assertSee('Mark work complete')->assertSee('Locked');
     }
 
     public function test_sale_do_credit_limit_requires_authorized_override_and_locks_after_confirmation(): void
@@ -830,48 +834,34 @@ class VoucherNumberGenerationTest extends TestCase
         ])->assertRedirect(route('business.page', 'sale-voucher'));
 
         $entry = BusinessEntry::where('page', 'sale-voucher')->firstOrFail();
-        $dayBookUrl = route('accounts.report', [
-            'report' => 'day-book',
-            'from' => $date,
-            'to' => $date,
-            'transaction' => 'sale-voucher',
-            'posted' => 'no',
-            'preview' => 1,
-        ]);
+        $dashboardUrl = route('dashboard');
+        $this->post(route('reports.day-book.toggle-posted', $entry))->assertRedirect();
 
-        $this->from($dayBookUrl)->post(route('reports.day-book.confirm', $entry))
-            ->assertRedirect($dayBookUrl)
+        $this->from($dashboardUrl)->post(route('reports.day-book.confirm', $entry))
+            ->assertRedirect($dashboardUrl)
             ->assertSessionHas('confirmation_warning', 'Buyer A/C balance is Rs 0.00 and this D.O. would raise it to Rs 1,000.00, above the Rs 500.00 credit limit. Enter an authorized override PIN to continue.')
             ->assertSessionHas('confirmation_warning_entry', $entry->id);
         $this->assertDatabaseHas('business_entries', [
             'id' => $entry->id,
             'confirmed_at' => null,
-            'posted' => false,
+            'posted' => true,
         ]);
-        $this->get($dayBookUrl)
+        $this->get($dashboardUrl)
             ->assertOk()
             ->assertSee('above the Rs 500.00 credit limit.')
             ->assertSee('name="override_pin"', false);
 
-        $this->from($dayBookUrl)->post(route('reports.day-book.confirm', $entry), [
+        $this->from($dashboardUrl)->post(route('reports.day-book.confirm', $entry), [
             'override_pin' => 'wrong-pin',
-        ])->assertRedirect($dayBookUrl)->assertSessionHas('confirmation_warning');
+        ])->assertRedirect($dashboardUrl)->assertSessionHas('confirmation_warning');
         $this->assertDatabaseHas('business_entries', [
             'id' => $entry->id,
             'confirmed_at' => null,
-            'posted' => false,
         ]);
 
-        $this->post(route('reports.day-book.confirm', $entry), [
+        $this->from($dashboardUrl)->post(route('reports.day-book.confirm', $entry), [
             'override_pin' => 'authorized-pin',
-        ])->assertRedirect(route('accounts.report', [
-            'report' => 'day-book',
-            'from' => $date,
-            'to' => $date,
-            'transaction' => 'sale-voucher',
-            'posted' => 'yes',
-            'preview' => 1,
-        ]));
+        ])->assertRedirect($dashboardUrl);
 
         $this->assertDatabaseHas('business_entries', [
             'id' => $entry->id,
@@ -947,12 +937,12 @@ class VoucherNumberGenerationTest extends TestCase
             'posted' => 'no',
             'preview' => 1,
         ]);
-        $this->get($dayBookUrl)->assertOk()->assertSee('Draft')->assertSee('Confirm D.O.');
-        $this->get(route('dashboard'))->assertOk()->assertSee($entry->delivery_order_number);
+        $this->get($dayBookUrl)->assertOk()->assertSee('Draft')->assertSee('>Post</button>', false);
 
         $this->from($dayBookUrl)->post(route('reports.day-book.toggle-posted', $entry))
             ->assertRedirect($dayBookUrl)
-            ->assertSessionHasErrors('posted');
+            ->assertSessionHasNoErrors();
+        $this->get(route('dashboard'))->assertOk()->assertSee($entry->delivery_order_number);
 
         $this->post(route('reports.day-book.confirm', $entry))->assertRedirect();
 
@@ -984,6 +974,7 @@ class VoucherNumberGenerationTest extends TestCase
             'quantity' => 8,
             'unit_price' => 100,
             'amount' => 800,
+            'posted' => true,
         ]);
         $first = $draft('0001');
         $second = $draft('0002');
@@ -995,7 +986,7 @@ class VoucherNumberGenerationTest extends TestCase
             ->post(route('reports.day-book.confirm', $second))
             ->assertSessionHasErrors(['quantity' => 'Contract SC-0001 has only 2.000 bags remaining, but this D.O. issues 8.000 bags. Edit the D.O. quantity before confirming.']);
 
-        $this->assertDatabaseHas('business_entries', ['id' => $second->id, 'confirmed_at' => null, 'posted' => false]);
+        $this->assertDatabaseHas('business_entries', ['id' => $second->id, 'confirmed_at' => null, 'posted' => true]);
         $this->assertDatabaseMissing('journal_entries', ['source_business_entry_id' => $second->id]);
     }
 
@@ -1036,6 +1027,51 @@ class VoucherNumberGenerationTest extends TestCase
                 ->assertSee('data-whole-number', false)
                 ->assertSee('data-money', false);
         }
+    }
+
+    public function test_day_book_rows_offer_view_edit_and_delete_and_lock_confirmed_dos(): void
+    {
+        [, $buyer] = $this->createSaleContractWithStock();
+        $date = '2026-12-18';
+        $receipt = BusinessEntry::create([
+            'page' => 'cash-receipt', 'entry_date' => $date, 'voucher_number' => 'CR-0009',
+            'party_id' => $buyer->id, 'description' => 'Receipt', 'payment_method' => 'Cash', 'amount' => 40,
+        ]);
+        $this->post(route('reports.day-book.toggle-posted', $receipt))->assertRedirect();
+        $confirmed = BusinessEntry::create([
+            'page' => 'sale-voucher', 'entry_date' => $date, 'voucher_number' => 'SV-0009', 'delivery_order_number' => 'DO-0009',
+            'party_id' => $buyer->id, 'description' => 'Locked sale', 'yarn_type' => 'Cotton 30s',
+            'quantity' => 1, 'unit_price' => 100, 'amount' => 100, 'posted' => true, 'confirmed_at' => $date.' 09:00:00',
+        ]);
+        $dayBookUrl = route('accounts.report', ['report' => 'day-book', 'from' => $date, 'to' => $date, 'posted' => 'yes', 'preview' => 1]);
+
+        $this->get($dayBookUrl)
+            ->assertOk()
+            ->assertSee(e(route('business.page', ['page' => 'cash-receipt', 'record' => $receipt->id, 'edit' => 1])), false)
+            ->assertSee(route('business.destroy', ['page' => 'cash-receipt', 'entry' => $receipt]), false)
+            ->assertSee(route('business.page', ['page' => 'sale-voucher', 'record' => $confirmed->id]), false)
+            ->assertDontSee(e(route('business.page', ['page' => 'sale-voucher', 'record' => $confirmed->id, 'edit' => 1])), false)
+            ->assertDontSee(route('business.destroy', ['page' => 'sale-voucher', 'entry' => $confirmed]), false)
+            ->assertSee('Locked');
+
+        $this->from($dayBookUrl)->delete(route('business.destroy', ['page' => 'cash-receipt', 'entry' => $receipt]), ['return' => 'back'])
+            ->assertRedirect($dayBookUrl)
+            ->assertSessionHas('success', 'Cash Receipt voucher deleted.');
+        $this->assertDatabaseMissing('business_entries', ['id' => $receipt->id]);
+        $this->assertDatabaseMissing('journal_entries', ['source_business_entry_id' => $receipt->id]);
+    }
+
+    public function test_period_cannot_close_while_a_posted_do_awaits_confirmation(): void
+    {
+        [, $buyer] = $this->createSaleContractWithStock();
+        BusinessEntry::create([
+            'page' => 'sale-voucher', 'entry_date' => '2026-12-18', 'voucher_number' => 'SV-0010', 'delivery_order_number' => 'DO-0010',
+            'party_id' => $buyer->id, 'description' => 'Awaiting confirmation', 'yarn_type' => 'Cotton 30s',
+            'quantity' => 1, 'unit_price' => 100, 'amount' => 100, 'posted' => true,
+        ]);
+
+        $this->post(route('year-end.close'), ['from' => '2026-12-01', 'to' => '2026-12-31'])
+            ->assertSessionHasErrors(['period' => 'Post or remove all unposted transactions, and confirm posted D.O.s on the Dashboard, in this period before closing it.']);
     }
 
     private function createSaleContractWithStock(): array

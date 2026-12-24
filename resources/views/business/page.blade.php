@@ -311,6 +311,13 @@ window.entryPage={
   setState:value=>{selected=value??null},
   firstField:()=>fields.find(field=>!field.readOnly&&!field.disabled),
 };
+// ?record=ID (e.g. Edit in the Day Book) opens that saved entry in the form on pages without the F8 viewer.
+document.addEventListener('DOMContentLoaded',()=>{
+  const wanted=new URLSearchParams(window.location.search).get('record');
+  if(!wanted||window.entryHistoryEnabled)return;
+  const button=[...document.querySelectorAll('.edit-entry')].find(b=>String(JSON.parse(b.dataset.entry).id)===wanted);
+  if(button){loadEntry(JSON.parse(button.dataset.entry));form.scrollIntoView({block:'start'})}
+});
 document.querySelectorAll('.delete-entry').forEach(b=>b.addEventListener('click',()=>{if(confirm('Delete this entry?')){deleteForm.action=`{{ url('/business/'.$pageKey) }}/${b.dataset.id}`;deleteForm.requestSubmit()}}));
 document.getElementById('new-button').addEventListener('click',fresh);
 del.addEventListener('click',()=>{if(selected&&confirm('Delete this entry?')){deleteForm.action=`{{ url('/business/'.$pageKey) }}/${selected.id}`;deleteForm.requestSubmit()}});

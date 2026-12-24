@@ -117,7 +117,7 @@
   }
   function editRecord(){
     const record=records[viewing];
-    if(page().canEdit&&!page().canEdit(record)){message='This record is approved and locked. It cannot be edited.';renderBanner();return}
+    if(page().canEdit&&!page().canEdit(record)){message='This D.O. is confirmed and locked. It cannot be edited or deleted.';renderBanner();return}
     if(ownForm?.dirty==='true'&&!window.confirm('Discard the entry you were typing and edit this saved record?'))return;
     const snapshot=loadedForm;
     viewing=-1;ownForm=null;loadedForm=null;message='';
@@ -170,12 +170,15 @@
   },true);
 
   // A link like ?record=123 (e.g. from Monthly Brokerage) opens that saved record read-only.
-  const wantedRecord=new URLSearchParams(window.location.search).get('record');
+  // Adding &edit=1 (e.g. Edit in the Day Book) goes straight into edit mode when the record is editable.
+  const linkParams=new URLSearchParams(window.location.search);
+  const wantedRecord=linkParams.get('record');
   if(wantedRecord){
     document.addEventListener('DOMContentLoaded',()=>{
       const index=records.findIndex(record=>String(record.id)===wantedRecord);
-      if(index>=0)show(index);
-      else flash('That saved record was not found on this page.');
+      if(index<0){flash('That saved record was not found on this page.');return}
+      show(index);
+      if(linkParams.get('edit')==='1')editRecord();
     });
   }
 

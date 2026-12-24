@@ -17,6 +17,8 @@ class YearEndProfitDistributionService
     /**
      * Categories that are closed to the Trading and P&L accounts at year end.
      */
+    private const OPEN_TRANSACTIONS_MESSAGE = 'Post or remove all unposted transactions, and confirm posted D.O.s on the Dashboard, in this period before closing it.';
+
     private const RESULT_CATEGORIES = ['revenue', 'cost_of_goods_sold', 'other_income', 'operating_expenses', 'other_expenses'];
 
     public function preview(DateTimeInterface $from, DateTimeInterface $to): array
@@ -47,15 +49,9 @@ class YearEndProfitDistributionService
                 ]);
             }
 
-            $hasUnpostedEntries = BusinessEntry::query()
-                ->whereDate('entry_date', '>=', $fromDate)
-                ->whereDate('entry_date', '<=', $toDate)
-                ->whereNotIn('page', ['purchase-contract', 'sale-contract', 'purchase-order', 'sales-order'])
-                ->where('posted', false)
-                ->exists();
-            if ($hasUnpostedEntries) {
+            if ($this->hasOpenTransactions($fromDate, $toDate)) {
                 throw ValidationException::withMessages([
-                    'period' => 'Post or remove all unposted transactions in this period before closing it.',
+                    'period' => self::OPEN_TRANSACTIONS_MESSAGE,
                 ]);
             }
 
@@ -154,13 +150,8 @@ class YearEndProfitDistributionService
         $accounts = ChartAccount::query()->withCount('children')->orderBy('code')->get()->keyBy('id');
         $periodBalances = $this->journalBalances($fromDate, $toDate)->keyBy('chart_account_id');
         $warnings = [];
-        if (BusinessEntry::query()
-            ->whereDate('entry_date', '>=', $fromDate)
-            ->whereDate('entry_date', '<=', $toDate)
-            ->whereNotIn('page', ['purchase-contract', 'sale-contract', 'purchase-order', 'sales-order'])
-            ->where('posted', false)
-            ->exists()) {
-            $warnings[] = 'Post or remove all unposted transactions in this period before closing it.';
+        if ($this->hasOpenTransactions($fromDate, $toDate)) {
+            $warnings[] = self::OPEN_TRANSACTIONS_MESSAGE;
         }
 
         $trading = $this->requiredRole('trading_account');
@@ -518,6 +509,21 @@ class YearEndProfitDistributionService
                 return false;
             })
             ->values();
+    }
+
+    /**
+     * Unposted transactions, and posted D.O.s still waiting for Dashboard confirmation,
+     * are not in the books yet, so the period cannot be closed over them.
+     */
+    private function hasOpenTransactions(string $fromDate, string $toDate): bool
+    {
+        return BusinessEntry::query()
+            ->whereDate('entry_date', '>=', $fromDate)
+            ->whereDate('entry_date', '<=', $toDate)
+            ->whereNotIn('page', ['purchase-contract', 'sale-contract', 'purchase-order', 'sales-order'])
+            ->where(fn ($query) => $query->where('posted', false)
+                ->orWhere(fn ($sale) => $sale->whereIn('page', ['sale-voucher', 'delivery-order'])->whereNull('confirmed_at')))
+            ->exists();
     }
 
     private function lockPeriodPostingAccount(): void

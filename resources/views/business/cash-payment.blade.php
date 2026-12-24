@@ -495,5 +495,11 @@
   document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(partyDialog?.open)return;if(form.contains(document.activeElement)&&document.activeElement.matches('input,select,textarea')){e.preventDefault();document.activeElement.blur();return}if(form.dataset.dirty==='true'&&!confirm('Discard unsaved voucher changes?'))return;location.href='{{ route('dashboard') }}'});
   if(cashVoucherMode&&partyId.value)setParty(parties.find(p=>String(p.id)===partyId.value));
   addLine();calc();focusables()[0]?.focus();
+  // ?record=ID (e.g. Edit in the Day Book) opens the voucher that contains that line.
+  const wantedRecord=new URLSearchParams(window.location.search).get('record');
+  if(wantedRecord){
+    const button=[...document.querySelectorAll('.cash-edit')].find(b=>JSON.parse(b.dataset.voucher).lines.some(line=>String(line.id)===wantedRecord));
+    if(button){button.click();form.scrollIntoView({block:'start'})}
+  }
 })();
 </script>

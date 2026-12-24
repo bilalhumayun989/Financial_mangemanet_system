@@ -53,6 +53,14 @@
   .db-posted-n{color:#94a3b8}
   .db-post-btn{height:26px;padding:0 10px;border:1px solid #d1d9e0;border-radius:5px;background:#fff;color:#374151;font-size:11px;font-weight:600;cursor:pointer;transition:all .12s}
   .db-post-btn:hover{border-color:#8DFFF9;background:#f7fcfc}
+  .db-link{font-size:11px;font-weight:600;color:#0e7490}
+  .db-actions{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .db-action{height:26px;padding:0 9px;border:1px solid #bce7e3;border-radius:5px;background:#f0fbf9;color:#087f78;font-size:11px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+  .db-action:hover{background:#dcf5f1}
+  .db-action.danger{border-color:#f5cccc;background:#fff8f8;color:#c43d42}
+  .db-action.danger:hover{background:#ffebeb}
+  .db-locked{font-size:11px;color:#94a3b8}
+  @media print{.db-actions-col{display:none!important}}
 
   @media(max-width:650px){.db-wrap{padding:18px 14px 36px}.db-header{flex-direction:column;align-items:flex-start}.db-params{padding:20px 16px}.db-params-top{grid-template-columns:1fr}.db-params-top .full{grid-column:auto}.db-paper-head{grid-template-columns:1fr;gap:5px}.db-paper-head h2{text-align:left}.db-paper-head .meta{text-align:left}}
   @media print{body{background:#fff}.db-header,.db-params,.db-actions,.db-post-btn,.db-flash,.app-nav,.page-toolbar{display:none!important}.db-wrap{padding:5mm}.db-paper{border:0;box-shadow:none;border-radius:0}.db-scroll{overflow:visible}.db-table{min-width:0;font-size:9pt}.db-table th,.db-table td{padding:5px}}
@@ -123,7 +131,7 @@
     <div class="db-paper-divider"></div>
     <div class="db-scroll">
       <table class="db-table">
-        <thead><tr><th>Date</th><th>Voucher #</th><th>Transaction</th><th>Party</th><th>Description</th><th class="num">Debit (Rs)</th><th class="num">Credit (Rs)</th><th>Posted</th></tr></thead>
+        <thead><tr><th>Date</th><th>Voucher #</th><th>Transaction</th><th>Party</th><th>Description</th><th class="num">Debit (Rs)</th><th class="num">Credit (Rs)</th><th>Posted</th><th class="db-actions-col">Actions</th></tr></thead>
         <tbody>
           @php($debitTotal=0.0)
           @php($creditTotal=0.0)
@@ -144,7 +152,7 @@
               <td>
                 @if(in_array($entry->page,['sale-voucher','delivery-order'],true))
                   @if($entry->confirmed_at)
-                    <span class="db-post-status"><span class="db-posted-y">Approved</span></span>
+                    <span class="db-post-status"><span class="db-posted-y">Confirmed</span></span>
                     @if(!$entry->lifted)
                       <form method="post" action="{{ route('reports.day-book.complete',$entry) }}" style="display:inline">
                         @csrf
@@ -153,25 +161,23 @@
                     @else
                       <span>Work complete</span>
                     @endif
+                  @elseif($entry->posted)
+                    <span class="db-post-status">
+                      <span class="db-posted-y">Y</span>
+                      <a class="db-link" href="{{ route('dashboard') }}#do-confirmations">Confirm on Dashboard</a>
+                      <form method="post" action="{{ route('reports.day-book.toggle-posted',$entry) }}" style="display:inline">
+                        @csrf
+                        <button class="db-post-btn" type="submit">Unpost</button>
+                      </form>
+                    </span>
                   @else
-                    <span class="db-post-status"><span class="db-posted-n">Draft</span></span>
-                    @if(session('confirmation_warning_entry') == $entry->id)
-                      @if($overridePinConfigured)
-                      <form method="post" action="{{ route('reports.day-book.confirm',$entry) }}" style="display:inline-flex;gap:5px;align-items:center">
+                    <span class="db-post-status">
+                      <span class="db-posted-n">Draft</span>
+                      <form method="post" action="{{ route('reports.day-book.toggle-posted',$entry) }}" style="display:inline">
                         @csrf
-                        <label class="sr-only" for="override-pin-{{ $entry->id }}">Authorized override PIN</label>
-                        <input id="override-pin-{{ $entry->id }}" name="override_pin" type="password" maxlength="255" autocomplete="off" placeholder="Override PIN" required>
-                        <button class="db-post-btn" type="submit">Override &amp; confirm</button>
+                        <button class="db-post-btn" type="submit">Post</button>
                       </form>
-                      @else
-                        <span>Override unavailable; contact an administrator.</span>
-                      @endif
-                    @else
-                      <form method="post" action="{{ route('reports.day-book.confirm',$entry) }}" style="display:inline">
-                        @csrf
-                        <button class="db-post-btn" type="submit">Confirm D.O.</button>
-                      </form>
-                    @endif
+                    </span>
                   @endif
                 @else
                   <span class="db-post-status">
@@ -183,13 +189,31 @@
                   </span>
                 @endif
               </td>
+              @php($entryPage = ['drawings' => 'home-expenses', 'delivery-order' => 'sale-voucher'][$entry->page] ?? $entry->page)
+              @php($hasViewer = in_array($entryPage, ['sale-contract','sale-voucher','purchase-contract','purchase-voucher'], true))
+              @php($locked = in_array($entry->page, ['sale-voucher','delivery-order'], true) && $entry->confirmed_at)
+              <td class="db-actions-col">
+                <span class="db-actions">
+                  @if($hasViewer)<a class="db-action" href="{{ route('business.page',['page'=>$entryPage,'record'=>$entry->id]) }}">View</a>@endif
+                  @if($locked)
+                    <span class="db-locked" title="Confirmed D.O.s are locked">Locked</span>
+                  @else
+                    <a class="db-action" href="{{ route('business.page',['page'=>$entryPage,'record'=>$entry->id,'edit'=>1]) }}">Edit</a>
+                    <form method="post" action="{{ route('business.destroy',['page'=>$entryPage,'entry'=>$entry]) }}" style="display:inline" onsubmit="return confirm(@js(in_array($entry->page,['cash-payment','cash-receipt'],true) ? 'Delete the whole voucher '.$entry->voucher_number.' (all its lines)?' : 'Delete '.($entry->voucher_number ?: $entry->delivery_order_number ?: $entry->reference ?: 'this entry').'?'))">
+                      @csrf @method('DELETE')
+                      <input type="hidden" name="return" value="back">
+                      <button class="db-action danger" type="submit">Delete</button>
+                    </form>
+                  @endif
+                </span>
+              </td>
             </tr>
           @empty
-          <tr class="empty-row"><td colspan="8">No transactions match these parameters.</td></tr>
+          <tr class="empty-row"><td colspan="9">No transactions match these parameters.</td></tr>
           @endforelse
         </tbody>
         <tfoot>
-          <tr><td colspan="5">Grand Total</td><td class="num">{{ number_format($debitTotal,2) }}</td><td class="num">{{ number_format($creditTotal,2) }}</td><td></td></tr>
+          <tr><td colspan="5">Grand Total</td><td class="num">{{ number_format($debitTotal,2) }}</td><td class="num">{{ number_format($creditTotal,2) }}</td><td></td><td class="db-actions-col"></td></tr>
         </tfoot>
       </table>
     </div>
