@@ -169,6 +169,16 @@
     handled();
   },true);
 
+  // A link like ?record=123 (e.g. from Monthly Brokerage) opens that saved record read-only.
+  const wantedRecord=new URLSearchParams(window.location.search).get('record');
+  if(wantedRecord){
+    document.addEventListener('DOMContentLoaded',()=>{
+      const index=records.findIndex(record=>String(record.id)===wantedRecord);
+      if(index>=0)show(index);
+      else flash('That saved record was not found on this page.');
+    });
+  }
+
   // Whole-number bag fields: no decimal point, sign or exponent.
   form.querySelectorAll('[data-whole-number]').forEach(input=>{
     input.addEventListener('keydown',event=>{if(['.',',','e','E','+','-'].includes(event.key))event.preventDefault()});

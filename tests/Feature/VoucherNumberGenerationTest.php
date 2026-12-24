@@ -896,7 +896,7 @@ class VoucherNumberGenerationTest extends TestCase
         ]);
         $this->get($brokerageUrl)
             ->assertOk()
-            ->assertSee('No brokerage entries match these parameters.');
+            ->assertSee('No brokerage entries match these filters.');
         $stockUrl = route('accounts.report', [
             'report' => 'stock-report',
             'up_to' => $date,

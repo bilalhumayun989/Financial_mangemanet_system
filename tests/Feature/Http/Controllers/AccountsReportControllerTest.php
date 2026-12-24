@@ -344,4 +344,67 @@ class AccountsReportControllerTest extends TestCase
             ->assertSee('26001')
             ->assertSee('Rs 20.00 Cr');
     }
+
+    public function test_monthly_brokerage_shows_one_brokers_items_with_payments_applied_oldest_first(): void
+    {
+        $this->post(route('parties.store'), ['name' => 'Ali', 'account_code' => '6001'])->assertRedirect();
+        $this->post(route('parties.store'), ['name' => 'b.ali'])->assertSessionHasNoErrors();
+        $this->post(route('parties.store'), ['name' => 'Kamran', 'account_code' => '5001'])->assertRedirect();
+        $ali = Party::query()->where('name', 'B.Ali')->sole();
+        $kamran = Party::query()->where('name', 'Kamran')->sole();
+        $buyer = Party::create(['type' => 'Buyer', 'name' => 'Brokerage Buyer']);
+        foreach ([['SC-ALI', $ali, 5], ['SC-KAM', $kamran, 2]] as [$number, $broker, $rate]) {
+            BusinessEntry::create([
+                'page' => 'sale-contract', 'entry_date' => '2026-11-01', 'contract_number' => $number,
+                'party_id' => $buyer->id, 'broker_id' => $broker->id, 'description' => 'Contract',
+                'yarn_type' => 'Cotton 30s', 'quantity' => 100, 'unit_price' => 100, 'amount' => 10000, 'brokerage' => $rate,
+            ]);
+        }
+        foreach ([['SV-ALI-NOV', 'SC-ALI', '2026-11-20', 10], ['SV-ALI-DEC', 'SC-ALI', '2026-12-05', 4], ['SV-KAM-DEC', 'SC-KAM', '2026-12-06', 10]] as [$voucher, $contract, $date, $bags]) {
+            $sale = BusinessEntry::create([
+                'page' => 'sale-voucher', 'entry_date' => $date, 'voucher_number' => $voucher, 'contract_number' => $contract,
+                'party_id' => $buyer->id, 'description' => 'Completed sale', 'yarn_type' => 'Cotton 30s',
+                'quantity' => $bags, 'unit_price' => 100, 'amount' => $bags * 100,
+                'posted' => true, 'confirmed_at' => $date.' 09:00:00', 'lifted' => true,
+            ]);
+            app(JournalPostingService::class)->sync($sale);
+        }
+        $payment = BusinessEntry::create([
+            'page' => 'cash-payment', 'entry_date' => '2026-12-10', 'party_id' => $ali->id,
+            'description' => 'Brokerage paid', 'payment_method' => 'Cash', 'amount' => 60,
+        ]);
+        $this->post(route('reports.day-book.toggle-posted', $payment))->assertRedirect();
+        BusinessEntry::create([
+            'page' => 'cash-payment', 'entry_date' => '2026-12-11', 'party_id' => $ali->id,
+            'description' => 'Draft payment', 'payment_method' => 'Cash', 'amount' => 100,
+        ]);
+
+        $aliLedger = ChartAccount::query()->where('party_id', $ali->id)->sole();
+        $this->assertSame(70.0, (float) $aliLedger->journalLines()->sum('credit'));
+
+        $report = fn (array $filters) => $this->get(route('accounts.report', ['report' => 'monthly-brokerage', 'from' => '2026-12-01', 'to' => '2026-12-31', 'preview' => 1, ...$filters]));
+
+        $report(['broker_id' => $ali->id, 'paid' => 'all'])
+            ->assertOk()
+            ->assertViewHas('brokerageTotal', 20.0)
+            ->assertViewHas('paidTotal', 10.0)
+            ->assertViewHas('dueTotal', 10.0)
+            ->assertSee('SV-ALI-DEC')
+            ->assertDontSee('SV-ALI-NOV')
+            ->assertDontSee('SV-KAM-DEC')
+            ->assertSee('B.Ali · 26001 · From 01/12/2026', false)
+            ->assertSee(route('business.page', ['page' => 'sale-contract', 'record' => BusinessEntry::query()->where('contract_number', 'SC-ALI')->value('id')]), false)
+            ->assertSee(route('business.page', ['page' => 'sale-voucher', 'record' => BusinessEntry::query()->where('voucher_number', 'SV-ALI-DEC')->value('id')]), false);
+
+        $report(['paid' => 'no'])
+            ->assertOk()
+            ->assertViewHas('brokerageCount', 2)
+            ->assertViewHas('dueTotal', 30.0)
+            ->assertSee('Subtotal · B.Ali')
+            ->assertSee('Subtotal · Kamran');
+
+        $report(['broker_id' => $ali->id, 'paid' => 'yes'])
+            ->assertOk()
+            ->assertSee('No brokerage entries match these filters.');
+    }
 }

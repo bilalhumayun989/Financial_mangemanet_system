@@ -226,9 +226,43 @@ class JournalPostingService
 
         if ($entry->lifted) {
             $this->appendCostOfGoodsSold($lines, $entry);
+            $this->appendBrokerageCommission($lines, $entry);
         }
 
         return $lines;
+    }
+
+    /**
+     * Brokerage is owed to the contract's broker once the D.O. work is complete,
+     * whether or not a stock cost could be matched for this dispatch.
+     */
+    private function appendBrokerageCommission(array &$lines, BusinessEntry $entry): void
+    {
+        $contract = $entry->contract_number
+            ? BusinessEntry::query()->where('page', 'sale-contract')->where('contract_number', $entry->contract_number)->first()
+            : null;
+        if (! $contract?->broker_id || (float) $contract->brokerage <= 0) {
+            return;
+        }
+
+        $commission = round((float) $entry->quantity * (float) $contract->brokerage, 2);
+        if ($commission <= 0) {
+            return;
+        }
+
+        $broker = Party::query()->findOrFail($contract->broker_id);
+        $lines[] = [
+            'chart_account_id' => $this->role('brokerage_expense')->id,
+            'description' => 'Brokerage commission',
+            'debit' => $commission,
+            'credit' => 0,
+        ];
+        $lines[] = [
+            'chart_account_id' => $this->accounts->activePartyAccount($broker)->id,
+            'description' => 'Brokerage commission payable',
+            'debit' => 0,
+            'credit' => $commission,
+        ];
     }
 
     private function appendCostOfGoodsSold(array &$lines, BusinessEntry $entry): void
@@ -283,27 +317,6 @@ class JournalPostingService
             'debit' => 0,
             'credit' => $cost,
         ];
-
-        $contract = BusinessEntry::query()
-            ->where('page', 'sale-contract')
-            ->where('contract_number', $entry->contract_number)
-            ->first();
-        if ($contract?->broker_id && (float) $contract->brokerage > 0) {
-            $broker = Party::query()->findOrFail($contract->broker_id);
-            $commission = round($quantity * (float) $contract->brokerage, 2);
-            $lines[] = [
-                'chart_account_id' => $this->role('brokerage_expense')->id,
-                'description' => 'Brokerage commission',
-                'debit' => $commission,
-                'credit' => 0,
-            ];
-            $lines[] = [
-                'chart_account_id' => $this->accounts->activePartyAccount($broker)->id,
-                'description' => 'Brokerage commission payable',
-                'debit' => 0,
-                'credit' => $commission,
-            ];
-        }
     }
 
     private function manualJournalLines(BusinessEntry $entry, float $amount): array

@@ -41,6 +41,9 @@
   .rp-table .num{text-align:right;font-variant-numeric:tabular-nums}
   .rp-table .group-row td{background:#f0fdfc;font-weight:700;color:#0a0f1a;border-left:3px solid #8DFFF9}
   .rp-table .amount{font-weight:700;color:#166534}
+  .rp-link{color:#0e7490;font-weight:600;text-decoration:underline;text-underline-offset:2px}
+  .rp-link:hover{color:#0a0f1a}
+  @media print{.rp-link{color:inherit;text-decoration:none}}
   .rp-table tfoot td{font-weight:700;background:#f1f5f9;border-top:2px solid #e2e8f0}
   .rp-table .empty-row td{text-align:center;padding:32px;color:#94a3b8;font-style:italic}
   @media(max-width:650px){.rp-wrap{padding:18px 14px 36px}.rp-header{flex-direction:column;align-items:flex-start}.rp-params{padding:20px 16px}.rp-p-grid{grid-template-columns:1fr}.rp-p-grid .full{grid-column:auto}}
@@ -50,67 +53,98 @@
 <body>
 @include('components.main-navigation')
 <main class="rp-wrap">
+  @php($paidLabels = ['no' => 'Outstanding only', 'yes' => 'Fully paid only', 'all' => 'Paid and outstanding'])
+  @php($bags = fn ($value) => rtrim(rtrim(number_format((float) $value, 3), '0'), '.'))
   <header class="rp-header">
-    <div><h1>{{ $title }}</h1><p>Brokerage calculated from saved sale vouchers and contract rates.</p></div>
+    <div><h1>{{ $title }}</h1><p>Brokerage earned on completed D.O.s at each sale contract's brokerage rate, less posted payments to the broker.</p></div>
     <div class="rp-actions">
       <a class="rp-btn" href="{{ route('dashboard') }}">Dashboard</a>
-      @if($preview)<button class="rp-btn" onclick="window.print()">🖨 Print</button><a class="rp-btn" href="{{ route('accounts.report','monthly-brokerage') }}">Change Parameters</a>@endif
+      @if($preview)<button class="rp-btn" type="button" onclick="window.print()">🖨 Print</button>@endif
     </div>
   </header>
-  @if(!$preview)
-  <form class="rp-params" method="get">
+
+  <form class="rp-params" method="get" id="brokerage-filters" style="{{ $preview ? 'max-width:none;margin-bottom:18px;padding:18px 22px' : '' }}">
     <input type="hidden" name="preview" value="1">
-    <h2>Monthly Brokerage Parameters</h2><p>Enter values for the report</p>
-    <div class="rp-p-grid">
-      <div class="rp-p-field"><label>From</label><input type="date" name="from" value="{{ $from->toDateString() }}" required autofocus></div>
-      <div class="rp-p-field"><label>To</label><input type="date" name="to" value="{{ $to->toDateString() }}" required></div>
-      <div class="rp-p-field full"><label>Broker</label><select name="broker_id"><option value="">All brokers</option>@foreach($brokers as $broker)<option value="{{ $broker->id }}" @selected($brokerId===$broker->id)>{{ $broker->name }} · {{ $broker->account_code ?: $broker->id }}</option>@endforeach</select></div>
-      <div class="rp-p-field"><label>Paid</label><select name="paid"><option value="no" @selected($paidFilter==='no')>No · Outstanding</option><option value="yes" @selected($paidFilter==='yes')>Yes · Fully Paid</option><option value="all">All</option></select></div>
+    @unless($preview)<h2>Monthly Brokerage</h2><p>Choose a broker to see only that person's brokerage, or leave it on All brokers.</p>@endunless
+    <div class="rp-p-grid" style="{{ $preview ? 'grid-template-columns:repeat(auto-fit,minmax(170px,1fr))' : '' }}">
+      <div class="rp-p-field"><label for="from">From</label><input id="from" type="date" name="from" value="{{ $from->toDateString() }}" required @unless($preview) autofocus @endunless></div>
+      <div class="rp-p-field"><label for="to">To</label><input id="to" type="date" name="to" value="{{ $to->toDateString() }}" required></div>
+      <div class="rp-p-field {{ $preview ? '' : 'full' }}">
+        <label for="broker-find">Broker</label>
+        <input id="broker-find" type="search" placeholder="Type name, code or b.ali" autocomplete="off" aria-controls="broker_id" value="">
+        <select id="broker_id" name="broker_id" aria-label="Broker">
+          <option value="">All brokers</option>
+          @foreach($brokers as $broker)
+            <option value="{{ $broker->id }}" data-search="{{ strtolower($broker->name.' '.$broker->account_code) }}" @selected($brokerId===$broker->id)>{{ $broker->name }} · {{ $broker->account_code ?: $broker->id }}</option>
+          @endforeach
+        </select>
+      </div>
+      <div class="rp-p-field"><label for="paid">Paid</label><select id="paid" name="paid">@foreach($paidLabels as $value => $label)<option value="{{ $value }}" @selected($paidFilter===$value)>{{ $label }}</option>@endforeach</select></div>
     </div>
-    <div class="rp-params-submit"><button class="rp-btn primary" type="submit">Preview Monthly Brokerage</button></div>
+    <div class="rp-params-submit" style="{{ $preview ? 'margin-top:14px' : '' }}"><button class="rp-btn primary" type="submit">Show Brokerage</button></div>
   </form>
-  @else
-  <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:14px">
-    <a class="rp-btn" href="{{ route('accounts.report','monthly-brokerage') }}">Change Parameters</a>
-    <button class="rp-btn" onclick="window.print()">🖨 Print</button>
-  </div>
+
+  @if($preview)
   <div class="rp-stats">
-    <div class="rp-stat"><span>Items</span><strong>{{ $brokerageRows->count() }}</strong></div>
-    <div class="rp-stat"><span>Total Brokerage</span><strong>Rs {{ number_format($brokerageTotal,2) }}</strong></div>
-    <div class="rp-stat"><span>Outstanding</span><strong>Rs {{ number_format($dueTotal,2) }}</strong></div>
+    <div class="rp-stat"><span>Items</span><strong>{{ $brokerageCount }}</strong></div>
+    <div class="rp-stat"><span>Brokerage</span><strong>Rs {{ number_format($brokerageTotal,2) }}</strong></div>
+    <div class="rp-stat"><span>Paid</span><strong>Rs {{ number_format($paidTotal,2) }}</strong></div>
+    <div class="rp-stat"><span>Due</span><strong>Rs {{ number_format($dueTotal,2) }}</strong></div>
   </div>
   <div class="rp-paper">
     <div class="rp-paper-head">
       <h2>BROKERAGE (PARTY WISE / ITEM WISE)</h2>
-      <p>From {{ $from->format('d/m/Y') }} to {{ $to->format('d/m/Y') }} · {{ $paidFilter==='yes'?'Paid':'Outstanding' }}</p>
+      <p>{{ $selectedBroker ? $selectedBroker->name.' · '.$selectedBroker->account_code : 'All brokers' }} · From {{ $from->format('d/m/Y') }} to {{ $to->format('d/m/Y') }} · {{ $paidLabels[$paidFilter] }}</p>
     </div>
     <div class="rp-divider"></div>
     <div class="rp-scroll"><table class="rp-table">
-      <thead><tr><th>D.O. Date</th><th>Voucher</th><th>Party</th><th>LGR</th><th>Yarn Quality / SKU</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">@ / Bag</th><th class="num">Brokerage</th><th class="num">Paid</th><th class="num">Due</th></tr></thead>
+      <thead><tr><th>D.O. Date</th><th>Voucher / D.O.</th><th>Buyer</th><th>LGR</th><th>Contract</th><th>Yarn Quality / SKU</th><th class="num">Bags</th><th class="num">@ / Bag</th><th class="num">Brokerage</th><th class="num">Paid</th><th class="num">Due</th></tr></thead>
       <tbody>
-        @forelse($brokerageRows as $entry)
-        <tr class="group-row"><td colspan="11">{{ $entry->broker?->account_code ?: $entry->broker_id }} · {{ $entry->broker?->name ?: 'Broker' }}</td></tr>
-        <tr>
-          <td>{{ $entry->entry_date->format('d/m/Y') }}</td>
-          <td>{{ $entry->delivery_order_number ?: $entry->voucher_number ?: $entry->reference ?: '—' }}</td>
-          <td>{{ $entry->party?->name ?: '—' }}</td>
-          <td>{{ $entry->party?->account_code ?: $entry->party_id ?: '—' }}</td>
-          <td>{{ $entry->yarn_type ?: $entry->description }} · {{ $entry->quality_code ?: 'No SKU' }}</td>
-          <td class="num">{{ number_format((float)$entry->quantity,2) }}</td>
-          <td class="num">{{ number_format((float)$entry->unit_price,2) }}</td>
-          <td class="num">{{ number_format((float)$entry->brokerage_rate,2) }}</td>
-          <td class="num amount">{{ number_format((float)$entry->brokerage_amount,2) }}</td>
-          <td class="num">{{ number_format((float)$entry->brokerage_paid,2) }}</td>
-          <td class="num">{{ number_format((float)$entry->brokerage_due,2) }}</td>
-        </tr>
+        @forelse($brokerageGroups as $rows)
+          @php($broker = $rows->first()->broker)
+          <tr class="group-row"><td colspan="11">{{ $broker?->account_code ?: $rows->first()->broker_id }} · {{ $broker?->name ?: 'Broker' }} <a href="{{ route('accounts.report',['report'=>'selected-ledger','party_id'=>$rows->first()->broker_id,'from'=>$from->toDateString(),'to'=>$to->toDateString(),'preview'=>1]) }}" style="font-weight:600;font-size:11px;margin-left:8px">Ledger</a></td></tr>
+          @foreach($rows as $entry)
+          <tr>
+            <td>{{ $entry->entry_date->format('d/m/Y') }}</td>
+            @php($voucherLabel = $entry->delivery_order_number ?: $entry->voucher_number ?: $entry->reference)
+            <td>@if($voucherLabel && $entry->id)<a class="rp-link" href="{{ route('business.page',['page'=>'sale-voucher','record'=>$entry->id]) }}" title="Open this saved sale voucher">{{ $voucherLabel }}</a>@else{{ $voucherLabel ?: '—' }}@endif</td>
+            <td>{{ $entry->party?->name ?: '—' }}</td>
+            <td>{{ $entry->party?->account_code ?: '—' }}</td>
+            <td>@if($entry->contract_id)<a class="rp-link" href="{{ route('business.page',['page'=>'sale-contract','record'=>$entry->contract_id]) }}" title="Open this saved sale contract">{{ $entry->contract_number }}</a>@else{{ $entry->contract_number ?: '—' }}@endif</td>
+            <td>{{ $entry->yarn_type ?: $entry->description }} · {{ $entry->quality_code ?: 'No SKU' }}</td>
+            <td class="num">{{ $bags($entry->quantity) }}</td>
+            <td class="num">{{ number_format((float)$entry->brokerage_rate,2) }}</td>
+            <td class="num amount">{{ number_format((float)$entry->brokerage_amount,2) }}</td>
+            <td class="num">{{ number_format((float)$entry->brokerage_paid,2) }}</td>
+            <td class="num">{{ number_format((float)$entry->brokerage_due,2) }}</td>
+          </tr>
+          @endforeach
+          <tr><td colspan="6" style="font-weight:700">Subtotal · {{ $broker?->name ?: 'Broker' }}</td><td class="num" style="font-weight:700">{{ $bags($rows->sum('quantity')) }}</td><td></td><td class="num" style="font-weight:700">{{ number_format((float)$rows->sum('brokerage_amount'),2) }}</td><td class="num" style="font-weight:700">{{ number_format((float)$rows->sum('brokerage_paid'),2) }}</td><td class="num" style="font-weight:700">{{ number_format((float)$rows->sum('brokerage_due'),2) }}</td></tr>
         @empty
-        <tr class="empty-row"><td colspan="11">No brokerage entries match these parameters.</td></tr>
+        <tr class="empty-row"><td colspan="11">No brokerage entries match these filters.</td></tr>
         @endforelse
       </tbody>
-      @if($brokerageRows->isNotEmpty())
-      <tfoot><tr><td colspan="8">TOTAL</td><td class="num">{{ number_format($brokerageTotal,2) }}</td><td class="num">{{ number_format((float)$brokerageRows->sum('brokerage_paid'),2) }}</td><td class="num">{{ number_format($dueTotal,2) }}</td></tr></tfoot>
+      @if($brokerageCount)
+      <tfoot><tr><td colspan="8">TOTAL</td><td class="num">{{ number_format($brokerageTotal,2) }}</td><td class="num">{{ number_format($paidTotal,2) }}</td><td class="num">{{ number_format($dueTotal,2) }}</td></tr></tfoot>
       @endif
     </table></div>
   </div>
   @endif
+  <script>
+  (()=>{
+    const find=document.getElementById('broker-find'),select=document.getElementById('broker_id');
+    const options=[...select.options].slice(1);
+    find.addEventListener('input',()=>{
+      const query=find.value.trim().toLowerCase();
+      let first=null;
+      for(const option of options){
+        const match=!query||option.dataset.search.includes(query);
+        option.hidden=!match;
+        if(match&&!first)first=option;
+      }
+      select.value=query?(first?.value??''):'';
+    });
+    find.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();find.form.requestSubmit()}});
+  })();
+  </script>
 </main></body></html>

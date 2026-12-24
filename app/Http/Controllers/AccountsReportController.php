@@ -341,41 +341,24 @@ class AccountsReportController extends Controller
             $to ??= now();
             $brokerId = $request->integer('broker_id') ?: null;
             $paidFilter = in_array($request->query('paid'), ['yes', 'no', 'all'], true) ? $request->query('paid') : 'no';
-            $contracts = BusinessEntry::where('page', 'sale-contract')->whereNotNull('contract_number')->with('broker')->get()->keyBy('contract_number');
-            $brokerageRows = BusinessEntry::where('page', 'sale-voucher')->whereNotNull('confirmed_at')->where('lifted', true)
-                ->whereDate('entry_date', '>=', $from->toDateString())
-                ->whereDate('entry_date', '<=', $to->toDateString())
-                ->with(['party', 'broker'])->orderBy('entry_date')->orderBy('id')->get()
-                ->map(function ($entry) use ($contracts) {
-                    $contract = $contracts->get($entry->contract_number);
-                    $broker = $contract?->broker;
-                    if ($broker) {
-                        $entry->setAttribute('broker_id', $broker->id);
-                        $entry->setRelation('broker', $broker);
-                    }
-                    $rate = (float) ($contract?->brokerage ?? 0);
-                    $entry->setAttribute('brokerage_rate', $rate);
-                    $entry->setAttribute('brokerage_amount', (float) $entry->quantity * $rate);
-                    $entry->setAttribute('brokerage_paid', 0.0);
+            $brokers = $parties->where('type', 'Broker')->sortBy('name')->values();
+            $brokerageRows = $this->brokerageRows($from, $to, $brokerId, $paidFilter);
 
-                    return $entry;
-                })->filter(fn ($entry) => $entry->broker_id !== null)->values();
-            if ($brokerId) {
-                $brokerageRows = $brokerageRows->where('broker_id', $brokerId)->values();
-            }
-            $paidThrough = BusinessEntry::where('page', 'cash-payment')->whereDate('entry_date', '<=', $to->toDateString())->whereIn('party_id', $parties->where('type', 'Broker')->pluck('id'))->get()->groupBy('party_id')->map(fn ($rows) => (float) $rows->sum('amount'));
-            $brokerageRows->groupBy('broker_id')->each(function ($rows, $id) use ($paidThrough) {
-                $remaining = (float) ($paidThrough[$id] ?? 0);
-                foreach ($rows as $row) {
-                    $applied = min($remaining, (float) $row->brokerage_amount);
-                    $remaining -= $applied;
-                    $row->setAttribute('brokerage_paid', $applied);
-                    $row->setAttribute('brokerage_due', max(0, (float) $row->brokerage_amount - $applied));
-                }
-            });
-            $brokerageRows = $brokerageRows->filter(fn ($row) => $paidFilter === 'all' || ($paidFilter === 'yes' ? $row->brokerage_due <= 0 : $row->brokerage_due > 0))->values();
-
-            return view('reports.monthly-brokerage', ['title' => self::REPORTS[$report], 'brokers' => $parties->where('type', 'Broker')->values(), 'brokerId' => $brokerId, 'from' => $from, 'to' => $to, 'paidFilter' => $paidFilter, 'brokerageRows' => $brokerageRows, 'brokerageTotal' => (float) $brokerageRows->sum('brokerage_amount'), 'dueTotal' => (float) $brokerageRows->sum('brokerage_due'), 'preview' => $request->boolean('preview')]);
+            return view('reports.monthly-brokerage', [
+                'title' => self::REPORTS[$report],
+                'brokers' => $brokers,
+                'brokerId' => $brokerId,
+                'selectedBroker' => $brokerId ? $brokers->firstWhere('id', $brokerId) : null,
+                'from' => $from,
+                'to' => $to,
+                'paidFilter' => $paidFilter,
+                'brokerageGroups' => $brokerageRows->groupBy('broker_id'),
+                'brokerageCount' => $brokerageRows->count(),
+                'brokerageTotal' => round((float) $brokerageRows->sum('brokerage_amount'), 2),
+                'paidTotal' => round((float) $brokerageRows->sum('brokerage_paid'), 2),
+                'dueTotal' => round((float) $brokerageRows->sum('brokerage_due'), 2),
+                'preview' => $request->boolean('preview'),
+            ]);
         }
         $partyJournalBalances = JournalLine::query()
             ->join('chart_accounts', 'chart_accounts.id', '=', 'journal_lines.chart_account_id')
@@ -491,6 +474,60 @@ class AccountsReportController extends Controller
         return 'Contract '.$contract->contract_number.' has only '.number_format(max(0, $remaining), 3)
             .' bags remaining, but this D.O. issues '.number_format((float) $entry->quantity, 3)
             .' bags. Edit the D.O. quantity before confirming.';
+    }
+
+    /**
+     * Brokerage earned on completed (confirmed and lifted) sale vouchers at the contract's
+     * brokerage rate. Posted payments to each broker are applied oldest-first across all
+     * brokerage earned up to the end date, so a row is only "paid" by money actually paid.
+     *
+     * @return Collection<int, BusinessEntry>
+     */
+    private function brokerageRows(CarbonInterface $from, CarbonInterface $to, ?int $brokerId, string $paidFilter): Collection
+    {
+        $contracts = BusinessEntry::query()->where('page', 'sale-contract')->whereNotNull('contract_number')
+            ->whereNotNull('broker_id')->with('broker')->get()->keyBy('contract_number');
+        $rows = BusinessEntry::query()->where('page', 'sale-voucher')->whereNotNull('confirmed_at')->where('lifted', true)
+            ->whereIn('contract_number', $contracts->keys())
+            ->whereDate('entry_date', '<=', $to->toDateString())
+            ->with('party')->orderBy('entry_date')->orderBy('id')->get()
+            ->map(function (BusinessEntry $entry) use ($contracts): BusinessEntry {
+                $contract = $contracts->get($entry->contract_number);
+                $rate = round((float) $contract->brokerage, 2);
+                $entry->setAttribute('contract_id', $contract->id);
+                $entry->setAttribute('broker_id', $contract->broker_id);
+                $entry->setRelation('broker', $contract->broker);
+                $entry->setAttribute('brokerage_rate', $rate);
+                $entry->setAttribute('brokerage_amount', round((float) $entry->quantity * $rate, 2));
+
+                return $entry;
+            })
+            ->filter(fn (BusinessEntry $entry): bool => $entry->brokerage_amount > 0 && (! $brokerId || (int) $entry->broker_id === $brokerId))
+            ->values();
+
+        $paidByBroker = BusinessEntry::query()->where('page', 'cash-payment')->where('posted', true)
+            ->whereIn('party_id', $rows->pluck('broker_id')->unique())
+            ->whereDate('entry_date', '<=', $to->toDateString())
+            ->get()->groupBy('party_id')->map(fn ($payments): float => (float) $payments->sum('amount'));
+        $rows->groupBy('broker_id')->each(function (Collection $brokerRows, int|string $id) use ($paidByBroker): void {
+            $remaining = (float) ($paidByBroker[$id] ?? 0);
+            foreach ($brokerRows as $row) {
+                $applied = round(min($remaining, (float) $row->brokerage_amount), 2);
+                $remaining -= $applied;
+                $row->setAttribute('brokerage_paid', $applied);
+                $row->setAttribute('brokerage_due', round((float) $row->brokerage_amount - $applied, 2));
+            }
+        });
+
+        return $rows
+            ->filter(fn (BusinessEntry $row): bool => $row->entry_date->gte($from->copy()->startOfDay()))
+            ->filter(fn (BusinessEntry $row): bool => match ($paidFilter) {
+                'yes' => $row->brokerage_due <= 0,
+                'no' => $row->brokerage_due > 0,
+                default => true,
+            })
+            ->sortBy(fn (BusinessEntry $row): array => [$row->broker?->name, $row->entry_date->format('Y-m-d'), $row->id])
+            ->values();
     }
 
     /**
