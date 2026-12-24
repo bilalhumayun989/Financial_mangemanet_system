@@ -141,6 +141,7 @@
               <div class="pt-field full">
                 <label for="name">Name <span style="color:#dc2626">*</span></label>
                 <input class="pt-input" id="name" name="name" required maxlength="150" value="{{ old('name') }}" autocomplete="name">
+                <small id="brokerage-hint" style="font-size:11px;color:#64748b">Tip: type <strong>b.Ali</strong> to open Ali's separate brokerage account (B.Ali) under Brokery Khata.</small>
                 @error('name')<span class="pt-err">{{ $message }}</span>@enderror
               </div>
               <div class="pt-field">
@@ -222,12 +223,13 @@
             </span>
             <span class="pt-badges">
               <span class="pt-badge">{{ $party->type }}</span>
-              @if($party->brokerAccount)<span class="pt-badge pt-badge-broker">Broker</span>@endif
+              @if($party->brokerAccount)<span class="pt-badge pt-badge-broker" title="Separate brokerage account">{{ $party->brokerAccount->name }} · {{ $party->brokerAccount->account_code }}</span>@endif
               @if($party->chartAccount && !$party->chartAccount->is_active)<span class="pt-badge pt-badge-broker">Inactive</span>@endif
             </span>
           </button>
           <div class="pt-party-links" aria-label="Reports for {{ $party->name }}">
             <a href="{{ route('accounts.report',['report'=>'selected-ledger','party_id'=>$party->id,'preview'=>1]) }}">Main Ledger</a>
+            @if($party->brokerAccount)<a href="{{ route('accounts.report',['report'=>'selected-ledger','party_id'=>$party->brokerAccount->id,'preview'=>1]) }}">Brokerage Ledger</a>@endif
             <a href="{{ route('accounts.report',['report'=>'trial-balance','party_id'=>$party->id]) }}">Trial Balance</a>
           </div>
           </div>
@@ -249,6 +251,21 @@ let selectedParty=null,focusedField=null,suppressEscape=false;
 function syncPartyType(){const type=accountCode.selectedOptions[0]?.dataset.partyType||'';partyType.value=type;brokerField.hidden=!type||type==='Broker';if(type==='Broker')brokerCheckbox.checked=false}
 function clearParty(){selectedParty=null;form.action='{{ route('parties.store') }}';methodField.value='POST';partyId.value='';saveButton.textContent='Save Party';deleteButton.hidden=true;[...accountCode.options].filter(option=>option.dataset.existingCode).forEach(option=>option.remove());accountCode.disabled=false;fields.forEach(f=>f.value='');partyType.value='';brokerField.hidden=true;brokerCheckbox.checked=false;document.querySelectorAll('.pt-party').forEach(b=>b.classList.remove('selected'));fields[0].focus()}
 accountCode.addEventListener('change',syncPartyType);
+const nameInput=document.getElementById('name'),brokerageHint=document.getElementById('brokerage-hint');
+const brokerageHintText=brokerageHint.innerHTML;
+function syncBrokerageShortcut(){
+  const match=!selectedParty&&/^\s*b\.\s*(\S.*)$/i.exec(nameInput.value);
+  accountCode.required=!match;
+  accountCode.disabled=Boolean(match)||Boolean(selectedParty);
+  if(match){brokerageHint.textContent=`Saving opens the brokerage account B.${match[1].trim()} for party "${match[1].trim()}" — its code is assigned automatically from Brokery Khata (26001-26999).`;brokerageHint.style.color='#0f766e'}
+  else{brokerageHint.innerHTML=brokerageHintText;brokerageHint.style.color='#64748b'}
+}
+nameInput.addEventListener('input',syncBrokerageShortcut);
+document.getElementById('new-button').addEventListener('click',()=>setTimeout(syncBrokerageShortcut));
+nameInput.addEventListener('keydown',event=>{
+  if(event.key!=='Enter'||selectedParty||!/^\s*b\.\s*\S/i.test(nameInput.value))return;
+  event.preventDefault();event.stopImmediatePropagation();form.requestSubmit();
+});
 
 document.querySelectorAll('.pt-party').forEach(button=>button.addEventListener('click',()=>{
   const p=JSON.parse(button.dataset.party);selectedParty=p;

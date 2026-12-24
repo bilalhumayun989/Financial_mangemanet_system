@@ -118,7 +118,7 @@
           <input type="hidden" id="party_id" name="party_id" value="{{ old('party_id') }}">
           <small class="pv-help">Choose a supplier, or leave blank to post to Unassigned Purchase Payable.</small>
         </div>
-        <div class="pv-field span2 pv-autocomplete"><label for="broker-search">Broker</label><input class="purchase-focus" id="broker-search" role="combobox" aria-autocomplete="list" aria-controls="broker-options" aria-expanded="false" value="{{ $oldBroker?->account_code ? $oldBroker->account_code.' · '.$oldBroker->name : $oldBroker?->name }}" placeholder="Type broker name or account code" autocomplete="off"><div class="pv-options" id="broker-options" role="listbox" hidden></div><input type="hidden" id="broker_id" name="broker_id" value="{{ old('broker_id') }}"><small class="pv-help">Loaded from the contract; optional for direct purchases.</small></div>
+        <div class="pv-field span2 pv-autocomplete"><label for="broker-search">Broker</label><input class="purchase-focus" id="broker-search" role="combobox" aria-autocomplete="list" aria-controls="broker-options" aria-expanded="false" data-brokerage-shortcut data-brokerage-target="broker_id" value="{{ $oldBroker?->account_code ? $oldBroker->account_code.' · '.$oldBroker->name : $oldBroker?->name }}" placeholder="Broker name, code, or b.Ali" autocomplete="off"><div class="pv-options" id="broker-options" role="listbox" hidden></div><input type="hidden" id="broker_id" name="broker_id" value="{{ old('broker_id') }}"><small class="pv-help">Loaded from the contract; optional for direct purchases.</small></div>
         <div class="pv-field span2"><label>Invoice Number</label><input class="purchase-focus" id="inventory_number" name="inventory_number" maxlength="60" value="{{ old('inventory_number') }}"><small class="pv-help">Supplier's invoice reference number.</small></div>
         <div class="pv-field span2"><label>Invoice Name</label><input class="purchase-focus" id="invoice_name" name="invoice_name" maxlength="150" value="{{ old('invoice_name') }}"><small class="pv-help">Name shown on the supplier invoice.</small></div>
         <div class="pv-field span2"><label>Invoice Sold To</label><input class="purchase-focus" id="sold_to" name="sold_to" maxlength="150" value="{{ old('sold_to') }}"><small class="pv-help">Customer or business the invoice is sold to.</small></div>
@@ -150,6 +150,7 @@
   </form>
   <x-yarn-quality-lookup :qualities="$yarnQualities" />
   <x-entry-history :entries="$entries" />
+  <x-brokerage-shortcut :brokers="$brokers" />
   <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
 </div>
 
@@ -358,6 +359,7 @@
     onClear:()=>{brokerId.value=''},
     entity:'Broker',
   });
+  brokerSearch.addBroker=broker=>{brokers.push(broker);brokerAutocomplete.setSelected(broker);form.dataset.dirty='true'};
   function calc(){const q=document.getElementById('quantity').value,p=document.getElementById('unit_price').value;if(!q||!p){amount.value='';return}const base=(Number(q)||0)*(Number(p)||0),pct=Number(document.getElementById('tax_percent').value)||0,tax=Math.round(base*pct)/100;amount.value=(base+tax).toFixed(2)}
   function loadContract(contract,preserveReceived=false){
     const quantity=document.getElementById('quantity');

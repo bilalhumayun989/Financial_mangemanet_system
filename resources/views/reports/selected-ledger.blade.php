@@ -79,7 +79,7 @@
           <option value="">Select account</option>
           @foreach($parties as $party)
           <option value="{{ $party->id }}" @selected($selectedParty?->id===$party->id)>
-            {{ $party->name }} · {{ $party->account_code ?: $party->id }}@if($party->main_party_id) · Broker Commission @endif
+            {{ $party->name }} · {{ $party->account_code ?: $party->id }}@if($party->main_party_id) · Brokerage A/C @elseif($party->brokerAccount) · with brokerage A/C @endif
           </option>
           @endforeach
         </select>
@@ -103,7 +103,7 @@
       A/C {{ $selectedParty->account_code ?: $selectedParty->id }}
       <span>{{ $selectedParty->name }} · {{ $selectedParty->type }} · Opening Balance Rs {{ number_format((float)$openingBalance,2) }}</span>
       @if($selectedParty->brokerAccount)
-      <span>Combined view includes broker commission A/C {{ $selectedParty->brokerAccount->account_code ?: $selectedParty->brokerAccount->id }}.</span>
+      <span>Combined view includes brokerage A/C {{ $selectedParty->brokerAccount->account_code ?: $selectedParty->brokerAccount->id }} ({{ $selectedParty->brokerAccount->name }}).</span>
       @endif
     </div>
     <div class="sl-scroll">
@@ -114,7 +114,7 @@
           <tr>
             <td>{{ $from->format('d/m/Y') }}</td>
             <td>Opening</td>
-            <td>{{ $selectedParty->main_party_id?'Broker commission':'Main ledger' }}</td>
+            <td>{{ $selectedParty->brokerAccount ? 'Main + brokerage' : ($selectedParty->main_party_id ? 'Brokerage A/C' : 'Main A/C') }}</td>
             <td>Opening balance brought forward</td>
             <td class="num">—</td>
             <td class="num">—</td>
@@ -145,7 +145,7 @@
         </tfoot>
       </table>
     </div>
-    <p class="sl-hint">Debit = amount owed by party · Credit = amount owed to party · Dr/Cr indicates the closing position.</p>
+    <p class="sl-hint">Debit = amount owed by party · Credit = amount owed to party · Dr/Cr indicates the closing position. Shows posted entries only (posted or confirmed in the Day Book), so it always matches the Trial Balance.</p>
     @else
     <div style="text-align:center;color:#94a3b8;font-style:italic;padding:40px">Choose an account to show its ledger.</div>
     @endif

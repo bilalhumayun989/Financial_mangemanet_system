@@ -143,7 +143,7 @@
       </table>
     </div>
   </div>
-  <p class="rp-hint">Party balances use opening balances, sale and purchase vouchers, and linked cash entries for the selected date range.</p>
+  <p class="rp-hint">Sales, purchases and cash columns show activity for the selected dates. Balances come from posted journals up to the end date, the same figures as the Main Ledger and Trial Balance.</p>
 
   @elseif(in_array($reportKey,['income-statement','balance-sheet','asset-management']))
     @if($reportKey==='income-statement')

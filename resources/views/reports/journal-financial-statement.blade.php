@@ -41,16 +41,25 @@
     <form class="fs-filter" method="get">
       <div class="fs-field"><label for="from">From date</label><input id="from" name="from" type="date" value="{{ $from?->toDateString() }}"></div>
       <div class="fs-field"><label for="to">To date / as of</label><input id="to" name="to" type="date" value="{{ $to->toDateString() }}"></div>
+      @if($trialBalanceParty ?? null)<input type="hidden" name="party_id" value="{{ $trialBalanceParty->id }}">@endif
       <button class="fs-btn primary" type="submit">Run Report</button>
+      @if($trialBalanceParty ?? null)<a class="fs-btn" href="{{ route('accounts.report',['report'=>'trial-balance','from'=>$from?->toDateString(),'to'=>$to->toDateString()]) }}">Show all accounts</a>@endif
     </form>
   </section>
 
   <section class="fs-card">
     @if($reportKey==='trial-balance')
+      @if($trialBalanceParty ?? null)
+        <p class="fs-note" style="margin:0 0 12px">Showing {{ $trialBalanceParty->name }} only — main A/C {{ $trialBalanceParty->account_code }}@if($trialBalanceParty->brokerAccount) and brokerage A/C {{ $trialBalanceParty->brokerAccount->account_code }} ({{ $trialBalanceParty->brokerAccount->name }})@endif.</p>
+      @endif
       <div class="fs-summary">
         <div class="fs-stat"><span>Debit</span><strong>Rs {{ number_format($totals['debit'],2) }}</strong></div>
         <div class="fs-stat"><span>Credit</span><strong>Rs {{ number_format($totals['credit'],2) }}</strong></div>
+        @if($trialBalanceParty ?? null)
+        <div class="fs-stat"><span>Net balance</span><strong>Rs {{ number_format(abs($totals['difference']),2) }} {{ $totals['difference']<0?'Cr':'Dr' }}</strong></div>
+        @else
         <div class="fs-stat"><span>Difference</span><strong class="{{ $totals['difference']===0.0?'positive':'negative' }}">Rs {{ number_format(abs($totals['difference']),2) }}</strong></div>
+        @endif
       </div>
       <div class="fs-table-wrap"><table class="fs-table">
         <thead><tr><th>Code</th><th>Account</th><th>Category</th><th class="num">Debit (Rs)</th><th class="num">Credit (Rs)</th></tr></thead>

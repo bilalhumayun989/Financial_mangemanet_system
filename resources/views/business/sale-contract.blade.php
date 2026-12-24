@@ -114,7 +114,7 @@
         @php($oldBroker = $brokers->firstWhere('id',(int) old('broker_id')))
         <div class="sc-field sc-party-autocomplete">
           <label for="broker-search">Broker</label>
-          <input class="contract-focus" id="broker-search" role="combobox" aria-autocomplete="list" aria-controls="broker-options" aria-expanded="false" value="{{ $oldBroker?->account_code ? $oldBroker->account_code.' · '.$oldBroker->name : $oldBroker?->name }}" placeholder="Type broker name or account code" autocomplete="off">
+          <input class="contract-focus" id="broker-search" role="combobox" aria-autocomplete="list" aria-controls="broker-options" aria-expanded="false" data-brokerage-shortcut data-brokerage-target="broker_id" value="{{ $oldBroker?->account_code ? $oldBroker->account_code.' · '.$oldBroker->name : $oldBroker?->name }}" placeholder="Broker name, code, or b.Ali" autocomplete="off">
           <div class="sc-party-options" id="broker-options" role="listbox" hidden></div>
           <input type="hidden" id="broker_id" name="broker_id" value="{{ old('broker_id') }}">
         </div>
@@ -158,6 +158,7 @@
   </form>
   <x-yarn-quality-lookup :qualities="$yarnQualities" />
   <x-entry-history :entries="$entries" />
+  <x-brokerage-shortcut :brokers="$brokers" />
   <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
 </div>
 
@@ -282,6 +283,7 @@
   }
   const buyerAutocomplete=setupPartyAutocomplete(buyerSearch,buyerId,buyerOptions,buyers,'Buyer');
   const brokerAutocomplete=setupPartyAutocomplete(brokerSearch,brokerId,brokerOptions,brokers,'Broker');
+  brokerSearch.addBroker=broker=>{brokers.push(broker);brokerAutocomplete.setSelected(broker);form.dataset.dirty='true'};
   function calc(){const q=document.getElementById('quantity').value,p=document.getElementById('unit_price').value;if(!q||!p){document.getElementById('amount').value='';document.getElementById('contract-total-text').textContent='—';return}const t=Number(document.getElementById('tax_percent').value)||0,total=(Number(q)||0)*(Number(p)||0)*(1+t/100);document.getElementById('amount').value=total.toFixed(2);document.getElementById('contract-total-text').textContent='Rs '+total.toFixed(2)}
   calcFields.forEach(f=>f.addEventListener('input',calc));
   function clear(){selected=null;form.action='{{ route('business.store',$pageKey) }}';method.value='POST';save.textContent='Save Contract';del.hidden=true;form.reset();document.getElementById('contract_number').value='{{ $suggestedVoucherNumber }}';document.getElementById('entry_date').value='{{ now()->toDateString() }}';document.getElementById('tax_percent').value='';buyerAutocomplete.setSelected(null);brokerAutocomplete.setSelected(null);calc();form.dataset.dirty='false';focusFields[0]?.focus()}

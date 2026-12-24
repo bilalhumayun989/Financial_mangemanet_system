@@ -8,8 +8,11 @@ use App\Models\ChartAccount;
 use App\Models\JournalLine;
 use App\Models\Party;
 use App\Models\YarnQuality;
+use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -374,18 +377,22 @@ class AccountsReportController extends Controller
 
             return view('reports.monthly-brokerage', ['title' => self::REPORTS[$report], 'brokers' => $parties->where('type', 'Broker')->values(), 'brokerId' => $brokerId, 'from' => $from, 'to' => $to, 'paidFilter' => $paidFilter, 'brokerageRows' => $brokerageRows, 'brokerageTotal' => (float) $brokerageRows->sum('brokerage_amount'), 'dueTotal' => (float) $brokerageRows->sum('brokerage_due'), 'preview' => $request->boolean('preview')]);
         }
-        $partyRows = $parties->map(function (Party $party) use ($entries) {
+        $partyJournalBalances = JournalLine::query()
+            ->join('chart_accounts', 'chart_accounts.id', '=', 'journal_lines.chart_account_id')
+            ->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
+            ->whereNotNull('chart_accounts.party_id')
+            ->when($to, fn ($query) => $query->whereDate('journal_entries.entry_date', '<=', $to->toDateString()))
+            ->groupBy('chart_accounts.party_id')
+            ->selectRaw('chart_accounts.party_id as party_id, SUM(journal_lines.debit) - SUM(journal_lines.credit) as net_debit')
+            ->pluck('net_debit', 'party_id');
+        $partyRows = $parties->map(function (Party $party) use ($entries, $partyJournalBalances) {
             $partyEntries = $entries->where('party_id', $party->id);
             $sales = (float) $partyEntries->where('page', 'sale-voucher')->sum('amount');
             $purchases = (float) $partyEntries->where('page', 'purchase-voucher')->sum('amount');
             $cashIn = (float) $partyEntries->whereIn('page', ['cash-detail', 'cash-receipt'])->filter(fn ($e) => in_array($e->page, ['cash-receipt']) || in_array(strtolower((string) $e->entry_type), ['cash in', 'receipt', 'deposit'], true))->sum('amount');
             $cashOut = (float) $partyEntries->whereIn('page', ['cash-detail', 'cash-payment'])->filter(fn ($e) => in_array($e->page, ['cash-payment']) || in_array(strtolower((string) $e->entry_type), ['cash out', 'payment', 'withdrawal'], true))->sum('amount');
             $opening = (float) $party->opening_balance;
-            $balance = match ($party->type) {
-                'Supplier' => -($opening + $purchases - $cashOut),
-                'Buyer' => $opening + $sales - $cashIn,
-                default => $opening,
-            };
+            $balance = round((float) ($partyJournalBalances[$party->id] ?? 0), 2);
 
             return ['party' => $party, 'opening' => $opening, 'sales' => $sales, 'purchases' => $purchases, 'cash_in' => $cashIn, 'cash_out' => $cashOut, 'balance' => $balance, 'debit' => max(0, $balance), 'credit' => max(0, -$balance)];
         });
@@ -396,41 +403,15 @@ class AccountsReportController extends Controller
             $partyRows = $partyRows->filter(fn ($row) => $row['party']->id === $trialBalanceParty->id)->values();
         }
         $selectedParty = $request->filled('party_id') ? $parties->firstWhere('id', (int) $request->party_id) : null;
-        $ledgerEntries = collect();
         $ledgerAccounts = $selectedParty
             ? collect([$selectedParty, $selectedParty->brokerAccount])->filter()->values()
             : collect();
-        $ledgerAccountIds = $ledgerAccounts->pluck('id');
-        $ledgerAccountById = $ledgerAccounts->keyBy('id');
-        $openingBalance = (float) $ledgerAccounts->sum(fn (Party $account) => $account->type === 'Supplier'
-            ? -(float) $account->opening_balance
-            : (float) $account->opening_balance);
-        if ($selectedParty && $from && in_array($report, ['selected-ledger', 'selected-ledger-cash-flow'], true)) {
-            $before = BusinessEntry::whereIn('party_id', $ledgerAccountIds)
-                ->where(fn ($query) => $query->where('page', '!=', 'sale-voucher')->orWhereNotNull('confirmed_at'))
-                ->whereDate('entry_date', '<', $from->toDateString())->get();
-            foreach ($before as $entry) {
-                $account = $ledgerAccountById->get($entry->party_id, $selectedParty);
-                $openingBalance += $this->ledgerEffect($entry, $account);
-            }
-        }
-        $running = $openingBalance;
-        if ($selectedParty) {
-            $ledgerEntries = $entries->whereIn('party_id', $ledgerAccountIds)
-                ->when($report === 'selected-ledger-cash-flow', fn ($rows) => $rows->whereIn('page', ['cash-detail', 'cash-payment', 'cash-receipt']))
-                ->sortBy(fn ($entry) => [$entry->entry_date->format('Y-m-d'), $entry->id])->values()->map(function ($entry) use (&$running, $ledgerAccountById, $selectedParty) {
-                    $account = $ledgerAccountById->get($entry->party_id, $selectedParty);
-                    $effect = $this->ledgerEffect($entry, $account);
-                    $running += $effect;
-                    $entry->setAttribute('ledger_effect', $effect);
-                    $entry->setAttribute('running_balance', $running);
-                    $entry->setAttribute('ledger_account_label', $account->main_party_id ? 'Broker commission' : 'Main ledger');
-
-                    return $entry;
-                });
-        }
 
         if (in_array($report, ['selected-ledger', 'selected-ledger-cash-flow'], true)) {
+            [$openingBalance, $ledgerEntries] = $selectedParty
+                ? $this->journalLedger($ledgerAccounts, $from, $to, $report === 'selected-ledger-cash-flow')
+                : [0.0, collect()];
+
             return view('reports.selected-ledger', [
                 'reportKey' => $report, 'title' => self::REPORTS[$report], 'parties' => $parties,
                 'selectedParty' => $selectedParty, 'from' => $from, 'to' => $to, 'ledgerEntries' => $ledgerEntries,
@@ -461,7 +442,7 @@ class AccountsReportController extends Controller
 
         return view('reports.accounts', [
             'reportKey' => $report, 'title' => self::REPORTS[$report], 'parties' => $parties, 'partyRows' => $partyRows,
-            'entries' => $entries, 'ledgerEntries' => $ledgerEntries, 'selectedParty' => $selectedParty, 'from' => $from, 'to' => $to, 'totals' => $totals,
+            'entries' => $entries, 'ledgerEntries' => collect(), 'selectedParty' => $selectedParty, 'from' => $from, 'to' => $to, 'totals' => $totals,
             'startCode' => $startCode, 'endCode' => $endCode, 'chartPreview' => $chartPreview, 'trialBalanceParty' => $trialBalanceParty,
         ]);
     }
@@ -512,20 +493,65 @@ class AccountsReportController extends Controller
             .' bags. Edit the D.O. quantity before confirming.';
     }
 
-    private function ledgerEffect(BusinessEntry $entry, Party $party): float
+    /**
+     * Ledger lines for a party's main account and its brokerage account, read from
+     * posted journals so the ledger always agrees with the trial balance.
+     *
+     * @param  Collection<int, Party>  $ledgerParties
+     * @return array{0: float, 1: Collection<int, object>}
+     */
+    private function journalLedger(Collection $ledgerParties, ?CarbonInterface $from, ?CarbonInterface $to, bool $cashOnly): array
     {
-        $amount = (float) $entry->amount;
+        $accounts = ChartAccount::query()->whereIn('party_id', $ledgerParties->pluck('id'))->get()->keyBy('id');
+        $partiesById = $ledgerParties->keyBy('id');
+        $lines = JournalLine::query()
+            ->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
+            ->leftJoin('business_entries', 'business_entries.id', '=', 'journal_entries.source_business_entry_id')
+            ->whereIn('journal_lines.chart_account_id', $accounts->keys())
+            ->when($to, fn ($query) => $query->whereDate('journal_entries.entry_date', '<=', $to->toDateString()))
+            ->orderBy('journal_entries.entry_date')
+            ->orderBy('journal_entries.id')
+            ->orderBy('journal_lines.id')
+            ->get([
+                'journal_lines.chart_account_id',
+                'journal_lines.description as line_description',
+                'journal_lines.debit',
+                'journal_lines.credit',
+                'journal_entries.entry_date as journal_date',
+                'journal_entries.reference as journal_reference',
+                'journal_entries.description as journal_description',
+                'business_entries.page as source_page',
+                'business_entries.voucher_number as source_voucher_number',
+            ]);
 
-        return match ($entry->page) {
-            'sale-voucher' => $party->type === 'Buyer' ? $amount : 0,
-            'purchase-voucher' => $party->type === 'Supplier' ? -$amount : 0,
-            'cash-receipt' => -$amount,
-            'cash-payment' => $amount,
-            'cash-detail' => in_array(strtolower((string) $entry->entry_type), ['cash in', 'receipt', 'deposit'], true)
-                ? -$amount
-                : (in_array(strtolower((string) $entry->entry_type), ['cash out', 'payment', 'withdrawal'], true) ? $amount : 0),
-            default => 0,
-        };
+        $openingBalance = 0.0;
+        $rows = collect();
+        foreach ($lines as $line) {
+            $effect = round((float) $line->debit - (float) $line->credit, 2);
+            $date = Carbon::parse($line->journal_date);
+            if ($from && $date->lt($from->copy()->startOfDay())) {
+                $openingBalance += $effect;
+
+                continue;
+            }
+            if ($cashOnly && ! in_array($line->source_page, ['cash-detail', 'cash-payment', 'cash-receipt'], true)) {
+                continue;
+            }
+
+            $account = $accounts->get($line->chart_account_id);
+            $party = $partiesById->get($account?->party_id);
+            $rows->push((object) [
+                'entry_date' => $date,
+                'voucher_number' => $line->source_voucher_number ?: $line->journal_reference,
+                'reference' => $line->journal_reference,
+                'line_narration' => $line->line_description,
+                'description' => $line->journal_description,
+                'ledger_effect' => $effect,
+                'ledger_account_label' => ($party?->main_party_id ? 'Brokerage A/C ' : 'Main A/C ').($account?->code ?? ''),
+            ]);
+        }
+
+        return [round($openingBalance, 2), $rows];
     }
 
     private function journalFinancialReport(Request $request, string $report): View
@@ -549,7 +575,7 @@ class AccountsReportController extends Controller
         $accounts = ChartAccount::query()
             ->whereDoesntHave('children')
             ->with('party')
-            ->orderBy('code')
+            ->orderByRaw('LENGTH(code), code')
             ->get()
             ->map(function (ChartAccount $account) use ($balances): ChartAccount {
                 $balance = $balances->get($account->id);
@@ -562,14 +588,23 @@ class AccountsReportController extends Controller
                 return $account;
             });
 
+        $trialBalanceParty = null;
         if ($report === 'trial-balance') {
-            $rows = $accounts->map(function (ChartAccount $account): ChartAccount {
-                $net = (float) $account->report_net;
-                $account->setAttribute('balance_debit', max(0, $net));
-                $account->setAttribute('balance_credit', max(0, -$net));
+            $trialBalanceParty = $request->filled('party_id')
+                ? Party::query()->with('brokerAccount')->find((int) $request->query('party_id'))
+                : null;
+            $partyIds = $trialBalanceParty
+                ? collect([$trialBalanceParty->id, $trialBalanceParty->brokerAccount?->id])->filter()
+                : null;
+            $rows = $accounts
+                ->when($partyIds, fn ($rows) => $rows->filter(fn (ChartAccount $account): bool => $partyIds->contains($account->party_id))->values())
+                ->map(function (ChartAccount $account): ChartAccount {
+                    $net = (float) $account->report_net;
+                    $account->setAttribute('balance_debit', max(0, $net));
+                    $account->setAttribute('balance_credit', max(0, -$net));
 
-                return $account;
-            });
+                    return $account;
+                });
             $totalDebit = (float) $rows->sum('balance_debit');
             $totalCredit = (float) $rows->sum('balance_credit');
             $totals = [
@@ -646,6 +681,7 @@ class AccountsReportController extends Controller
             'to' => $to,
             'totals' => $totals,
             'categoryNames' => ChartAccount::CATEGORIES,
+            'trialBalanceParty' => $trialBalanceParty,
         ]);
     }
 }

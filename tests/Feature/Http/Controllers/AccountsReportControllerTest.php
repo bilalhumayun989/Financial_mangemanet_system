@@ -3,6 +3,7 @@
 namespace Tests\Feature\Http\Controllers;
 
 use App\Accounting\ChartAccountService;
+use App\Accounting\JournalPostingService;
 use App\Models\BusinessEntry;
 use App\Models\ChartAccount;
 use App\Models\Party;
@@ -217,40 +218,47 @@ class AccountsReportControllerTest extends TestCase
             ->assertSee('990.00');
     }
 
-    public function test_selected_ledger_combines_main_and_broker_commission_accounts(): void
+    public function test_selected_ledger_combines_main_and_brokerage_accounts_from_posted_journals(): void
     {
-        $mainParty = Party::create([
-            'type' => 'Buyer',
-            'name' => 'Hassan',
-            'account_code' => 'BUY-01',
-            'opening_balance' => 100,
-        ]);
-        $brokerAccount = $mainParty->brokerAccount()->create([
-            'type' => 'Broker',
-            'name' => 'Hassan',
-            'opening_balance' => 10,
-        ]);
-        BusinessEntry::create([
+        $this->post(route('parties.store'), ['name' => 'Hassan', 'account_code' => '23001', 'opening_balance' => '100', 'set_as_broker' => '1'])->assertRedirect();
+        $mainParty = Party::query()->where('name', 'Hassan')->sole();
+        $brokerAccount = $mainParty->brokerAccount;
+        $sale = BusinessEntry::create([
             'page' => 'sale-voucher',
             'entry_date' => '2026-12-01',
+            'voucher_number' => 'SV-LEDGER',
             'party_id' => $mainParty->id,
             'description' => 'Main account sale',
             'amount' => 200,
+            'posted' => true,
             'confirmed_at' => '2026-12-01 09:00:00',
         ]);
-        BusinessEntry::create([
+        app(JournalPostingService::class)->sync($sale);
+        $receipt = BusinessEntry::create([
             'page' => 'cash-receipt',
             'entry_date' => '2026-12-02',
             'party_id' => $mainParty->id,
             'description' => 'Main account receipt',
+            'payment_method' => 'Cash',
             'amount' => 50,
         ]);
-        BusinessEntry::create([
+        $this->post(route('reports.day-book.toggle-posted', $receipt))->assertRedirect();
+        $payment = BusinessEntry::create([
             'page' => 'cash-payment',
             'entry_date' => '2026-12-03',
             'party_id' => $brokerAccount->id,
-            'description' => 'Broker commission payment',
+            'description' => 'Brokerage payment to Hassan',
+            'payment_method' => 'Cash',
             'amount' => 20,
+        ]);
+        $this->post(route('reports.day-book.toggle-posted', $payment))->assertRedirect();
+        BusinessEntry::create([
+            'page' => 'cash-receipt',
+            'entry_date' => '2026-12-04',
+            'party_id' => $mainParty->id,
+            'description' => 'Unposted receipt',
+            'payment_method' => 'Cash',
+            'amount' => 999,
         ]);
 
         $response = $this->get(route('accounts.report', [
@@ -261,12 +269,79 @@ class AccountsReportControllerTest extends TestCase
             'preview' => 1,
         ]));
 
-        $response->assertOk();
-        $response->assertSee('Combined view includes broker commission A/C '.$brokerAccount->id);
-        $response->assertSee('Main ledger');
-        $response->assertSee('Broker commission');
-        $response->assertSee('280.00 Dr');
-        $response->assertSee('Main account sale');
-        $response->assertSee('Broker commission payment');
+        $response->assertOk()
+            ->assertSee('Combined view includes brokerage A/C 26001 (B.Hassan)')
+            ->assertSee('Main A/C 23001')
+            ->assertSee('Brokerage A/C 26001')
+            ->assertSee('100.00 Dr')
+            ->assertSee('270.00 Dr')
+            ->assertSee('Main account sale')
+            ->assertSee('Brokerage payment to Hassan')
+            ->assertDontSee('Unposted receipt');
+
+        $this->get(route('accounts.report', ['report' => 'trial-balance', 'party_id' => $mainParty->id]))
+            ->assertOk()
+            ->assertSee('Showing Hassan only')
+            ->assertSee('B.Hassan')
+            ->assertSee('Rs 270.00 Dr')
+            ->assertDontSee('Cash in Hand');
+    }
+
+    public function test_brokerage_commission_reaches_the_brokerage_ledger_and_trial_balance(): void
+    {
+        $this->post(route('parties.store'), ['name' => 'Ali', 'account_code' => '6001'])->assertRedirect();
+        $this->post(route('parties.store'), ['name' => 'b.ali'])->assertSessionHasNoErrors();
+        $brokerage = Party::query()->where('name', 'B.Ali')->sole();
+        $buyer = Party::create(['type' => 'Buyer', 'name' => 'Commission Buyer']);
+        $purchase = BusinessEntry::create([
+            'page' => 'purchase-voucher',
+            'entry_date' => '2026-12-01',
+            'party_id' => Party::query()->where('name', 'Ali')->value('id'),
+            'description' => 'Stock in',
+            'yarn_type' => 'Cotton 20s',
+            'quantity' => 10,
+            'unit_price' => 100,
+            'amount' => 1000,
+        ]);
+        $this->post(route('reports.day-book.toggle-posted', $purchase))->assertRedirect();
+        BusinessEntry::create([
+            'page' => 'sale-contract',
+            'entry_date' => '2026-12-01',
+            'contract_number' => 'SC-COMMISSION',
+            'party_id' => $buyer->id,
+            'broker_id' => $brokerage->id,
+            'description' => 'Commission contract',
+            'yarn_type' => 'Cotton 20s',
+            'quantity' => 10,
+            'unit_price' => 200,
+            'amount' => 2000,
+            'brokerage' => 5,
+        ]);
+        $sale = BusinessEntry::create([
+            'page' => 'sale-voucher',
+            'entry_date' => '2026-12-02',
+            'voucher_number' => 'SV-COMMISSION',
+            'party_id' => $buyer->id,
+            'contract_number' => 'SC-COMMISSION',
+            'description' => 'Commission sale',
+            'yarn_type' => 'Cotton 20s',
+            'quantity' => 4,
+            'unit_price' => 200,
+            'amount' => 800,
+            'posted' => true,
+            'confirmed_at' => '2026-12-02 09:00:00',
+        ]);
+        $this->post(route('reports.day-book.complete', $sale))->assertRedirect();
+
+        $this->get(route('accounts.report', ['report' => 'selected-ledger', 'party_id' => $brokerage->id, 'from' => '2026-12-01', 'to' => '2026-12-31', 'preview' => 1]))
+            ->assertOk()
+            ->assertSee('Brokerage commission payable')
+            ->assertSee('SV-COMMISSION')
+            ->assertSee('20.00 Cr');
+
+        $this->get(route('accounts.report', ['report' => 'trial-balance', 'party_id' => $brokerage->id]))
+            ->assertOk()
+            ->assertSee('26001')
+            ->assertSee('Rs 20.00 Cr');
     }
 }

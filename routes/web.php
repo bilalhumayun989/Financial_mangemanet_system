@@ -25,6 +25,7 @@ Route::post('/reports/day-book/{entry}/confirm', [AccountsReportController::clas
 Route::post('/reports/day-book/{entry}/complete', [AccountsReportController::class, 'completeDayBookEntry'])->name('reports.day-book.complete');
 Route::post('/parties', [PartyController::class, 'store'])->name('parties.store');
 Route::post('/parties/quick-create', [PartyController::class, 'quickStore'])->name('parties.quick-store');
+Route::post('/parties/brokerage-account', [PartyController::class, 'brokerageAccount'])->name('parties.brokerage-account');
 Route::put('/parties/{party}', [PartyController::class, 'update'])->name('parties.update');
 Route::delete('/parties/{party}', [PartyController::class, 'destroy'])->name('parties.destroy');
 Route::get('/business/{page}', [BusinessPageController::class, 'show'])->where('page', '[a-z0-9-]+')->name('business.page');

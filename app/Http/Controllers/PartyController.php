@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Accounting\ChartAccountService;
 use App\Models\BusinessEntry;
 use App\Models\ChartAccount;
-use App\Models\JournalEntry;
 use App\Models\Party;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -42,6 +41,15 @@ class PartyController extends Controller
 
     public function store(Request $request, ChartAccountService $accounts): RedirectResponse
     {
+        $mainPartyName = $this->brokerageShortcutName($request->input('name'));
+        if ($mainPartyName !== null) {
+            $brokerage = $this->openBrokerageAccount($mainPartyName, $accounts);
+
+            return redirect()->route('parties.index', ['type' => 'Broker'])
+                ->with('success', "{$brokerage->name} brokerage account is ready (A/C {$brokerage->account_code}).")
+                ->with('selected_party', $brokerage->main_party_id);
+        }
+
         $data = $this->validated($request, true);
         $accountCode = $data['account_code'];
         $type = $accounts->partyTypeForCode($accountCode);
@@ -60,6 +68,11 @@ class PartyController extends Controller
 
     public function quickStore(Request $request, ChartAccountService $accounts): JsonResponse
     {
+        $mainPartyName = $this->brokerageShortcutName($request->input('name'));
+        if ($mainPartyName !== null) {
+            return $this->partyJson($this->openBrokerageAccount($mainPartyName, $accounts));
+        }
+
         if ($request->filled('account_code')) {
             $data = $this->validated($request, true);
             $accountCode = $data['account_code'];
@@ -77,14 +90,72 @@ class PartyController extends Controller
             $party = $this->createParty($this->validated($request), $accounts);
         }
 
+        return $this->partyJson($party);
+    }
+
+    /**
+     * Find or create a main party's separate brokerage account from "b.ali" / "B. Ali" / "ali".
+     */
+    public function brokerageAccount(Request $request, ChartAccountService $accounts): JsonResponse
+    {
+        $validated = $request->validate(['name' => ['required', 'string', 'max:160']]);
+        $typedName = (string) $validated['name'];
+
+        return $this->partyJson($this->openBrokerageAccount($this->brokerageShortcutName($typedName) ?? trim($typedName), $accounts));
+    }
+
+    private function partyJson(Party $party): JsonResponse
+    {
         return response()->json([
             'party' => [
                 'id' => $party->id,
                 'name' => $party->name,
                 'type' => $party->type,
                 'account_code' => $party->account_code,
+                'main_party_id' => $party->main_party_id,
             ],
         ], 201);
+    }
+
+    /**
+     * "b.ali" or "B. Ali" means "the brokerage account of Ali"; returns "ali", or null for a normal name.
+     */
+    private function brokerageShortcutName(mixed $name): ?string
+    {
+        if (! is_string($name) || ! preg_match('/^\s*b\.\s*(\S.*)$/iu', $name, $matches)) {
+            return null;
+        }
+
+        return trim($matches[1]);
+    }
+
+    private function openBrokerageAccount(string $mainPartyName, ChartAccountService $accounts): Party
+    {
+        $mainParties = Party::query()
+            ->whereNull('main_party_id')
+            ->where('type', '!=', 'Broker')
+            ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim($mainPartyName))])
+            ->get();
+        if ($mainParties->isEmpty()) {
+            throw ValidationException::withMessages([
+                'name' => "No buyer or supplier named \"{$mainPartyName}\" was found. Save {$mainPartyName} first, then type b.{$mainPartyName} to open the brokerage account.",
+            ]);
+        }
+        if ($mainParties->count() > 1) {
+            throw ValidationException::withMessages([
+                'name' => "More than one party is named \"{$mainPartyName}\". Open the right party on the Parties page and tick \"Set as Broker\".",
+            ]);
+        }
+
+        $mainParty = $mainParties->first();
+
+        return DB::transaction(function () use ($mainParty, $accounts): Party {
+            $this->syncBrokerAccount($mainParty, true, $accounts);
+            $brokerage = $mainParty->brokerAccount()->firstOrFail();
+            $accounts->ensurePartyAccount($brokerage);
+
+            return $brokerage->fresh();
+        });
     }
 
     public function update(Request $request, Party $party, ChartAccountService $accounts): RedirectResponse
@@ -103,6 +174,7 @@ class PartyController extends Controller
             $party->refresh();
             $this->syncBrokerAccount($party, $setAsBroker, $accounts);
             $accounts->ensurePartyAccount($party);
+            $accounts->syncOpeningBalance($party);
             if ($party->brokerAccount) {
                 $accounts->ensurePartyAccount($party->brokerAccount);
             }
@@ -123,8 +195,9 @@ class PartyController extends Controller
                 ->whereIn('party_id', $partyIds)
                 ->orWhereIn('broker_id', $partyIds)
                 ->exists()
-                || JournalEntry::query()->whereIn('source_party_id', $partyIds)->exists()
-                || $accounts->contains(fn (ChartAccount $account): bool => $account->journalLines()->exists());
+                || $accounts->contains(fn (ChartAccount $account): bool => $account->journalLines()
+                    ->whereHas('journalEntry', fn ($journal) => $journal->whereNull('source_party_id'))
+                    ->exists());
 
             $accounts->each(fn (ChartAccount $account) => $account->update(['is_active' => false]));
             if ($hasActivity) {
@@ -152,6 +225,7 @@ class PartyController extends Controller
             $party = Party::create($data);
             $this->syncBrokerAccount($party, $setAsBroker, $accounts);
             $accounts->ensurePartyAccount($party, $accountCode);
+            $accounts->syncOpeningBalance($party);
             if ($party->brokerAccount) {
                 $accounts->ensurePartyAccount($party->brokerAccount);
             }
@@ -185,6 +259,14 @@ class PartyController extends Controller
         return $data;
     }
 
+    /**
+     * A party's brokerage account is named "B.<party name>" so it never looks like the main account.
+     */
+    private static function brokerageName(Party $party): string
+    {
+        return 'B.'.$party->name;
+    }
+
     private function syncBrokerAccount(Party $party, bool $setAsBroker, ChartAccountService $accounts): void
     {
         $brokerAccount = $party->brokerAccount()->first();
@@ -194,14 +276,14 @@ class PartyController extends Controller
 
         if ($setAsBroker) {
             if ($brokerAccount) {
-                $brokerAccount->update(['name' => $party->name]);
+                $brokerAccount->update(['name' => self::brokerageName($party)]);
 
                 return;
             }
 
             $party->brokerAccount()->create([
                 'type' => 'Broker',
-                'name' => $party->name,
+                'name' => self::brokerageName($party),
                 'opening_balance' => 0,
             ]);
 

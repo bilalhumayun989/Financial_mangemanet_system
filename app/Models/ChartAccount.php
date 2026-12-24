@@ -100,7 +100,19 @@ class ChartAccount extends Model
         'Buyer' => 'assets',
         'Supplier' => 'liabilities',
         'Broker' => 'liabilities',
+        self::BROKERAGE_LEDGER => 'liabilities',
     ];
+
+    /**
+     * Control type for a party's separate brokerage account (e.g. "B.Ali" for party Ali).
+     * These are Broker parties linked to a main party and live under Brokery Khata.
+     */
+    public const BROKERAGE_LEDGER = 'Brokerage';
+
+    /**
+     * Party types a user can pick a ledger code for directly.
+     */
+    public const SELECTABLE_PARTY_TYPES = ['Buyer', 'Supplier', 'Broker'];
 
     protected $fillable = [
         'code',

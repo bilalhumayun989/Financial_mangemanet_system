@@ -125,7 +125,7 @@
           @php($oldSupplier=$suppliers->firstWhere('id',(int) old('party_id')))
           @php($oldBroker=$brokers->firstWhere('id',(int) old('broker_id')))
           <div class="bp-field pc-autocomplete"><label for="supplier-search">Supplier *</label><input class="bp-input" id="supplier-search" role="combobox" aria-autocomplete="list" aria-controls="supplier-options" aria-expanded="false" required value="{{ $oldSupplier?->account_code ? $oldSupplier->account_code.' · '.$oldSupplier->name : $oldSupplier?->name }}" placeholder="Type supplier name or account code" autocomplete="off"><div class="pc-options" id="supplier-options" role="listbox" hidden></div><input type="hidden" id="party_id" name="party_id" value="{{ old('party_id') }}"></div>
-          <div class="bp-field pc-autocomplete"><label for="broker-search">Broker</label><input class="bp-input" id="broker-search" role="combobox" aria-autocomplete="list" aria-controls="broker-options" aria-expanded="false" value="{{ $oldBroker?->account_code ? $oldBroker->account_code.' · '.$oldBroker->name : $oldBroker?->name }}" placeholder="Type broker name or account code" autocomplete="off"><div class="pc-options" id="broker-options" role="listbox" hidden></div><input type="hidden" id="broker_id" name="broker_id" value="{{ old('broker_id') }}"></div>
+          <div class="bp-field pc-autocomplete"><label for="broker-search">Broker</label><input class="bp-input" id="broker-search" role="combobox" aria-autocomplete="list" aria-controls="broker-options" aria-expanded="false" data-brokerage-shortcut data-brokerage-target="broker_id" value="{{ $oldBroker?->account_code ? $oldBroker->account_code.' · '.$oldBroker->name : $oldBroker?->name }}" placeholder="Broker name, code, or b.Ali" autocomplete="off"><div class="pc-options" id="broker-options" role="listbox" hidden></div><input type="hidden" id="broker_id" name="broker_id" value="{{ old('broker_id') }}"></div>
           <div class="bp-field"><label>Supplier records</label><a class="pc-party-link" href="{{ route('parties.index',['type'=>'Supplier']) }}" target="_blank" rel="noopener">+ Add or view suppliers</a></div>
 
           <div class="pc-section-label">Yarn and pricing</div>
@@ -215,6 +215,7 @@
           }
           const supplierAutocomplete=setupPartySearch(supplierSearch,supplierId,supplierOptions,suppliers,'Supplier');
           const brokerAutocomplete=setupPartySearch(brokerSearch,brokerId,brokerOptions,brokers,'Broker');
+          brokerSearch.addBroker=broker=>{brokers.push(broker);brokerAutocomplete.setSelected(broker);form.dataset.dirty='true'};
           const oldSupplier=suppliers.find(party=>String(party.id)===String(supplierId.value));
           const oldBroker=brokers.find(party=>String(party.id)===String(brokerId.value));
           if(oldSupplier)supplierAutocomplete.setSelected(oldSupplier);
@@ -247,6 +248,7 @@
       </form>
       <x-yarn-quality-lookup :qualities="$yarnQualities" />
       <x-entry-history :entries="$entries" />
+      <x-brokerage-shortcut :brokers="$brokers" />
       <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
       <p class="bp-hint">Enter moves to the next field. Enter on the last field saves. Esc leaves the field, then returns to the dashboard.</p>
     </div>

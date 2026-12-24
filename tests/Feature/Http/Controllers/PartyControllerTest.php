@@ -5,6 +5,7 @@ namespace Tests\Feature\Http\Controllers;
 use App\Accounting\ChartAccountService;
 use App\Models\BusinessEntry;
 use App\Models\ChartAccount;
+use App\Models\JournalEntry;
 use App\Models\Party;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -162,10 +163,11 @@ class PartyControllerTest extends TestCase
 
         $this->assertNotNull($brokerAccount);
         $this->assertSame('Broker', $brokerAccount->type);
-        $this->assertSame('Selected Broker', $brokerAccount->name);
+        $this->assertSame('B.Selected Broker', $brokerAccount->name);
         $this->assertSame($mainParty->id, $brokerAccount->main_party_id);
         $this->assertSame('6001', $mainParty->account_code);
-        $this->assertSame('5001', $brokerAccount->account_code);
+        $this->assertSame('26001', $brokerAccount->account_code);
+        $this->assertSame('26000', ChartAccount::query()->where('party_id', $brokerAccount->id)->sole()->parent->code);
         $this->assertDatabaseCount('parties', 3);
     }
 
@@ -291,7 +293,7 @@ class PartyControllerTest extends TestCase
 
         $this->assertDatabaseMissing('parties', ['id' => $brokerAccount->id]);
         $this->assertDatabaseHas('chart_accounts', [
-            'code' => '5001',
+            'code' => '26001',
             'party_id' => null,
             'is_active' => false,
         ]);
@@ -324,5 +326,71 @@ class PartyControllerTest extends TestCase
 
         $this->assertDatabaseHas('parties', ['id' => $mainParty->id, 'name' => 'Active Broker']);
         $this->assertDatabaseHas('parties', ['id' => $brokerAccount->id, 'main_party_id' => $mainParty->id]);
+    }
+
+    public function test_typing_b_dot_name_opens_that_partys_brokerage_account_under_brokery_khata(): void
+    {
+        $this->post(route('parties.store'), ['name' => 'Ali', 'account_code' => '23001'])->assertRedirect();
+        $ali = Party::query()->where('name', 'Ali')->sole();
+
+        $this->post(route('parties.store'), ['name' => 'b.ali'])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('parties.index', ['type' => 'Broker']));
+
+        $brokerage = $ali->brokerAccount()->sole();
+        $this->assertSame('B.Ali', $brokerage->name);
+        $this->assertSame('Broker', $brokerage->type);
+        $this->assertSame('26001', $brokerage->account_code);
+        $this->assertSame('23001', $ali->fresh()->account_code);
+        $brokerageLedger = ChartAccount::query()->where('party_id', $brokerage->id)->sole();
+        $this->assertSame('26000', $brokerageLedger->parent->code);
+        $this->assertSame('B.Ali', $brokerageLedger->name);
+
+        $this->post(route('parties.store'), ['name' => 'B. Ali'])->assertSessionHasNoErrors();
+        $this->assertSame(1, Party::query()->where('main_party_id', $ali->id)->count());
+    }
+
+    public function test_broker_boxes_open_a_brokerage_account_from_b_dot_name(): void
+    {
+        $this->post(route('parties.store'), ['name' => 'Bilal Traders', 'account_code' => '6001'])->assertRedirect();
+
+        $this->postJson(route('parties.brokerage-account'), ['name' => 'b.bilal traders'])
+            ->assertCreated()
+            ->assertJsonPath('party.name', 'B.Bilal Traders')
+            ->assertJsonPath('party.type', 'Broker')
+            ->assertJsonPath('party.account_code', '26001');
+
+        $this->postJson(route('parties.brokerage-account'), ['name' => 'b.nobody'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('name');
+    }
+
+    public function test_b_dot_name_is_rejected_when_the_main_party_name_is_ambiguous(): void
+    {
+        $this->post(route('parties.store'), ['name' => 'Usman', 'account_code' => '23001'])->assertRedirect();
+        $this->post(route('parties.store'), ['name' => 'Usman', 'account_code' => '6001'])->assertRedirect();
+
+        $this->post(route('parties.store'), ['name' => 'b.usman'])->assertSessionHasErrors('name');
+        $this->assertDatabaseMissing('parties', ['name' => 'B.Usman']);
+    }
+
+    public function test_opening_balance_is_posted_as_a_journal_and_kept_in_sync(): void
+    {
+        $this->post(route('parties.store'), ['name' => 'Opening Buyer', 'account_code' => '23001', 'opening_balance' => '500'])->assertRedirect();
+        $party = Party::query()->where('name', 'Opening Buyer')->sole();
+        $partyAccount = ChartAccount::query()->where('party_id', $party->id)->sole();
+        $capital = ChartAccount::query()->where('posting_role', 'owner_capital')->sole();
+
+        $journal = JournalEntry::query()->where('source_party_id', $party->id)->sole();
+        $this->assertDatabaseHas('journal_lines', ['journal_entry_id' => $journal->id, 'chart_account_id' => $partyAccount->id, 'debit' => 500, 'credit' => 0]);
+        $this->assertDatabaseHas('journal_lines', ['journal_entry_id' => $journal->id, 'chart_account_id' => $capital->id, 'debit' => 0, 'credit' => 500]);
+
+        $this->put(route('parties.update', $party), ['type' => 'Buyer', 'name' => 'Opening Buyer', 'opening_balance' => '-200'])->assertRedirect();
+        $this->assertDatabaseHas('journal_lines', ['journal_entry_id' => $journal->id, 'chart_account_id' => $partyAccount->id, 'debit' => 0, 'credit' => 200]);
+        $this->assertDatabaseCount('journal_lines', 2);
+
+        $this->put(route('parties.update', $party), ['type' => 'Buyer', 'name' => 'Opening Buyer', 'opening_balance' => '0'])->assertRedirect();
+        $this->assertDatabaseMissing('journal_entries', ['source_party_id' => $party->id]);
+        $this->assertDatabaseCount('journal_lines', 0);
     }
 }
