@@ -130,7 +130,7 @@
 
     <div class="sc-body">
       <div class="sc-line-fields">
-        <div class="sc-field"><label>Yarn SKU</label><input class="contract-focus" id="quality_code" name="quality_code" maxlength="40" data-yarn-quality-sku value="{{ old('quality_code') }}"></div>
+        <div class="sc-field"><label>Yarn SKU</label><input class="contract-focus" id="quality_code" name="quality_code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" data-yarn-quality-sku value="{{ old('quality_code') }}"></div>
         <div class="sc-field"><label>Description / Yarn Quality</label><input class="contract-focus" id="yarn_type" name="yarn_type" maxlength="100" data-yarn-quality-name value="{{ old('yarn_type') }}" placeholder="Yarn type / count"></div>
         <div class="sc-field"><label>Qty Narration *</label><input class="contract-focus" id="description" name="description" maxlength="200" required value="{{ old('description') }}" placeholder="Contracted yarn details"></div>
         <div class="sc-field"><label>Qty (bags) *</label><input class="contract-focus contract-calc" id="quantity" name="quantity" type="number" min="0.001" step="0.001" required value="{{ old('quantity') }}"></div>

@@ -31,7 +31,7 @@
       @csrf
       <div class="yq-form-grid">
         <div class="yq-field"><label for="new-quality-name">Yarn quality name</label><input id="new-quality-name" name="name" maxlength="100" value="{{ old('name') }}" placeholder="e.g. 30/1 Cotton" required></div>
-        <div class="yq-field"><label for="new-quality-sku">Unique Yarn SKU</label><input id="new-quality-sku" name="sku" maxlength="40" value="{{ old('sku') }}" placeholder="e.g. COT-30-001" required></div>
+        <div class="yq-field"><label for="new-quality-sku">Unique Yarn SKU</label><input id="new-quality-sku" name="sku" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" value="{{ old('sku') }}" placeholder="e.g. 1001" required></div>
         <button class="yq-btn primary" type="submit">Save Yarn SKU</button>
       </div>
     </form>
@@ -46,7 +46,7 @@
         @php($formId = 'quality-edit-'.$quality->id)
         <tr>
           <td><input form="{{ $formId }}" aria-label="Yarn quality name" name="name" maxlength="100" value="{{ $quality->name }}" required></td>
-          <td><input form="{{ $formId }}" class="yq-code" aria-label="Yarn SKU" name="sku" maxlength="40" value="{{ $quality->sku }}" required></td>
+          <td><input form="{{ $formId }}" class="yq-code" aria-label="Yarn SKU" name="sku" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" value="{{ $quality->sku }}" required></td>
           <td class="yq-uses">{{ $quality->business_entries_count }}</td>
           <td><form id="{{ $formId }}" method="post" action="{{ route('yarn-qualities.update',$quality) }}">@csrf @method('PUT')<button class="yq-btn" type="submit">Save changes</button></form></td>
         </tr>

@@ -194,7 +194,7 @@
         @endif
         <div class="bp-field"><label for="yarn_type">Yarn Quality</label><input class="bp-input" id="yarn_type" name="yarn_type" maxlength="100" @if($pageKey==='stock-inventory' || in_array($effect,['goods_in','goods_out','bags_in','bags_out'],true)) data-yarn-quality-name @endif value="{{ old('yarn_type') }}" placeholder="e.g. 30s Cotton"></div>
         @if($pageKey==='stock-inventory' || in_array($effect,['goods_in','goods_out','bags_in','bags_out'],true))
-          <div class="bp-field"><label for="quality_code">Yarn SKU</label><input class="bp-input" id="quality_code" name="quality_code" maxlength="40" data-yarn-quality-sku value="{{ old('quality_code') }}" placeholder="Auto from quality"></div>
+          <div class="bp-field"><label for="quality_code">Yarn SKU</label><input class="bp-input" id="quality_code" name="quality_code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" data-yarn-quality-sku value="{{ old('quality_code') }}" placeholder="Auto from quality"></div>
         @endif
         <div class="bp-field"><label for="quantity">Quantity / Bags{{ in_array($pageKey,['purchase-contract','delivery-order'],true)?' *':'' }}</label><input class="bp-input" id="quantity" name="quantity" type="number" step="0.001" min="0" @required(in_array($pageKey,['purchase-contract','delivery-order'],true)) value="{{ old('quantity') }}"></div>
         <div class="bp-field"><label for="unit_price">Unit Price{{ in_array($pageKey,['purchase-contract','delivery-order'],true)?' *':'' }}</label><input class="bp-input" id="unit_price" name="unit_price" type="number" step="0.01" min="0" @required(in_array($pageKey,['purchase-contract','delivery-order'],true)) value="{{ old('unit_price') }}"></div>

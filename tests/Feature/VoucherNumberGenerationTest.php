@@ -315,7 +315,7 @@ class VoucherNumberGenerationTest extends TestCase
             'broker_id' => $broker->id,
             'description' => 'Cotton purchase agreement',
             'yarn_type' => 'Cotton 30s',
-            'quality_code' => 'C30',
+            'quality_code' => '1030',
             'quantity' => 12,
             'unit_price' => 125,
         ];
@@ -327,7 +327,7 @@ class VoucherNumberGenerationTest extends TestCase
         $this->assertDatabaseHas('business_entries', [
             'id' => $contract->id,
             'reference' => 'PC-0001',
-            'quality_code' => 'C30',
+            'quality_code' => '1030',
             'amount' => 1500,
         ]);
         $this->assertDatabaseMissing('business_entries', [
@@ -653,7 +653,7 @@ class VoucherNumberGenerationTest extends TestCase
             'delivery_order_number' => 'DO-0001',
             'party_id' => $buyer->id,
             'quantity' => 10,
-            'quality_code' => 'C30',
+            'quality_code' => '1030',
             'yarn_type' => 'Cotton 30s',
             'unit_price' => 100,
             'amount' => 1000,
@@ -1018,7 +1018,7 @@ class VoucherNumberGenerationTest extends TestCase
             'entry_type' => 'Contract',
             'description' => 'Cotton 30s contract',
             'yarn_type' => 'Cotton 30s',
-            'quality_code' => 'C30',
+            'quality_code' => '1030',
             'quantity' => 10,
             'unit_price' => 100,
             'amount' => 1100,

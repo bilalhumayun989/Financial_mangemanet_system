@@ -61,7 +61,7 @@ class YarnQualityController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'name_key' => ['required', Rule::unique('yarn_qualities', 'name_key')->ignore($quality)],
-            'sku' => ['required', 'string', 'max:40', Rule::unique('yarn_qualities', 'sku')->ignore($quality)],
+            'sku' => ['required', 'regex:/^\d{4}$/', Rule::unique('yarn_qualities', 'sku')->ignore($quality)],
         ]);
         $data['is_active'] = true;
 

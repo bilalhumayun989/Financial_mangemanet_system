@@ -127,7 +127,7 @@
 
     <div class="pv-body">
       <div class="pv-line-fields">
-        <div class="pv-field"><label>Yarn SKU</label><input class="purchase-focus" id="quality_code" name="quality_code" maxlength="40" data-yarn-quality-sku value="{{ old('quality_code') }}"><small class="pv-help">Unique stock keeping unit for this quality.</small></div>
+        <div class="pv-field"><label>Yarn SKU</label><input class="purchase-focus" id="quality_code" name="quality_code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" data-yarn-quality-sku value="{{ old('quality_code') }}"><small class="pv-help">Unique four-digit stock keeping unit for this quality.</small></div>
         <div class="pv-field"><label>Yarn Quality</label><input class="purchase-focus" id="yarn_type" name="yarn_type" maxlength="100" data-yarn-quality-name value="{{ old('yarn_type') }}" placeholder="Yarn quality"><small class="pv-help">Choose a saved quality or enter a new one.</small></div>
         <div class="pv-field"><label>Description *</label><input class="purchase-focus" id="description" name="description" maxlength="200" required value="{{ old('description') }}"><small class="pv-help">Short description of this purchase.</small></div>
         <div class="pv-field"><label>Received Quantity *</label><input class="purchase-focus purchase-calc" id="quantity" name="quantity" type="number" step="0.001" min="0" required value="{{ old('quantity') }}"><small class="pv-help">Quantity received on this invoice.</small></div>

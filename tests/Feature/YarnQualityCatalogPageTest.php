@@ -31,15 +31,25 @@ class YarnQualityCatalogPageTest extends TestCase
     {
         $response = $this->post(route('yarn-qualities.store'), [
             'name' => '30/1 Cotton',
-            'sku' => 'COT-30-001',
+            'sku' => '1001',
         ]);
 
         $response->assertRedirect(route('yarn-qualities.index'));
         $this->assertDatabaseHas('yarn_qualities', [
             'name' => '30/1 Cotton',
             'name_key' => '30/1 cotton',
-            'sku' => 'COT-30-001',
+            'sku' => '1001',
         ]);
+    }
+
+    public function test_catalog_rejects_a_sku_that_is_not_four_digits(): void
+    {
+        $this->post(route('yarn-qualities.store'), [
+            'name' => '30/1 Cotton',
+            'sku' => 'COT-30-001',
+        ])->assertSessionHasErrors('sku');
+
+        $this->assertDatabaseCount('yarn_qualities', 0);
     }
 
     public function test_catalog_rejects_duplicate_quality_names_and_skus(): void
@@ -47,13 +57,13 @@ class YarnQualityCatalogPageTest extends TestCase
         YarnQuality::query()->create([
             'name' => '30/1 Cotton',
             'name_key' => '30/1 cotton',
-            'sku' => 'COT-30-001',
+            'sku' => '1001',
             'is_active' => true,
         ]);
 
         $this->post(route('yarn-qualities.store'), [
             'name' => '30/1 COTTON',
-            'sku' => 'COT-30-002',
+            'sku' => '1002',
         ])->assertSessionHasErrors('name_key');
 
         $this->post(route('yarn-qualities.store'), [
@@ -69,7 +79,7 @@ class YarnQualityCatalogPageTest extends TestCase
         $quality = YarnQuality::query()->create([
             'name' => '30/1 Cotton',
             'name_key' => '30/1 cotton',
-            'sku' => 'COT-30-001',
+            'sku' => '1001',
             'is_active' => true,
         ]);
         BusinessEntry::query()->create([
@@ -77,22 +87,22 @@ class YarnQualityCatalogPageTest extends TestCase
             'entry_date' => '2026-12-23',
             'description' => 'Cotton stock receipt',
             'yarn_type' => '30/1 Cotton',
-            'quality_code' => 'COT-30-001',
+            'quality_code' => '1001',
         ]);
 
         $response = $this->put(route('yarn-qualities.update', $quality), [
             'name' => '30/1 Combed Cotton',
-            'sku' => 'COT-COMB-30',
+            'sku' => '1003',
         ]);
 
         $response->assertRedirect(route('yarn-qualities.index'));
         $this->assertDatabaseHas('yarn_qualities', [
             'id' => $quality->id,
             'name' => '30/1 Combed Cotton',
-            'sku' => 'COT-COMB-30',
+            'sku' => '1003',
         ]);
         $this->assertDatabaseHas('business_entries', [
-            'quality_code' => 'COT-COMB-30',
+            'quality_code' => '1003',
             'yarn_type' => '30/1 Combed Cotton',
         ]);
     }

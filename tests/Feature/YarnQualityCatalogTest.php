@@ -17,17 +17,17 @@ class YarnQualityCatalogTest extends TestCase
             'entry_date' => '2026-12-23',
             'description' => 'Yarn stock receipt',
             'yarn_type' => '30/1 Cotton',
-            'quality_code' => 'COT-30-001',
+            'quality_code' => '1001',
         ]);
 
         $response->assertRedirect(route('business.page', 'stock-inventory'));
         $this->assertDatabaseHas('yarn_qualities', [
             'name' => '30/1 Cotton',
-            'sku' => 'COT-30-001',
+            'sku' => '1001',
         ]);
         $this->assertDatabaseHas('business_entries', [
             'yarn_type' => '30/1 Cotton',
-            'quality_code' => 'COT-30-001',
+            'quality_code' => '1001',
         ]);
     }
 
@@ -36,19 +36,19 @@ class YarnQualityCatalogTest extends TestCase
         YarnQuality::query()->create([
             'name' => '40/1 Cotton',
             'name_key' => '40/1 cotton',
-            'sku' => 'COT-40-001',
+            'sku' => '1003',
             'is_active' => true,
         ]);
 
         $response = $this->post(route('business.store', 'stock-inventory'), [
             'entry_date' => '2026-12-23',
             'description' => 'Yarn stock receipt',
-            'quality_code' => 'cot-40-001',
+            'quality_code' => '1003',
         ]);
 
         $response->assertRedirect(route('business.page', 'stock-inventory'));
         $this->assertSame('40/1 Cotton', BusinessEntry::query()->sole()->yarn_type);
-        $this->assertSame('COT-40-001', BusinessEntry::query()->sole()->quality_code);
+        $this->assertSame('1003', BusinessEntry::query()->sole()->quality_code);
     }
 
     public function test_duplicate_quality_names_and_skus_are_rejected(): void
@@ -56,7 +56,7 @@ class YarnQualityCatalogTest extends TestCase
         YarnQuality::query()->create([
             'name' => '30/1 Cotton',
             'name_key' => '30/1 cotton',
-            'sku' => 'COT-30-001',
+            'sku' => '1001',
             'is_active' => true,
         ]);
 
@@ -64,14 +64,14 @@ class YarnQualityCatalogTest extends TestCase
             'entry_date' => '2026-12-23',
             'description' => 'Duplicate name',
             'yarn_type' => '30/1 Cotton',
-            'quality_code' => 'COT-30-002',
+            'quality_code' => '1002',
         ])->assertSessionHasErrors('quality_code');
 
         $this->post(route('business.store', 'stock-inventory'), [
             'entry_date' => '2026-12-23',
             'description' => 'Duplicate SKU',
             'yarn_type' => '40/1 Cotton',
-            'quality_code' => 'COT-30-001',
+            'quality_code' => '1001',
         ])->assertSessionHasErrors('quality_code');
 
         $this->assertDatabaseCount('yarn_qualities', 1);
@@ -83,7 +83,7 @@ class YarnQualityCatalogTest extends TestCase
         YarnQuality::query()->create([
             'name' => '30/1 Cotton',
             'name_key' => '30/1 cotton',
-            'sku' => 'COT-30-001',
+            'sku' => '1001',
             'is_active' => true,
         ]);
 
@@ -95,7 +95,7 @@ class YarnQualityCatalogTest extends TestCase
 
         $entry = BusinessEntry::query()->sole();
         $this->assertSame('30/1 Cotton', $entry->yarn_type);
-        $this->assertSame('COT-30-001', $entry->quality_code);
+        $this->assertSame('1001', $entry->quality_code);
         $this->assertDatabaseCount('yarn_qualities', 1);
     }
 
@@ -104,7 +104,7 @@ class YarnQualityCatalogTest extends TestCase
         YarnQuality::query()->create([
             'name' => 'Old Quality',
             'name_key' => 'old quality',
-            'sku' => 'YRN-000007',
+            'sku' => '1006',
             'is_active' => true,
         ]);
 
@@ -114,8 +114,21 @@ class YarnQualityCatalogTest extends TestCase
             'yarn_type' => '20/1  Polyester',
         ])->assertRedirect(route('business.page', 'stock-inventory'));
 
-        $this->assertDatabaseHas('yarn_qualities', ['name' => '20/1 Polyester', 'sku' => 'YRN-000008']);
-        $this->assertDatabaseHas('business_entries', ['yarn_type' => '20/1 Polyester', 'quality_code' => 'YRN-000008']);
+        $this->assertDatabaseHas('yarn_qualities', ['name' => '20/1 Polyester', 'sku' => '1007']);
+        $this->assertDatabaseHas('business_entries', ['yarn_type' => '20/1 Polyester', 'quality_code' => '1007']);
+    }
+
+    public function test_yarn_sku_must_be_exactly_four_digits(): void
+    {
+        $this->post(route('business.store', 'stock-inventory'), [
+            'entry_date' => '2026-12-23',
+            'description' => 'Yarn stock receipt',
+            'yarn_type' => '30/1 Cotton',
+            'quality_code' => 'COT-30-001',
+        ])->assertSessionHasErrors('quality_code');
+
+        $this->assertDatabaseCount('yarn_qualities', 0);
+        $this->assertDatabaseCount('business_entries', 0);
     }
 
     public function test_business_forms_share_quality_names_and_sku_choices(): void
@@ -123,7 +136,7 @@ class YarnQualityCatalogTest extends TestCase
         YarnQuality::query()->create([
             'name' => '52/1 Cotton',
             'name_key' => '52/1 cotton',
-            'sku' => 'COT-52-001',
+            'sku' => '1004',
             'is_active' => true,
         ]);
 
@@ -133,7 +146,7 @@ class YarnQualityCatalogTest extends TestCase
             $response->assertOk();
             $response->assertSee('data-yarn-quality-name', false);
             $response->assertSee('data-yarn-quality-sku', false);
-            $response->assertSee('COT-52-001', false);
+            $response->assertSee('1004', false);
             $response->assertSee('52/1 Cotton', false);
         }
     }
@@ -145,7 +158,7 @@ class YarnQualityCatalogTest extends TestCase
             'entry_date' => '2026-12-23',
             'description' => 'Yarn purchase',
             'yarn_type' => '60/1 Cotton',
-            'quality_code' => 'COT-60-001',
+            'quality_code' => '1005',
             'quantity' => 4,
             'unit_price' => 100,
             'amount' => 400,
@@ -155,7 +168,7 @@ class YarnQualityCatalogTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Yarn SKU');
-        $response->assertSee('COT-60-001');
+        $response->assertSee('1005');
         $response->assertSee('60/1 Cotton');
     }
 }

@@ -16,6 +16,12 @@ class YarnQualityCatalog
         $name = self::normalizeName((string) ($data['yarn_type'] ?? ''));
         $sku = self::normalizeSku((string) ($data['quality_code'] ?? ''));
 
+        if ($sku !== '' && preg_match('/^\d{4}$/', $sku) !== 1) {
+            throw ValidationException::withMessages([
+                'quality_code' => 'Yarn SKU must contain exactly four digits.',
+            ]);
+        }
+
         if ($name === '' && $sku === '') {
             return $data;
         }
@@ -80,15 +86,15 @@ class YarnQualityCatalog
 
     private function nextSku(): string
     {
-        $sequence = (int) YarnQuality::query()
-            ->where('sku', 'like', 'YRN-%')
-            ->pluck('sku')
-            ->map(fn (string $sku): int => preg_match('/^YRN-(\d+)$/', $sku, $matches) ? (int) $matches[1] : 0)
-            ->max() + 1;
-        do {
-            $sku = 'YRN-'.str_pad((string) $sequence++, 6, '0', STR_PAD_LEFT);
-        } while (YarnQuality::query()->where('sku', $sku)->exists());
+        for ($sequence = 1000; $sequence <= 9999; $sequence++) {
+            $sku = str_pad((string) $sequence, 4, '0', STR_PAD_LEFT);
+            if (! YarnQuality::query()->where('sku', $sku)->exists()) {
+                return $sku;
+            }
+        }
 
-        return $sku;
+        throw ValidationException::withMessages([
+            'quality_code' => 'No four-digit yarn SKUs are available.',
+        ]);
     }
 }
