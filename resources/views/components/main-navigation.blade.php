@@ -262,6 +262,9 @@
             <span>{{ $item }}</span>
             @if($key)<span class="nav-drop-shortcut">Alt+{{ $key }}</span>@endif
           </a>
+          @if($slug==='chart-of-accounts')
+          <a class="nav-drop-item" role="menuitem" href="{{ route('yarn-qualities.index') }}"><span>Yarn Quality / SKU</span></a>
+          @endif
           @endforeach
 
           <a class="nav-drop-item" role="menuitem" href="{{ route('year-end.index') }}"><span>Year-end Profit &amp; Loss</span></a>

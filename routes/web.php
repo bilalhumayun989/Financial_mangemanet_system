@@ -5,6 +5,7 @@ use App\Http\Controllers\BusinessPageController;
 use App\Http\Controllers\ChartAccountController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PartyController;
+use App\Http\Controllers\YarnQualityController;
 use App\Http\Controllers\YearEndProfitDistributionController;
 use Illuminate\Support\Facades\Route;
 
@@ -15,6 +16,9 @@ Route::post('/reports/year-end-profit-distribution/close', [YearEndProfitDistrib
 Route::post('/reports/year-end-profit-distribution/{yearEndClose}/reopen', [YearEndProfitDistributionController::class, 'reopen'])->name('year-end.reopen');
 Route::post('/accounts/chart-of-accounts', [ChartAccountController::class, 'store'])->name('chart-accounts.store');
 Route::put('/accounts/chart-of-accounts/{chartAccount}', [ChartAccountController::class, 'update'])->name('chart-accounts.update');
+Route::get('/accounts/yarn-skus', [YarnQualityController::class, 'index'])->name('yarn-qualities.index');
+Route::post('/accounts/yarn-skus', [YarnQualityController::class, 'store'])->name('yarn-qualities.store');
+Route::put('/accounts/yarn-skus/{yarnQuality}', [YarnQualityController::class, 'update'])->name('yarn-qualities.update');
 Route::get('/reports/accounts/{report}', [AccountsReportController::class, 'show'])->where('report', '[a-z0-9-]+')->name('accounts.report');
 Route::post('/reports/day-book/{entry}/toggle-posted', [AccountsReportController::class, 'toggleDayBookPosted'])->name('reports.day-book.toggle-posted');
 Route::post('/reports/day-book/{entry}/confirm', [AccountsReportController::class, 'confirmDayBookEntry'])->middleware('throttle:5,1')->name('reports.day-book.confirm');
