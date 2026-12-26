@@ -10,6 +10,8 @@ Every money screen follows one rule: **you save an entry → it waits in the Day
 
 1. [Setup and running](#1-setup-and-running)
 2. [How everything connects](#2-how-everything-connects)
+   - [What changes what (cause → effect)](#what-changes-what-cause--effect)
+   - [Links between pages](#links-between-pages)
 3. [Keyboard: works on every page](#3-keyboard-works-on-every-page)
 4. [Top menu](#4-top-menu)
 5. [Page toolbar (under the menu)](#5-page-toolbar-under-the-menu)
@@ -94,6 +96,57 @@ flowchart LR
 | 4. Work complete | Day Book → **Mark work complete** | *Work complete* | Stock leaves the godown (cost of goods sold is booked) and the **broker's commission** is booked to the broker's account. |
 
 All other entries (purchase, cash, journal, expenses) only need step 2: **Post** in the Day Book.
+
+### What changes what (cause → effect)
+
+What each action changes, and every page or report where you will then see it.
+
+| You do this | Where | What changes | Where it then shows up |
+|---|---|---|---|
+| **Add a party** | Parties page, or the **+** in any Buyer / Supplier / Broker box | Party + its own ledger account (code from its type's range). An opening balance becomes a journal. | Party boxes on every entry page, Chart of A/C, Main Ledger, Trial Balance, Ledger Summary, Account Index |
+| **Change a party's opening balance** | Parties page | Its opening-balance journal is updated (or removed at 0) | Main Ledger opening line, Trial Balance, Balance Sheet |
+| **Set as Broker** / type **`b.ali`** | Parties page or any Broker box | Separate brokerage account **B.Ali** under 26000 Brokery Khata | Broker boxes, Monthly Brokerage broker list, Ali's Main Ledger (shown together with Ali), Trial Balance |
+| **Delete a party** | Parties page | Deleted if unused; otherwise **deactivated** (ledger kept, no new postings) | Disappears from party boxes |
+| **Add / rename a yarn quality** | Yarn Quality / SKU page, or by typing a new quality in any entry page | One SKU per quality. Renaming updates every saved entry with that SKU. | Yarn boxes everywhere, Stock Report, Daily Sale / Purchase Paper filters |
+| **Save a Sale Contract** | Sale Contract | Contract with *remaining bags*, the broker and the brokerage rate | Sale Voucher → Contract box, Contract Ledger (issued / remaining), Monthly Brokerage (rate and broker come from here) |
+| **Save a Purchase Contract** | Purchase Contract | Contract with agreed terms and broker | Purchase Voucher → Purchase Contract box |
+| **Save a Sale Voucher / D.O.** | Sale Voucher | Draft. Its bags are reserved: a later D.O. sees less stock available. | Day Book (Posted = N, **Post** button), Dashboard card "… unposted in Day Book", Sale Voucher list |
+| **Post the D.O.** | Day Book | Status *Posted*. No journal yet. | Dashboard → *Posted D.O.s · Awaiting Confirmation*. Year-end close is blocked until it is confirmed or unposted. |
+| **Confirm the D.O.** | Dashboard | Journal **Buyer Dr / Sales Cr**. D.O. locked. Contract's issued bags go up. | Main Ledger, Trial Balance, Income Statement, Balance Sheet, Daily Sale Paper, Recovery Report, Dashboard sales / receivable cards, Contract Ledger (issued / remaining), *Pending DOs* list, Day Book (Posted = Y, **Mark work complete**) |
+| **Mark work complete** | Day Book | Goods leave the godown. Journal adds **COGS Dr / Inventory Cr** and, if the contract has a broker, **Brokerage Expense Dr / Broker Cr** | Stock Report and *Stock in Hand* card (bags out), Not Lifted lists (removed), Monthly Brokerage (new row), broker's Main Ledger (commission credit), Income Statement |
+| **Save a Purchase Voucher** | Purchase Voucher | Saved, not posted. Its bags count in stock immediately. | Day Book (Post), Stock Report, Purchase Paper, Dashboard purchase / payable cards |
+| **Post the Purchase Voucher** | Day Book | Journal **Inventory Dr / Supplier Cr** (or Unassigned Purchase Payable) | Supplier's Main Ledger, Trial Balance, Balance Sheet; its cost is used for COGS on later D.O.s |
+| **Save a Cash Receipt** | Cash Receipt | Saved (counts at once in the buyer's credit check and in the Recovery Report) | Day Book, Recovery Report, D.O. credit-limit check |
+| **Post the Cash Receipt** | Day Book | Journal **Cash/Bank/Cheque Dr / Buyer Cr** | Buyer's Main Ledger, Trial Balance, Main Ledger (Cash Flow) |
+| **Post a Cash Payment** | Day Book | Journal **Supplier/Broker Dr / Cash/Bank/Cheque Cr** | Party's Main Ledger, Trial Balance. Paid to a broker: Monthly Brokerage *Paid / Due* (oldest brokerage first) |
+| **Post a Journal Voucher** | Day Book | Moves the amount from the credit account to the debit account | Both accounts' ledgers, Trial Balance, statements |
+| **Post Capital / Home Expense / Cash Detail** | Day Book | Their journals (see [section 20](#20-what-each-entry-posts-debit--credit)) | Ledgers, Trial Balance, Year-end Home Expense Statement |
+| **Edit a posted entry** | Day Book → Edit, or the page's list | Its journal is re-written | Everywhere it appeared |
+| **Unpost** or **Delete** an entry | Day Book | Its journal is removed | Disappears from ledgers and reports (stock and drafts follow the saved entry) |
+| **Close the year** | Year-end Profit & Loss | Closing journal: profit or loss shared to partners and Retained Earnings. Period locked. | Partner accounts, Retained Earnings, Balance Sheet. No posting, edit or delete for dates in that period until it is reopened. |
+| **Reopen the year** | Year-end Profit & Loss | Exact reversal journal, period unlocked | Everything back as before the close |
+
+### Links between pages
+
+| Click this | On | Goes to |
+|---|---|---|
+| **D.O. number** | Dashboard (*Awaiting Confirmation*) | That D.O. on the Sale Voucher page, read-only |
+| **Confirm** / **Override & confirm** | Dashboard | Books the sale and stays on the Dashboard with a message |
+| **D.O. to Confirm** card | Dashboard | The confirmation list, or the Day Book when nothing waits |
+| Quick actions | Dashboard | Add Party, Purchase Voucher, Sale Voucher, Cash Payment, Cash Receipt, Day Book, Search Entries |
+| **Confirm on Dashboard** | Day Book (posted D.O.) | Dashboard confirmation list |
+| **View** | Day Book | The record on its own page, read-only |
+| **Edit** | Day Book | The record on its own page, opened for editing |
+| **Delete** | Day Book | Deletes and stays in the Day Book |
+| **Main Ledger** / **Brokerage Ledger** / **Trial Balance** | Parties list | That party's ledger / its B.&lt;name&gt; ledger / Trial Balance for that party only |
+| **Show all accounts** | Trial Balance (party view) | Full Trial Balance |
+| **Voucher / D.O.** or **Contract** number | Monthly Brokerage | That saved record, read-only on its page |
+| **Ledger** (next to each broker) | Monthly Brokerage | That broker's Main Ledger for the same dates |
+| **Configure Chart of Accounts** | Year-end Profit & Loss | Chart of A/C |
+| **Stock Report** / **View Ledger** / **+ Add Account** | Voucher page toolbars | Stock Report / the page's saved list / Parties page |
+| **Issue Sale Voucher / D.O.** | Sale Contract toolbar | Sale Voucher page |
+| **+** inside a party box | Entry pages | Add Party popup; the new party is selected in that box |
+| **F8** / **↑** / **↓** | Contract, voucher, cash and JV pages | Previous saved records on the same page (read-only) |
 
 ---
 
@@ -250,6 +303,7 @@ Main Reports → Chart of A/C (Alt+O).
   - **Posting role**: tells the system which account to use automatically (Cash in Hand, Sales Revenue, Inventory, Brokerage Expense, Home Expenses, Retained Earnings, Trading A/C, etc.).
   - **Partner settings**: profit-share % or fixed amount for partner accounts under *Partner Current Accounts* (used at year end).
 - Only **leaf** (bottom-level, active) accounts receive postings; group accounts only total their children.
+- Every dropdown here (category, parent, posting role, party type) is searchable: type to filter.
 
 Control accounts in the current chart:
 
@@ -289,7 +343,9 @@ Sale → Sale Contract (Alt+Q). A promise to sell bags to a buyer. **No accounti
 | **Delete Contract** | Only when no D.O. has been issued against it. |
 | **Edit** (list) | Loads the contract. Bags cannot go below what is already issued. |
 | **Contract Ledger** list | Shows contract bags, **issued D.O.** bags, **remaining** bags and Open / Complete. |
-| Broker box | Type a broker name/code, or **`b.ali`** to use (or create) Ali's brokerage account. |
+| Buyer box | Type a name or code. A new buyer? Click the **+** in the box (pick a code in the popup). |
+| Broker box | Type a broker name/code, or **`b.ali`** to use (or create) Ali's brokerage account. A new broker? Click **+** (code is automatic). |
+| **+ Add New Buyer** / **Issue Sale Voucher / D.O.** / **Contract Ledger** (toolbar) | Parties page / Sale Voucher page / scroll to the list. |
 
 ---
 
@@ -309,6 +365,7 @@ Sale → Sale Voucher / D.O. (Alt+W).
 | **Delete Voucher** | Only before it is confirmed. |
 | **Print** (toolbar or list) | Prints the D.O. with a **Godown copy** and an **Office copy** (quantity in words, half quantity). |
 | **Edit** (list) | Only before confirmation; confirmed rows show **Locked**. |
+| Buyer box (no contract) | Type a name or code; a new buyer? Click **+** in the box. Locked when a contract is chosen. |
 | Status column | Draft · post in Day Book → Posted · confirm on Dashboard → Confirmed → Work complete |
 
 ---
@@ -324,8 +381,8 @@ Purchase → Purchase Contract (Alt+8). An agreement with a supplier. **No accou
 | **Save / Update Contract** | Saves. |
 | **New Contract** | Clears the form. |
 | **Delete Contract** / **Edit** (cards) | Removes / loads a contract. |
-| **+ Add or view suppliers** | Opens the Parties page in a new tab; a new supplier appears here automatically. |
-| Broker box | Supports **`b.ali`** like the Sale Contract. |
+| Supplier box | Type a name or code. A new supplier? Click the **+** in the box (pick a code in the popup). |
+| Broker box | Supports **`b.ali`** and the **+** (automatic code), like the Sale Contract. |
 
 ---
 
@@ -338,6 +395,8 @@ Purchase → Purchase Voucher (Alt+9). Goods received from a supplier.
 - **Choosing a contract** fills supplier, quality, rate and terms and locks them; the contract's broker and description are carried automatically.
 - **No supplier?** The purchase posts to *Unassigned Purchase Payable* until you correct it.
 - The description is taken automatically from the yarn quality.
+- There is no Broker box here: a purchase's broker comes from its Purchase Contract.
+- **Supplier box**: a new supplier? Click the **+** in the box.
 
 | Button | What it does |
 |---|---|
@@ -362,7 +421,7 @@ The blue boxes show the automatic posting: Cash Payment = **Dr Party, Cr Cash/Ba
 | Button | What it does |
 |---|---|
 | **+ Add Payment / Receipt Method** | Adds a line (e.g. part Bank, part Cash). **×** removes a line. |
-| **+** next to Party (Cash Payment only) | Appears when no party matches; adds a new party on the spot (name + code). |
+| **+** in the Party box | Appears when no party matches; adds a new party on the spot. Cash Payment: pick a Supplier or Broker code (the code decides the type). Cash Receipt: pick a Buyer code. The code box is searchable. |
 | **Save Voucher / Update Voucher** | Saves every line as one voucher. |
 | **New Voucher / New** | Clears the form. |
 | **Delete Voucher** / **Delete** (list) | Deletes the **whole voucher** (all lines). |
@@ -399,6 +458,11 @@ Accounts → Journal Voucher (Alt+7). For adjustments that are not cash, purchas
 | **Home Expenses** (Alt+4) | Household spending paid from business cash. Fields: Date, Expense Name, Amount, Note. | Dr Home Expenses / Cr Cash. Deducted from profit before partner distribution. |
 
 Each has **Save**, **New**, **Delete** and **Edit** in the list, the same as the other pages.
+
+| Page | Use |
+|---|---|
+| **Searching Program** (Dashboard → Search Entries, or Alt+V on the Dashboard) | One search across cash, journal, expenses, contracts and vouchers: type a voucher / D.O. / reference number, party, broker, yarn quality or note. |
+| **Stock / Inventory** | Manual stock entries with yarn quality / SKU and whole-number bags. |
 
 ---
 
