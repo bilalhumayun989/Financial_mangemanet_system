@@ -173,7 +173,7 @@
   const exportTables=main=>[...main.querySelectorAll('table')].filter(table=>!table.closest('form')&&table.getClientRects().length>0);
   function hasExportData(){
     const main=document.querySelector('main')||document.body;
-    return exportTables(main).some(table=>table.querySelector('thead')&&[...table.querySelectorAll('tbody tr:not(.empty-row)')].some(row=>row.cells.length>1))
+    return exportTables(main).some(table=>table.querySelector('thead')&&[...table.querySelectorAll('tbody tr:not(.empty-row)')].some(row=>!row.hidden&&row.cells.length>1))
       ||!!main.querySelector('.account-row,.rp-stat');
   }
 
@@ -202,6 +202,7 @@
       };
       const rows=[[`Table ${index+1}`],keepIndexes.map(cellIndex=>csvCell(headerCells[cellIndex].innerText))];
       table.querySelectorAll('tbody tr:not(.empty-row),tfoot tr').forEach(row=>{
+        if(row.hidden)return;
         const cells=expandedCells(row);
         if(cells.length)rows.push(keepIndexes.map(cellIndex=>csvCell(cells[cellIndex]||'')));
       });
@@ -254,7 +255,7 @@
   const editingSaved=()=>{const button=deleteButton();return !!button&&!button.hidden&&!viewing()};
 
   // Parties have no F8 viewer: Previous / Next step through the saved list instead.
-  const partyCards=()=>[...document.querySelectorAll('.pt-party')];
+  const partyCards=()=>[...document.querySelectorAll('[data-list-row]:not([hidden]) .pt-party')];
   const openCard=()=>partyCards().findIndex(card=>card.classList.contains('selected'));
 
   // Undo / Redo: a snapshot of the whole form after each change, until it is saved.

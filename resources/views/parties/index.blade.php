@@ -65,11 +65,9 @@
   /* List panel */
   .pt-list-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.07);display:flex;flex-direction:column}
   .pt-list-header{padding:16px 20px;border-bottom:1px solid #f1f5f9}
+  .pt-list-header .lf{margin-top:10px}.pt-list-header .lf-text{flex:1}.pt-list-header .lf input[type=search]{width:100%}
   .pt-list-title{font-size:14px;font-weight:700;color:#0a0f1a;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
   .pt-list-count{font-size:12px;color:#94a3b8;font-weight:400}
-  .pt-search{display:flex;gap:8px}
-  .pt-search input{flex:1;min-width:0;height:36px;padding:0 11px;border:1px solid #d1d9e0;border-radius:7px;font-size:12.5px;color:#0a0f1a}
-  .pt-search input:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
 
   .pt-list-scroll{flex:1;min-height:220px;overflow-y:auto;padding:8px}
   .pt-party{
@@ -207,15 +205,11 @@
             Saved Parties
             <span class="pt-list-count">{{ $parties->count() }} total</span>
           </div>
-          <form class="pt-search" method="get" action="{{ route('parties.index') }}">
-            @if($typeFilter)<input type="hidden" name="type" value="{{ $typeFilter }}">@endif
-            <input id="party-search" name="search" type="search" placeholder="Search name, phone, city…" value="{{ request('search') }}" aria-label="Search saved parties">
-            <button class="pt-btn">Search</button>
-          </form>
+          <x-list-filter list="#party-list" :dates="false" input-id="party-search" placeholder="Name, phone, city or code" />
         </div>
         <div class="pt-list-scroll" id="party-list" aria-label="Saved parties">
           @forelse($parties as $party)
-          <div class="pt-party-entry">
+          <div class="pt-party-entry" data-list-row data-list-text="{{ $party->account_code }}">
           <button type="button" class="pt-party" data-party='@json($party)' aria-label="Edit {{ $party->name }}, {{ $party->type }}">
             <span>
               <strong>{{ $party->name }}</strong>
@@ -294,7 +288,6 @@ document.getElementById('new-button').addEventListener('click',clearParty);
 document.querySelectorAll('.pt-type-tab').forEach(button=>button.addEventListener('click',()=>{
   const params=new URLSearchParams(window.location.search);
   params.set('type',button.dataset.partyType);
-  params.delete('search');
   window.location.assign(`${window.location.pathname}?${params.toString()}`);
 }));
 deleteButton.addEventListener('click',()=>{if(selectedParty&&confirm(`Delete ${selectedParty.name}?`)){deleteForm.action=`{{ url('/parties') }}/${selectedParty.id}`;deleteForm.requestSubmit()}});

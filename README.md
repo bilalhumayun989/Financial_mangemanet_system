@@ -268,6 +268,18 @@ One slim row of buttons on every page. Undo, Redo, Previous, Next and Help are i
 | **Print / PDF** | Prints the voucher or report. Choose *Save as PDF* in the print window for a PDF. |
 | **Export CSV** | Downloads the visible table(s) for Excel. |
 
+### Searching the saved list (below every form)
+
+Every entry page has the same search bar above its saved list. It filters **while you type** and never reloads the page, so a half-typed entry stays in the form.
+
+| Box | What it does |
+|---|---|
+| **Search** | Finds any text in the row: party / broker name, voucher, contract or D.O. number, yarn, SKU, remarks, amount. Several words can be in any order (`ahmad 30s`). |
+| **From date / To date** | Shows only entries between these dates (both included). One of them alone also works. |
+| **Clear** | Shows everything again. |
+
+The line under it shows how many entries match and their total. **Export CSV** downloads only the rows you see. Parties (name, phone, city, code) and Yarn Quality (name, SKU) have the Search box without dates.
+
 The toolbar never posts, unposts, confirms or deletes from a list: those buttons stay on their own row.
 
 The footer line under each page repeats the shortcuts for that page.

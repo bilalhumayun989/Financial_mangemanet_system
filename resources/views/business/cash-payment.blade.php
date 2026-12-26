@@ -82,9 +82,6 @@
 /* Ledger */
 .cv-ledger{background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.04)}
 .cv-ledger-header{padding:16px 22px;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.cv-search{display:flex;gap:8px}
-.cv-search input{height:36px;padding:0 11px;border:1px solid #d1d9e0;border-radius:7px;min-width:240px;font-size:12.5px}
-.cv-search input:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
 .cv-table-scroll{overflow:auto}
 .cv-ledger-table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}
 .cv-ledger-table th{padding:9px 13px;background:#f8fafc;color:#94a3b8;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid #f1f5f9;text-align:left}
@@ -201,17 +198,14 @@
 <div class="cv-ledger" id="cash-ledger">
   <div class="cv-ledger-header">
     <div style="font-size:14px;font-weight:700;color:#0a0f1a">Saved {{ $pageKey==='cash-receipt'?'Cash Receipt':'Cash Payment' }} Vouchers ({{ $cashVouchers->count() }})</div>
-    <form class="cv-search" method="get">
-      <input name="search" type="search" placeholder="Search voucher, account or remarks" value="{{ request('search') }}">
-      <button class="cv-btn">Search</button>
-    </form>
+    <x-list-filter list="#cash-ledger" placeholder="Name, voucher, method, remarks" />
   </div>
   <div class="cv-table-scroll">
     <table class="cv-ledger-table">
       <thead><tr><th>Voucher No</th><th>Date</th><th>Party</th><th>{{ $pageKey==='cash-payment'?'Payment Methods':'Receipt Methods' }}</th><th>Remarks</th><th>Lines</th><th>Total (Rs)</th><th>Actions</th></tr></thead>
       <tbody>
         @forelse($cashVouchers as $voucher)
-        <tr>
+        <tr data-list-row data-list-date="{{ $voucher['header']->entry_date->toDateString() }}" data-list-amount="{{ $voucher['total'] }}">
           <td>{{ $voucher['header']->voucher_number }}</td>
           <td>{{ $voucher['header']->entry_date->format('d/m/Y') }}</td>
           <td>{{ $voucher['header']->party?->name ?: '—' }}</td>

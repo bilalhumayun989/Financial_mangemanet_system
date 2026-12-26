@@ -45,9 +45,6 @@
   .bp-table-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.04)}
   .bp-table-header{padding:16px 22px;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
   .bp-table-title{font-size:14px;font-weight:700;color:#0a0f1a}
-  .bp-table-search{display:flex;gap:8px}
-  .bp-table-search input{height:36px;padding:0 11px;border:1px solid #d1d9e0;border-radius:7px;min-width:220px;font-size:13px;color:#0a0f1a}
-  .bp-table-search input:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
   .bp-table-scroll{overflow:auto}
   .bp-table{width:100%;border-collapse:collapse;font-size:12.5px;white-space:nowrap}
   .bp-table th{padding:10px 14px;background:#f8fafc;color:#94a3b8;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid #f1f5f9;text-align:left}
@@ -70,8 +67,6 @@
   .purchase-contract-page .bp-actions{padding-top:18px;border-top:1px solid #eef2f7}
   .purchase-contract-page .bp-table-header{min-height:70px;padding:16px 26px}
   .purchase-contract-page .bp-table-title{font-size:16px}
-  .purchase-contract-page .bp-table-search input{height:42px;min-width:min(270px,34vw);border-radius:9px}
-  .purchase-contract-page .bp-table-search .bp-btn{height:42px;border-radius:9px;padding:0 22px}
   .purchase-contract-page .bp-table{font-size:14px}
   .purchase-contract-page .bp-table th{padding:13px 17px;background:#f7f9fc;color:#8a9ab1;font-size:11px}
   .purchase-contract-page .bp-table td{padding:14px 17px;color:#334155;border-bottom-color:#edf1f6}
@@ -326,10 +321,7 @@
   <div class="bp-table-card">
     <div class="bp-table-header">
       <div class="bp-table-title">Saved Entries ({{ $entries->count() }})</div>
-      <form class="bp-table-search" method="get">
-        <input name="search" type="search" placeholder="{{ $pageKey==='home-expenses'?'Search expense name or note':'Search reference, description…' }}" value="{{ request('search') }}">
-        <button class="bp-btn">Search</button>
-      </form>
+      <x-list-filter list=".bp-table-card" :placeholder="$pageKey==='home-expenses'?'Expense name or note':($pageKey==='journal-voucher'?'Account name, reference, narration':'Party name, reference, description')" />
     </div>
     <div class="bp-table-scroll">
       <table class="bp-table">
@@ -354,7 +346,7 @@
         </thead>
         <tbody>
           @forelse($entries as $entry)
-          <tr>
+          <tr data-list-row data-list-text="{{ $entry->party?->name }} {{ $entry->broker?->name }}" data-list-date="{{ $entry->entry_date->toDateString() }}" @if($pageKey!=='searching-program') data-list-amount="{{ (float) $entry->amount }}" @endif>
             <td>{{ $entry->entry_date->format('Y-m-d') }}</td>
             @if($pageKey==='home-expenses')
               <td>{{ $entry->description }}</td>

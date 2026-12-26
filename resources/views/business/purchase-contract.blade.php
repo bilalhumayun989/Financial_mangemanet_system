@@ -29,10 +29,10 @@
 .pc-entry .bp-hint{margin:14px 0 0;padding:0;background:none;font-size:11px}
 .pc-list{overflow:hidden;background:#fff;border:1px solid var(--pc-line);border-radius:16px;box-shadow:0 8px 28px #15253b0a}
 .pc-list-head{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:19px 24px;border-bottom:1px solid var(--pc-line)}
-.pc-search{display:flex;gap:8px}.pc-search input{width:min(310px,32vw);height:41px;padding:0 12px;border:1px solid #dce4ed;border-radius:9px;font-size:13px}.pc-search input:focus{outline:none;border-color:#15968e;box-shadow:0 0 0 3px #15968e1c}.pc-search .bp-btn{height:41px;border-radius:9px}
+
 .pc-table-scroll{overflow:auto}.pc-table{width:100%;min-width:1050px;border-collapse:collapse;font-size:13px;white-space:nowrap}.pc-table th{padding:12px 16px;background:#f7f9fc;color:#8190a5;text-align:left;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid var(--pc-line)}.pc-table td{padding:14px 16px;border-bottom:1px solid #edf1f5;color:#35445a}.pc-table tbody tr:hover{background:#f8fbff}.pc-table tbody tr:last-child td{border-bottom:0}.pc-table .pc-contract-no{font-weight:750;color:#1b3453}.pc-table .pc-qty,.pc-table .pc-money{text-align:right;font-variant-numeric:tabular-nums}.pc-table .pc-amount{font-weight:700;color:#263950}.pc-table .pc-supplier{font-weight:600}.pc-actions{display:flex;justify-content:flex-end;gap:7px}.pc-actions .bp-rowbtn{padding:6px 10px;border:1px solid #bce7e3;border-radius:7px;background:#f0fbf9;color:#087f78;text-decoration:none}.pc-actions .bp-rowbtn.danger{border-color:#f5cccc;background:#fff8f8;color:#c43d42}.pc-empty{text-align:center;padding:48px 20px;color:#8492a5}.pc-empty strong{display:block;margin-bottom:5px;color:#334155;font-size:14px}.pc-empty span{font-size:12px}
 @media(max-width:900px){.pc-entry .bp-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pc-overview{gap:10px}.pc-metric{padding:14px}}
-@media(max-width:600px){.pc-overview{grid-template-columns:1fr}.pc-list-head{align-items:flex-start;flex-direction:column}.pc-search{width:100%}.pc-search input{width:auto;flex:1;min-width:0}.pc-entry-body{padding:18px}.pc-entry-head{padding:18px}.pc-entry .bp-form-grid{grid-template-columns:1fr}.pc-entry .bp-form-grid .span2,.pc-entry .bp-form-grid .span3,.pc-entry .bp-form-grid .span4{grid-column:auto}}
+@media(max-width:600px){.pc-overview{grid-template-columns:1fr}.pc-list-head{align-items:flex-start;flex-direction:column}.pc-entry-body{padding:18px}.pc-entry-head{padding:18px}.pc-entry .bp-form-grid{grid-template-columns:1fr}.pc-entry .bp-form-grid .span2,.pc-entry .bp-form-grid .span3,.pc-entry .bp-form-grid .span4{grid-column:auto}}
 /* Refined visual layer */
 .pc-workspace{padding:4px 0 26px}
 .pc-overview{gap:18px;margin-bottom:25px}
@@ -63,9 +63,9 @@
 .pc-list-head h2{font-size:17px;color:#18314b}
 .pc-count{display:inline-flex;align-items:center;margin-left:4px;padding:4px 8px;border-radius:7px;background:#eaf3f5;color:#476779;font-size:10px;font-weight:750;vertical-align:middle}
 .pc-list-head p{font-size:12px}
-.pc-search input{width:min(340px,32vw);height:43px;border-radius:10px;background:#fff}
-.pc-search .bp-btn{height:43px;border-radius:10px;background:#142f49;color:white;border-color:#142f49}
-.pc-search .bp-btn:hover{background:#1c4961}
+
+
+
 .pc-table{font-size:13px}
 .pc-table th{position:sticky;top:0;padding:13px 16px;background:#f2f6f8;color:#6e8194;font-size:10px;letter-spacing:.1em}
 .pc-table td{padding:15px 16px;line-height:1.35}
@@ -77,7 +77,7 @@
 .pc-actions .bp-rowbtn:hover{background:#dcf5f1}
 .pc-actions .bp-rowbtn.danger:hover{background:#ffebeb}
 @media(max-width:900px){.pc-entry-body{padding:22px}.pc-overview{gap:10px}.pc-metric{padding-left:62px}.pc-metric:before{left:14px}}
-@media(max-width:600px){.pc-overview{gap:9px}.pc-metric{min-height:84px;padding:14px 16px 14px 58px}.pc-metric:before{top:17px;left:12px;width:34px;height:34px}.pc-metric strong{font-size:21px}.pc-entry-head{align-items:flex-start}.pc-entry-body{padding:18px}.pc-list-head{padding:18px}.pc-search{display:grid;grid-template-columns:1fr auto}}
+@media(max-width:600px){.pc-overview{gap:9px}.pc-metric{min-height:84px;padding:14px 16px 14px 58px}.pc-metric:before{top:17px;left:12px;width:34px;height:34px}.pc-metric strong{font-size:21px}.pc-entry-head{align-items:flex-start}.pc-entry-body{padding:18px}.pc-list-head{padding:18px}}
 .pc-contract-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;padding:18px;background:#f6f8fb}
 .pc-contract-card{position:relative;overflow:hidden;padding:20px 21px 17px;border:1px solid #e3eaf1;border-radius:15px;background:#fff;box-shadow:0 4px 15px #20365108;transition:transform .16s,box-shadow .16s,border-color .16s}
 .pc-contract-card:hover{transform:translateY(-2px);border-color:#bbdedb;box-shadow:0 12px 25px #20365112}
@@ -252,12 +252,12 @@
   </section>
 
   <section class="pc-list" aria-labelledby="pc-list-title">
-    <header class="pc-list-head"><div><h2 id="pc-list-title">Purchase contract register <span class="pc-count">{{ $contractCount }} records</span></h2><p>Find an agreement and review its supplier, quantity, and value.</p></div><form class="pc-search" method="get"><input name="search" type="search" placeholder="Search number, supplier, or yarn" value="{{ request('search') }}" aria-label="Search purchase contracts"><button class="bp-btn" type="submit">Search</button></form></header>
+    <header class="pc-list-head"><div><h2 id="pc-list-title">Purchase contract register <span class="pc-count">{{ $contractCount }} records</span></h2><p>Find an agreement and review its supplier, quantity, and value.</p></div><x-list-filter list=".pc-list" placeholder="Supplier or broker name, contract, yarn" /></header>
     <div class="pc-contract-grid">
       @forelse($entries as $entry)
       @php($supplier = $parties->firstWhere('id',$entry->party_id))
       @php($broker = $parties->firstWhere('id',$entry->broker_id))
-      <article class="pc-contract-card">
+      <article class="pc-contract-card" data-list-row data-list-date="{{ $entry->entry_date->toDateString() }}" data-list-amount="{{ (float) $entry->amount }}">
         <div class="pc-card-top"><span class="pc-card-id">{{ $entry->reference ?: 'Purchase contract' }}</span><time class="pc-card-date" datetime="{{ $entry->entry_date->toDateString() }}">{{ $entry->entry_date->format('d M Y') }}</time></div>
         <h3 class="pc-card-description">{{ $entry->description ?: ($entry->yarn_type ?: 'Purchase agreement') }}</h3>
         @if($entry->yarn_type || $entry->quality_code)<p class="pc-card-description">Yarn Quality / SKU: {{ $entry->yarn_type ?: '—' }} · {{ $entry->quality_code ?: 'No SKU' }}</p>@endif

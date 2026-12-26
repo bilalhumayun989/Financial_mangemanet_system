@@ -28,10 +28,6 @@ class PartyController extends Controller
                     $query->where('type', $typeFilter);
                 }
             })
-            ->when($request->string('search')->trim()->isNotEmpty(), function ($query) use ($request) {
-                $term = '%'.$request->string('search')->trim().'%';
-                $query->where(fn ($q) => $q->where('name', 'like', $term)->orWhere('account_code', 'like', $term)->orWhere('phone', 'like', $term)->orWhere('city', 'like', $term));
-            })
             ->orderBy('name')->get();
 
         $availablePartyCodes = $accounts->availablePartyCodes();

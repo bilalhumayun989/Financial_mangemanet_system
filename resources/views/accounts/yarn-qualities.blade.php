@@ -33,13 +33,13 @@
   </section>
 
   <section class="yq-panel yq-table-panel" aria-labelledby="yq-list-title">
-    <div class="yq-table-head"><h2 id="yq-list-title">Saved Yarn Qualities</h2><span class="yq-count">{{ $qualities->count() }} total</span></div>
+    <div class="yq-table-head"><h2 id="yq-list-title">Saved Yarn Qualities</h2><span class="yq-count">{{ $qualities->count() }} total</span><x-list-filter list=".yq-table-panel" :dates="false" placeholder="Yarn name or SKU" /></div>
     <div class="yq-scroll"><table class="yq-table">
       <thead><tr><th>Yarn Quality</th><th>Yarn SKU</th><th>Saved Entries</th><th>Update</th></tr></thead>
       <tbody>
         @forelse($qualities as $quality)
         @php($formId = 'quality-edit-'.$quality->id)
-        <tr>
+        <tr data-list-row data-list-text="{{ $quality->name }} {{ $quality->sku }}">
           <td><input form="{{ $formId }}" aria-label="Yarn quality name" name="name" maxlength="100" value="{{ $quality->name }}" required></td>
           <td><input form="{{ $formId }}" class="yq-code" aria-label="Yarn SKU" name="sku" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" value="{{ $quality->sku }}" required></td>
           <td class="yq-uses">{{ $quality->business_entries_count }}</td>

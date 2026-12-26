@@ -49,9 +49,6 @@
 
 .sc-ledger{background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.04)}
 .sc-ledger-header{padding:16px 22px;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.sc-search{display:flex;gap:8px}
-.sc-search input{height:36px;padding:0 11px;border:1px solid #d1d9e0;border-radius:7px;min-width:240px;font-size:12.5px}
-.sc-search input:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
 .sc-table-scroll{overflow:auto}
 .sc-table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}
 .sc-table th{padding:9px 13px;background:#f8fafc;color:#94a3b8;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid #f1f5f9;text-align:left}
@@ -148,17 +145,14 @@
 <div class="sc-ledger" id="contract-ledger">
   <div class="sc-ledger-header">
     <div style="font-size:14px;font-weight:700;color:#0a0f1a">Sale Contract Ledger · Remaining Quantities</div>
-    <form class="sc-search" method="get">
-      <input name="search" type="search" placeholder="Search contract, buyer, or yarn quality" value="{{ request('search') }}">
-      <button class="sc-btn">Search</button>
-    </form>
+    <x-list-filter list="#contract-ledger" placeholder="Buyer or broker name, contract, yarn" />
   </div>
   <div class="sc-table-scroll">
     <table class="sc-table">
       <thead><tr><th>Contract #</th><th>Date</th><th>Buyer</th><th>Broker</th><th>Yarn Quality</th><th>Contract Bags</th><th>Issued D.O.</th><th>Remaining</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
       <tbody>
         @forelse($entries as $entry)
-        <tr>
+        <tr data-list-row data-list-date="{{ $entry->entry_date->toDateString() }}" data-list-amount="{{ (float) $entry->amount }}">
           <td>{{ $entry->contract_number ?: '—' }}</td>
           <td>{{ $entry->entry_date->format('d/m/Y') }}</td>
           <td>{{ $entry->party?->name ?: '—' }}</td>

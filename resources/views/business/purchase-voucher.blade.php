@@ -41,9 +41,6 @@
 
 .pv-ledger{background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.04)}
 .pv-ledger-header{padding:16px 22px;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.pv-search{display:flex;gap:8px}
-.pv-search input{height:36px;padding:0 11px;border:1px solid #d1d9e0;border-radius:7px;min-width:240px;font-size:12.5px}
-.pv-search input:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
 .pv-table-scroll{overflow:auto}
 .pv-table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}
 .pv-table th{padding:9px 13px;background:#f8fafc;color:#94a3b8;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid #f1f5f9;text-align:left}
@@ -161,17 +158,14 @@
 <div class="pv-ledger" id="purchase-ledger">
   <div class="pv-ledger-header">
     <div style="font-size:14px;font-weight:700;color:#0a0f1a">Saved Purchase Vouchers ({{ $entries->count() }})</div>
-    <form class="pv-search" method="get">
-      <input name="search" type="search" placeholder="Search voucher, supplier, invoice or yarn quality" value="{{ request('search') }}">
-      <button class="pv-btn">Search</button>
-    </form>
+    <x-list-filter list="#purchase-ledger" placeholder="Supplier name, voucher, invoice, yarn" />
   </div>
   <div class="pv-table-scroll">
     <table class="pv-table">
       <thead><tr><th>Voucher #</th><th>Invoice Date</th><th>Supplier</th><th>Contract</th><th>Invoice Number</th><th>Yarn Quality</th><th>Received Qty</th><th>Amount</th><th>Action</th></tr></thead>
       <tbody>
         @forelse($entries as $entry)
-        <tr>
+        <tr data-list-row data-list-text="{{ $entry->party?->name }} {{ $entry->broker?->name }}" data-list-date="{{ $entry->entry_date->toDateString() }}" data-list-amount="{{ (float) $entry->amount }}">
           <td>{{ $entry->voucher_number ?: $entry->reference ?: '—' }}</td>
           <td>{{ $entry->entry_date->format('d/m/Y') }}</td>
           <td>{{ $entry->party?->name ?: '—' }}</td>

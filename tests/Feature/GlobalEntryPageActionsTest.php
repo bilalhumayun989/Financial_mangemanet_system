@@ -221,4 +221,27 @@ class GlobalEntryPageActionsTest extends TestCase
             ->assertSee('Change filters');
         $this->get(route('accounts.report', 'day-book'))->assertDontSee('Change filters');
     }
+
+    public function test_every_saved_list_can_be_searched_by_name_and_date_without_reloading(): void
+    {
+        $supplier = Party::create(['type' => 'Supplier', 'name' => 'Filter Supplier']);
+        foreach (['cash-payment', 'cash-receipt', 'purchase-voucher', 'purchase-contract', 'sale-contract', 'sale-voucher', 'journal-voucher', 'cash-detail', 'capital-tracking', 'home-expenses'] as $page) {
+            BusinessEntry::create([
+                'page' => $page, 'entry_date' => '2026-03-15', 'voucher_number' => 'F-'.$page, 'reference' => 'F-'.$page,
+                'party_id' => $supplier->id, 'description' => 'Filter row', 'quantity' => 2, 'amount' => 450,
+            ]);
+
+            // An old ?search= link fills the box; the page still holds every record for F8 and ?record=.
+            $this->get(route('business.page', ['page' => $page, 'search' => 'nobody']))
+                ->assertOk()
+                ->assertSee('data-lf="from"', false)
+                ->assertSee('data-lf="to"', false)
+                ->assertSee('value="nobody"', false)
+                ->assertSee('data-list-date="2026-03-15"', false)
+                ->assertSee('data-list-amount="450"', false);
+        }
+
+        $this->get(route('parties.index'))->assertSee('data-list-filter="#party-list"', false)->assertDontSee('data-lf="from"', false);
+        $this->get(route('yarn-qualities.index'))->assertSee('data-list-filter=".yq-table-panel"', false);
+    }
 }
