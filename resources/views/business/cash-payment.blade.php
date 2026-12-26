@@ -62,7 +62,7 @@
 .cv-table input,.cv-table select{width:100%;height:32px;border:1px solid #d1d9e0;border-radius:5px;padding:0 8px;color:#0a0f1a;font-size:12px;background:#fff}
 .cv-table input:focus,.cv-table select:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 2px rgba(141,255,249,.18)}
 .cv-table input[readonly]{background:#f8fafc;color:#64748b}
-.cv-table .code-col{width:90px}.cv-table .account-col{width:185px}.cv-table .pno-col{width:85px}.cv-table .cnt-col{width:85px}.cv-table .inv-col{width:80px}.cv-table .rem-col{width:180px}.cv-table .brk-col{width:140px}.cv-table .amt-col{width:125px}.cv-table .del-col{width:36px}
+.cv-table .del-col{width:36px}
 .cv-payment-table{min-width:560px}
 .cv-payment-table .method-col{width:45%}.cv-payment-table .amount-col{width:35%}
 .cv-remove-row{border:0;background:transparent;color:#dc2626;font-size:16px;cursor:pointer;width:100%;height:32px;display:grid;place-items:center;border-radius:5px}
@@ -122,9 +122,8 @@
         </div>
       </div>
       <div class="cv-head-grid">
-        <div class="cv-field"><label>Voucher No *</label><input class="cash-focus" id="cash-voucher-number" name="voucher_number" maxlength="60" required readonly value="{{ old('voucher_number', $suggestedVoucherNumber) }}" autofocus></div>
+        <div class="cv-field"><label>Voucher No</label><input id="cash-voucher-number" name="voucher_number" maxlength="60" required readonly value="{{ old('voucher_number', $suggestedVoucherNumber) }}"></div>
         <div class="cv-field"><label>Date *</label><input class="cash-focus" id="cash-date" name="entry_date" type="date" required value="{{ old('entry_date',now()->toDateString()) }}"></div>
-        @if(in_array($pageKey,['cash-payment','cash-receipt'],true))
         @php($oldParty=$parties->firstWhere('id',(int) old('party_id')))
         <div class="cv-field cv-party-autocomplete">
           <label for="cash-party-search">Party *</label>
@@ -137,9 +136,6 @@
           <div class="cv-party-options" id="cash-party-options" role="listbox" hidden></div>
           <input type="hidden" id="cash-party-id" name="party_id" value="{{ old('party_id') }}">
         </div>
-        @else
-        <div class="cv-field"><label>ID</label><input class="cash-focus" id="cash-id" name="reference" maxlength="100" value="{{ old('reference') }}"></div>
-        @endif
         <div class="cv-field span2"><label>Remarks</label><input class="cash-focus" id="cash-remarks" name="notes" maxlength="2000" value="{{ old('notes') }}"></div>
       </div>
     </div>
@@ -150,35 +146,21 @@
         <button class="cv-add-btn" type="button" id="add-cash-line">＋ {{ $pageKey==='cash-payment'?'Add Payment Method':'Add Receipt Method' }}</button>
       </div>
       <div class="cv-table-wrap">
-        <table class="cv-table {{ in_array($pageKey,['cash-payment','cash-receipt'],true)?'cv-payment-table':'' }}">
+        <table class="cv-table cv-payment-table">
           <thead><tr>
-            @if(in_array($pageKey,['cash-payment','cash-receipt'],true))
             <th class="method-col">{{ $pageKey==='cash-payment'?'Payment Method':'Receipt Method' }}</th>
             <th class="amount-col">Amount (Rs)</th>
             <th class="del-col"></th>
-            @else
-            <th class="code-col">A/C Code</th>
-            <th class="account-col">A/C Description</th>
-            <th class="pno-col">P. No</th>
-            <th class="cnt-col">CNT #</th>
-            <th class="inv-col">Inv #</th>
-            <th class="rem-col">Remarks</th>
-            <th class="brk-col">Broker</th>
-            <th class="amt-col">Credit (Rs)</th>
-            <th class="del-col"></th>
-            @endif
           </tr></thead>
           <tbody id="cash-lines"></tbody>
         </table>
       </div>
-      @if(in_array($pageKey,['cash-payment','cash-receipt'],true))
       <div class="cv-accounting">
-        <div class="cv-accounting-item">Debit (automatic)<strong id="cash-debit-account">Select payment method</strong></div>
-        <div class="cv-accounting-item">Credit (automatic)<strong id="cash-credit-account">Select party</strong></div>
+        <div class="cv-accounting-item">Debit (automatic)<strong id="cash-debit-account">{{ $pageKey==='cash-payment'?'Select party':'Select receipt method' }}</strong></div>
+        <div class="cv-accounting-item">Credit (automatic)<strong id="cash-credit-account">{{ $pageKey==='cash-payment'?'Select payment method':'Select party' }}</strong></div>
       </div>
-      @endif
       <div class="cv-totalbar">
-        <span style="font-size:12.5px;color:#64748b">Credit Total</span>
+        <span style="font-size:12.5px;color:#64748b">Voucher Total</span>
         <div class="cv-total-box"><div class="label">Voucher Amount</div><div class="amount" id="cash-total-text">—</div></div>
       </div>
       <div class="cv-actions">
@@ -186,9 +168,10 @@
         <button class="cv-btn" type="button" id="new-cash-bottom">New</button>
         <button class="cv-btn danger" type="button" id="cash-delete" hidden>Delete Voucher</button>
       </div>
-      <div class="cv-hint">Enter moves to the next field; Enter on the last field saves. Debit and credit accounts are created automatically.</div>
+      <div class="cv-hint">Enter moves to the next field; Enter on the last amount saves. Debit and credit accounts are posted automatically.</div>
     </div>
   </form>
+  <x-entry-history :entries="$cashVouchers->map(fn ($voucher) => [...$voucher['header']->toArray(), 'lines' => $voucher['lines']->map(fn ($line) => $line->only(['id', 'payment_method', 'amount']))->values()])" form="cash-form" save-button="cash-save" delete-button="cash-delete" />
   <form id="cash-delete-form" method="post" hidden>@csrf @method('DELETE')</form>
 </div>
 
@@ -238,20 +221,15 @@
   </div>
   <div class="cv-table-scroll">
     <table class="cv-ledger-table">
-      <thead><tr><th>Voucher No</th><th>Date</th><th>{{ in_array($pageKey,['cash-payment','cash-receipt'],true)?'Party':'ID' }}</th><th>{{ $pageKey==='cash-payment'?'Payment Methods':($pageKey==='cash-receipt'?'Receipt Methods':'Remarks') }}</th>@if(in_array($pageKey,['cash-payment','cash-receipt'],true))<th>Remarks</th>@endif<th>Lines</th><th>Total (Rs)</th><th>Actions</th></tr></thead>
+      <thead><tr><th>Voucher No</th><th>Date</th><th>Party</th><th>{{ $pageKey==='cash-payment'?'Payment Methods':'Receipt Methods' }}</th><th>Remarks</th><th>Lines</th><th>Total (Rs)</th><th>Actions</th></tr></thead>
       <tbody>
         @forelse($cashVouchers as $voucher)
         <tr>
           <td>{{ $voucher['header']->voucher_number }}</td>
           <td>{{ $voucher['header']->entry_date->format('d/m/Y') }}</td>
-          @if(in_array($pageKey,['cash-payment','cash-receipt'],true))
           <td>{{ $voucher['header']->party?->name ?: '—' }}</td>
           <td>{{ $voucher['lines']->pluck('payment_method')->filter()->unique()->join(', ') ?: '—' }}</td>
           <td>{{ $voucher['header']->notes ?: '—' }}</td>
-          @else
-          <td>{{ $voucher['header']->reference ?: '—' }}</td>
-          <td>{{ $voucher['header']->notes ?: '—' }}</td>
-          @endif
           <td>{{ $voucher['lines']->count() }}</td>
           <td>Rs {{ number_format($voucher['total'],2) }}</td>
           <td style="display:flex;gap:10px">
@@ -260,28 +238,25 @@
           </td>
         </tr>
         @empty
-        <tr class="empty-row"><td colspan="{{ $pageKey==='cash-payment'?8:7 }}">No data yet</td></tr>
+        <tr class="empty-row"><td colspan="8">No data yet</td></tr>
         @endforelse
       </tbody>
     </table>
   </div>
 </div>
 
-<datalist id="cash-account-list">@foreach($parties as $party)<option value="{{ $party->account_code ?: $party->id }} · {{ $party->name }}"></option>@endforeach</datalist>
-
 <script>
 (()=>{
   const form=document.getElementById('cash-form'),tbody=document.getElementById('cash-lines'),method=document.getElementById('cash-method'),save=document.getElementById('cash-save'),removeButton=document.getElementById('cash-delete'),deleteForm=document.getElementById('cash-delete-form');
   const cashPaymentMode=@json($pageKey==='cash-payment');
-  const cashVoucherMode=@json($pageKey==='cash-payment'||$pageKey==='cash-receipt');
   const parties=@json($parties->map(fn($p)=>['id'=>$p->id,'code'=>$p->account_code,'name'=>$p->name])->values());
-  const brokers=@json($brokers->map(fn($b)=>['id'=>$b->id,'name'=>$b->name])->values());
-  const partySearch=cashVoucherMode?document.getElementById('cash-party-search'):null;
-  const partyId=cashVoucherMode?document.getElementById('cash-party-id'):null;
-  const partyOptions=cashVoucherMode?document.getElementById('cash-party-options'):null;
+  const partySearch=document.getElementById('cash-party-search');
+  const partyId=document.getElementById('cash-party-id');
+  const partyOptions=document.getElementById('cash-party-options');
   const addPartyButton=cashPaymentMode?document.getElementById('cash-add-party'):null;
   const partyDialog=cashPaymentMode?document.getElementById('cash-party-dialog'):null;
   const partyCreateForm=cashPaymentMode?document.getElementById('cash-party-create-form'):null;
+  const methodWord=cashPaymentMode?'payment':'receipt';
   let selected=null,lineNumber=0;
   let partyMatches=[],partyHighlight=-1;
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -324,6 +299,7 @@
     calc();
   }
   function renderPartyOptions(){
+    if(partySearch.readOnly)return;
     partyMatches=matchingParties(partySearch.value);
     partyHighlight=-1;
     if(addPartyButton)addPartyButton.hidden=!partySearch.value.trim()||partyMatches.length>0;
@@ -345,72 +321,66 @@
     options[partyHighlight].scrollIntoView({block:'nearest'});
   }
   function setParty(p){
-    if(!partySearch)return;
     partySearch.value=p?partyLabel(p):'';
     partyId.value=p?p.id:'';
-    partySearch.setCustomValidity(p?'':'Choose a party from the list');
+    partySearch.setCustomValidity('');
   }
-  function accountOptions(value=''){return '<option value="">Select account</option>'+parties.map(p=>`<option value="${esc(p.id)}" ${String(value)===String(p.id)?'selected':''}>${esc(p.code||p.id)} · ${esc(p.name)}</option>`).join('')}
-  function brokerOptions(value=''){return '<option value="">—</option>'+brokers.map(b=>`<option value="${esc(b.id)}" ${String(value)===String(b.id)?'selected':''}>${esc(b.name)}</option>`).join('')}
-  function paymentMethodOptions(value=''){return '<option value="">Select method</option>'+['Bank','Cash','Cheque on Hand'].map(method=>`<option value="${esc(method)}" ${String(value)===method?'selected':''}>${esc(method)}</option>`).join('')}
+  function paymentMethodOptions(value=''){return '<option value="">Select method</option>'+['Bank','Cash','Cheque on Hand'].map(option=>`<option value="${esc(option)}" ${String(value)===option?'selected':''}>${esc(option)}</option>`).join('')}
 
   function addLine(data={}){
     const i=lineNumber++,row=document.createElement('tr');row.className='cash-line';
-    row.innerHTML=cashVoucherMode
-      ? `<td><select class="cash-focus payment-method" name="lines[${i}][payment_method]" required aria-label="${cashPaymentMode?'Payment method':'Receipt method'}">${paymentMethodOptions(data.payment_method)}</select></td><td><input class="cash-focus cash-credit" name="lines[${i}][amount]" type="number" min="0.01" step="0.01" required value="${esc(data.amount??'')}" aria-label="Amount"></td><td><button type="button" class="cv-remove-row" aria-label="Remove ${cashPaymentMode?'payment':'receipt'} method">×</button></td>`
-      : `<td><input class="cash-focus account-code" readonly value="${esc(data.account_code??'')}" aria-label="Account code"></td><td><select class="cash-focus account-select" name="lines[${i}][party_id]" required aria-label="Account description">${accountOptions(data.party_id)}</select></td><td><input class="cash-focus" name="lines[${i}][booking_ref]" maxlength="60" value="${esc(data.booking_ref??'')}" aria-label="P number"></td><td><input class="cash-focus" name="lines[${i}][contract_number]" maxlength="60" value="${esc(data.contract_number??'')}" aria-label="Contract number"></td><td><input class="cash-focus" name="lines[${i}][inventory_number]" maxlength="60" value="${esc(data.inventory_number??'')}" aria-label="Invoice number"></td><td><input class="cash-focus" name="lines[${i}][line_narration]" maxlength="200" value="${esc(data.line_narration??'')}" aria-label="Line remarks"></td><td><select class="cash-focus" name="lines[${i}][broker_id]" aria-label="Broker">${brokerOptions(data.broker_id)}</select></td><td><input class="cash-focus cash-credit" name="lines[${i}][amount]" type="number" min="0.01" step="0.01" required value="${esc(data.amount??'')}" aria-label="Amount"></td><td><button type="button" class="cv-remove-row" aria-label="Remove line">×</button></td>`;
+    row.innerHTML=`<td><select class="cash-focus payment-method" name="lines[${i}][payment_method]" required aria-label="${cashPaymentMode?'Payment method':'Receipt method'}">${paymentMethodOptions(data.payment_method)}</select></td><td><input class="cash-focus cash-credit" name="lines[${i}][amount]" type="number" min="0.01" step="0.01" inputmode="decimal" data-money required value="${esc(data.amount??'')}" aria-label="Amount"></td><td><button type="button" class="cv-remove-row" aria-label="Remove ${methodWord} method">×</button></td>`;
     tbody.append(row);
-    if(cashVoucherMode){
-      row.querySelector('.payment-method').addEventListener('change',calc);
-    }else{
-      const account=row.querySelector('.account-select'),code=row.querySelector('.account-code');
-      account.addEventListener('change',()=>{const p=parties.find(x=>String(x.id)===account.value);code.value=p?p.code:'';calc()});
-    }
+    row.querySelector('.payment-method').addEventListener('change',calc);
     row.querySelector('.cash-credit').addEventListener('input',calc);
     row.querySelector('.cv-remove-row').addEventListener('click',()=>{row.remove();if(!tbody.children.length)addLine();calc()});
     calc();return row;
   }
+  function currentLines(){return [...tbody.querySelectorAll('.cash-line')].map(row=>({payment_method:row.querySelector('.payment-method').value,amount:row.querySelector('.cash-credit').value}))}
+  function setLines(lines){tbody.innerHTML='';lineNumber=0;(lines?.length?lines:[{}]).forEach(line=>addLine(line));calc()}
 
   function calc(){
     const amounts=[...tbody.querySelectorAll('.cash-credit')],hasAmount=amounts.some(inp=>inp.value.trim()!=='');
     if(!hasAmount){document.getElementById('cash-total-text').textContent='—'}
     else{const total=amounts.reduce((s,inp)=>s+(Number(inp.value)||0),0);document.getElementById('cash-total-text').textContent='Rs '+total.toFixed(2)}
-    if(!cashVoucherMode)return;
     const methods=[...tbody.querySelectorAll('.payment-method')].map(select=>select.value).filter(Boolean);
     const selectedParty=parties.find(p=>String(p.id)===partyId.value);
-    document.getElementById('cash-debit-account').textContent=methods.length?methods.join(' + '):(cashPaymentMode?'Select payment method':'Select receipt method');
-    document.getElementById('cash-credit-account').textContent=selectedParty?selectedParty.name:'Select party';
+    const methodText=methods.length?methods.join(' + '):`Select ${methodWord} method`;
+    const partyText=selectedParty?selectedParty.name:'Select party';
+    document.getElementById('cash-debit-account').textContent=cashPaymentMode?partyText:methodText;
+    document.getElementById('cash-credit-account').textContent=cashPaymentMode?methodText:partyText;
   }
   function focusables(){return [...form.querySelectorAll('.cash-focus')].filter(e=>!e.disabled&&!e.readOnly)}
+  function focusNextAfter(element){const list=focusables(),i=list.indexOf(element);i>=0&&i<list.length-1?list[i+1].focus():form.requestSubmit()}
 
-  function clearForm(){selected=null;form.action='{{ route('business.store',$pageKey) }}';method.value='POST';save.textContent='Save {{ $pageKey==='cash-receipt'?'Receipt':'Payment' }} Voucher';removeButton.hidden=true;lineNumber=0;tbody.innerHTML='';form.reset();document.getElementById('cash-date').value='{{ now()->toDateString() }}';if(cashVoucherMode)setParty(null);addLine();calc();form.dataset.dirty='false';focusables()[0]?.focus()}
+  function clearForm(){selected=null;form.action='{{ route('business.store',$pageKey) }}';method.value='POST';save.textContent='Save {{ $pageKey==='cash-receipt'?'Receipt':'Payment' }} Voucher';removeButton.hidden=true;form.reset();document.getElementById('cash-voucher-number').value=@json($suggestedVoucherNumber);document.getElementById('cash-date').value='{{ now()->toDateString() }}';setParty(null);setLines([]);form.dataset.dirty='false';focusables()[0]?.focus()}
 
-  document.getElementById('add-cash-line').addEventListener('click',()=>{const row=addLine();row.querySelector(cashVoucherMode?'.payment-method':'.account-select').focus();form.dataset.dirty='true'});
+  document.getElementById('add-cash-line').addEventListener('click',()=>{const row=addLine();row.querySelector('.payment-method').focus();form.dataset.dirty='true'});
   document.getElementById('new-cash-top').addEventListener('click',clearForm);
   document.getElementById('new-cash-bottom').addEventListener('click',clearForm);
-  if(cashVoucherMode){
-    partySearch.addEventListener('input',()=>{
-      const exact=findParty(partySearch.value);
-      partyId.value=exact?exact.id:'';
-      partySearch.setCustomValidity(exact?'':'Choose a party from the list');
-      renderPartyOptions();
-      calc();
-    });
-    partySearch.addEventListener('focus',renderPartyOptions);
-    partySearch.addEventListener('blur',()=>setTimeout(closePartyOptions,150));
-    partySearch.addEventListener('keydown',e=>{
-      if(['ArrowDown','ArrowUp','Enter','Escape'].includes(e.key)){
-        e.preventDefault();
-        e.stopPropagation();
-      }
-      if(e.key==='Escape'){closePartyOptions();return}
-      if(e.key==='ArrowDown'){if(partyOptions.hidden)renderPartyOptions();highlightParty(partyHighlight+1);return}
-      if(e.key==='ArrowUp'){if(partyOptions.hidden)renderPartyOptions();highlightParty(partyHighlight-1);return}
-      if(e.key==='Enter'){
-        const p=partyHighlight>=0?partyMatches[partyHighlight]:findParty(partySearch.value)||partyMatches[0];
-        if(p)chooseParty(p);
-      }
-    });
+  partySearch.addEventListener('input',()=>{
+    const exact=findParty(partySearch.value);
+    partyId.value=exact?exact.id:'';
+    partySearch.setCustomValidity(exact?'':'Choose a party from the list');
+    renderPartyOptions();
+    calc();
+  });
+  partySearch.addEventListener('focus',renderPartyOptions);
+  partySearch.addEventListener('blur',()=>setTimeout(closePartyOptions,150));
+  partySearch.addEventListener('keydown',e=>{
+    if(partySearch.readOnly)return;
+    if(['ArrowDown','ArrowUp','Enter','Escape'].includes(e.key)){
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    if(e.key==='Escape'){closePartyOptions();return}
+    if(e.key==='ArrowDown'){if(partyOptions.hidden)renderPartyOptions();highlightParty(partyHighlight+1);return}
+    if(e.key==='ArrowUp'){if(partyOptions.hidden)renderPartyOptions();highlightParty(partyHighlight-1);return}
+    if(e.key==='Enter'){
+      const p=partyHighlight>=0?partyMatches[partyHighlight]:findParty(partySearch.value)||partyMatches[0];
+      if(p){chooseParty(p);focusNextAfter(partySearch)}
+    }
+  });
   if(cashPaymentMode){
     const partyNameInput=document.getElementById('cash-new-party-name');
     const partyCodeInput=document.getElementById('cash-new-party-account-code');
@@ -457,9 +427,6 @@
         }
         const party={id:created.id,code:created.account_code,name:created.name,type:created.type};
         parties.push(party);
-        if(party.type==='Broker'&&!brokers.some(broker=>String(broker.id)===String(party.id))){
-          brokers.push({id:party.id,name:party.name});
-        }
         chooseParty(party);
         form.dataset.dirty='true';
         partyDialog.close();
@@ -471,35 +438,37 @@
       }
     });
   }
-  }
 
   function deleteVoucher(id){if(confirm('Delete this complete voucher?')){deleteForm.action=`{{ url('/business/'.$pageKey) }}/${id}`;deleteForm.requestSubmit()}}
   document.querySelectorAll('.cash-remove').forEach(b=>b.addEventListener('click',()=>deleteVoucher(b.dataset.id)));
   removeButton.addEventListener('click',()=>selected&&deleteVoucher(selected.id));
 
-  document.querySelectorAll('.cash-edit').forEach(button=>button.addEventListener('click',()=>{
-    const voucher=JSON.parse(button.dataset.voucher),header=voucher.header;selected=header;
+  function loadVoucher(header,lines){
+    selected=header;
     form.action=`{{ url('/business/'.$pageKey) }}/${header.id}`;method.value='PUT';save.textContent='Update Voucher';removeButton.hidden=false;
-    document.getElementById('cash-voucher-number').value=header.voucher_number;document.getElementById('cash-date').value=header.entry_date.slice(0,10);document.getElementById('cash-remarks').value=header.notes??'';
-    if(cashVoucherMode)setParty(parties.find(p=>String(p.id)===String(header.party_id)));
-    else document.getElementById('cash-id').value=header.reference??'';
-    tbody.innerHTML='';lineNumber=0;voucher.lines.forEach(line=>addLine(cashVoucherMode
-      ? {payment_method:line.payment_method||'Cash',amount:line.amount}
-      : {party_id:line.party_id,account_code:line.party?.account_code??line.party_id,booking_ref:line.booking_ref,contract_number:line.contract_number,inventory_number:line.inventory_number,line_narration:line.line_narration,broker_id:line.broker_id,amount:line.amount}));
+    document.getElementById('cash-voucher-number').value=header.voucher_number;document.getElementById('cash-date').value=String(header.entry_date).slice(0,10);document.getElementById('cash-remarks').value=header.notes??'';
+    setParty(parties.find(p=>String(p.id)===String(header.party_id))||null);
+    setLines(lines.map(line=>({payment_method:line.payment_method||'Cash',amount:line.amount})));
     form.dataset.dirty='false';focusables()[0]?.focus();
+  }
+  document.querySelectorAll('.cash-edit').forEach(button=>button.addEventListener('click',()=>{
+    const voucher=JSON.parse(button.dataset.voucher);
+    loadVoucher(voucher.header,voucher.lines);
   }));
+  window.entryPage={
+    clear:clearForm,
+    load:record=>loadVoucher(record,record.lines||[]),
+    refresh:calc,
+    getState:()=>({selected,lines:currentLines()}),
+    setState:state=>{selected=state?.selected??null;setLines(state?.lines||[])},
+    firstField:()=>focusables()[0],
+  };
 
-  form.addEventListener('submit',e=>{if(cashVoucherMode&&!partyId.value){e.preventDefault();partySearch.setCustomValidity('Choose a party from the list');partySearch.reportValidity()}});
-  form.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target.tagName==='BUTTON')return;e.preventDefault();const list=focusables(),i=list.indexOf(e.target);i>=0&&i<list.length-1?list[i+1].focus():form.requestSubmit()});
+  form.addEventListener('submit',e=>{if(!partyId.value){e.preventDefault();partySearch.setCustomValidity('Choose a party from the list');partySearch.reportValidity()}});
+  form.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target.tagName==='BUTTON'||e.target.tagName==='TEXTAREA')return;e.preventDefault();focusNextAfter(e.target)});
   form.addEventListener('input',()=>form.dataset.dirty='true');form.addEventListener('change',()=>form.dataset.dirty='true');
   document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(partyDialog?.open)return;if(form.contains(document.activeElement)&&document.activeElement.matches('input,select,textarea')){e.preventDefault();document.activeElement.blur();return}if(form.dataset.dirty==='true'&&!confirm('Discard unsaved voucher changes?'))return;location.href='{{ route('dashboard') }}'});
-  if(cashVoucherMode&&partyId.value)setParty(parties.find(p=>String(p.id)===partyId.value));
+  if(partyId.value)setParty(parties.find(p=>String(p.id)===partyId.value)||null);
   addLine();calc();focusables()[0]?.focus();
-  // ?record=ID (e.g. Edit in the Day Book) opens the voucher that contains that line.
-  const wantedRecord=new URLSearchParams(window.location.search).get('record');
-  if(wantedRecord){
-    const button=[...document.querySelectorAll('.cash-edit')].find(b=>JSON.parse(b.dataset.voucher).lines.some(line=>String(line.id)===wantedRecord));
-    if(button){button.click();form.scrollIntoView({block:'start'})}
-  }
 })();
 </script>

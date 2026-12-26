@@ -1,7 +1,8 @@
-@props(['entries'])
+@props(['entries', 'form' => 'entry-form', 'saveButton' => 'save-button', 'deleteButton' => 'delete-button'])
 
 <style>
   .eh-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px;padding:10px 14px;border:1px solid #fcd34d;border-left:4px solid #f59e0b;border-radius:9px;background:#fffbeb;color:#78350f;font-size:12.5px}
+  .eh-banner[hidden]{display:none!important}
   .eh-banner strong{color:#451a03}
   .eh-banner kbd,.eh-hint kbd{padding:1px 6px;border:1px solid #d6c08a;border-radius:4px;background:#fff;font:600 10.5px ui-monospace,monospace;color:#451a03}
   .eh-banner .eh-message{flex-basis:100%;color:#b45309;font-weight:600}
@@ -12,12 +13,12 @@
 <script>
 (()=>{
   const records=@json($entries->values());
-  const form=document.getElementById('entry-form');
+  const form=document.getElementById(@json($form));
   if(!form)return;
   window.entryHistoryEnabled=true;
   const page=()=>window.entryPage||{};
-  const saveButton=document.getElementById('save-button');
-  const deleteButton=document.getElementById('delete-button');
+  const saveButton=document.getElementById(@json($saveButton));
+  const deleteButton=document.getElementById(@json($deleteButton));
 
   const banner=document.createElement('div');
   banner.className='eh-banner';
@@ -80,7 +81,7 @@
     banner.replaceChildren();
     const info=document.createElement('span');
     const title=document.createElement('strong');
-    title.textContent=`Viewing saved record ${viewing+1} of ${records.length} · ${recordLabel(record)}`;
+    title.textContent=`Previous record ${viewing+1} of ${records.length} · ${recordLabel(record)}`;
     info.append(title,` · ${recordDate(record)}${record.party?.name?` · ${record.party.name}`:''} (read only)`);
     const keys=document.createElement('span');
     keys.innerHTML='<kbd>↑</kbd> older &nbsp;<kbd>↓</kbd> newer &nbsp;'+(editable?'<kbd>Enter</kbd> edit this record &nbsp;':'')+'<kbd>Esc</kbd> back to your entry';
@@ -175,31 +176,13 @@
   const wantedRecord=linkParams.get('record');
   if(wantedRecord){
     document.addEventListener('DOMContentLoaded',()=>{
-      const index=records.findIndex(record=>String(record.id)===wantedRecord);
+      const index=records.findIndex(record=>String(record.id)===wantedRecord||(record.lines||[]).some(line=>String(line.id)===wantedRecord));
       if(index<0){flash('That saved record was not found on this page.');return}
       show(index);
       if(linkParams.get('edit')==='1')editRecord();
     });
   }
 
-  // Whole-number bag fields: no decimal point, sign or exponent.
-  form.querySelectorAll('[data-whole-number]').forEach(input=>{
-    input.addEventListener('keydown',event=>{if(['.',',','e','E','+','-'].includes(event.key))event.preventDefault()});
-    input.addEventListener('input',()=>{
-      if(input.value!==''&&!/^\d+$/.test(input.value)){input.value=String(Math.trunc(Math.abs(Number(input.value)))||'')}
-    });
-    input.addEventListener('paste',event=>{
-      const text=(event.clipboardData||window.clipboardData).getData('text');
-      if(!/^\d+$/.test(text.trim())){event.preventDefault();const digits=text.replace(/\D/g,'');if(digits)document.execCommand('insertText',false,digits)}
-    });
-  });
-  // Money fields: at most two decimal places.
-  form.querySelectorAll('[data-money]').forEach(input=>{
-    input.addEventListener('keydown',event=>{if(['e','E','+','-'].includes(event.key))event.preventDefault()});
-    input.addEventListener('input',()=>{
-      const match=/^(\d*)[.,](\d{3,})$/.exec(input.value);
-      if(match){input.value=`${match[1]}.${match[2].slice(0,2)}`}
-    });
-  });
+  // Whole-number and money input rules live in the main navigation script, for every page.
 })();
 </script>

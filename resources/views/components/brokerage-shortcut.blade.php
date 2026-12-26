@@ -2,6 +2,7 @@
 
 <style>
   .bk-note{display:block;margin-top:4px;color:#0f766e;font-size:11px;font-weight:600}
+  .bk-note[hidden]{display:none!important}
   .bk-note.error{color:#b91c1c}
 </style>
 <script>

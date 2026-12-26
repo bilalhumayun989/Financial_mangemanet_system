@@ -371,5 +371,37 @@
     const link=[...document.querySelectorAll('[data-shortcut]')].find(item=>item.dataset.shortcut.toUpperCase()===key);
     if(link){e.preventDefault();location.href=link.href}
   });
+
+  // Scrolling the mouse wheel over a focused number field must never change its value.
+  document.addEventListener('wheel',e=>{
+    const field=e.target;
+    if(field instanceof HTMLInputElement&&field.type==='number'&&document.activeElement===field)field.blur();
+  },{capture:true,passive:true});
+
+  // Money fields (data-money): at most two decimals. Bag fields (data-whole-number): whole numbers only.
+  // Delegated, so rows added later (voucher lines) follow the same rules.
+  document.addEventListener('keydown',e=>{
+    const field=e.target;
+    if(!(field instanceof HTMLInputElement))return;
+    if(field.matches('[data-whole-number]')&&['.',',','e','E','+','-'].includes(e.key))e.preventDefault();
+    if(field.matches('[data-money]')&&['e','E','+','-'].includes(e.key))e.preventDefault();
+  },true);
+  document.addEventListener('input',e=>{
+    const field=e.target;
+    if(!(field instanceof HTMLInputElement))return;
+    if(field.matches('[data-whole-number]')&&field.value!==''&&!/^\d+$/.test(field.value)){
+      field.value=String(Math.trunc(Math.abs(Number(field.value)))||'');
+    }
+    if(field.matches('[data-money]')){
+      const match=/^(\d*)[.,](\d{3,})$/.exec(field.value);
+      if(match)field.value=`${match[1]}.${match[2].slice(0,2)}`;
+    }
+  },true);
+  document.addEventListener('paste',e=>{
+    const field=e.target;
+    if(!(field instanceof HTMLInputElement)||!field.matches('[data-whole-number]'))return;
+    const text=(e.clipboardData||window.clipboardData).getData('text');
+    if(!/^\d+$/.test(text.trim())){e.preventDefault();const digits=text.replace(/\D/g,'');if(digits)document.execCommand('insertText',false,digits)}
+  },true);
 })();
 </script>

@@ -145,7 +145,7 @@
     @include('business.cash-payment')
   @else
   {{-- Generic entry page --}}
-  @if($pageKey!=='home-expenses')
+  @if(!in_array($pageKey,['home-expenses','journal-voucher'],true))
     <div class="bp-stats">
       <div class="bp-stat">Inventory balance <strong>{{ number_format((float)$totals['inventory'],3) }} units</strong></div>
       <div class="bp-stat">Capital after Home Expenses <strong>Rs {{ number_format((float)$totals['capital'],2) }}</strong></div>
@@ -161,11 +161,13 @@
 @if($pageKey==='home-expenses')
           <div class="bp-field"><label for="entry_date">Date *</label><input class="bp-input" id="entry_date" name="entry_date" type="date" required value="{{ old('entry_date',now()->toDateString()) }}"></div>
           <div class="bp-field span2"><label for="description">Expense Name *</label><input class="bp-input" id="description" name="description" maxlength="200" required value="{{ old('description') }}"></div>
-          <div class="bp-field"><label for="amount">Amount *</label><input class="bp-input" id="amount" name="amount" type="number" step="0.01" min="0.01" required value="{{ old('amount') }}"></div>
+          <div class="bp-field"><label for="amount">Amount *</label><input class="bp-input" id="amount" name="amount" type="number" step="0.01" min="0.01" inputmode="decimal" data-money required value="{{ old('amount') }}"></div>
           <div class="bp-field span4"><label for="notes">Note</label><input class="bp-input" id="notes" name="notes" maxlength="2000" value="{{ old('notes') }}"></div>
         @else
         <div class="bp-field"><label for="entry_date">Date *</label><input class="bp-input" id="entry_date" name="entry_date" type="date" required value="{{ old('entry_date',now()->toDateString()) }}"></div>
-        <div class="bp-field"><label for="reference">{{ $pageKey==='purchase-contract'?'Contract #':'Reference' }}{{ $pageKey==='purchase-contract'?' *':'' }}</label><input class="bp-input" id="reference" name="reference" maxlength="100" @required($pageKey==='purchase-contract') value="{{ old('reference') }}" placeholder="{{ $pageKey==='purchase-contract'?'Purchase contract number':'Links documents' }}"></div>
+        @php($isJournalVoucher = $pageKey==='journal-voucher')
+        <div class="bp-field"><label for="reference">{{ $pageKey==='purchase-contract'?'Contract #':'Reference' }}{{ $pageKey==='purchase-contract'?' *':'' }}</label><input class="bp-input" id="reference" name="reference" maxlength="100" @required($pageKey==='purchase-contract') value="{{ old('reference') }}" placeholder="{{ $pageKey==='purchase-contract'?'Purchase contract number':($isJournalVoucher?'Optional document reference':'Links documents') }}"></div>
+        @unless($isJournalVoucher)
         <div class="bp-field"><label for="party_id">{{ $pageKey==='purchase-contract'?'Supplier':($pageKey==='delivery-order'?'Buyer':'Party') }}{{ in_array($pageKey,['purchase-contract','delivery-order'],true)?' *':'' }}</label>
           <select class="bp-select" id="party_id" name="party_id" @required(in_array($pageKey,['purchase-contract','delivery-order'],true))>
             <option value="">Choose {{ $pageKey==='purchase-contract'?'supplier':($pageKey==='delivery-order'?'buyer':'party') }}</option>
@@ -187,18 +189,28 @@
             @foreach(['Inward','Credit Slip','Debit Slip','Outward','Cash In','Cash Out','Deposit','Withdrawal','Asset','Liability','Income','Expense','Home Expense'] as $type)<option value="{{ $type }}" @selected($defaultEntryType === $type)>{{ $type }}</option>@endforeach
           </select>
         </div>
-        <div class="bp-field span2"><label for="description">Description *</label><input class="bp-input" id="description" name="description" maxlength="200" required value="{{ old('description') }}"></div>
+        @endunless
+        <div class="bp-field span2"><label for="description">{{ $isJournalVoucher ? 'Narration *' : 'Description *' }}</label><input class="bp-input" id="description" name="description" maxlength="200" required value="{{ old('description') }}"></div>
         @if($pageKey==='journal-voucher')
-          <div class="bp-field"><label for="debit_account_id">Debit Account *</label><select class="bp-select" id="debit_account_id" name="debit_account_id" required><option value="">Select debit account</option>@foreach($postingAccounts as $account)<option value="{{ $account->id }}" @selected(old('debit_account_id')==$account->id)>{{ $account->code }} · {{ $account->name }}</option>@endforeach</select></div>
-          <div class="bp-field"><label for="credit_account_id">Credit Account *</label><select class="bp-select" id="credit_account_id" name="credit_account_id" required><option value="">Select credit account</option>@foreach($postingAccounts as $account)<option value="{{ $account->id }}" @selected(old('credit_account_id')==$account->id)>{{ $account->code }} · {{ $account->name }}</option>@endforeach</select></div>
+          @foreach(['debit' => 'Debit Account', 'credit' => 'Credit Account'] as $side => $sideLabel)
+            @php($oldAccount = $postingAccounts->firstWhere('id', (int) old($side.'_account_id')))
+            <div class="bp-field jv-account-field">
+              <label for="{{ $side }}-account-search">{{ $sideLabel }} *</label>
+              <input class="bp-input" id="{{ $side }}-account-search" role="combobox" aria-autocomplete="list" aria-controls="{{ $side }}-account-options" aria-expanded="false" autocomplete="off" required data-jv-account="{{ $side }}" placeholder="Type code or account name" value="{{ $oldAccount ? $oldAccount->code.' · '.$oldAccount->name : '' }}">
+              <div class="jv-account-options" id="{{ $side }}-account-options" role="listbox" hidden></div>
+              <input type="hidden" id="{{ $side }}_account_id" name="{{ $side }}_account_id" value="{{ old($side.'_account_id') }}">
+            </div>
+          @endforeach
         @endif
+        @unless($isJournalVoucher)
         <div class="bp-field"><label for="yarn_type">Yarn Quality</label><input class="bp-input" id="yarn_type" name="yarn_type" maxlength="100" @if($pageKey==='stock-inventory' || in_array($effect,['goods_in','goods_out','bags_in','bags_out'],true)) data-yarn-quality-name @endif value="{{ old('yarn_type') }}" placeholder="e.g. 30s Cotton"></div>
         @if($pageKey==='stock-inventory' || in_array($effect,['goods_in','goods_out','bags_in','bags_out'],true))
           <div class="bp-field"><label for="quality_code">Yarn SKU</label><input class="bp-input" id="quality_code" name="quality_code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" data-yarn-quality-sku value="{{ old('quality_code') }}" placeholder="Auto from quality"></div>
         @endif
         <div class="bp-field"><label for="quantity">Quantity / Bags{{ in_array($pageKey,['purchase-contract','delivery-order'],true)?' *':'' }}</label><input class="bp-input" id="quantity" name="quantity" type="number" step="0.001" min="0" @required(in_array($pageKey,['purchase-contract','delivery-order'],true)) value="{{ old('quantity') }}"></div>
-        <div class="bp-field"><label for="unit_price">Unit Price{{ in_array($pageKey,['purchase-contract','delivery-order'],true)?' *':'' }}</label><input class="bp-input" id="unit_price" name="unit_price" type="number" step="0.01" min="0" @required(in_array($pageKey,['purchase-contract','delivery-order'],true)) value="{{ old('unit_price') }}"></div>
-        <div class="bp-field"><label for="amount">Amount</label><input class="bp-input" id="amount" name="amount" type="number" step="0.01" min="0" @readonly(in_array($pageKey,['purchase-contract','delivery-order'],true)) value="{{ old('amount') }}"></div>
+        <div class="bp-field"><label for="unit_price">Unit Price{{ in_array($pageKey,['purchase-contract','delivery-order'],true)?' *':'' }}</label><input class="bp-input" id="unit_price" name="unit_price" type="number" step="0.01" min="0" inputmode="decimal" data-money @required(in_array($pageKey,['purchase-contract','delivery-order'],true)) value="{{ old('unit_price') }}"></div>
+        @endunless
+        <div class="bp-field"><label for="amount">Amount{{ $isJournalVoucher ? ' *' : '' }}</label><input class="bp-input" id="amount" name="amount" type="number" step="0.01" min="{{ $isJournalVoucher ? '0.01' : '0' }}" inputmode="decimal" data-money @required($isJournalVoucher) @readonly(in_array($pageKey,['purchase-contract','delivery-order'],true)) value="{{ old('amount') }}"></div>
         @if($pageKey==='delivery-order')
           <div class="bp-field"><label for="lifted">Delivery Status</label>
             <select class="bp-select" id="lifted" name="lifted">
@@ -221,8 +233,94 @@
     @if($pageKey==='stock-inventory' || in_array($effect,['goods_in','goods_out','bags_in','bags_out'],true))
       <x-yarn-quality-lookup :qualities="$yarnQualities" />
     @endif
+    @if($pageKey==='journal-voucher')
+      <style>
+        .jv-account-field{position:relative}
+        .jv-account-options{position:absolute;z-index:20;top:calc(100% + 4px);left:0;right:0;min-width:280px;max-height:260px;overflow-y:auto;padding:5px;border:1px solid #d1d9e0;border-radius:8px;background:#fff;box-shadow:0 10px 28px rgba(15,23,42,.16)}
+        .jv-account-options[hidden]{display:none}
+        .jv-account-option{display:block;width:100%;padding:8px 10px;border:0;border-radius:6px;background:#fff;color:#0a0f1a;text-align:left;font-size:12.5px;cursor:pointer}
+        .jv-account-option:hover,.jv-account-option.active{background:#f0fdfc;color:#087e78}
+        .jv-account-option strong{display:block}
+        .jv-account-option small{display:block;margin-top:2px;color:#64748b;font-size:11px}
+        .jv-account-empty{padding:10px;color:#94a3b8;font-size:12px;text-align:center}
+      </style>
+      <script>
+      (()=>{
+        const categoryNames=@json(\App\Models\ChartAccount::CATEGORIES);
+        const accounts=@json($postingAccounts->values()).map(account=>({id:account.id,code:account.code,name:account.name,group:categoryNames[account.category]||account.category}));
+        const label=account=>`${account.code} · ${account.name}`;
+        const normalize=value=>String(value??'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+        const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const score=(account,query)=>{
+          if(!query)return 1;
+          const code=normalize(account.code),name=normalize(account.name),text=`${code} ${name} ${normalize(account.group)}`;
+          if(code===query||name===query)return 100;
+          if(code.startsWith(query))return 95;
+          if(name.startsWith(query))return 90;
+          if(text.includes(query))return 80;
+          return query.split(' ').every(word=>text.split(' ').some(part=>part.startsWith(word)))?70:0;
+        };
+        const boxes={};
+        document.querySelectorAll('[data-jv-account]').forEach(input=>{
+          const side=input.dataset.jvAccount,hidden=document.getElementById(`${side}_account_id`),options=document.getElementById(`${side}-account-options`);
+          let matches=[],highlight=-1;
+          const close=()=>{options.hidden=true;input.setAttribute('aria-expanded','false');highlight=-1};
+          const set=account=>{input.value=account?label(account):'';hidden.value=account?account.id:'';input.setCustomValidity('');close()};
+          const render=()=>{
+            if(input.readOnly)return;
+            const query=normalize(input.value);
+            matches=accounts.map(account=>({account,s:score(account,query)})).filter(r=>r.s>0).sort((a,b)=>b.s-a.s||a.account.code.localeCompare(b.account.code,undefined,{numeric:true})).map(r=>r.account);
+            highlight=-1;
+            options.innerHTML=matches.length
+              ?matches.map((account,i)=>`<button type="button" class="jv-account-option" role="option" data-index="${i}"><strong>${esc(label(account))}</strong><small>${esc(account.group)}</small></button>`).join('')
+              :'<div class="jv-account-empty">No matching account</div>';
+            options.hidden=false;input.setAttribute('aria-expanded','true');
+            options.querySelectorAll('.jv-account-option').forEach(button=>{
+              button.addEventListener('mousedown',e=>e.preventDefault());
+              button.addEventListener('click',()=>set(matches[Number(button.dataset.index)]));
+            });
+          };
+          const move=delta=>{
+            const items=[...options.querySelectorAll('.jv-account-option')];
+            if(!items.length)return;
+            highlight=(highlight+delta+items.length)%items.length;
+            items.forEach((item,i)=>item.classList.toggle('active',i===highlight));
+            items[highlight].scrollIntoView({block:'nearest'});
+          };
+          input.addEventListener('input',()=>{hidden.value='';input.setCustomValidity(input.value.trim()?'Choose an account from the list.':'');render()});
+          input.addEventListener('focus',render);
+          input.addEventListener('blur',()=>setTimeout(close,150));
+          input.addEventListener('keydown',e=>{
+            if(input.readOnly)return;
+            if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();e.stopImmediatePropagation();if(options.hidden)render();move(e.key==='ArrowDown'?1:-1);return}
+            if(e.key==='Escape'&&!options.hidden){e.preventDefault();e.stopImmediatePropagation();close();return}
+            if(e.key==='Enter'){
+              const choice=highlight>=0?matches[highlight]:(!options.hidden&&input.value.trim()?matches[0]:null);
+              if(choice)set(choice);
+              if(!hidden.value){e.preventDefault();e.stopImmediatePropagation();render();input.setCustomValidity('Choose an account from the list.')}
+            }
+          });
+          boxes[side]={set,close};
+          const initial=accounts.find(account=>String(account.id)===hidden.value);
+          if(initial)set(initial);
+        });
+        window.journalAccounts={
+          load:entry=>{for(const side of ['debit','credit'])boxes[side]?.set(accounts.find(a=>String(a.id)===String(entry[`${side}_account_id`]))||null)},
+          clear:()=>{for(const side of ['debit','credit'])boxes[side]?.set(null)},
+        };
+        document.getElementById('entry-form').addEventListener('submit',e=>{
+          const missing=['debit','credit'].map(side=>document.getElementById(`${side}-account-search`)).find(input=>!document.getElementById(`${input.dataset.jvAccount}_account_id`).value);
+          if(missing){e.preventDefault();missing.setCustomValidity('Choose an account from the list.');missing.reportValidity();return}
+          if(document.getElementById('debit_account_id').value===document.getElementById('credit_account_id').value){
+            e.preventDefault();const credit=document.getElementById('credit-account-search');credit.setCustomValidity('Debit and Credit must be different accounts.');credit.reportValidity();credit.setCustomValidity('');
+          }
+        });
+      })();
+      </script>
+      <x-entry-history :entries="$entries" />
+    @endif
     <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
-    <p class="bp-hint">@if($pageKey==='home-expenses')Save the household expense name, amount, and optional note here.@else Enter moves to the next field; Enter on the last field saves. Esc leaves a field. Same reference links an order/contract/voucher movement.@endif</p>
+    <p class="bp-hint">@if($pageKey==='home-expenses')Save the household expense name, amount, and optional note here.@elseif($pageKey==='journal-voucher')Enter moves to the next field; Enter on Notes saves. The amount is debited to the Debit Account and credited to the Credit Account.@else Enter moves to the next field; Enter on the last field saves. Esc leaves a field. Same reference links an order/contract/voucher movement.@endif</p>
   </div>
 
   <div class="bp-table-card">
@@ -240,6 +338,8 @@
             <th>Date</th>
             @if($pageKey==='home-expenses')
               <th>Expense Name</th><th>Amount</th><th>Note</th>
+            @elseif($pageKey==='journal-voucher')
+              <th>Reference</th><th>Narration</th><th>Debit A/C</th><th>Credit A/C</th><th>Amount</th><th>Actions</th>
             @else
             <th>{{ in_array($pageKey,['purchase-contract','delivery-order'],true)?($pageKey==='delivery-order'?'D.O. #':'Contract #'):'Reference' }}</th>
             @if($pageKey==='delivery-order')<th>Contract #</th>@endif
@@ -260,6 +360,14 @@
               <td>{{ $entry->description }}</td>
               <td>Rs {{ number_format((float)$entry->amount,2) }}</td>
               <td>{{ $entry->notes ?: '—' }}</td>
+            @elseif($pageKey==='journal-voucher')
+              @php($debitAccount = $postingAccounts->firstWhere('id', $entry->debit_account_id))
+              @php($creditAccount = $postingAccounts->firstWhere('id', $entry->credit_account_id))
+              <td>{{ $entry->reference ?: '—' }}</td>
+              <td>{{ $entry->description }}</td>
+              <td>{{ $debitAccount ? $debitAccount->code.' · '.$debitAccount->name : '—' }}</td>
+              <td>{{ $creditAccount ? $creditAccount->code.' · '.$creditAccount->name : '—' }}</td>
+              <td>Rs {{ number_format((float)$entry->amount,2) }}</td>
             @else
             <td>{{ $entry->reference ?: 'â€”' }}</td>
             @if($pageKey==='delivery-order')<td>{{ $entry->contract_number ?: '—' }}</td>@endif
@@ -288,17 +396,18 @@
 @if(!in_array($pageKey,['sale-voucher','purchase-voucher','sale-contract','cash-payment','cash-receipt'],true))
 <script>
 const form=document.getElementById('entry-form'),method=document.getElementById('method-field'),save=document.getElementById('save-button'),del=document.getElementById('delete-button'),deleteForm=document.getElementById('delete-form');
-const fields=['entry_date','reference','{{ $pageKey==='purchase-contract'?'supplier-search':'party_id' }}','{{ $pageKey==='purchase-contract'?'broker-search':'broker_id' }}','contract_number','delivery_order_number','entry_type','description','debit_account_id','credit_account_id','yarn_type','quality_code','quantity','unit_price','amount','lifted','notes'].map(id=>document.getElementById(id)).filter(Boolean);
+const fields=['entry_date','reference','{{ $pageKey==='purchase-contract'?'supplier-search':'party_id' }}','{{ $pageKey==='purchase-contract'?'broker-search':'broker_id' }}','contract_number','delivery_order_number','entry_type','description','debit-account-search','credit-account-search','yarn_type','quality_code','quantity','unit_price','amount','lifted','notes'].map(id=>document.getElementById(id)).filter(field=>field&&field.type!=='hidden');
 let selected=null,escapeLeft=false;
-function fresh(){selected=null;form.action='{{ route('business.store',$pageKey) }}';method.value='POST';save.textContent='{{ $pageKey==='purchase-contract'?'Save Contract':'Save' }}';del.hidden=true;fields.forEach((f,i)=>f.value=i===0?'{{ now()->toDateString() }}':f.id==='reference'&&'{{ $pageKey }}'==='purchase-contract'?@json($suggestedVoucherNumber):f.id==='lifted'?'0':'');for(const id of ['party_id','broker_id']){const hidden=document.getElementById(id);if(hidden?.type==='hidden')hidden.value=''}window.purchaseContractParties?.clear();updateContractAmount?.();form.dataset.dirty='false';fields[0].focus()}
+function fresh(){selected=null;form.action='{{ route('business.store',$pageKey) }}';method.value='POST';save.textContent='{{ $pageKey==='purchase-contract'?'Save Contract':'Save' }}';del.hidden=true;fields.forEach((f,i)=>f.value=i===0?'{{ now()->toDateString() }}':f.id==='reference'&&'{{ $pageKey }}'==='purchase-contract'?@json($suggestedVoucherNumber):f.id==='lifted'?'0':'');for(const id of ['party_id','broker_id']){const hidden=document.getElementById(id);if(hidden?.type==='hidden')hidden.value=''}window.purchaseContractParties?.clear();window.journalAccounts?.clear();updateContractAmount?.();form.dataset.dirty='false';fields[0].focus()}
 function loadEntry(e){
   selected=e;form.action=`{{ url('/business/'.$pageKey) }}/${e.id}`;method.value='PUT';save.textContent='{{ $pageKey==='purchase-contract'?'Update Contract':'Update' }}';del.hidden=false;
   for(const f of fields){
-    if(['supplier-search','broker-search'].includes(f.id))continue;
+    if(['supplier-search','broker-search','debit-account-search','credit-account-search'].includes(f.id))continue;
     const value=e[f.id]??'';
     f.value=f.type==='date'?String(value).slice(0,10):f.dataset.wholeNumber!==undefined&&value!==''?String(Number(value)):value;
   }
   window.purchaseContractParties?.load(e);
+  window.journalAccounts?.load(e);
   if('{{ $pageKey }}'==='delivery-order'){const option=contractSelect?.selectedOptions[0];document.getElementById('quantity').max=Number(option?.dataset.remaining||0)+Number(e.quantity||0)}
   updateContractAmount?.();form.dataset.dirty='false';fields[0].focus();
 }

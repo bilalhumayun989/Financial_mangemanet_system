@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\BusinessEntry;
+use App\Models\ChartAccount;
+use App\Models\Party;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -133,5 +135,54 @@ class GlobalEntryPageActionsTest extends TestCase
         $visibleText = strip_tags($visibleMarkup);
 
         $this->assertDoesNotMatchRegularExpression('/\$\{escapeHtml|function printRecord|function downloadCsv/', $visibleText);
+    }
+
+    public function test_cash_and_journal_vouchers_offer_f7_f8_and_drop_unused_fields(): void
+    {
+        foreach (['cash-payment', 'cash-receipt', 'journal-voucher'] as $page) {
+            $this->get(route('business.page', $page))
+                ->assertOk()
+                ->assertSee('window.entryHistoryEnabled=true', false)
+                ->assertSee('window.entryPage=', false);
+        }
+
+        $this->get(route('business.page', 'cash-payment'))
+            ->assertDontSee('id="cash-id"', false)
+            ->assertDontSee('cash-account-list', false);
+        $this->get(route('business.page', 'journal-voucher'))
+            ->assertSee('id="debit_account_id"', false)
+            ->assertSee('id="credit_account_id"', false)
+            ->assertSee('data-money', false)
+            ->assertDontSee('id="party_id"', false)
+            ->assertDontSee('id="entry_type"', false)
+            ->assertDontSee('id="quantity"', false)
+            ->assertDontSee('id="unit_price"', false);
+    }
+
+    public function test_voucher_amounts_allow_at_most_two_decimals(): void
+    {
+        $supplier = Party::create(['type' => 'Supplier', 'name' => 'Two Decimal Supplier']);
+        $cashVoucher = fn (string $amount) => [
+            'entry_date' => '2026-12-18', 'party_id' => $supplier->id,
+            'lines' => [['payment_method' => 'Cash', 'amount' => $amount]],
+        ];
+
+        $this->post(route('business.store', 'cash-payment'), $cashVoucher('10.555'))->assertSessionHasErrors('lines.0.amount');
+        $this->post(route('business.store', 'cash-payment'), $cashVoucher('10.55'))->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('business_entries', ['page' => 'cash-payment', 'amount' => 10.55]);
+
+        $cash = ChartAccount::query()->where('posting_role', 'cash_in_hand')->sole();
+        $expense = ChartAccount::query()->where('posting_role', 'operating_expenses')->sole();
+        $journal = fn (string $amount) => [
+            'entry_date' => '2026-12-18', 'description' => 'Office expense',
+            'debit_account_id' => $expense->id, 'credit_account_id' => $cash->id, 'amount' => $amount,
+            'party_id' => $supplier->id, 'quantity' => 5,
+        ];
+
+        $this->post(route('business.store', 'journal-voucher'), $journal('99.999'))->assertSessionHasErrors('amount');
+        $this->post(route('business.store', 'journal-voucher'), $journal('99.99'))->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('business_entries', [
+            'page' => 'journal-voucher', 'amount' => 99.99, 'party_id' => null, 'quantity' => null, 'entry_type' => 'Journal',
+        ]);
     }
 }

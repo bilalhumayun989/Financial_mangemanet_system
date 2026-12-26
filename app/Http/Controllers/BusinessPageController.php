@@ -298,7 +298,7 @@ class BusinessPageController extends Controller
                 : [in_array($effect, ['goods_in', 'goods_out', 'bags_in', 'bags_out'], true) ? 'required' : 'nullable', 'numeric', 'min:0'],
             'unit_price' => $isTradePage
                 ? ['required', 'numeric', 'min:0', 'decimal:0,2']
-                : ['nullable', 'numeric', 'min:0'], 'amount' => [in_array($request->route('page'), ['journal-voucher', 'home-expenses'], true) ? 'required' : 'nullable', 'numeric', in_array($request->route('page'), ['journal-voucher', 'home-expenses'], true) ? 'gt:0' : 'min:0'], 'lifted' => ['nullable', 'boolean'], 'notes' => ['nullable', 'string', 'max:2000'],
+                : ['nullable', 'numeric', 'min:0'], 'amount' => [in_array($request->route('page'), ['journal-voucher', 'home-expenses'], true) ? 'required' : 'nullable', 'numeric', in_array($request->route('page'), ['journal-voucher', 'home-expenses'], true) ? 'gt:0' : 'min:0', 'decimal:0,2'], 'lifted' => ['nullable', 'boolean'], 'notes' => ['nullable', 'string', 'max:2000'],
             'debit_account_id' => [Rule::requiredIf($request->route('page') === 'journal-voucher'), 'nullable', 'integer', Rule::exists('chart_accounts', 'id')->where('is_active', true)],
             'credit_account_id' => [Rule::requiredIf($request->route('page') === 'journal-voucher'), 'nullable', 'integer', Rule::exists('chart_accounts', 'id')->where('is_active', true)],
             'voucher_number' => ['nullable', 'string', 'max:60'], 'contract_number' => ['nullable', 'string', 'max:60'], 'delivery_order_number' => [in_array($request->route('page'), ['sale-voucher', 'delivery-order'], true) ? 'required' : 'nullable', 'string', 'max:60', $deliveryOrderUnique],
@@ -319,11 +319,19 @@ class BusinessPageController extends Controller
                         : ['nullable', 'string', 'max:60'])),
         ]);
 
-        if ($request->route('page') === 'journal-voucher'
-            && (int) $data['debit_account_id'] === (int) $data['credit_account_id']) {
-            throw ValidationException::withMessages([
-                'credit_account_id' => 'Choose two different accounts for a Journal Voucher.',
-            ]);
+        if ($request->route('page') === 'journal-voucher') {
+            if ((int) $data['debit_account_id'] === (int) $data['credit_account_id']) {
+                throw ValidationException::withMessages([
+                    'credit_account_id' => 'Choose two different accounts for a Journal Voucher.',
+                ]);
+            }
+
+            // A journal voucher posts only Debit A/C -> Credit A/C for the amount.
+            $data = [
+                ...$data,
+                'party_id' => null, 'broker_id' => null, 'entry_type' => 'Journal',
+                'yarn_type' => null, 'quality_code' => null, 'quantity' => null, 'unit_price' => null, 'lifted' => false,
+            ];
         }
 
         return $data;
@@ -514,20 +522,14 @@ class BusinessPageController extends Controller
         if (! $editing) {
             $request->merge(['voucher_number' => $this->nextVoucherNumber($page)]);
         }
-        $isSimpleCashVoucher = in_array($page, ['cash-payment', 'cash-receipt'], true);
         $cashPartyTypes = $page === 'cash-payment' ? ['Supplier', 'Broker'] : ['Buyer'];
         $data = $request->validate([
             'voucher_number' => ['required', 'string', 'max:60'], 'entry_date' => ['required', 'date'],
-            'reference' => ['nullable', 'string', 'max:100'], 'notes' => ['nullable', 'string', 'max:2000'],
-            'party_id' => $isSimpleCashVoucher
-                ? ['required', Rule::exists('parties', 'id')->where(fn ($query) => $query->whereIn('type', $cashPartyTypes))]
-                : ['nullable'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+            'party_id' => ['required', Rule::exists('parties', 'id')->where(fn ($query) => $query->whereIn('type', $cashPartyTypes))],
             'lines' => ['required', 'array', 'min:1'],
-            'lines.*.party_id' => $isSimpleCashVoucher ? ['nullable'] : ['required', 'exists:parties,id'],
-            'lines.*.payment_method' => $isSimpleCashVoucher ? ['required', Rule::in(['Bank', 'Cash', 'Cheque on Hand'])] : ['nullable'],
-            'lines.*.booking_ref' => ['nullable', 'string', 'max:60'], 'lines.*.contract_number' => ['nullable', 'string', 'max:60'],
-            'lines.*.inventory_number' => ['nullable', 'string', 'max:60'], 'lines.*.line_narration' => ['nullable', 'string', 'max:200'],
-            'lines.*.broker_id' => ['nullable', 'exists:parties,id'], 'lines.*.amount' => ['required', 'numeric', 'gt:0'],
+            'lines.*.payment_method' => ['required', Rule::in(['Bank', 'Cash', 'Cheque on Hand'])],
+            'lines.*.amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2'],
         ]);
         $duplicate = BusinessEntry::where('page', $page)->where('voucher_number', $data['voucher_number'])
             ->when($editing, fn ($query) => $query->where('voucher_number', '!=', $editing->voucher_number))->exists();
@@ -535,26 +537,20 @@ class BusinessPageController extends Controller
             throw ValidationException::withMessages(['voucher_number' => 'This voucher number is already saved.']);
         }
 
-        DB::transaction(function () use ($data, $editing, $page, $isSimpleCashVoucher, $posting, $accounts) {
+        DB::transaction(function () use ($data, $editing, $page, $posting, $accounts) {
             $wasPosted = $editing?->posted ?? false;
             if ($editing) {
                 BusinessEntry::where('page', $page)->where('voucher_number', $editing->voucher_number)->delete();
             }
+            $party = Party::findOrFail($data['party_id']);
+            $accounts->activePartyAccount($party);
             foreach ($data['lines'] as $line) {
-                $party = Party::findOrFail($isSimpleCashVoucher ? $data['party_id'] : $line['party_id']);
-                if ($isSimpleCashVoucher) {
-                    $accounts->activePartyAccount($party);
-                }
                 $entry = BusinessEntry::create([
                     'page' => $page, 'voucher_number' => $data['voucher_number'], 'entry_date' => $data['entry_date'],
-                    'reference' => $data['reference'] ?? null, 'notes' => $data['notes'] ?? null, 'party_id' => $party->id,
-                    'broker_id' => $line['broker_id'] ?? null, 'entry_type' => $page === 'cash-payment' ? 'Cash Out' : 'Cash In',
-                    'description' => $isSimpleCashVoucher
-                        ? ($page === 'cash-payment' ? 'Cash payment via ' : 'Cash receipt via ').$line['payment_method']
-                        : (($line['line_narration'] ?? null) ?: 'Cash receipt'),
-                    'booking_ref' => $line['booking_ref'] ?? null, 'contract_number' => $line['contract_number'] ?? null,
-                    'inventory_number' => $line['inventory_number'] ?? null, 'line_narration' => $line['line_narration'] ?? null,
-                    'payment_method' => $isSimpleCashVoucher ? $line['payment_method'] : null,
+                    'notes' => $data['notes'] ?? null, 'party_id' => $party->id,
+                    'entry_type' => $page === 'cash-payment' ? 'Cash Out' : 'Cash In',
+                    'description' => ($page === 'cash-payment' ? 'Cash payment via ' : 'Cash receipt via ').$line['payment_method'],
+                    'payment_method' => $line['payment_method'],
                     'amount' => $line['amount'], 'quantity' => null, 'posted' => $wasPosted,
                 ]);
                 $posting->sync($entry);
