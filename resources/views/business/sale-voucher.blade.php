@@ -119,7 +119,7 @@
         @php($oldContract=$saleContracts->firstWhere('contract_number',old('contract_number')))
         @php($oldParty=$buyers->firstWhere('id',(int) old('party_id')))
         <div class="sv-field sv-autocomplete"><label for="buyer-search">Buyer / Party *</label><input class="voucher-focus" id="buyer-search" role="combobox" aria-autocomplete="list" aria-controls="buyer-options" aria-expanded="false" required value="{{ $oldParty?->account_code ? $oldParty->account_code.' · '.$oldParty->name : $oldParty?->name }}" placeholder="Type buyer name or account code" autocomplete="off"><div class="sv-options" id="buyer-options" role="listbox" hidden></div><input type="hidden" id="party_id" name="party_id" value="{{ old('party_id') }}"></div>
-        <div class="sv-field sv-autocomplete"><label for="contract-search">Contract # (optional)</label><input class="voucher-focus" id="contract-search" role="combobox" aria-autocomplete="list" aria-controls="contract-options" aria-expanded="false" required value="{{ $oldContract ? $oldContract->contract_number.' · '.$oldContract->party?->name : '' }}" placeholder="Type contract number or buyer" autocomplete="off"><div class="sv-options" id="contract-options" role="listbox" hidden></div><input type="hidden" id="contract_number" name="contract_number" value="{{ old('contract_number') }}"></div>
+        <div class="sv-field sv-autocomplete"><label for="contract-search">Contract # (optional)</label><input class="voucher-focus" id="contract-search" role="combobox" aria-autocomplete="list" aria-controls="contract-options" aria-expanded="false" required value="{{ $oldContract ? $oldContract->contract_number.' · '.$oldContract->party?->name : '' }}" placeholder="Optional · type contract # or buyer, or leave blank" autocomplete="off"><div class="sv-options" id="contract-options" role="listbox" hidden></div><input type="hidden" id="contract_number" name="contract_number" value="{{ old('contract_number') }}"></div>
         <div class="sv-field"><label for="broker-name">Broker (from contract)</label><input class="voucher-focus" id="broker-name" readonly value="{{ $oldContract?->broker?->name ?: ($oldContract ? 'No broker assigned' : '') }}" placeholder="From selected contract"></div>
       </div>
     </div>
@@ -270,8 +270,11 @@ function matchScore(text,query){
   }
   return 0;
 }
-function setupAutocomplete({input,optionsElement,items,getLabel,getSearchText,onSelect,onClear}){
-  let matches=[],highlight=-1;
+const NONE={none:true};
+function setupAutocomplete({input,optionsElement,items,getLabel,getSearchText,onSelect,onClear,noneLabel=null,noneDetail=''}){
+  // `chosen` is true only while a real item is selected, so typing clears the dependent
+  // fields only when it replaces an actual choice, never while the user is just searching.
+  let matches=[],highlight=-1,chosen=false;
   function close(){optionsElement.hidden=true;input.setAttribute('aria-expanded','false');highlight=-1}
   function render(){
     if(input.readOnly)return;
@@ -281,6 +284,11 @@ function setupAutocomplete({input,optionsElement,items,getLabel,getSearchText,on
     optionsElement.innerHTML=matches.length
       ? matches.map((item,index)=>`<button type="button" class="sv-option" role="option" data-index="${index}"><strong>${esc(getLabel(item))}</strong><small>${esc(getSearchText(item).replace(getLabel(item),'').trim())}</small></button>`).join('')
       : '<div class="sv-empty">No matching result found</div>';
+    if(noneLabel){
+      matches=[NONE,...matches];
+      optionsElement.innerHTML=`<button type="button" class="sv-option" role="option" data-index="0"><strong>${esc(noneLabel)}</strong><small>${esc(noneDetail)}</small></button>`
+        +optionsElement.innerHTML.replace(/data-index="(\d+)"/g,(_,i)=>`data-index="${Number(i)+1}"`);
+    }
     optionsElement.hidden=false;
     input.setAttribute('aria-expanded','true');
     optionsElement.querySelectorAll('.sv-option').forEach(option=>{
@@ -290,8 +298,10 @@ function setupAutocomplete({input,optionsElement,items,getLabel,getSearchText,on
   }
   function select(item){
     if(!item)return;
+    if(item===NONE){input.value='';input.setCustomValidity('');if(chosen){chosen=false;onClear()}close();return}
     input.value=getLabel(item);
     input.setCustomValidity('');
+    chosen=true;
     onSelect(item);
     close();
   }
@@ -302,7 +312,7 @@ function setupAutocomplete({input,optionsElement,items,getLabel,getSearchText,on
     options.forEach((option,i)=>option.classList.toggle('active',i===highlight));
     options[highlight].scrollIntoView({block:'nearest'});
   }
-  input.addEventListener('input',()=>{onClear();render()});
+  input.addEventListener('input',()=>{if(chosen){chosen=false;onClear()}render()});
   input.addEventListener('focus',render);
   input.addEventListener('blur',()=>setTimeout(close,150));
   input.addEventListener('keydown',event=>{
@@ -311,13 +321,19 @@ function setupAutocomplete({input,optionsElement,items,getLabel,getSearchText,on
     if(event.key==='Escape'){close();return}
     if(event.key==='ArrowDown'){if(optionsElement.hidden)render();highlightOption(highlight+1);return}
     if(event.key==='ArrowUp'){if(optionsElement.hidden)render();highlightOption(highlight-1);return}
-    if(event.key==='Enter'){const item=highlight>=0?matches[highlight]:matches[0];if(item)select(item)}
+    if(event.key==='Enter'){
+      // Empty box + Enter: nothing is picked, the page moves on to the next field.
+      if(highlight<0&&!input.value.trim()){close();return}
+      const item=highlight>=0?matches[highlight]:matches.find(match=>match!==NONE);
+      if(item)select(item);
+    }
   });
   return {
     setSelected(item){
-      if(!item){input.value='';onClear();input.setCustomValidity('');close();return}
+      if(!item){input.value='';chosen=false;onClear();input.setCustomValidity('');close();return}
       input.value=getLabel(item);
       input.setCustomValidity('');
+      chosen=true;
       onSelect(item);
     }
   };
@@ -360,7 +376,9 @@ const contractAutocomplete=setupAutocomplete({
   getLabel:contractLabel,
   getSearchText:contract=>`${contract.number} ${contract.party_name||''} ${contract.yarn_type||''}`,
   onSelect:selectContract,
-  onClear:clearContract
+  onClear:clearContract,
+  noneLabel:'No contract',
+  noneDetail:'Enter buyer, quality and rate yourself',
 });
 buyerAutocomplete=setupAutocomplete({
   input:buyerSearch,

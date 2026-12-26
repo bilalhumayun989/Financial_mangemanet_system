@@ -20,6 +20,7 @@
 .pv-grid .span3{grid-column:span 3}
 .pv-grid .span4{grid-column:span 4}
 .pv-field{display:flex;flex-direction:column;gap:4px}
+.pv-field[hidden]{display:none!important}
 .pv-field label{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#64748b}
 .pv-help{min-height:2.4em;color:#8492a5;font-size:10px;line-height:1.3}
 .pv-field input,.pv-field select{width:100%;height:37px;padding:0 10px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:12.5px;transition:all .15s}
@@ -107,10 +108,10 @@
       <div class="pv-grid">
         <div class="pv-field"><label>Voucher #</label><input id="voucher_number" name="voucher_number" maxlength="60" readonly value="{{ old('voucher_number', $suggestedVoucherNumber) }}"><small class="pv-help">Generated automatically for tracking.</small></div>
         <div class="pv-field"><label>Invoice Date *</label><input class="purchase-focus" id="entry_date" name="entry_date" type="date" required value="{{ old('entry_date',now()->toDateString()) }}"><small class="pv-help">Date shown on the supplier's invoice.</small></div>
-        <div class="pv-field pv-autocomplete"><label for="contract-search">Purchase Contract</label><input class="purchase-focus" id="contract-search" role="combobox" aria-autocomplete="list" aria-controls="contract-options" aria-expanded="false" value="{{ $oldPurchaseContract ? $oldPurchaseContract->reference.' · '.$oldPurchaseContract->party?->name : '' }}" placeholder="Type contract number or supplier" autocomplete="off"><div class="pv-options" id="contract-options" role="listbox" hidden></div><input type="hidden" id="contract_number" name="contract_number" value="{{ old('contract_number') }}"><small class="pv-help">Optional; selecting one fills the supplier and agreed terms.</small></div>
-        <div class="pv-field"><label>Contract Date</label><input id="contract-date" readonly placeholder="From contract"><small class="pv-help">Original agreement date.</small></div>
-        <div class="pv-field"><label>Contract Qty</label><input id="contract-quantity" readonly placeholder="From contract"><small class="pv-help">Total quantity agreed in the contract.</small></div>
-        <div class="pv-field"><label>Contract Amount</label><input id="contract-amount" readonly placeholder="From contract"><small class="pv-help">Total contract value, not this receipt.</small></div>
+        <div class="pv-field pv-autocomplete"><label for="contract-search">Purchase Contract (optional)</label><input class="purchase-focus" id="contract-search" role="combobox" aria-autocomplete="list" aria-controls="contract-options" aria-expanded="false" value="{{ $oldPurchaseContract ? $oldPurchaseContract->reference.' · '.$oldPurchaseContract->party?->name : '' }}" placeholder="Optional · type contract # or supplier, or leave blank" autocomplete="off"><div class="pv-options" id="contract-options" role="listbox" hidden></div><input type="hidden" id="contract_number" name="contract_number" value="{{ old('contract_number') }}"><small class="pv-help">Optional; selecting one fills the supplier and agreed terms.</small></div>
+        <div class="pv-field pv-contract-only" @unless($oldPurchaseContract) hidden @endunless><label>Contract Date</label><input id="contract-date" readonly placeholder="From contract"><small class="pv-help">Original agreement date.</small></div>
+        <div class="pv-field pv-contract-only" @unless($oldPurchaseContract) hidden @endunless><label>Contract Qty</label><input id="contract-quantity" readonly placeholder="From contract"><small class="pv-help">Total quantity agreed in the contract.</small></div>
+        <div class="pv-field pv-contract-only" @unless($oldPurchaseContract) hidden @endunless><label>Contract Amount</label><input id="contract-amount" readonly placeholder="From contract"><small class="pv-help">Total contract value, not this receipt.</small></div>
         <div class="pv-field span2 pv-autocomplete"><label for="supplier-search">Supplier (optional)</label>
           <input class="purchase-focus" id="supplier-search" role="combobox" aria-autocomplete="list" aria-controls="supplier-options" aria-expanded="false" value="{{ $oldSupplier?->account_code ? $oldSupplier->account_code.' · '.$oldSupplier->name : $oldSupplier?->name }}" placeholder="Choose a supplier or leave blank" autocomplete="off">
           <div class="pv-options" id="supplier-options" role="listbox" hidden></div>
@@ -276,13 +277,18 @@
     if(distances.every((distance,index)=>distance===0||distance<=Math.max(1,Math.floor(words[index].length/3))))return 60-distances.reduce((total,distance)=>total+distance,0);
     return 0;
   }
-  function setupAutocomplete({input,optionsElement,items,getLabel,getSearchText,getDetail,onSelect,onClear,entity}){
-    let matches=[],highlight=-1;
+  const NONE={none:true};
+  function setupAutocomplete({input,optionsElement,items,getLabel,getSearchText,getDetail,onSelect,onClear,entity,noneLabel=null,noneDetail=''}){
+    // `chosen` is true only while a real item is selected, so typing clears the dependent
+    // fields only when it replaces an actual choice, never while the user is just searching.
+    let matches=[],highlight=-1,chosen=false;
     function close(){optionsElement.hidden=true;input.setAttribute('aria-expanded','false');highlight=-1}
     function select(item){
       if(!item)return;
+      if(item===NONE){input.value='';input.setCustomValidity('');if(chosen){chosen=false;onClear()}close();return}
       input.value=getLabel(item);
       input.setCustomValidity('');
+      chosen=true;
       onSelect(item);
       close();
     }
@@ -294,6 +300,11 @@
       optionsElement.innerHTML=matches.length
         ? matches.map((item,index)=>`<button type="button" class="pv-option" role="option" aria-selected="false" data-index="${index}"><strong>${esc(getLabel(item))}</strong><small>${esc(getDetail(item))}</small></button>`).join('')
         : `<div class="pv-empty">No matching ${entity.toLowerCase()} found</div>`;
+      if(noneLabel){
+        matches=[NONE,...matches];
+        optionsElement.innerHTML=`<button type="button" class="pv-option" role="option" aria-selected="false" data-index="0"><strong>${esc(noneLabel)}</strong><small>${esc(noneDetail)}</small></button>`
+          +optionsElement.innerHTML.replace(/data-index="(\d+)"/g,(_,i)=>`data-index="${Number(i)+1}"`);
+      }
       optionsElement.hidden=false;
       input.setAttribute('aria-expanded','true');
       optionsElement.querySelectorAll('.pv-option').forEach(option=>{
@@ -309,7 +320,7 @@
       options[highlight].scrollIntoView({block:'nearest'});
     }
     input.addEventListener('input',()=>{
-      onClear();
+      if(chosen){chosen=false;onClear()}
       input.setCustomValidity(input.value.trim()?`Choose a ${entity.toLowerCase()} from the list or clear the field.`:'');
       render();
     });
@@ -320,13 +331,19 @@
       if(event.key==='Escape'){close();return}
       if(event.key==='ArrowDown'){if(optionsElement.hidden)render();highlightOption(highlight+1);return}
       if(event.key==='ArrowUp'){if(optionsElement.hidden)render();highlightOption(highlight-1);return}
-      if(event.key==='Enter'&&!optionsElement.hidden&&matches.length)select(matches[highlight>=0?highlight:0]);
+      if(event.key==='Enter'){
+        // Empty box + Enter: nothing is picked, the page moves on to the next field.
+        if(highlight<0&&!input.value.trim()){close();return}
+        const item=highlight>=0?matches[highlight]:matches.find(match=>match!==NONE);
+        if(!optionsElement.hidden&&item)select(item);
+      }
     });
     return {
       setSelected(item,readOnly=false,emptyValue=''){
         input.value=item?getLabel(item):emptyValue;
         input.readOnly=readOnly;
         input.setCustomValidity('');
+        chosen=Boolean(item);
         if(item)onSelect(item);else onClear();
         close();
       },
@@ -341,6 +358,8 @@
     onSelect:contract=>loadContract(contract),
     onClear:()=>loadContract(null),
     entity:'Purchase contract',
+    noneLabel:'No contract',
+    noneDetail:'Enter supplier, quality and rate yourself',
   });
   supplierAutocomplete=setupAutocomplete({
     input:supplierSearch,optionsElement:supplierOptions,items:suppliers,
@@ -351,7 +370,12 @@
   });
   supplierSearch.addParty=supplier=>{suppliers.push(supplier);supplierAutocomplete.setSelected(supplier);form.dataset.dirty='true'};
   function calc(){const q=document.getElementById('quantity').value,p=document.getElementById('unit_price').value;if(!q||!p){amount.value='';return}const base=(Number(q)||0)*(Number(p)||0);amount.value=base.toFixed(2)}
+  function syncContractFields(show=Boolean(document.getElementById('contract-date').value||document.getElementById('contract-quantity').value)){
+    document.querySelectorAll('.pv-contract-only').forEach(field=>{field.hidden=!show});
+  }
   function loadContract(contract,preserveReceived=false){
+    // Contract Date / Qty / Amount only mean something when a contract is chosen.
+    syncContractFields(Boolean(contract));
     const quantity=document.getElementById('quantity');
     const previousQuantity=quantity.value;
     if(!contract){
@@ -405,7 +429,7 @@
   window.entryPage={
     clear,
     load:loadEntry,
-    refresh:calc,
+    refresh:()=>{calc();syncContractFields()},
     getState:()=>selected,
     setState:value=>{selected=value??null},
     firstField:()=>focusFields.find(field=>!field.readOnly),

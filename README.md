@@ -356,7 +356,7 @@ Sale → Sale Voucher / D.O. (Alt+W).
 **Fields**: Voucher # and D.O. # (automatic), Invoice Name, Invoice Number, Invoice Sold To, Date\*, Buyer\*, Contract # (optional), Broker (read-only, from contract), Yarn SKU, Yarn Quality, Qty (bags)\*, Rate\*, Amount (automatic).
 
 - **Choosing a contract** fills buyer, quality, SKU and rate, and **locks** buyer and quality to the contract. Bags cannot exceed what remains on the contract.
-- **Without a contract** you choose the buyer and quality yourself. Bags cannot exceed stock in hand.
+- **Without a contract** (the contract is optional): leave the box empty and press Enter to skip it, or pick **No contract** at the top of its list. Then type buyer, quality, bags and rate yourself. Typing in the contract box never clears what you already entered. Picking **No contract** after a contract was chosen clears and unlocks the contract's fields. Bags cannot exceed stock in hand.
 
 | Button | What it does |
 |---|---|
@@ -393,6 +393,7 @@ Purchase → Purchase Voucher (Alt+9). Goods received from a supplier.
 **Fields**: Voucher # (automatic), Invoice Date\*, Purchase Contract (optional), Contract Date / Qty / Amount (read-only, from contract), Supplier (optional), Invoice Number, Invoice Name, Invoice Sold To, Yarn SKU, Yarn Quality, Received Quantity\*, Rate per Unit\*, Amount (automatic), Contract Notes / Terms.
 
 - **Choosing a contract** fills supplier, quality, rate and terms and locks them; the contract's broker and description are carried automatically.
+- **Without a contract** (the contract is optional): leave the box empty and press Enter to skip it, or pick **No contract** at the top of its list, then enter supplier, quality, bags and rate yourself. Typing in the contract box never clears what you already entered.
 - **No supplier?** The purchase posts to *Unassigned Purchase Payable* until you correct it.
 - The description is taken automatically from the yarn quality.
 - There is no Broker box here: a purchase's broker comes from its Purchase Contract.
