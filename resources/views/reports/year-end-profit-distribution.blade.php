@@ -90,8 +90,8 @@
     <div class="ye-table-wrap"><table class="ye-table">
       <thead><tr><th>Code</th><th>Account</th><th>Balance</th><th class="num">Amount (Rs)</th></tr></thead>
       <tbody>
-        @foreach($preview['statements']['trading']['revenue'] as $row)<tr><td>{{ $row['code'] }}</td><td>{{ $row['name'] }}</td><td>{{ $row['normal'] }}</td><td class="num">{{ $row['normal']==='Cr'?'':'(' }}{{ number_format($row['amount'],2) }}{{ $row['normal']==='Cr'?'':')' }}</td></tr>@endforeach
-        @foreach($preview['statements']['trading']['cost_of_goods_sold'] as $row)<tr><td>{{ $row['code'] }}</td><td>{{ $row['name'] }} · COGS</td><td>{{ $row['normal'] }}</td><td class="num">{{ $row['normal']==='Dr'?'(' : '' }}{{ number_format($row['amount'],2) }}{{ $row['normal']==='Dr'?')' : '' }}</td></tr>@endforeach
+        @foreach($preview['statements']['trading']['revenue'] as $row)<tr><td><x-ledger-link :account="$accountIds[$row['code']] ?? null" :from="$from" :to="$to">{{ $row['code'] }}</x-ledger-link></td><td><x-ledger-link :account="$accountIds[$row['code']] ?? null" :from="$from" :to="$to">{{ $row['name'] }}</x-ledger-link></td><td>{{ $row['normal'] }}</td><td class="num">{{ $row['normal']==='Cr'?'':'(' }}{{ number_format($row['amount'],2) }}{{ $row['normal']==='Cr'?'':')' }}</td></tr>@endforeach
+        @foreach($preview['statements']['trading']['cost_of_goods_sold'] as $row)<tr><td><x-ledger-link :account="$accountIds[$row['code']] ?? null" :from="$from" :to="$to">{{ $row['code'] }}</x-ledger-link></td><td><x-ledger-link :account="$accountIds[$row['code']] ?? null" :from="$from" :to="$to">{{ $row['name'] }}</x-ledger-link> · COGS</td><td>{{ $row['normal'] }}</td><td class="num">{{ $row['normal']==='Dr'?'(' : '' }}{{ number_format($row['amount'],2) }}{{ $row['normal']==='Dr'?')' : '' }}</td></tr>@endforeach
         @if(!$preview['statements']['trading']['revenue']&&!$preview['statements']['trading']['cost_of_goods_sold'])<tr><td colspan="4" class="ye-empty">No posted sales or cost balances for this period.</td></tr>@endif
       </tbody>
       <tfoot><tr><td colspan="3">Gross {{ $preview['summary']['gross_profit']<0?'Loss':'Profit' }}</td><td class="num">{{ number_format(abs($preview['summary']['gross_profit']),2) }}</td></tr></tfoot>
@@ -104,10 +104,10 @@
         @forelse($tradingVoucherLines as $line)
           <tr>
             <td>{{ \Illuminate\Support\Carbon::parse($line->entry_date)->format('d/m/Y') }}</td>
-            <td>{{ $line->voucher_number ?: $line->delivery_order_number ?: $line->entry_reference ?: $line->reference ?: '—' }}</td>
+            <td><x-record-link :page="$line->page" :id="$line->entry_id">{{ $line->voucher_number ?: $line->delivery_order_number ?: $line->entry_reference ?: $line->reference ?: '—' }}</x-record-link></td>
             <td>{{ in_array($line->page,['purchase-voucher','bags-purchase'],true)?'Purchase':'Sale' }}</td>
             <td>{{ $line->line_description ?: $line->entry_description ?: $line->journal_description ?: '—' }}</td>
-            <td>{{ $line->account_code }} · {{ $line->account_name }}</td>
+            <td><x-ledger-link :account="$line->account_id" :from="$from" :to="$to">{{ $line->account_code }} · {{ $line->account_name }}</x-ledger-link></td>
             <td class="num">{{ (float) $line->debit > 0 ? number_format((float) $line->debit,2) : '—' }}</td>
             <td class="num">{{ (float) $line->credit > 0 ? number_format((float) $line->credit,2) : '—' }}</td>
           </tr>
@@ -130,9 +130,9 @@
       <thead><tr><th>Code</th><th>Account</th><th>Balance</th><th class="num">Amount (Rs)</th></tr></thead>
       <tbody>
         <tr><td>—</td><td>Gross {{ $preview['summary']['gross_profit']<0?'loss':'profit' }} brought forward</td><td>{{ $preview['summary']['gross_profit']<0?'Dr':'Cr' }}</td><td class="num">{{ number_format(abs($preview['summary']['gross_profit']),2) }}</td></tr>
-        @foreach($preview['statements']['profit_loss']['other_income'] as $row)<tr><td>{{ $row['code'] }}</td><td>{{ $row['name'] }} · Other Income</td><td>{{ $row['normal'] }}</td><td class="num">{{ $row['normal']==='Cr'?'':'(' }}{{ number_format($row['amount'],2) }}{{ $row['normal']==='Cr'?'':')' }}</td></tr>@endforeach
-        @foreach($preview['statements']['profit_loss']['business_expenses'] as $row)<tr><td>{{ $row['code'] }}</td><td>{{ $row['name'] }} · Business Expense</td><td>{{ $row['normal'] }}</td><td class="num">{{ $row['normal']==='Dr'?'(' : '' }}{{ number_format($row['amount'],2) }}{{ $row['normal']==='Dr'?')' : '' }}</td></tr>@endforeach
-        @foreach($preview['statements']['profit_loss']['other_expenses'] as $row)<tr><td>{{ $row['code'] }}</td><td>{{ $row['name'] }} · Other Expense</td><td>{{ $row['normal'] }}</td><td class="num">{{ $row['normal']==='Dr'?'(' : '' }}{{ number_format($row['amount'],2) }}{{ $row['normal']==='Dr'?')' : '' }}</td></tr>@endforeach
+        @foreach($preview['statements']['profit_loss']['other_income'] as $row)<tr><td><x-ledger-link :account="$accountIds[$row['code']] ?? null" :from="$from" :to="$to">{{ $row['code'] }}</x-ledger-link></td><td><x-ledger-link :account="$accountIds[$row['code']] ?? null" :from="$from" :to="$to">{{ $row['name'] }}</x-ledger-link> · Other Income</td><td>{{ $row['normal'] }}</td><td class="num">{{ $row['normal']==='Cr'?'':'(' }}{{ number_format($row['amount'],2) }}{{ $row['normal']==='Cr'?'':')' }}</td></tr>@endforeach
+        @foreach($preview['statements']['profit_loss']['business_expenses'] as $row)<tr><td><x-ledger-link :account="$accountIds[$row['code']] ?? null" :from="$from" :to="$to">{{ $row['code'] }}</x-ledger-link></td><td><x-ledger-link :account="$accountIds[$row['code']] ?? null" :from="$from" :to="$to">{{ $row['name'] }}</x-ledger-link> · Business Expense</td><td>{{ $row['normal'] }}</td><td class="num">{{ $row['normal']==='Dr'?'(' : '' }}{{ number_format($row['amount'],2) }}{{ $row['normal']==='Dr'?')' : '' }}</td></tr>@endforeach
+        @foreach($preview['statements']['profit_loss']['other_expenses'] as $row)<tr><td><x-ledger-link :account="$accountIds[$row['code']] ?? null" :from="$from" :to="$to">{{ $row['code'] }}</x-ledger-link></td><td><x-ledger-link :account="$accountIds[$row['code']] ?? null" :from="$from" :to="$to">{{ $row['name'] }}</x-ledger-link> · Other Expense</td><td>{{ $row['normal'] }}</td><td class="num">{{ $row['normal']==='Dr'?'(' : '' }}{{ number_format($row['amount'],2) }}{{ $row['normal']==='Dr'?')' : '' }}</td></tr>@endforeach
       </tbody>
       <tfoot><tr><td colspan="3">NET BUSINESS {{ $preview['summary']['net_business_profit']<0?'LOSS':'PROFIT' }} BEFORE HOME EXPENSES</td><td class="num">Rs {{ number_format(abs($preview['summary']['net_business_profit']),2) }}</td></tr></tfoot>
     </table></div>
@@ -146,7 +146,7 @@
       <thead><tr><th>Code</th><th>Account</th><th>Balance</th><th class="num">Amount (Rs)</th></tr></thead>
       <tbody>
         @forelse($preview['statements']['profit_loss']['business_expenses'] as $row)
-          <tr><td>{{ $row['code'] }}</td><td>{{ $row['name'] }}</td><td>{{ $row['normal'] }}</td><td class="num">{{ $row['normal']==='Cr'?'(' : '' }}{{ number_format($row['amount'],2) }}{{ $row['normal']==='Cr'?')' : '' }}</td></tr>
+          <tr><td><x-ledger-link :account="$accountIds[$row['code']] ?? null" :from="$from" :to="$to">{{ $row['code'] }}</x-ledger-link></td><td><x-ledger-link :account="$accountIds[$row['code']] ?? null" :from="$from" :to="$to">{{ $row['name'] }}</x-ledger-link></td><td>{{ $row['normal'] }}</td><td class="num">{{ $row['normal']==='Cr'?'(' : '' }}{{ number_format($row['amount'],2) }}{{ $row['normal']==='Cr'?')' : '' }}</td></tr>
         @empty
           <tr><td colspan="4" class="ye-empty">No business expenses were posted in this period.</td></tr>
         @endforelse
@@ -163,7 +163,7 @@
       <thead><tr><th>Account</th><th>Account name</th><th>Balance</th><th class="num">Amount (Rs)</th></tr></thead>
       <tbody>
         @foreach($preview['statements']['home_expense']['rows'] as $row)
-          <tr><td>{{ $row['code'] }}</td><td>{{ $row['name'] }}</td><td>{{ $row['normal'] }}</td><td class="num">{{ $row['normal']==='Cr'?'(' : '' }}{{ number_format($row['amount'],2) }}{{ $row['normal']==='Cr'?')' : '' }}</td></tr>
+          <tr><td><x-ledger-link :account="$accountIds[$row['code']] ?? null" :from="$from" :to="$to">{{ $row['code'] }}</x-ledger-link></td><td><x-ledger-link :account="$accountIds[$row['code']] ?? null" :from="$from" :to="$to">{{ $row['name'] }}</x-ledger-link></td><td>{{ $row['normal'] }}</td><td class="num">{{ $row['normal']==='Cr'?'(' : '' }}{{ number_format($row['amount'],2) }}{{ $row['normal']==='Cr'?')' : '' }}</td></tr>
         @endforeach
       </tbody>
       <tfoot><tr><td colspan="3">Home expenses deducted</td><td class="num">{{ number_format($preview['summary']['home_expenses'],2) }}</td></tr></tfoot>
@@ -178,11 +178,11 @@
       <thead><tr><th>Account code</th><th>Partner account</th><th>Share</th><th>Result</th><th class="num">Amount (Rs)</th></tr></thead>
       <tbody>
         @forelse($preview['summary']['partners'] as $partner)
-          <tr><td>{{ $partner['code'] }}</td><td>{{ $partner['name'] }}</td><td>{{ $partner['share_label'] }}</td><td>{{ $partner['result'] }}</td><td class="num">{{ number_format($partner['amount'],2) }}</td></tr>
+          <tr><td><x-ledger-link :account="$accountIds[$partner['code']] ?? null" :from="$from" :to="$to">{{ $partner['code'] }}</x-ledger-link></td><td><x-ledger-link :account="$accountIds[$partner['code']] ?? null" :from="$from" :to="$to">{{ $partner['name'] }}</x-ledger-link></td><td>{{ $partner['share_label'] }}</td><td>{{ $partner['result'] }}</td><td class="num">{{ number_format($partner['amount'],2) }}</td></tr>
         @empty
           <tr><td colspan="5" class="ye-empty">Configure partner current-account leaves and profit-sharing percentages in Chart of Accounts.</td></tr>
         @endforelse
-        <tr><td>{{ $preview['summary']['company_owner']['code'] }}</td><td>{{ $preview['summary']['company_owner']['name'] }} · Company / Owner</td><td>{{ number_format($preview['summary']['company_owner']['percentage'],2) }}%</td><td>{{ $preview['summary']['company_owner']['result'] }}</td><td class="num">{{ number_format($preview['summary']['company_owner']['amount'],2) }}</td></tr>
+        <tr><td><x-ledger-link :account="$accountIds[$preview['summary']['company_owner']['code']] ?? null" :from="$from" :to="$to">{{ $preview['summary']['company_owner']['code'] }}</x-ledger-link></td><td><x-ledger-link :account="$accountIds[$preview['summary']['company_owner']['code']] ?? null" :from="$from" :to="$to">{{ $preview['summary']['company_owner']['name'] }}</x-ledger-link> · Company / Owner</td><td>{{ number_format($preview['summary']['company_owner']['percentage'],2) }}%</td><td>{{ $preview['summary']['company_owner']['result'] }}</td><td class="num">{{ number_format($preview['summary']['company_owner']['amount'],2) }}</td></tr>
       </tbody>
       <tfoot><tr><td colspan="4">Distributable {{ $preview['summary']['result_label'] }}</td><td class="num">{{ number_format(abs($preview['summary']['distributable_result']),2) }}</td></tr></tfoot>
     </table></div>
@@ -196,7 +196,7 @@
       <thead><tr><th>Code</th><th>Account</th><th>Category</th><th>Balance</th><th class="num">Amount (Rs)</th></tr></thead>
       <tbody>
         @forelse($preview['statements']['balance_sheet'] as $row)
-          <tr><td>{{ $row['code'] }}</td><td>{{ $row['name'] }}</td><td>{{ \App\Models\ChartAccount::CATEGORIES[$row['category']] ?? $row['category'] }}</td><td>{{ $row['normal'] }}</td><td class="num">{{ number_format($row['amount'],2) }}</td></tr>
+          <tr><td><x-ledger-link :account="$accountIds[$row['code']] ?? null" :from="$from" :to="$to">{{ $row['code'] }}</x-ledger-link></td><td><x-ledger-link :account="$accountIds[$row['code']] ?? null" :from="$from" :to="$to">{{ $row['name'] }}</x-ledger-link></td><td>{{ \App\Models\ChartAccount::CATEGORIES[$row['category']] ?? $row['category'] }}</td><td>{{ $row['normal'] }}</td><td class="num">{{ number_format($row['amount'],2) }}</td></tr>
         @empty
           <tr><td colspan="5" class="ye-empty">No posted balances exist as of this date.</td></tr>
         @endforelse

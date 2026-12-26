@@ -177,6 +177,9 @@ class AccountsReportController extends Controller
         if (in_array($report, ['selected-ledger', 'selected-ledger-cash-flow'], true)) {
             $from ??= now()->subYear()->endOfYear();
             $to ??= now();
+            if ($from->gt($to)) {
+                $from = $to->copy()->startOfYear();
+            }
         }
         $parties = Party::with('brokerAccount')->orderBy('type')->orderBy('name')->get();
         $startCode = max(1000, (int) $request->query('start_code', 1000));
@@ -260,7 +263,11 @@ class AccountsReportController extends Controller
         if (in_array($report, ['stock-report', 'not-lifted-dos-setup', 'stock-not-lifted'], true)) {
             $upTo = $request->date('up_to') ?? now()->toDateString();
             $lifted = in_array($request->query('lifted'), ['yes', 'no'], true) ? $request->query('lifted') : 'all';
+            if ($report !== 'stock-report') {
+                $lifted = 'no';
+            }
             $showRate = $request->query('show_rate') === 'yes';
+            $quality = $report === 'stock-report' ? trim((string) $request->query('quality', '')) : '';
             $movements = BusinessEntry::whereIn('page', ['purchase-voucher', 'sale-voucher', 'delivery-order'])
                 ->where(fn ($query) => $query->where('page', 'purchase-voucher')->orWhere(fn ($sale) => $sale->whereIn('page', ['sale-voucher', 'delivery-order'])->where('lifted', true)))
                 ->where(fn ($query) => $query->where('page', '!=', 'delivery-order')->orWhereNotNull('contract_number'))
@@ -286,12 +293,15 @@ class AccountsReportController extends Controller
                 $incomingQty = (float) $rows->filter(fn ($row) => $row->stock_direction === 'IN')->sum('quantity');
                 $incomingValue = (float) $rows->filter(fn ($row) => $row->stock_direction === 'IN')->sum('amount');
                 $avgRate = $incomingQty > 0 ? $incomingValue / $incomingQty : 0;
-                $notLifted = (float) $pendingDos->filter(fn ($entry) => ($entry->yarn_type ?: $entry->description ?: 'Unspecified') === $type)->sum('quantity');
+                $notLifted = (float) $pendingDos->filter(fn ($entry) => ! $entry->lifted && ($entry->yarn_type ?: $entry->description ?: 'Unspecified') === $type)->sum('quantity');
 
                 return ['type' => $type, 'code' => $rows->first(fn ($row) => $row->quality_code)?->quality_code ?: '—', 'in_stock' => $inStock, 'not_lifted' => $notLifted, 'godown' => $inStock, 'avg_rate' => $avgRate, 'estimated_value' => $inStock * $avgRate];
             })->sortBy('type')->values();
+            $qualityRows = $quality === '' ? collect() : $stockRows
+                ->filter(fn ($entry) => mb_strtolower($entry->yarn_type ?: $entry->description ?: 'Unspecified') === mb_strtolower($quality))
+                ->sortBy(fn ($entry) => [$entry->entry_date->format('Y-m-d'), $entry->id])->values();
 
-            return view('reports.stock', ['reportKey' => $report, 'title' => self::REPORTS[$report], 'stockRows' => $stockRows, 'pendingDos' => $pendingDos, 'stockSummary' => $stockSummary, 'upTo' => $upTo, 'liftedFilter' => $lifted, 'showRate' => $showRate, 'stockPreview' => $request->boolean('preview')]);
+            return view('reports.stock', ['quality' => $quality, 'qualityRows' => $qualityRows, 'saleContractIds' => BusinessEntry::where('page', 'sale-contract')->whereIn('contract_number', $pendingDos->pluck('contract_number')->filter())->pluck('id', 'contract_number'), 'reportKey' => $report, 'title' => self::REPORTS[$report], 'stockRows' => $stockRows, 'pendingDos' => $pendingDos, 'stockSummary' => $stockSummary, 'upTo' => $upTo, 'liftedFilter' => $lifted, 'showRate' => $showRate, 'stockPreview' => $request->boolean('preview')]);
         }
         if (in_array($report, ['daily-sale-paper', 'purchase-paper'], true)) {
             $from ??= now()->subYear()->endOfYear();
@@ -309,6 +319,18 @@ class AccountsReportController extends Controller
                 ->when($buyerId, fn ($q) => $q->where('party_id', $buyerId))
                 ->when($rate !== '' && $rate !== '%', fn ($q) => $q->where('unit_price', 'like', '%'.$rate.'%'))
                 ->with(['party', 'broker'])->orderBy('entry_date')->orderBy('id')->get();
+            if ($isSalePaper) {
+                // A sale voucher does not store its broker; the sale contract does.
+                $contracts = BusinessEntry::where('page', 'sale-contract')->whereNotNull('broker_id')
+                    ->whereIn('contract_number', $saleRows->pluck('contract_number')->filter())->with('broker')->get()->keyBy('contract_number');
+                $saleRows->each(function (BusinessEntry $entry) use ($contracts): void {
+                    $contract = $contracts->get($entry->contract_number);
+                    if (! $entry->broker_id && $contract) {
+                        $entry->setAttribute('broker_id', $contract->broker_id);
+                        $entry->setRelation('broker', $contract->broker);
+                    }
+                });
+            }
 
             return view('reports.daily-sale-paper', ['title' => self::REPORTS[$report], 'partyType' => $partyType, 'parties' => $parties->where('type', $partyType)->values(), 'qualities' => $qualities, 'from' => $from, 'to' => $to, 'quality' => $quality, 'buyerId' => $buyerId, 'rate' => $rate, 'saleRows' => $saleRows, 'preview' => $request->boolean('preview'), 'isSalePaper' => $isSalePaper]);
         }
@@ -388,19 +410,23 @@ class AccountsReportController extends Controller
             $partyRows = $partyRows->filter(fn ($row) => $row['party']->id === $trialBalanceParty->id)->values();
         }
         $selectedParty = $request->filled('party_id') ? $parties->firstWhere('id', (int) $request->party_id) : null;
-        $ledgerAccounts = $selectedParty
-            ? collect([$selectedParty, $selectedParty->brokerAccount])->filter()->values()
-            : collect();
+        $selectedAccount = ! $selectedParty && $request->filled('account_id')
+            ? ChartAccount::query()->with('party')->withCount('children')->find((int) $request->query('account_id'))
+            : null;
 
         if (in_array($report, ['selected-ledger', 'selected-ledger-cash-flow'], true)) {
-            [$openingBalance, $ledgerEntries] = $selectedParty
-                ? $this->journalLedger($ledgerAccounts, $from, $to, $report === 'selected-ledger-cash-flow')
-                : [0.0, collect()];
+            $ledgerAccounts = match (true) {
+                $selectedParty !== null => ChartAccount::query()->with('party')
+                    ->whereIn('party_id', array_filter([$selectedParty->id, $selectedParty->brokerAccount?->id]))->get(),
+                $selectedAccount !== null => $this->accountWithDescendants($selectedAccount),
+                default => collect(),
+            };
+            [$openingBalance, $ledgerEntries] = $this->journalLedger($ledgerAccounts, $from, $to, $report === 'selected-ledger-cash-flow');
 
             return view('reports.selected-ledger', [
                 'reportKey' => $report, 'title' => self::REPORTS[$report], 'parties' => $parties,
                 'selectedParty' => $selectedParty, 'from' => $from, 'to' => $to, 'ledgerEntries' => $ledgerEntries,
-                'ledgerAccounts' => $ledgerAccounts,
+                'selectedAccount' => $selectedAccount,
                 'ledgerPreview' => $request->boolean('preview'), 'openingBalance' => $openingBalance,
             ]);
         }
@@ -533,19 +559,39 @@ class AccountsReportController extends Controller
     }
 
     /**
-     * Ledger lines for a party's main account and its brokerage account, read from
-     * posted journals so the ledger always agrees with the trial balance.
+     * An account together with every account below it, so a group account's ledger
+     * shows the lines of all its children.
      *
-     * @param  Collection<int, Party>  $ledgerParties
+     * @return Collection<int, ChartAccount>
+     */
+    private function accountWithDescendants(ChartAccount $account): Collection
+    {
+        $accounts = collect([$account]);
+        $parentIds = collect([$account->id]);
+        while ($parentIds->isNotEmpty()) {
+            $children = ChartAccount::query()->with('party')->whereIn('parent_id', $parentIds)
+                ->whereNotIn('id', $accounts->pluck('id'))->get();
+            $accounts = $accounts->concat($children);
+            $parentIds = $children->pluck('id');
+        }
+
+        return $accounts;
+    }
+
+    /**
+     * Ledger lines for the given accounts (a party's main and brokerage accounts, or any
+     * account), read from posted journals so the ledger always agrees with the trial balance.
+     *
+     * @param  Collection<int, ChartAccount>  $ledgerAccounts
      * @return array{0: float, 1: Collection<int, object>}
      */
-    private function journalLedger(Collection $ledgerParties, ?CarbonInterface $from, ?CarbonInterface $to, bool $cashOnly): array
+    private function journalLedger(Collection $ledgerAccounts, ?CarbonInterface $from, ?CarbonInterface $to, bool $cashOnly): array
     {
-        $accounts = ChartAccount::query()->whereIn('party_id', $ledgerParties->pluck('id'))->get()->keyBy('id');
-        $partiesById = $ledgerParties->keyBy('id');
+        $accounts = $ledgerAccounts->keyBy('id');
         $lines = JournalLine::query()
             ->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
             ->leftJoin('business_entries', 'business_entries.id', '=', 'journal_entries.source_business_entry_id')
+            ->leftJoin('parties as entry_parties', 'entry_parties.id', '=', 'business_entries.party_id')
             ->whereIn('journal_lines.chart_account_id', $accounts->keys())
             ->when($to, fn ($query) => $query->whereDate('journal_entries.entry_date', '<=', $to->toDateString()))
             ->orderBy('journal_entries.entry_date')
@@ -559,7 +605,10 @@ class AccountsReportController extends Controller
                 'journal_entries.entry_date as journal_date',
                 'journal_entries.reference as journal_reference',
                 'journal_entries.description as journal_description',
+                'business_entries.id as source_entry_id',
                 'business_entries.page as source_page',
+                'entry_parties.id as entry_party_id',
+                'entry_parties.name as entry_party_name',
                 'business_entries.voucher_number as source_voucher_number',
             ]);
 
@@ -578,7 +627,6 @@ class AccountsReportController extends Controller
             }
 
             $account = $accounts->get($line->chart_account_id);
-            $party = $partiesById->get($account?->party_id);
             $rows->push((object) [
                 'entry_date' => $date,
                 'voucher_number' => $line->source_voucher_number ?: $line->journal_reference,
@@ -586,7 +634,14 @@ class AccountsReportController extends Controller
                 'line_narration' => $line->line_description,
                 'description' => $line->journal_description,
                 'ledger_effect' => $effect,
-                'ledger_account_label' => ($party?->main_party_id ? 'Brokerage A/C ' : 'Main A/C ').($account?->code ?? ''),
+                'ledger_account_id' => $account->id,
+                'ledger_account_label' => $account->party
+                    ? ($account->party->main_party_id ? 'Brokerage A/C ' : 'Main A/C ').$account->code
+                    : $account->code.' · '.$account->name,
+                'source_page' => $line->source_page,
+                'source_entry_id' => $line->source_entry_id,
+                'entry_party_id' => $line->entry_party_id,
+                'entry_party_name' => $line->entry_party_name,
             ]);
         }
 

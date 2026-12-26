@@ -91,22 +91,22 @@
         @forelse($saleRows as $entry)
         <tr>
           <td>{{ $entry->entry_date->format('d/m/Y') }}</td>
-          <td>{{ $entry->voucher_number ?: $entry->delivery_order_number ?: $entry->reference ?: '—' }}</td>
-          <td>{{ $entry->party?->name ?: '—' }}</td>
-          <td>{{ $entry->party?->account_code ?: $entry->party_id ?: '—' }}</td>
+          <td><x-record-link :page="$entry->page" :id="$entry->id">{{ $entry->voucher_number ?: $entry->delivery_order_number ?: $entry->reference ?: '—' }}</x-record-link></td>
+          <td><x-ledger-link :party="$entry->party_id" :from="$from" :to="$to">{{ $entry->party?->name ?: '—' }}</x-ledger-link></td>
+          <td><x-ledger-link :party="$entry->party_id" :from="$from" :to="$to">{{ $entry->party?->account_code ?: $entry->party_id ?: '—' }}</x-ledger-link></td>
           @if($isSalePaper)
           <td class="num">{{ number_format((float)$entry->unit_price,2) }}</td>
           <td class="num">{{ number_format((float)$entry->quantity,3) }}</td>
           <td class="num">{{ number_format((float)$entry->amount,2) }}</td>
-          <td>{{ $entry->yarn_type ?: '—' }} · {{ $entry->quality_code ?: 'No SKU' }}</td>
-          <td>{{ $entry->broker?->account_code ?: $entry->broker_id ?: '—' }}</td>
-          <td>{{ $entry->broker?->name ?: '—' }}</td>
+          <td><x-quality-link :quality="$entry->yarn_type">{{ ($entry->yarn_type ?: '—').' · '.($entry->quality_code ?: 'No SKU') }}</x-quality-link></td>
+          <td><x-ledger-link :party="$entry->broker_id" :from="$from" :to="$to">{{ $entry->broker?->account_code ?: $entry->broker_id ?: '—' }}</x-ledger-link></td>
+          <td><x-ledger-link :party="$entry->broker_id" :from="$from" :to="$to">{{ $entry->broker?->name ?: '—' }}</x-ledger-link></td>
           @else
-          <td>{{ $entry->yarn_type ?: '—' }} · {{ $entry->quality_code ?: 'No SKU' }}</td>
+          <td><x-quality-link :quality="$entry->yarn_type">{{ ($entry->yarn_type ?: '—').' · '.($entry->quality_code ?: 'No SKU') }}</x-quality-link></td>
           <td class="num">{{ number_format((float)$entry->quantity,3) }}</td>
           <td class="num">{{ number_format((float)$entry->unit_price,2) }}</td>
           <td class="num">{{ number_format((float)$entry->amount,2) }}</td>
-          <td>{{ $entry->broker?->account_code ?: $entry->broker_id ?: '—' }}</td>
+          <td><x-ledger-link :party="$entry->broker_id" :from="$from" :to="$to">{{ $entry->broker?->account_code ?: $entry->broker_id ?: '—' }}</x-ledger-link></td>
           <td>{{ $entry->invoice_name ?: '—' }}</td>
           @endif
         </tr>

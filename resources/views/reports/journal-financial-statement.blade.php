@@ -66,8 +66,8 @@
         <tbody>
         @forelse($rows as $row)
           <tr>
-            <td class="fs-code">{{ $row->code }}</td>
-            <td class="fs-account">{{ isset($row->party) && $row->party ? $row->party->name : $row->name }}</td>
+            <td class="fs-code"><x-ledger-link :account="$row->id ?? null" :from="$from" :to="$to">{{ $row->code }}</x-ledger-link></td>
+            <td class="fs-account"><x-ledger-link :account="$row->id ?? null" :from="$from" :to="$to">{{ isset($row->party) && $row->party ? $row->party->name : $row->name }}</x-ledger-link></td>
             <td>{{ $categoryNames[$row->category] ?? $row->category }}</td>
             <td class="num">{{ number_format($row->balance_debit,2) }}</td>
             <td class="num">{{ number_format($row->balance_credit,2) }}</td>
@@ -88,7 +88,7 @@
         <thead><tr><th>Code</th><th>Account</th><th>Category</th><th class="num">Amount (Rs)</th></tr></thead>
         <tbody>
         @forelse($rows as $row)
-          <tr><td class="fs-code">{{ $row->code }}</td><td class="fs-account">{{ $row->name }}</td><td>{{ $categoryNames[$row->category] ?? $row->category }}</td><td class="num">{{ number_format($row->statement_amount,2) }}</td></tr>
+          <tr><td class="fs-code"><x-ledger-link :account="$row->id ?? null" :from="$from" :to="$to">{{ $row->code }}</x-ledger-link></td><td class="fs-account"><x-ledger-link :account="$row->id ?? null" :from="$from" :to="$to">{{ $row->name }}</x-ledger-link></td><td>{{ $categoryNames[$row->category] ?? $row->category }}</td><td class="num">{{ number_format($row->statement_amount,2) }}</td></tr>
         @empty
           <tr><td class="fs-empty" colspan="4">No income or expense journals exist for this period.</td></tr>
         @endforelse
@@ -105,7 +105,7 @@
         <thead><tr><th>Code</th><th>Account</th><th>Category</th><th class="num">Balance (Rs)</th></tr></thead>
         <tbody>
         @forelse($rows as $row)
-          <tr><td class="fs-code">{{ $row->code }}</td><td class="fs-account">{{ isset($row->party) && $row->party ? $row->party->name : $row->name }}</td><td>{{ $categoryNames[$row->category] ?? $row->category }}</td><td class="num">{{ number_format($row->statement_amount,2) }}</td></tr>
+          <tr><td class="fs-code"><x-ledger-link :account="$row->id ?? null" :from="$from" :to="$to">{{ $row->code }}</x-ledger-link></td><td class="fs-account"><x-ledger-link :account="$row->id ?? null" :from="$from" :to="$to">{{ isset($row->party) && $row->party ? $row->party->name : $row->name }}</x-ledger-link></td><td>{{ $categoryNames[$row->category] ?? $row->category }}</td><td class="num">{{ number_format($row->statement_amount,2) }}</td></tr>
         @empty
           <tr><td class="fs-empty" colspan="4">No balance sheet accounts are available.</td></tr>
         @endforelse

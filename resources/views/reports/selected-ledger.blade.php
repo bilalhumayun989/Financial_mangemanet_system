@@ -62,7 +62,7 @@
       <a class="sl-btn" href="{{ route('dashboard') }}">Dashboard</a>
       @if($ledgerPreview)
         <button class="sl-btn" onclick="window.print()">🖨 Print Ledger</button>
-        <a class="sl-btn" href="{{ route('accounts.report',$reportKey) }}">Change Parameters</a>
+        <a class="sl-btn" href="{{ route('accounts.report',array_filter(['report'=>$reportKey,'party_id'=>$selectedParty?->id,'account_id'=>$selectedAccount?->id,'from'=>$from->toDateString(),'to'=>$to->toDateString()])) }}">Change Parameters</a>
       @endif
     </div>
   </header>
@@ -73,6 +73,14 @@
     <h2>Ledger Report</h2>
     <p>Enter values for the parameters</p>
     <div class="sl-fields">
+      @if($selectedAccount)
+      <div class="sl-field full">
+        <label for="account_name">Account</label>
+        <input id="account_name" readonly value="{{ $selectedAccount->code }} · {{ $selectedAccount->name }}">
+        <input type="hidden" name="account_id" value="{{ $selectedAccount->id }}">
+        <a class="r-link" style="font-size:12px" href="{{ route('accounts.report',$reportKey) }}">Choose a party instead</a>
+      </div>
+      @else
       <div class="sl-field full">
         <label for="party_id">Account / Start Code</label>
         <select id="party_id" name="party_id" required autofocus>
@@ -84,6 +92,7 @@
           @endforeach
         </select>
       </div>
+      @endif
       <div class="sl-field"><label for="from">Start Date</label><input id="from" name="from" type="date" value="{{ $from->toDateString() }}" required></div>
       <div class="sl-field"><label for="to">End Date</label><input id="to" name="to" type="date" value="{{ $to->toDateString() }}" required></div>
     </div>
@@ -98,23 +107,29 @@
       <div class="meta">Printed {{ now()->format('d/m/Y') }}</div>
     </div>
 
-    @if($selectedParty)
+    @if($selectedParty || $selectedAccount)
+    @php($showEntryParty = $selectedAccount && ! $selectedAccount->party_id && ! $selectedAccount->children_count)
     <div class="sl-party-row">
+      @if($selectedAccount)
+      A/C {{ $selectedAccount->code }}
+      <span>{{ $selectedAccount->name }}{{ $selectedAccount->children_count ? ' · group account, all accounts under it' : '' }} · Opening Balance Rs {{ number_format(abs((float)$openingBalance),2) }} {{ $openingBalance<0?'Cr':'Dr' }}</span>
+      @else
       A/C {{ $selectedParty->account_code ?: $selectedParty->id }}
       <span>{{ $selectedParty->name }} · {{ $selectedParty->type }} · Opening Balance Rs {{ number_format((float)$openingBalance,2) }}</span>
       @if($selectedParty->brokerAccount)
       <span>Combined view includes brokerage A/C {{ $selectedParty->brokerAccount->account_code ?: $selectedParty->brokerAccount->id }} ({{ $selectedParty->brokerAccount->name }}).</span>
       @endif
+      @endif
     </div>
     <div class="sl-scroll">
       <table class="sl-table">
-        <thead><tr><th>Date</th><th>Voucher</th><th>Account</th><th>Description</th><th class="num">Debit (Rs)</th><th class="num">Credit (Rs)</th><th class="num">Balance (Rs)</th></tr></thead>
+        <thead><tr><th>Date</th><th>Voucher</th><th>{{ $showEntryParty ? 'Party' : 'Account' }}</th><th>Description</th><th class="num">Debit (Rs)</th><th class="num">Credit (Rs)</th><th class="num">Balance (Rs)</th></tr></thead>
         <tbody>
           @php($balance=$openingBalance)
           <tr>
             <td>{{ $from->format('d/m/Y') }}</td>
             <td>Opening</td>
-            <td>{{ $selectedParty->brokerAccount ? 'Main + brokerage' : ($selectedParty->main_party_id ? 'Brokerage A/C' : 'Main A/C') }}</td>
+            <td>{{ $selectedAccount ? '—' : ($selectedParty->brokerAccount ? 'Main + brokerage' : ($selectedParty->main_party_id ? 'Brokerage A/C' : 'Main A/C')) }}</td>
             <td>Opening balance brought forward</td>
             <td class="num">—</td>
             <td class="num">—</td>
@@ -123,9 +138,9 @@
           @forelse($ledgerEntries as $entry)
             @php($balance += (float)$entry->ledger_effect)
             <tr>
-              <td>{{ $entry->entry_date->format('d/m/Y') }}</td>
-              <td>{{ $entry->voucher_number ?: $entry->reference ?: '—' }}</td>
-              <td>{{ $entry->ledger_account_label }}</td>
+              <td>@if($entry->source_entry_id)<a class="r-link" title="Open the Day Book for this date" href="{{ route('accounts.report',['report'=>'day-book','from'=>$entry->entry_date->toDateString(),'to'=>$entry->entry_date->toDateString(),'posted'=>'yes','preview'=>1]) }}">{{ $entry->entry_date->format('d/m/Y') }}</a>@else{{ $entry->entry_date->format('d/m/Y') }}@endif</td>
+              <td><x-record-link :page="$entry->source_page" :id="$entry->source_entry_id">{{ $entry->voucher_number ?: $entry->reference ?: ($entry->source_entry_id ? 'Open entry' : '—') }}</x-record-link></td>
+              <td>@if($showEntryParty)<x-ledger-link :party="$entry->entry_party_id" :from="$from" :to="$to">{{ $entry->entry_party_name ?: '—' }}</x-ledger-link>@else <x-ledger-link :account="$entry->ledger_account_id" :from="$from" :to="$to">{{ $entry->ledger_account_label }}</x-ledger-link>@endif</td>
               <td>{{ $entry->line_narration ?: $entry->description }}</td>
               <td class="num">{{ $entry->ledger_effect>0?number_format((float)$entry->ledger_effect,2):'—' }}</td>
               <td class="num">{{ $entry->ledger_effect<0?number_format(abs((float)$entry->ledger_effect),2):'—' }}</td>
@@ -145,7 +160,7 @@
         </tfoot>
       </table>
     </div>
-    <p class="sl-hint">Debit = amount owed by party · Credit = amount owed to party · Dr/Cr indicates the closing position. Shows posted entries only (posted or confirmed in the Day Book), so it always matches the Trial Balance.</p>
+    <p class="sl-hint">{{ $selectedParty ? 'Debit = amount owed by party · Credit = amount owed to party · ' : '' }}Dr/Cr indicates the closing position. Click a voucher to open the saved entry. Shows posted entries only (posted or confirmed in the Day Book), so it always matches the Trial Balance.</p>
     @else
     <div style="text-align:center;color:#94a3b8;font-style:italic;padding:40px">Choose an account to show its ledger.</div>
     @endif

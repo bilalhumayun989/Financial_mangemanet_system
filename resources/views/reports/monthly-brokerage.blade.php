@@ -41,9 +41,6 @@
   .rp-table .num{text-align:right;font-variant-numeric:tabular-nums}
   .rp-table .group-row td{background:#f0fdfc;font-weight:700;color:#0a0f1a;border-left:3px solid #8DFFF9}
   .rp-table .amount{font-weight:700;color:#166534}
-  .rp-link{color:#0e7490;font-weight:600;text-decoration:underline;text-underline-offset:2px}
-  .rp-link:hover{color:#0a0f1a}
-  @media print{.rp-link{color:inherit;text-decoration:none}}
   .rp-table tfoot td{font-weight:700;background:#f1f5f9;border-top:2px solid #e2e8f0}
   .rp-table .empty-row td{text-align:center;padding:32px;color:#94a3b8;font-style:italic}
   @media(max-width:650px){.rp-wrap{padding:18px 14px 36px}.rp-header{flex-direction:column;align-items:flex-start}.rp-params{padding:20px 16px}.rp-p-grid{grid-template-columns:1fr}.rp-p-grid .full{grid-column:auto}}
@@ -101,16 +98,16 @@
       <tbody>
         @forelse($brokerageGroups as $rows)
           @php($broker = $rows->first()->broker)
-          <tr class="group-row"><td colspan="11">{{ $broker?->account_code ?: $rows->first()->broker_id }} · {{ $broker?->name ?: 'Broker' }} <a href="{{ route('accounts.report',['report'=>'selected-ledger','party_id'=>$rows->first()->broker_id,'from'=>$from->toDateString(),'to'=>$to->toDateString(),'preview'=>1]) }}" style="font-weight:600;font-size:11px;margin-left:8px">Ledger</a></td></tr>
+          <tr class="group-row"><td colspan="11"><x-ledger-link :party="$rows->first()->broker_id" :from="$from" :to="$to">{{ ($broker?->account_code ?: $rows->first()->broker_id).' · '.($broker?->name ?: 'Broker') }}</x-ledger-link></td></tr>
           @foreach($rows as $entry)
           <tr>
             <td>{{ $entry->entry_date->format('d/m/Y') }}</td>
             @php($voucherLabel = $entry->delivery_order_number ?: $entry->voucher_number ?: $entry->reference)
-            <td>@if($voucherLabel && $entry->id)<a class="rp-link" href="{{ route('business.page',['page'=>'sale-voucher','record'=>$entry->id]) }}" title="Open this saved sale voucher">{{ $voucherLabel }}</a>@else{{ $voucherLabel ?: '—' }}@endif</td>
-            <td>{{ $entry->party?->name ?: '—' }}</td>
-            <td>{{ $entry->party?->account_code ?: '—' }}</td>
-            <td>@if($entry->contract_id)<a class="rp-link" href="{{ route('business.page',['page'=>'sale-contract','record'=>$entry->contract_id]) }}" title="Open this saved sale contract">{{ $entry->contract_number }}</a>@else{{ $entry->contract_number ?: '—' }}@endif</td>
-            <td>{{ $entry->yarn_type ?: $entry->description }} · {{ $entry->quality_code ?: 'No SKU' }}</td>
+            <td>@if($voucherLabel && $entry->id)<a class="r-link" href="{{ route('business.page',['page'=>'sale-voucher','record'=>$entry->id]) }}" title="Open this saved sale voucher">{{ $voucherLabel }}</a>@else{{ $voucherLabel ?: '—' }}@endif</td>
+            <td><x-ledger-link :party="$entry->party_id" :from="$from" :to="$to">{{ $entry->party?->name ?: '—' }}</x-ledger-link></td>
+            <td><x-ledger-link :party="$entry->party_id" :from="$from" :to="$to">{{ $entry->party?->account_code ?: '—' }}</x-ledger-link></td>
+            <td>@if($entry->contract_id)<a class="r-link" href="{{ route('business.page',['page'=>'sale-contract','record'=>$entry->contract_id]) }}" title="Open this saved sale contract">{{ $entry->contract_number }}</a>@else{{ $entry->contract_number ?: '—' }}@endif</td>
+            <td><x-quality-link :quality="$entry->yarn_type">{{ ($entry->yarn_type ?: $entry->description).' · '.($entry->quality_code ?: 'No SKU') }}</x-quality-link></td>
             <td class="num">{{ $bags($entry->quantity) }}</td>
             <td class="num">{{ number_format((float)$entry->brokerage_rate,2) }}</td>
             <td class="num amount">{{ number_format((float)$entry->brokerage_amount,2) }}</td>

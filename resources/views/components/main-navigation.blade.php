@@ -121,6 +121,11 @@
 }
 /* Popups (dialogs) always open in the middle of the screen; the design-system reset removes the browser's own centring. */
 dialog:modal{position:fixed;inset:0;margin:auto!important;height:fit-content;max-height:calc(100vh - 32px);overflow:auto}
+/* Names, vouchers and accounts in reports that open their ledger or saved entry. */
+.r-link{color:#0e7490;font-weight:600;text-decoration:underline;text-decoration-color:#9bd3dd;text-underline-offset:2px}
+.r-link:hover{color:#0a0f1a;text-decoration-color:currentColor}
+.r-link:focus-visible{outline:2px solid #00C9C0;outline-offset:2px;border-radius:2px}
+@media print{.r-link{color:inherit;font-weight:inherit;text-decoration:none}}
 </style>
 
 <nav class="app-nav" aria-label="Main navigation">

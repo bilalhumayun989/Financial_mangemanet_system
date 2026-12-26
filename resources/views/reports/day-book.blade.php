@@ -143,9 +143,9 @@
             @php($creditTotal+=$creditAmount)
             <tr>
               <td>{{ $entry->entry_date->format('d/m/Y') }}</td>
-              <td>{{ $entry->voucher_number ?: $entry->delivery_order_number ?: $entry->reference ?: $entry->id }}</td>
-              <td>{{ $entry->page === 'drawings' ? 'Home Expenses' : ($transactionOptions[$entry->page] ?? str($entry->page)->replace('-',' ')->title()) }}</td>
-              <td>{{ $entry->party?->name ?: '—' }}</td>
+              <td><x-record-link :page="$entry->page" :id="$entry->id">{{ $entry->voucher_number ?: $entry->delivery_order_number ?: $entry->reference ?: $entry->id }}</x-record-link></td>
+              <td>@if($transaction === '*')<a class="r-link" title="Show only this type" href="{{ route('accounts.report',['report'=>'day-book','from'=>$from->toDateString(),'to'=>$to->toDateString(),'transaction'=>$entry->page === 'drawings' ? 'home-expenses' : $entry->page,'posted'=>$posted,'preview'=>1]) }}">{{ $entry->page === 'drawings' ? 'Home Expenses' : ($transactionOptions[$entry->page] ?? str($entry->page)->replace('-',' ')->title()) }}</a>@else{{ $entry->page === 'drawings' ? 'Home Expenses' : ($transactionOptions[$entry->page] ?? str($entry->page)->replace('-',' ')->title()) }}@endif</td>
+              <td><x-ledger-link :party="$entry->party_id" >{{ $entry->party?->name ?: '—' }}</x-ledger-link></td>
               <td>{{ $entry->line_narration ?: $entry->description }}</td>
               <td class="num">{{ $debitAmount?number_format($debitAmount,2):'—' }}</td>
               <td class="num">{{ $creditAmount?number_format($creditAmount,2):'—' }}</td>
@@ -190,11 +190,9 @@
                 @endif
               </td>
               @php($entryPage = ['drawings' => 'home-expenses', 'delivery-order' => 'sale-voucher'][$entry->page] ?? $entry->page)
-              @php($hasViewer = in_array($entryPage, ['sale-contract','sale-voucher','purchase-contract','purchase-voucher'], true))
               @php($locked = in_array($entry->page, ['sale-voucher','delivery-order'], true) && $entry->confirmed_at)
               <td class="db-actions-col">
                 <span class="db-actions">
-                  @if($hasViewer)<a class="db-action" href="{{ route('business.page',['page'=>$entryPage,'record'=>$entry->id]) }}">View</a>@endif
                   @if($locked)
                     <span class="db-locked" title="Confirmed D.O.s are locked">Locked</span>
                   @else

@@ -124,13 +124,13 @@
           <tr>
             @if($reportKey==='trial-balance')
               @php($runningTrialBalance += $row['debit'] - $row['credit'])
-              <td>{{ $row['party']->name }}</td><td>{{ $row['party']->type }}</td><td class="num">{{ number_format($row['debit'],2) }}</td><td class="num">{{ number_format($row['credit'],2) }}</td><td class="num {{ $runningTrialBalance<0?'negative':'positive' }}">{{ number_format(abs($runningTrialBalance),2) }} {{ $runningTrialBalance<0?'Cr':'Dr' }}</td>
+              <td><x-ledger-link :party="$row['party']->id" :from="$from" :to="$to">{{ $row['party']->name }}</x-ledger-link></td><td>{{ $row['party']->type }}</td><td class="num">{{ number_format($row['debit'],2) }}</td><td class="num">{{ number_format($row['credit'],2) }}</td><td class="num {{ $runningTrialBalance<0?'negative':'positive' }}">{{ number_format(abs($runningTrialBalance),2) }} {{ $runningTrialBalance<0?'Cr':'Dr' }}</td>
             @elseif($reportKey==='ledger-summary')
-              <td>{{ $row['party']->name }}</td><td>{{ $row['party']->type }}</td><td class="num">{{ number_format($row['sales'],2) }}</td><td class="num">{{ number_format($row['purchases'],2) }}</td><td class="num">{{ number_format($row['cash_in'],2) }}</td><td class="num">{{ number_format($row['cash_out'],2) }}</td><td class="num {{ $row['balance']<0?'negative':'positive' }}">{{ number_format(abs($row['balance']),2) }} {{ $row['balance']<0?'Cr':'Dr' }}</td>
+              <td><x-ledger-link :party="$row['party']->id" :from="$from" :to="$to">{{ $row['party']->name }}</x-ledger-link></td><td>{{ $row['party']->type }}</td><td class="num">@if($row['sales'] > 0)<a class="r-link" title="Open these sales" href="{{ route('accounts.report',array_filter(['report'=>'daily-sale-paper','buyer_id'=>$row['party']->id,'from'=>$from?->toDateString(),'to'=>$to?->toDateString(),'preview'=>1])) }}">{{ number_format($row['sales'],2) }}</a>@else{{ number_format($row['sales'],2) }}@endif</td><td class="num">@if($row['purchases'] > 0)<a class="r-link" title="Open these purchases" href="{{ route('accounts.report',array_filter(['report'=>'purchase-paper','buyer_id'=>$row['party']->id,'from'=>$from?->toDateString(),'to'=>$to?->toDateString(),'preview'=>1])) }}">{{ number_format($row['purchases'],2) }}</a>@else{{ number_format($row['purchases'],2) }}@endif</td><td class="num">@if($row['cash_in'] > 0)<a class="r-link" title="Open posted cash entries" href="{{ route('accounts.report',array_filter(['report'=>'selected-ledger-cash-flow','party_id'=>$row['party']->id,'from'=>$from?->toDateString(),'to'=>$to?->toDateString(),'preview'=>1])) }}">{{ number_format($row['cash_in'],2) }}</a>@else{{ number_format($row['cash_in'],2) }}@endif</td><td class="num">@if($row['cash_out'] > 0)<a class="r-link" title="Open posted cash entries" href="{{ route('accounts.report',array_filter(['report'=>'selected-ledger-cash-flow','party_id'=>$row['party']->id,'from'=>$from?->toDateString(),'to'=>$to?->toDateString(),'preview'=>1])) }}">{{ number_format($row['cash_out'],2) }}</a>@else{{ number_format($row['cash_out'],2) }}@endif</td><td class="num {{ $row['balance']<0?'negative':'positive' }}">{{ number_format(abs($row['balance']),2) }} {{ $row['balance']<0?'Cr':'Dr' }}</td>
             @elseif($reportKey==='account-index')
-              <td>{{ $row['party']->name }}</td><td>{{ $row['party']->type }}</td><td>{{ $row['party']->phone ?: '—' }}</td><td>{{ $row['party']->city ?: '—' }}</td><td class="num">{{ number_format($row['opening'],2) }}</td><td class="num {{ $row['balance']<0?'negative':'positive' }}">{{ number_format(abs($row['balance']),2) }} {{ $row['balance']<0?'Cr':'Dr' }}</td>
+              <td><x-ledger-link :party="$row['party']->id" :from="$from" :to="$to">{{ $row['party']->name }}</x-ledger-link></td><td>{{ $row['party']->type }}</td><td>{{ $row['party']->phone ?: '—' }}</td><td>{{ $row['party']->city ?: '—' }}</td><td class="num">{{ number_format($row['opening'],2) }}</td><td class="num {{ $row['balance']<0?'negative':'positive' }}">{{ number_format(abs($row['balance']),2) }} {{ $row['balance']<0?'Cr':'Dr' }}</td>
             @else
-              <td>{{ str_pad((string)$row['party']->id,5,'0',STR_PAD_LEFT) }}</td><td>{{ $row['party']->name }}</td><td>{{ $row['party']->type }}</td><td class="num">{{ number_format($row['opening'],2) }}</td><td class="num">{{ number_format($row['sales'],2) }}</td><td class="num">{{ number_format($row['purchases'],2) }}</td><td class="num {{ $row['balance']<0?'negative':'positive' }}">{{ number_format(abs($row['balance']),2) }} {{ $row['balance']<0?'Cr':'Dr' }}</td>
+              <td>{{ str_pad((string)$row['party']->id,5,'0',STR_PAD_LEFT) }}</td><td><x-ledger-link :party="$row['party']->id" :from="$from" :to="$to">{{ $row['party']->name }}</x-ledger-link></td><td>{{ $row['party']->type }}</td><td class="num">{{ number_format($row['opening'],2) }}</td><td class="num">{{ number_format($row['sales'],2) }}</td><td class="num">{{ number_format($row['purchases'],2) }}</td><td class="num {{ $row['balance']<0?'negative':'positive' }}">{{ number_format(abs($row['balance']),2) }} {{ $row['balance']<0?'Cr':'Dr' }}</td>
             @endif
           </tr>
           @empty
@@ -183,7 +183,7 @@
           <thead><tr><th>Date</th><th>Asset</th><th>Description</th><th class="num">Amount (Rs)</th></tr></thead>
           <tbody>
             @forelse($entries->where('page','asset-management') as $entry)
-            <tr><td>{{ $entry->entry_date->format('d/m/Y') }}</td><td>{{ $entry->entry_type ?: 'Asset' }}</td><td>{{ $entry->description }}</td><td class="num">{{ number_format((float)$entry->amount,2) }}</td></tr>
+            <tr><td>{{ $entry->entry_date->format('d/m/Y') }}</td><td>{{ $entry->entry_type ?: 'Asset' }}</td><td><x-record-link :page="$entry->page" :id="$entry->id">{{ $entry->description }}</x-record-link></td><td class="num">{{ number_format((float)$entry->amount,2) }}</td></tr>
             @empty
             <tr class="empty-row"><td colspan="4">No data yet</td></tr>
             @endforelse
@@ -233,7 +233,7 @@
           <td>{{ $entry->entry_date->format('d/m/Y') }}</td>
           <td>{{ str($entry->page)->replace('-',' ')->title() }}</td>
           <td>{{ $entry->reference ?: $entry->voucher_number ?: '—' }}</td>
-          <td>{{ $entry->party?->name ?: '—' }}</td>
+          <td><x-ledger-link :party="$entry->party_id" :from="$from" :to="$to">{{ $entry->party?->name ?: '—' }}</x-ledger-link></td>
           <td>{{ $entry->description }}</td>
           <td>{{ $entry->entry_type ?: '—' }}</td>
           <td class="num">{{ $entry->quantity===null?'—':number_format((float)$entry->quantity,3) }}</td>

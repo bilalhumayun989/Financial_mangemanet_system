@@ -42,8 +42,6 @@
   .rp-table .amount{font-weight:700;color:#dc2626}
   .rp-table tfoot td{font-weight:700;background:#f1f5f9;border-top:2px solid #e2e8f0}
   .rp-table .empty-row td{text-align:center;padding:32px;color:#94a3b8;font-style:italic}
-  .lgr-link{padding:2px 8px;border:1px solid #d1d9e0;border-radius:5px;background:#fff;color:#0a0f1a;font-size:10.5px;font-weight:700;text-decoration:none;margin-left:8px;transition:all .12s}
-  .lgr-link:hover{background:#f0fdfc;border-color:#8DFFF9}
   .rp-hint{font-size:11.5px;color:#94a3b8;margin-top:12px;padding:10px 14px;background:#f8fafc;border-radius:7px}
   @media(max-width:650px){.rp-wrap{padding:18px 14px 36px}.rp-header{flex-direction:column;align-items:flex-start}.rp-params{padding:20px 16px}.rp-p-grid{grid-template-columns:1fr}}
   @media print{body{background:#fff}.rp-header,.rp-params,.rp-actions,.rp-hint,.app-nav,.page-toolbar{display:none!important}.rp-wrap{padding:5mm}.rp-paper{border:0;box-shadow:none}.rp-scroll{overflow:visible}.rp-table{min-width:0;font-size:9pt}.rp-table th,.rp-table td{padding:5px}}
@@ -88,17 +86,15 @@
       <thead><tr><th>Invoice Date</th><th>Due Date</th><th>Voucher / D.O.</th><th>Buyer / Ledger</th><th>Description</th><th class="num">Bags</th><th class="num">Rate (Rs)</th><th class="num">Invoice (Rs)</th><th class="num">Days Late</th><th class="num">To Recover (Rs)</th></tr></thead>
       <tbody>
         @forelse($recoveryRows as $entry)
-        <tr class="group-row">
-          <td colspan="10">{{ $entry->party?->account_code ?: $entry->party_id }} · {{ $entry->party?->name ?: 'Buyer' }}
-            <a class="lgr-link" href="{{ route('accounts.report',['report'=>'selected-ledger','party_id'=>$entry->party_id,'from'=>$ledgerFrom->toDateString(),'to'=>$asOf->toDateString()]) }}" aria-label="Open ledger for {{ $entry->party?->name ?: 'Buyer' }}">LGR</a>
-          </td>
-        </tr>
+        @if($loop->first || $recoveryRows[$loop->index - 1]->party_id !== $entry->party_id)
+        <tr class="group-row"><td colspan="10"><x-ledger-link :party="$entry->party_id" :from="$ledgerFrom" :to="$asOf">{{ ($entry->party?->account_code ?: $entry->party_id).' · '.($entry->party?->name ?: 'Buyer') }}</x-ledger-link></td></tr>
+        @endif
         <tr>
           <td>{{ $entry->entry_date->format('d/m/Y') }}</td>
           <td>{{ $entry->recovery_due_date->format('d/m/Y') }}</td>
-          <td>{{ $entry->voucher_number ?: $entry->delivery_order_number ?: $entry->reference ?: '—' }}</td>
-          <td>{{ $entry->party?->name ?: '—' }}</td>
-          <td>{{ $entry->yarn_type ?: $entry->description }} · {{ $entry->quality_code ?: 'No SKU' }}</td>
+          <td><x-record-link :page="$entry->page" :id="$entry->id">{{ $entry->voucher_number ?: $entry->delivery_order_number ?: $entry->reference ?: '—' }}</x-record-link></td>
+          <td><x-ledger-link :party="$entry->party_id" :from="$ledgerFrom" :to="$asOf">{{ $entry->party?->name ?: '—' }}</x-ledger-link></td>
+          <td><x-quality-link :quality="$entry->yarn_type">{{ ($entry->yarn_type ?: $entry->description).' · '.($entry->quality_code ?: 'No SKU') }}</x-quality-link></td>
           <td class="num">{{ number_format((float)$entry->quantity,3) }}</td>
           <td class="num">{{ number_format((float)$entry->unit_price,2) }}</td>
           <td class="num">{{ number_format((float)$entry->amount,2) }}</td>

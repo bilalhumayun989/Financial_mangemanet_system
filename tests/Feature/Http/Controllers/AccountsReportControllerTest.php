@@ -407,4 +407,65 @@ class AccountsReportControllerTest extends TestCase
             ->assertOk()
             ->assertSee('No brokerage entries match these filters.');
     }
+
+    public function test_report_names_and_vouchers_link_to_ledgers_and_saved_entries(): void
+    {
+        $buyer = Party::create(['type' => 'Buyer', 'name' => 'Linked Buyer']);
+        $receipt = BusinessEntry::create([
+            'page' => 'cash-receipt', 'entry_date' => '2026-12-02', 'voucher_number' => 'CR-LINK',
+            'party_id' => $buyer->id, 'description' => 'Linked receipt', 'payment_method' => 'Cash', 'amount' => 75,
+        ]);
+        $this->post(route('reports.day-book.toggle-posted', $receipt))->assertRedirect();
+        $cash = ChartAccount::query()->where('posting_role', 'cash_in_hand')->sole();
+        $recordUrl = route('business.page', ['page' => 'cash-receipt', 'record' => $receipt->id]);
+
+        $this->get(route('accounts.report', ['report' => 'trial-balance', 'to' => '2026-12-31']))
+            ->assertOk()
+            ->assertSee('account_id='.$cash->id.'&amp;', false);
+
+        $this->get(route('accounts.report', ['report' => 'selected-ledger', 'account_id' => $cash->id, 'from' => '2026-12-01', 'to' => '2026-12-31', 'preview' => 1]))
+            ->assertOk()
+            ->assertSee('Cash in Hand')
+            ->assertSee('75.00 Dr')
+            ->assertSee($recordUrl, false)
+            ->assertSee('party_id='.$buyer->id.'&amp;', false);
+
+        $this->get(route('accounts.report', ['report' => 'selected-ledger', 'account_id' => $cash->parent_id, 'from' => '2026-12-01', 'to' => '2026-12-31', 'preview' => 1]))
+            ->assertOk()
+            ->assertSee('group account, all accounts under it')
+            ->assertSee('75.00 Dr');
+
+        $this->get(route('accounts.report', ['report' => 'day-book', 'from' => '2026-12-01', 'to' => '2026-12-31', 'posted' => 'yes', 'preview' => 1]))
+            ->assertOk()
+            ->assertSee($recordUrl, false)
+            ->assertSee('party_id='.$buyer->id.'&amp;', false);
+    }
+
+    public function test_quality_links_open_a_stock_history_and_not_lifted_lists_only_pending_dos(): void
+    {
+        $supplier = Party::create(['type' => 'Supplier', 'name' => 'History Supplier']);
+        $buyer = Party::create(['type' => 'Buyer', 'name' => 'History Buyer']);
+        $broker = Party::create(['type' => 'Broker', 'name' => 'History Broker']);
+        $yarn = ['yarn_type' => 'History 30s', 'quality_code' => '1234', 'unit_price' => 100];
+        BusinessEntry::create(['page' => 'purchase-voucher', 'entry_date' => '2026-01-01', 'voucher_number' => 'PV-HIST', 'reference' => 'PV-HIST', 'party_id' => $supplier->id, 'description' => 'In', 'quantity' => 10, 'amount' => 1000, ...$yarn]);
+        BusinessEntry::create(['page' => 'sale-contract', 'entry_date' => '2026-01-01', 'contract_number' => 'SC-HIST', 'party_id' => $buyer->id, 'broker_id' => $broker->id, 'description' => 'Contract', 'quantity' => 10, 'amount' => 1000, ...$yarn]);
+        foreach ([['DO-LIFTED', 4, true], ['DO-WAITING', 3, false]] as [$number, $bags, $lifted]) {
+            BusinessEntry::create(['page' => 'sale-voucher', 'entry_date' => '2026-01-02', 'delivery_order_number' => $number, 'reference' => $number, 'contract_number' => 'SC-HIST', 'party_id' => $buyer->id, 'description' => 'Out', 'quantity' => $bags, 'amount' => $bags * 100, 'lifted' => $lifted, 'posted' => true, 'confirmed_at' => '2026-01-02 09:00:00', ...$yarn]);
+        }
+
+        $this->get(route('accounts.report', ['report' => 'stock-report', 'quality' => 'History 30s', 'preview' => 1]))
+            ->assertOk()
+            ->assertSeeInOrder(['STOCK HISTORY', 'PV-HIST', '10', 'DO-LIFTED', '4', '6'])
+            ->assertDontSee('DO-WAITING');
+        $this->get(route('accounts.report', 'stock-not-lifted'))
+            ->assertOk()
+            ->assertSee('DO-WAITING')
+            ->assertDontSee('DO-LIFTED');
+        $this->get(route('accounts.report', ['report' => 'stock-report', 'preview' => 1]))
+            ->assertOk()
+            ->assertViewHas('stockSummary', fn ($rows) => $rows->firstWhere('type', 'History 30s')['not_lifted'] === 3.0);
+        $this->get(route('accounts.report', ['report' => 'daily-sale-paper', 'from' => '2026-01-01', 'to' => '2026-01-31', 'preview' => 1]))
+            ->assertOk()
+            ->assertSee('party_id='.$broker->id.'&amp;', false);
+    }
 }

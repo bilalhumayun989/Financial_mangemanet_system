@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Accounting\JournalPostingService;
 use App\Accounting\YearEndProfitDistributionService;
 use App\Models\BusinessEntry;
+use App\Models\ChartAccount;
 use App\Models\YearEndClose;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -57,11 +58,13 @@ class YearEndProfitDistributionController extends Controller
                 'journals.entry_date',
                 'journals.reference',
                 'journals.description as journal_description',
+                'entries.id as entry_id',
                 'entries.page',
                 'entries.voucher_number',
                 'entries.delivery_order_number',
                 'entries.reference as entry_reference',
                 'entries.description as entry_description',
+                'accounts.id as account_id',
                 'accounts.code as account_code',
                 'accounts.name as account_name',
                 'lines.description as line_description',
@@ -87,6 +90,7 @@ class YearEndProfitDistributionController extends Controller
             'preview' => $preview,
             'tradingVoucherLines' => $tradingVoucherLines,
             'latestPeriod' => $latestPeriod,
+            'accountIds' => ChartAccount::query()->pluck('id', 'code'),
             'periodHistory' => YearEndClose::query()->latest('id')->limit(20)->get(),
         ]);
     }

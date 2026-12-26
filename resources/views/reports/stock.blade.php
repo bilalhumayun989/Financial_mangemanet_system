@@ -65,6 +65,40 @@
       </div>
       <div class="rp-params-submit"><button class="rp-btn primary" type="submit">Preview Stock Report</button></div>
     </form>
+    @elseif($quality !== '')
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:14px">
+      <a class="rp-btn" href="{{ route('accounts.report',['report'=>'stock-report','preview'=>1]) }}">All Qualities</a>
+      <button class="rp-btn" type="button" onclick="window.print()">🖨 Print</button>
+    </div>
+    <div class="rp-paper">
+      <div class="rp-paper-head">
+        <h2>STOCK HISTORY</h2>
+        <p>{{ $quality }} · up to {{ \Illuminate\Support\Carbon::parse($upTo)->format('d/m/Y') }}</p>
+      </div>
+      <div class="rp-divider"></div>
+      <div class="rp-scroll"><table class="rp-table">
+        <thead><tr><th>Date</th><th>Voucher / D.O.</th><th>Party</th><th>Type</th><th class="num">Rate</th><th class="num">Bags In</th><th class="num">Bags Out</th><th class="num">Balance</th></tr></thead>
+        <tbody>
+          @php($stockBalance = 0.0)
+          @forelse($qualityRows as $entry)
+          @php($isIn = $entry->stock_direction === 'IN')
+          @php($stockBalance += ($isIn ? 1 : -1) * (float) $entry->quantity)
+          <tr>
+            <td>{{ $entry->entry_date->format('d/m/Y') }}</td>
+            <td><x-record-link :page="$entry->page" :id="$entry->id">{{ $entry->voucher_number ?: $entry->delivery_order_number ?: $entry->reference ?: 'Open entry' }}</x-record-link></td>
+            <td><x-ledger-link :party="$entry->party_id">{{ $entry->party?->name ?: '—' }}</x-ledger-link></td>
+            <td>{{ $isIn ? 'Purchase' : 'Sale' }}</td>
+            <td class="num">{{ number_format((float)$entry->unit_price,2) }}</td>
+            <td class="num">{{ $isIn ? rtrim(rtrim(number_format((float)$entry->quantity,3),'0'),'.') : '—' }}</td>
+            <td class="num">{{ $isIn ? '—' : rtrim(rtrim(number_format((float)$entry->quantity,3),'0'),'.') }}</td>
+            <td class="num">{{ rtrim(rtrim(number_format($stockBalance,3),'0'),'.') }}</td>
+          </tr>
+          @empty
+          <tr class="empty-row"><td colspan="8">No bags of this quality have moved in or out yet.</td></tr>
+          @endforelse
+        </tbody>
+      </table></div>
+    </div>
     @else
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:14px">
       <a class="rp-btn" href="{{ route('accounts.report','stock-report') }}">Change Parameters</a>
@@ -80,7 +114,7 @@
         <thead><tr><th>Yarn SKU</th><th>Yarn Quality</th><th class="num">In Stock</th><th class="num">Not Lifted</th><th class="num">Godown Stock</th>@if($showRate)<th class="num">Avg Rate</th><th class="num">Est. Avg. Value</th>@endif</tr></thead>
         <tbody>
           @forelse($stockSummary as $row)
-          <tr><td>{{ $row['code'] }}</td><td>{{ $row['type'] }}</td><td class="num">{{ number_format($row['in_stock'],3) }}</td><td class="num">{{ number_format($row['not_lifted'],3) }}</td><td class="num">{{ number_format($row['godown'],3) }}</td>@if($showRate)<td class="num">{{ number_format($row['avg_rate'],2) }}</td><td class="num">{{ number_format($row['estimated_value'],2) }}</td>@endif</tr>
+          <tr><td><x-quality-link :quality="$row['type']">{{ $row['code'] }}</x-quality-link></td><td><x-quality-link :quality="$row['type']">{{ $row['type'] }}</x-quality-link></td><td class="num">{{ number_format($row['in_stock'],3) }}</td><td class="num">@if($row['not_lifted'] > 0)<a class="r-link" href="{{ route('accounts.report','stock-not-lifted') }}" title="Open the D.O.s not lifted yet">{{ number_format($row['not_lifted'],3) }}</a>@else 0.000 @endif</td><td class="num">{{ number_format($row['godown'],3) }}</td>@if($showRate)<td class="num">{{ number_format($row['avg_rate'],2) }}</td><td class="num">{{ number_format($row['estimated_value'],2) }}</td>@endif</tr>
           @empty
           <tr class="empty-row"><td colspan="{{ $showRate?7:5 }}">No stock data yet.</td></tr>
           @endforelse
@@ -99,7 +133,7 @@
       <thead><tr><th>Date</th><th>D.O. / Reference</th><th>Buyer</th><th>Contract</th><th>Yarn SKU</th><th>Yarn Quality</th><th class="num">Ordered (Bags)</th><th>Status</th></tr></thead>
       <tbody>
         @forelse($pendingDos as $entry)
-        <tr><td>{{ $entry->entry_date->format('d/m/Y') }}</td><td>{{ $entry->delivery_order_number ?: $entry->reference ?: $entry->voucher_number ?: '—' }}</td><td>{{ $entry->party?->name ?: '—' }}</td><td>{{ $entry->contract_number ?: '—' }}</td><td>{{ $entry->quality_code ?: '—' }}</td><td>{{ $entry->yarn_type ?: $entry->description }}</td><td class="num">{{ number_format((float)$entry->quantity,3) }}</td><td>Not lifted</td></tr>
+        <tr><td>{{ $entry->entry_date->format('d/m/Y') }}</td><td><x-record-link :page="$entry->page" :id="$entry->id">{{ $entry->delivery_order_number ?: $entry->reference ?: $entry->voucher_number ?: '—' }}</x-record-link></td><td><x-ledger-link :party="$entry->party_id" >{{ $entry->party?->name ?: '—' }}</x-ledger-link></td><td><x-record-link page="sale-contract" :id="$saleContractIds[$entry->contract_number] ?? null">{{ $entry->contract_number ?: '—' }}</x-record-link></td><td><x-quality-link :quality="$entry->yarn_type">{{ $entry->quality_code ?: '—' }}</x-quality-link></td><td><x-quality-link :quality="$entry->yarn_type">{{ $entry->yarn_type ?: $entry->description }}</x-quality-link></td><td class="num">{{ number_format((float)$entry->quantity,3) }}</td><td>Not lifted</td></tr>
         @empty
         <tr class="empty-row"><td colspan="8">No pending delivery orders.</td></tr>
         @endforelse

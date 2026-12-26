@@ -135,13 +135,20 @@ What each action changes, and every page or report where you will then see it.
 | **D.O. to Confirm** card | Dashboard | The confirmation list, or the Day Book when nothing waits |
 | Quick actions | Dashboard | Add Party, Purchase Voucher, Sale Voucher, Cash Payment, Cash Receipt, Day Book, Search Entries |
 | **Confirm on Dashboard** | Day Book (posted D.O.) | Dashboard confirmation list |
-| **View** | Day Book | The record on its own page, read-only |
+| **Party name or code** (blue) | Every report | That party's Main Ledger |
+| **Account name or code** (blue) | Trial Balance, Income Statement, Balance Sheet, Chart of A/C, Year-end statements | That account's own ledger. A group account shows all accounts under it. |
+| **Voucher / D.O. number** (blue) | Every report and every ledger | The saved entry on its own page |
 | **Edit** | Day Book | The record on its own page, opened for editing |
 | **Delete** | Day Book | Deletes and stays in the Day Book |
 | **Main Ledger** / **Brokerage Ledger** / **Trial Balance** | Parties list | That party's ledger / its B.&lt;name&gt; ledger / Trial Balance for that party only |
 | **Show all accounts** | Trial Balance (party view) | Full Trial Balance |
 | **Voucher / D.O.** or **Contract** number | Monthly Brokerage | That saved record, read-only on its page |
-| **Ledger** (next to each broker) | Monthly Brokerage | That broker's Main Ledger for the same dates |
+| **Yarn quality or SKU** (blue) | Stock, Not Lifted, Sale / Purchase Paper, Recovery, Monthly Brokerage | Stock history of that quality: every purchase in, every D.O. out, running balance |
+| **Sales / Purchases / Cash** amounts | Ledger Summary | Sale Paper / Purchase Paper for that party / their posted cash entries |
+| **Transaction type** | Day Book | Same dates, only that type |
+| **Date** | Main Ledger | Day Book for that date |
+| **Party names, amounts, bags, Top 5 Buyers** | Dashboard | The party's ledger / the saved entry |
+| **Broker name** | Monthly Brokerage | That broker's Main Ledger for the same dates |
 | **Configure Chart of Accounts** | Year-end Profit & Loss | Chart of A/C |
 | **Stock Report** / **View Ledger** / **+ Add Account** | Voucher page toolbars | Stock Report / the page's saved list / Parties page |
 | **Issue Sale Voucher / D.O.** | Sale Contract toolbar | Sale Voucher page |
@@ -499,7 +506,7 @@ Main Reports → Day Book (Alt+G). **The control room: nothing reaches the books
 
 | Button | What it does |
 |---|---|
-| **View** | Opens the record read-only on its own page (contracts and vouchers). |
+| **Voucher #** and **Party** (blue links in the row) | Voucher # opens the saved entry on its own page; Party opens their ledger. |
 | **Edit** | Opens the record on its page ready to edit. If it was already posted, its journal is updated when you save. |
 | **Delete** | Asks first, then deletes and returns to the Day Book. For a cash voucher it deletes the **whole voucher**. Its journal is removed too. |
 | **Locked** | Shown instead of Edit/Delete for confirmed D.O.s. |
@@ -511,6 +518,8 @@ Errors (for example *"Choose Cash, Bank or Cheque on Hand before posting"*) appe
 ## 18. Reports
 
 All money reports read the **posted journals**, so they always agree with each other.
+
+**Blue text is a link** in every report: click a party or account to open its ledger, then click a voucher in the ledger to open the original entry. Use the browser's Back button to return. Links print as normal text.
 
 | Report | What it shows / buttons |
 |---|---|
@@ -533,7 +542,7 @@ All money reports read the **posted journals**, so they always agree with each o
 - **Filters** (they stay on top of the results): **From**, **To**, **Broker** (type a name, code or `b.ali`; empty = all brokers), **Paid** (Outstanding only / Fully paid only / Paid and outstanding). Press **Show Brokerage**.
 - Brokerage is earned on D.O.s marked **work complete**, at the contract's **brokerage rate × bags**.
 - **Posted** cash payments to the broker are applied **oldest first** across all their brokerage, giving *Paid* and *Due* per D.O.
-- Results are grouped per broker with a **Subtotal** and a **Ledger** link.
+- Results are grouped per broker with a **Subtotal**. Click the broker's name for their ledger.
 - **Voucher / D.O.** and **Contract** numbers are links that open that saved record (read-only) on its page.
 
 ---
@@ -604,6 +613,7 @@ Contracts (sale and purchase) post nothing.
 | `b.name` brokerage shortcut in broker boxes | `resources/views/components/brokerage-shortcut.blade.php` |
 | Global keys, number rules, mouse-wheel guard, menu shortcuts, popup centring | `resources/views/components/main-navigation.blade.php` |
 | Searchable dropdowns (every `<select>`; opt out with `data-native-select`) | `public/js/searchable-select.js` |
+| Blue report links | `resources/views/components/ledger-link.blade.php`, `resources/views/components/record-link.blade.php` |
 | + quick-add party popup on entry pages | `resources/views/components/party-quick-add.blade.php` |
 | Page toolbar, print, CSV export | `resources/views/components/page-toolbar.blade.php`, `public/js/page-toolbar.js` |
 | Page list (titles, menu groups, shortcuts) | `config/business.php` |

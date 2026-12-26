@@ -51,7 +51,7 @@ class YearEndProfitDistributionTest extends TestCase
         $this->get(route('year-end.index', [...$period, 'statement' => 'profit-loss']))
             ->assertOk()
             ->assertSee('id="profit-loss-account"', false)
-            ->assertSee('Interest and Bank Charges · Business Expense')
+            ->assertSeeInOrder(['Interest and Bank Charges', '· Business Expense'])
             ->assertDontSee('id="trading-account"', false)
             ->assertDontSee('id="partners-distribution"', false);
 

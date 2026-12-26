@@ -554,8 +554,8 @@ button{font:inherit}
               <tr>
                 <td>{{ $entry->entry_date->format('d M') }}</td>
                 <td><span class="type-pill {{ $entry->page==='sale-voucher'?'type-sale':'type-purchase' }}">{{ $entry->page==='sale-voucher'?'Sale':'Buy' }}</span></td>
-                <td style="max-width:90px;overflow:hidden;text-overflow:ellipsis">{{ $entry->party?->name ?? 'â€”' }}</td>
-                <td style="font-weight:600">{{ number_format((float)$entry->amount,0) }}</td>
+                <td style="max-width:90px;overflow:hidden;text-overflow:ellipsis"><x-ledger-link :party="$entry->party_id">{{ $entry->party?->name ?? '—' }}</x-ledger-link></td>
+                <td style="font-weight:600"><x-record-link :page="$entry->page" :id="$entry->id">{{ number_format((float)$entry->amount,0) }}</x-record-link></td>
               </tr>
               @empty
               <tr class="empty"><td colspan="4">No transactions yet</td></tr>
@@ -580,7 +580,7 @@ button{font:inherit}
               <tr>
                 <td>{{ $entry->entry_date->format('d M') }}</td>
                 <td><a href="{{ route('business.page',['page'=>'sale-voucher','record'=>$entry->id]) }}" title="View this D.O.">{{ $entry->delivery_order_number ?: $entry->reference ?: '—' }}</a></td>
-                <td style="max-width:100px;overflow:hidden;text-overflow:ellipsis">{{ $entry->party?->name ?? '—' }}</td>
+                <td style="max-width:100px;overflow:hidden;text-overflow:ellipsis"><x-ledger-link :party="$entry->party_id">{{ $entry->party?->name ?? '—' }}</x-ledger-link></td>
                 <td>{{ number_format((float)$entry->amount,2) }}</td>
                 <td>
                   @if(session('confirmation_warning_entry') == $entry->id)
@@ -623,8 +623,8 @@ button{font:inherit}
               @foreach($pendingDos as $entry)
               <tr>
                 <td>{{ $entry->entry_date->format('d M') }}</td>
-                <td style="max-width:100px;overflow:hidden;text-overflow:ellipsis">{{ $entry->party?->name ?? 'â€”' }}</td>
-                <td style="font-weight:700;color:#dc2626">{{ number_format((float)$entry->quantity,0) }}</td>
+                <td style="max-width:100px;overflow:hidden;text-overflow:ellipsis"><x-ledger-link :party="$entry->party_id">{{ $entry->party?->name ?? '—' }}</x-ledger-link></td>
+                <td style="font-weight:700;color:#dc2626"><x-record-link :page="$entry->page" :id="$entry->id">{{ number_format((float)$entry->quantity,0) }}</x-record-link></td>
               </tr>
               @endforeach
             </tbody>
@@ -652,9 +652,9 @@ button{font:inherit}
             @forelse($duePayments as $entry)
             <tr>
               <td>{{ $entry->entry_date->format('d M Y') }}</td>
-              <td>{{ $entry->party?->name ?? 'â€”' }}</td>
+              <td><x-ledger-link :party="$entry->party_id">{{ $entry->party?->name ?? '—' }}</x-ledger-link></td>
               <td><span class="type-pill {{ $entry->page==='sale-voucher'?'type-sale':'type-purchase' }}">{{ $entry->page==='sale-voucher'?'Recv':'Payable' }}</span></td>
-              <td style="font-weight:700">{{ number_format((float)$entry->amount,2) }}</td>
+              <td style="font-weight:700"><x-record-link :page="$entry->page" :id="$entry->id">{{ number_format((float)$entry->amount,2) }}</x-record-link></td>
             </tr>
             @empty
             <tr class="empty"><td colspan="4">No payments due</td></tr>
@@ -690,7 +690,7 @@ const sales    = @json($monthlySale);
 const purchases= @json($monthlyPurchase);
 const profits  = @json($monthlyProfit);
 const stockTypes= @json($stockTypes);
-const buyers   = @json($topBuyers->map(fn($b)=>['name'=>$b->party?->name??'Buyer','total'=>(float)$b->total])->values());
+const buyers   = {{ Illuminate\Support\Js::from($topBuyers->map(fn($b)=>['name'=>$b->party?->name??'Buyer','total'=>(float)$b->total,'url'=>route('accounts.report',['report'=>'selected-ledger','party_id'=>$b->party_id,'preview'=>1])])->values()) }};
 
 const DARK='#0a0f1a', CYAN='#8DFFF9', TEAL='#00C9C0', SLATE='#334155';
 const PAL=[DARK,CYAN,'#1e293b','#6bf5ef','#475569','#a7f3ef'];
@@ -782,7 +782,8 @@ function buyersChart(el,data){
   data.forEach((x,i)=>{
     const y=T+i*rowH;
     const w=Math.max(4,(W-L-R)*x.total/max);
-    s+=`<text x="${L-10}" y="${y+18}" text-anchor="end" font-size="11.5" fill="#374151">${x.name.slice(0,20)}</text>`;
+    const name=x.name.slice(0,20).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    s+=`<a href="${x.url.replace(/&/g,'&amp;')}" aria-label="Open ledger of ${name}"><text x="${L-10}" y="${y+18}" text-anchor="end" font-size="11.5" fill="#0e7490" text-decoration="underline">${name}</text></a>`;
     s+=`<rect x="${L}" y="${y+2}" width="${w}" height="20" rx="4" fill="${i%2===0?DARK:CYAN}"/>`;
     s+=`<text x="${L+w+8}" y="${y+16}" font-size="10" fill="#64748b">${x.total>=1000?(x.total/1000).toFixed(1)+'k':x.total}</text>`;
   });

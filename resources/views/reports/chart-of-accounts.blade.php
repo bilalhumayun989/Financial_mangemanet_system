@@ -95,8 +95,8 @@
           <tr class="coa-ledger-group"><th colspan="2">{{ $groupTitle }}</th></tr>
           @foreach($groupAccounts as $account)
             <tr class="coa-ledger-row {{ $account->parent_id ? 'indented' : '' }}">
-              <td>{{ $account->code }}</td>
-              <td>{{ $account->name }}</td>
+              <td><x-ledger-link :account="$account->id" >{{ $account->code }}</x-ledger-link></td>
+              <td><x-ledger-link :account="$account->id" >{{ $account->name }}</x-ledger-link></td>
             </tr>
           @endforeach
         </tbody>
@@ -143,10 +143,10 @@
           @php($debit = (float) ($account->debit_total ?? 0))
           @php($credit = (float) ($account->credit_total ?? 0))
           <tr>
-            <td class="coa-code">{{ $account->code }}</td>
-            <td><span class="coa-account-name">{{ $account->name }}</span>@if($account->party)<span class="coa-party">{{ $account->party->type }} subledger</span>@endif @if($account->children_count)<span class="coa-party">Parent account · {{ $account->children_count }} children</span>@endif</td>
+            <td class="coa-code"><x-ledger-link :account="$account->id" >{{ $account->code }}</x-ledger-link></td>
+            <td><span class="coa-account-name"><x-ledger-link :account="$account->id" >{{ $account->name }}</x-ledger-link></span>@if($account->party)<span class="coa-party">{{ $account->party->type }} subledger</span>@endif @if($account->children_count)<span class="coa-party">Parent account · {{ $account->children_count }} children</span>@endif</td>
             <td>{{ $categories[$account->category] ?? $account->category }}<span class="coa-party">{{ $categoryRanges[$account->category] ?? '' }}</span></td>
-            <td>{{ $account->parent ? $account->parent->code.' · '.$account->parent->name : '—' }}</td>
+            <td><x-ledger-link :account="$account->parent_id" >{{ $account->parent ? $account->parent->code.' · '.$account->parent->name : '—' }}</x-ledger-link></td>
             <td>{{ ucfirst($account->normal_balance) }}</td>
             <td>{{ $postingRoles[$account->posting_role] ?? ($account->party_type ? $account->party_type.' control · '.$account->party_code_start.'–'.$account->party_code_end : '—') }}@if($isPartnerAccount)<span class="coa-party">Profit share · {{ number_format((float) $account->profit_share_percentage, 2) }}%</span>@endif @if($isPartnerGroup)<span class="coa-party">Partner code range · {{ $account->subaccount_code_start }}–{{ $account->subaccount_code_end }}</span>@endif</td>
             <td><span class="coa-badge {{ $account->is_active ? '' : 'inactive' }}">{{ $account->is_active ? 'Active' : 'Inactive' }}</span></td>
