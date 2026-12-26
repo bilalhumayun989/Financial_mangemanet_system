@@ -321,6 +321,8 @@
       }
     });
     return {
+      // After the form is put back (F8 / Undo): is an item selected right now?
+      markChosen(value){chosen=Boolean(value)},
       setSelected(item,readOnly=false,emptyValue=''){
         input.value=item?getLabel(item):emptyValue;
         input.readOnly=readOnly;
@@ -410,7 +412,7 @@
   window.entryPage={
     clear,
     load:loadEntry,
-    refresh:()=>{calc();syncContractFields()},
+    refresh:()=>{contractAutocomplete.markChosen(contractId.value);supplierAutocomplete.markChosen(supplierId.value);calc();syncContractFields()},
     getState:()=>selected,
     setState:value=>{selected=value??null},
     firstField:()=>focusFields.find(field=>!field.readOnly),

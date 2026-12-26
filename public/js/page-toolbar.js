@@ -253,18 +253,54 @@
   const viewing=()=>!!history()?.isViewing();
   const editingSaved=()=>{const button=deleteButton();return !!button&&!button.hidden&&!viewing()};
 
+  // Parties have no F8 viewer: Previous / Next step through the saved list instead.
+  const partyCards=()=>[...document.querySelectorAll('.pt-party')];
+  const openCard=()=>partyCards().findIndex(card=>card.classList.contains('selected'));
+
+  // Undo / Redo: a snapshot of the whole form after each change, until it is saved.
+  const undoStack=[],redoStack=[];
+  let formState=null,present=null,settleTimer=null;
+  const signature=snapshot=>JSON.stringify([snapshot.action,snapshot.fields.filter(({element})=>element.tagName!=='BUTTON'&&!element.classList.contains('ss-input')).map(({value,checked})=>[value,checked])]);
+  function recordChange(){
+    clearTimeout(settleTimer);settleTimer=null;
+    if(!formState||viewing())return;
+    const snapshot=formState.capture();
+    if(present&&signature(snapshot)===signature(present)){present=snapshot;return}
+    if(present){undoStack.push(present);if(undoStack.length>100)undoStack.shift();redoStack.length=0}
+    present=snapshot;
+    refresh();
+  }
+  function queueRecord(){
+    if(!formState)return;
+    clearTimeout(settleTimer);
+    settleTimer=setTimeout(recordChange,350);
+  }
+  function step(from,to){
+    recordChange();
+    if(!from.length)return;
+    to.push(present);
+    formState.restore(from.pop());
+    present=formState.capture();
+  }
+
   // When each action can really do something on this page, at this moment.
   const available={
     new:()=>!!saveForm(),
     save:()=>!!saveForm()&&!viewing(),
+    clear:()=>saveForm()?.dataset.dirty==='true'&&!viewing()&&!editingSaved(),
+    cancel:()=>viewing()||editingSaved(),
     delete:editingSaved,
-    history:()=>!!history()&&history().count>0,
-    newer:viewing,
+    undo:()=>!viewing()&&undoStack.length>0,
+    redo:()=>!viewing()&&redoStack.length>0,
+    history:()=>history()?history().count>0:partyCards().length>0&&openCard()!==0,
+    newer:()=>history()?viewing():openCard()>=0&&openCard()<partyCards().length-1,
     edit:()=>viewing()&&history().canEdit(),
-    back:viewing,
     'add-line':()=>!!addLineButton()&&!viewing(),
     list:()=>!!savedList(),
     run:()=>!!filterForm(),
+    'reset-filters':()=>[...new URLSearchParams(location.search).keys()].some(key=>key!=='statement'),
+    'go-back':()=>window.history.length>1,
+    refresh:()=>true,
     pdf:()=>entryForm()?viewing()||editingSaved()||entryForm().dataset.dirty==='true':hasExportData()||!!document.querySelector('main .rp-paper,main .db-paper,main .sl-paper,main.dash'),
     csv:hasExportData,
     help:()=>true,
@@ -272,12 +308,9 @@
   function refresh(){
     toolbar.querySelectorAll('[data-tool-action]').forEach(button=>{
       const action=button.dataset.toolAction;
-      button.hidden=!available[action]?.();
-      const label=button.querySelector('span');
-      if(action==='save')label.textContent=editingSaved()?'Update':'Save';
-      if(action==='history')label.textContent=viewing()?'Older':'Previous record';
+      button.disabled=!available[action]?.();
+      if(action==='save')button.querySelector('span').textContent=editingSaved()?'Update':'Save';
     });
-    toolbar.querySelectorAll('.ptb-group').forEach(group=>{group.hidden=![...group.children].some(item=>!item.hidden)});
   }
   let refreshQueued=false;
   function queueRefresh(){
@@ -290,20 +323,29 @@
     new:()=>{
       if(history())history().clear();
       else if(newButton())newButton().click();
-      else{const form=saveForm();form.reset();form.querySelector('input:not([type=hidden])')?.focus()}
+      else{const form=saveForm();form.querySelectorAll('input:not([type=hidden])').forEach(input=>{input.value=''});form.dataset.dirty='false';form.querySelector('input:not([type=hidden])')?.focus()}
     },
+    clear:()=>run.new(),
+    cancel:()=>viewing()?history().back():run.new(),
+    undo:()=>step(undoStack,redoStack),
+    redo:()=>step(redoStack,undoStack),
     save:()=>saveForm().requestSubmit(),
     delete:()=>deleteButton().click(),
-    history:()=>history().older(),
-    newer:()=>history().newer(),
+    history:()=>history()?history().older():partyCards()[openCard()<0?0:openCard()-1].click(),
+    newer:()=>history()?history().newer():partyCards()[openCard()+1].click(),
     edit:()=>history().edit(),
-    back:()=>history().back(),
     'add-line':()=>addLineButton().click(),
     list:()=>{
       savedList().scrollIntoView({block:'start',behavior:'smooth'});
       savedList().querySelector('input[type="search"]')?.focus({preventScroll:true});
     },
     run:()=>filterForm().requestSubmit(),
+    'reset-filters':()=>{
+      const statement=new URLSearchParams(location.search).get('statement');
+      location.href=location.pathname+(statement?`?statement=${encodeURIComponent(statement)}`:'');
+    },
+    'go-back':()=>window.history.back(),
+    refresh:()=>location.reload(),
     pdf:()=>{
       if(window.entryPage?.print)window.entryPage.print();
       else if(document.querySelector('main')?.dataset.pageKey==='purchase-voucher')window.print();
@@ -313,7 +355,10 @@
     help:()=>document.getElementById('page-tool-help')?.showModal(),
   };
   function act(action){
+    // Keep what was typed until now as its own step, so Undo brings it back after New, Clear or Cancel.
+    if(!['undo','redo'].includes(action))recordChange();
     if(available[action]?.())run[action]();
+    queueRecord();
     queueRefresh();
   }
 
@@ -333,6 +378,14 @@
       window.alert('Unable to read this saved entry for printing. Reload the page and try again.');
     }
   });
+  // Keep the cursor in the field while a toolbar button is clicked.
+  toolbar.addEventListener('mousedown',event=>{if(event.target.closest('[data-tool-action]'))event.preventDefault()});
+  document.addEventListener('keydown',event=>{
+    if(!formState||viewing()||event.altKey||!(event.ctrlKey||event.metaKey)||!['z','y'].includes(event.key.toLowerCase()))return;
+    if(event.target!==document.body&&!saveForm().contains(event.target))return;
+    event.preventDefault();
+    act(event.key.toLowerCase()==='y'||event.shiftKey?'redo':'undo');
+  });
   document.addEventListener('keydown',event=>{
     const keys=window.fmKeys||{isClear:e=>e.key==='F7',isHistory:e=>e.key==='F8'};
     if(keys.isClear(event)&&saveForm()){
@@ -346,6 +399,14 @@
   });
   document.addEventListener('DOMContentLoaded',()=>{
     addRecordPrintButtons();
+    const form=saveForm();
+    if(form){
+      form.addEventListener('input',()=>{form.dataset.dirty='true'});
+      formState=window.fmFormState(form,document.querySelector('#save-button,#cash-save'),deleteButton());
+      // Wait for the page to finish preparing its fields, then remember the starting point.
+      setTimeout(()=>{present=viewing()?null:formState.capture()},150);
+      ['input','change','click','keyup'].forEach(type=>document.addEventListener(type,queueRecord));
+    }
     refresh();
     ['click','input','change','keyup','entry-history'].forEach(type=>document.addEventListener(type,queueRefresh));
     const removeButton=deleteButton();

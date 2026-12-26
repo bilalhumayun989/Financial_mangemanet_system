@@ -150,12 +150,12 @@ What each action changes, and every page or report where you will then see it.
 | **Party names, amounts, bags, Top 5 Buyers** | Dashboard | The party's ledger / the saved entry |
 | **Broker name** | Monthly Brokerage | That broker's Main Ledger for the same dates |
 | **Configure Chart of Accounts** | Year-end Profit & Loss | Chart of A/C |
-| **Post in Day Book** | Toolbar of every voucher, cash and expense page | Day Book showing only that page's unposted entries |
+| **Day Book** | Toolbar of every voucher, cash and expense page | Day Book showing only that page's unposted entries |
 | **Stock Report** | Toolbar of Sale Voucher, Purchase Voucher, Yarn Quality | Stock Report |
 | **Change filters** | Toolbar of a report you are viewing | The same report's filter form, with your choices kept |
 | **Sale Voucher / D.O.** / **Purchase Voucher** | Toolbar of Sale Contract / Purchase Contract | The voucher page for that contract type |
 | **+** inside a party box | Entry pages | Add Party popup; the new party is selected in that box |
-| **F8** / **↑** / **↓** | Contract, voucher, cash and JV pages | Previous saved records on the same page (read-only) |
+| **F8** / **↑** / **↓** | Every entry page | Previous saved records on the same page (read-only) |
 
 ---
 
@@ -188,7 +188,7 @@ To use plain F7 / F8 on a Mac, turn on *System Settings → Keyboard → Keyboar
 
 **Every dropdown is searchable** (on every page): click or Tab into it and the list opens below; **type** any part of the text (e.g. `cash rec`, `600`, `ban`) to filter; **↑/↓** to move, **Enter** or click to pick. Enter then moves on to the next field. Text that matches nothing is not accepted. When you leave the box it goes back to the last valid choice. Popups (Add Party, Help) always open in the middle of the screen.
 
-F7 / F8 work on: Sale Contract, Sale Voucher, Purchase Contract, Purchase Voucher, Cash Payment, Cash Receipt and Journal Voucher. While you are viewing a previous record, **Save is blocked** so you cannot change an old voucher by mistake.
+F7 / F8 work on: Sale Contract, Sale Voucher, Purchase Contract, Purchase Voucher, Cash Payment, Cash Receipt, Journal Voucher, Cash Detail, Capital Tracking and Home Expenses. While you are viewing a previous record, **Save is blocked** so you cannot change an old voucher by mistake.
 
 **Number fields**
 
@@ -237,28 +237,36 @@ F7 / F8 work on: Sale Contract, Sale Voucher, Purchase Contract, Purchase Vouche
 
 ## 5. Page toolbar (under the menu)
 
-One row of buttons on every page. **Each page shows only the actions it needs**, and a button is hidden while it cannot do anything.
+One slim row of buttons on every page. Undo, Redo, Previous, Next and Help are icons; hover to see the name. Each page shows the buttons it needs. **A grey button has nothing to do right now** (for example Undo before anything is typed).
 
 | Page | Buttons |
 |---|---|
-| Sale / Purchase Voucher | New, Save, Previous record, Saved list, Post in Day Book, Stock Report |
-| Sale / Purchase Contract | New, Save, Previous record, Saved list, link to its voucher page |
-| Cash Payment / Receipt | New, Save, Previous record, Add line, Saved list, Post in Day Book |
-| Journal Voucher | New, Save, Previous record, Saved list, Post in Day Book |
-| Cash Detail, Capital Tracking, Home Expenses | New, Save, Saved list, Post in Day Book |
-| Parties, Yarn Quality / SKU | New, Save, Saved list |
-| Reports | Show report (while the filter form is open), Change filters (while viewing a report that has its own filter page) |
-| Every page | Help, plus Print / PDF and Export CSV when there is something to print or download |
+| Every entry page (contracts, vouchers, cash, journal, cash detail, capital, home expenses) | New, Save, Clear, Cancel, Delete · Undo, Redo · Previous, Next, Edit · Saved list |
+| Cash Payment / Receipt | the same, plus Add line |
+| Vouchers, cash and expense pages | plus Day Book |
+| Sale / Purchase Voucher | plus Stock Report |
+| Sale / Purchase Contract | plus a link to its voucher page |
+| Parties | New, Save, Clear, Cancel, Delete · Undo, Redo · Previous, Next (step through the list) · Saved list |
+| Yarn Quality / SKU | New, Save, Clear · Undo, Redo · Saved list · Stock Report |
+| Reports and Year-end | Back, Refresh · Show report, Reset filters · Change filters |
+| Dashboard | Refresh |
+| Every page | Print / PDF, Export CSV, Help |
 
-| Button | When it shows | What it does |
-|---|---|---|
-| **New** | Entry pages | Clears the form (same as F7). |
-| **Save / Update** | Entry pages, not while viewing an old record | Saves the form. Reads **Update** when a saved record is open for editing. |
-| **Delete** | Only while a saved record is open for editing | Deletes that record, after asking. |
-| **Previous record** | Pages with F8 | Shows the last saved record. While viewing it becomes **Older**, with **Newer**, **Edit** and **Back to my entry**. A confirmed D.O. has no Edit. |
-| **Saved list** | Pages with a list | Goes to the list and its search box. |
-| **Print / PDF** | When an entry is typed or open, or a report has data | Prints the voucher or report. Choose *Save as PDF* in the print window for a PDF. |
-| **Export CSV** | When the page has a table with rows | Downloads the visible table(s) for Excel. |
+| Button | What it does |
+|---|---|
+| **New** | Starts a new entry (same as F7). |
+| **Save / Update** | Saves the form. Reads **Update** when a saved record is open for editing. Blocked while you only view an old record. |
+| **Clear** | Empties what you typed. Undo brings it back. |
+| **Cancel** | While viewing or editing a saved record: leaves it without changing it. |
+| **Delete** | Deletes the saved record that is open, after asking. |
+| **Undo** (Ctrl+Z) / **Redo** (Ctrl+Y) | Steps back / forward through your changes in the form, including party, contract and payment lines, and also after New, Clear or Cancel. Works until the form is saved or the page is left: it does not undo a saved entry. |
+| **Previous** (F8) / **Next** | Shows older / newer saved records, read-only. Next past the newest returns to your entry. |
+| **Edit** | Opens the record you are viewing for editing. Grey for a confirmed D.O. |
+| **Saved list** | Goes to the list and its search box. |
+| **Back** / **Refresh** | Previous page / latest figures. |
+| **Reset filters** / **Change filters** | Removes all filters / returns to the filter form with your choices kept. |
+| **Print / PDF** | Prints the voucher or report. Choose *Save as PDF* in the print window for a PDF. |
+| **Export CSV** | Downloads the visible table(s) for Excel. |
 
 The toolbar never posts, unposts, confirms or deletes from a list: those buttons stay on their own row.
 

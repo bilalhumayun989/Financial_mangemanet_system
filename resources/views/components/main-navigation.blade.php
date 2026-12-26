@@ -326,6 +326,39 @@ window.fmKeys=(()=>{
     historyLabel:isMac?'<kbd>⌥⇧8</kbd> (or <kbd>fn F8</kbd>)':'<kbd>F8</kbd> (or <kbd>Alt+Shift+8</kbd>)',
   };
 })();
+// Remembers everything about an entry form and can put it back exactly: used by the F8 viewer and by Undo / Redo.
+// Pages describe their extra state (open record, payment lines) with window.entryPage.getState / setState / refresh.
+window.fmFormState=(form,saveButton,deleteButton)=>{
+  const page=()=>window.entryPage||{};
+  return {
+    capture:()=>({
+      fields:[...form.elements].map(element=>({element,value:element.value,checked:element.checked,readOnly:element.readOnly,disabled:element.disabled})),
+      action:form.getAttribute('action'),
+      saveText:saveButton?.textContent,
+      deleteHidden:deleteButton?.hidden,
+      dirty:form.dataset.dirty,
+      state:page().getState?.(),
+      focused:document.activeElement,
+    }),
+    restore(snapshot){
+      // Page state first: it may add options or lines that the values below need.
+      page().beforeRestore?.(snapshot.state);
+      for(const {element,value,checked,readOnly,disabled} of snapshot.fields){
+        if(element.type==='checkbox'||element.type==='radio')element.checked=checked;
+        else if(element.type!=='file')element.value=value;
+        if('readOnly' in element)element.readOnly=readOnly;
+        element.disabled=disabled;
+        element.setCustomValidity?.('');
+      }
+      form.setAttribute('action',snapshot.action);
+      if(saveButton&&snapshot.saveText!==undefined)saveButton.textContent=snapshot.saveText;
+      if(deleteButton&&snapshot.deleteHidden!==undefined)deleteButton.hidden=snapshot.deleteHidden;
+      form.dataset.dirty=snapshot.dirty??'false';
+      page().setState?.(snapshot.state);
+      page().refresh?.();
+    },
+  };
+};
 (()=>{
   const menus=[...document.querySelectorAll('.nav-menu')];
   menus.forEach((menu,idx)=>{

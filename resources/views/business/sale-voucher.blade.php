@@ -312,6 +312,8 @@ function setupAutocomplete({input,optionsElement,items,getLabel,getSearchText,on
     }
   });
   return {
+    // After the form is put back (F8 / Undo): is an item selected right now?
+    markChosen(value){chosen=Boolean(value)},
     setSelected(item){
       if(!item){input.value='';chosen=false;onClear();input.setCustomValidity('');close();return}
       input.value=getLabel(item);
@@ -482,7 +484,7 @@ window.entryPage={
   print:printSaleSheet,
   clear:clearForm,
   load:loadEntry,
-  refresh:calc,
+  refresh:()=>{contractAutocomplete.markChosen(contractId.value);buyerAutocomplete.markChosen(partyId.value);calc()},
   canEdit:entry=>!entry.confirmed_at,
   getState:()=>selected,
   setState:value=>{selected=value??null},

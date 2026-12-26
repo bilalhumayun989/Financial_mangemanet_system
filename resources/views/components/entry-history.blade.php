@@ -46,33 +46,7 @@
   const recordLabel=record=>record.voucher_number||record.contract_number||record.reference||record.delivery_order_number||`#${record.id}`;
   const recordDate=record=>{const [y,m,d]=String(record.entry_date||'').slice(0,10).split('-');return y?`${d}/${m}/${y}`:''};
 
-  function capture(){
-    return {
-      fields:[...form.elements].map(element=>({element,value:element.value,checked:element.checked,readOnly:element.readOnly,disabled:element.disabled})),
-      action:form.getAttribute('action'),
-      saveText:saveButton?.textContent,
-      deleteHidden:deleteButton?.hidden,
-      dirty:form.dataset.dirty,
-      state:page().getState?.(),
-      focused:document.activeElement,
-    };
-  }
-  function restore(snapshot){
-    for(const field of snapshot.fields){
-      const element=field.element;
-      if(element.type==='checkbox'||element.type==='radio')element.checked=field.checked;
-      else if(element.type!=='file')element.value=field.value;
-      if('readOnly' in element)element.readOnly=field.readOnly;
-      element.disabled=field.disabled;
-      element.setCustomValidity?.('');
-    }
-    form.setAttribute('action',snapshot.action);
-    if(saveButton&&snapshot.saveText!==undefined)saveButton.textContent=snapshot.saveText;
-    if(deleteButton&&snapshot.deleteHidden!==undefined)deleteButton.hidden=snapshot.deleteHidden;
-    form.dataset.dirty=snapshot.dirty??'false';
-    page().setState?.(snapshot.state);
-    page().refresh?.();
-  }
+  const {capture,restore}=window.fmFormState(form,saveButton,deleteButton);
   function lock(){
     for(const element of form.elements){
       if(element.type==='hidden'||element.dataset.ehAction)continue;

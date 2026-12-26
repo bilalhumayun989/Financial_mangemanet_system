@@ -273,12 +273,23 @@ document.querySelectorAll('.pt-party').forEach(button=>button.addEventListener('
   button.classList.add('selected');
   form.action=`{{ url('/parties') }}/${p.id}`;methodField.value='PUT';partyId.value=p.id;
   saveButton.textContent='Update Party';deleteButton.hidden=false;
-  if(p.account_code&&!([...accountCode.options].some(option=>option.value===p.account_code))){const option=new Option(`${p.account_code} (assigned)`,p.account_code);option.dataset.partyType=p.type;option.dataset.existingCode='true';accountCode.add(option)}
+  addAssignedCode(p);
   for(const f of fields)f.value=['opening_balance','credit_limit'].includes(f.id)&&Number(p[f.id]||0)===0?'':(p[f.id]??'');
   accountCode.value=p.account_code||'';accountCode.disabled=true;partyType.value=p.type;brokerField.hidden=p.type==='Broker';brokerCheckbox.checked=Boolean(p.broker_account);
   fields[0].focus();
 }));
 
+function addAssignedCode(p){if(p?.account_code&&!([...accountCode.options].some(option=>option.value===p.account_code))){const option=new Option(`${p.account_code} (assigned)`,p.account_code);option.dataset.partyType=p.type;option.dataset.existingCode='true';accountCode.add(option)}}
+window.entryPage={
+  getState:()=>selectedParty,
+  beforeRestore:addAssignedCode,
+  setState:party=>{
+    selectedParty=party??null;
+    document.querySelectorAll('.pt-party').forEach(b=>b.classList.toggle('selected',!!party&&JSON.parse(b.dataset.party).id===party.id));
+    brokerField.hidden=!partyType.value||partyType.value==='Broker';
+    if(!party)syncBrokerageShortcut();
+  },
+};
 document.getElementById('new-button').addEventListener('click',clearParty);
 document.querySelectorAll('.pt-type-tab').forEach(button=>button.addEventListener('click',()=>{
   const params=new URLSearchParams(window.location.search);

@@ -139,7 +139,7 @@ class GlobalEntryPageActionsTest extends TestCase
 
     public function test_cash_and_journal_vouchers_offer_f7_f8_and_drop_unused_fields(): void
     {
-        foreach (['cash-payment', 'cash-receipt', 'journal-voucher'] as $page) {
+        foreach (['cash-payment', 'cash-receipt', 'journal-voucher', 'cash-detail', 'capital-tracking', 'home-expenses'] as $page) {
             $this->get(route('business.page', $page))
                 ->assertOk()
                 ->assertSee('window.entryHistoryEnabled=true', false)
@@ -188,19 +188,22 @@ class GlobalEntryPageActionsTest extends TestCase
 
     public function test_each_page_toolbar_offers_only_the_actions_that_page_needs(): void
     {
-        $entry = ['new', 'save', 'delete', 'history', 'newer', 'edit', 'back', 'list'];
+        $edit = ['new', 'save', 'clear', 'cancel', 'delete', 'undo', 'redo'];
+        $entry = [...$edit, 'history', 'newer', 'edit', 'list'];
+        $report = ['go-back', 'refresh', 'run', 'reset-filters'];
         $export = ['pdf', 'csv', 'help'];
         $pages = [
-            [route('dashboard'), $export],
+            [route('dashboard'), ['refresh', ...$export]],
             [route('business.page', 'sale-voucher'), [...$entry, ...$export]],
             [route('business.page', 'purchase-contract'), [...$entry, ...$export]],
             [route('business.page', 'journal-voucher'), [...$entry, ...$export]],
-            [route('business.page', 'cash-payment'), ['new', 'save', 'delete', 'history', 'newer', 'edit', 'back', 'add-line', 'list', ...$export]],
-            [route('parties.index'), ['new', 'save', 'delete', 'list', ...$export]],
-            [route('yarn-qualities.index'), ['new', 'save', 'list', ...$export]],
-            [route('accounts.report', ['report' => 'day-book', 'preview' => 1]), ['run', ...$export]],
-            [route('accounts.report', 'trial-balance'), ['run', ...$export]],
-            [route('year-end.index'), ['run', ...$export]],
+            [route('business.page', 'home-expenses'), [...$entry, ...$export]],
+            [route('business.page', 'cash-payment'), [...$edit, 'history', 'newer', 'edit', 'add-line', 'list', ...$export]],
+            [route('parties.index'), [...$edit, 'history', 'newer', 'list', ...$export]],
+            [route('yarn-qualities.index'), ['new', 'save', 'clear', 'undo', 'redo', 'list', ...$export]],
+            [route('accounts.report', ['report' => 'day-book', 'preview' => 1]), [...$report, ...$export]],
+            [route('accounts.report', 'trial-balance'), [...$report, ...$export]],
+            [route('year-end.index'), [...$report, ...$export]],
         ];
 
         foreach ($pages as [$url, $expected]) {

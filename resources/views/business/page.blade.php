@@ -317,8 +317,8 @@
         });
       })();
       </script>
-      <x-entry-history :entries="$entries" />
     @endif
+    <x-entry-history :entries="$entries" />
     <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
     <p class="bp-hint">@if($pageKey==='home-expenses')Save the household expense name, amount, and optional note here.@elseif($pageKey==='journal-voucher')Enter moves to the next field; Enter on Notes saves. The amount is debited to the Debit Account and credited to the Credit Account.@else Enter moves to the next field; Enter on the last field saves. Esc leaves a field. Same reference links an order/contract/voucher movement.@endif</p>
   </div>
@@ -433,7 +433,8 @@ del.addEventListener('click',()=>{if(selected&&confirm('Delete this entry?')){de
 fields.forEach((f,i)=>f.addEventListener('keydown',e=>{if(e.key==='Enter'&&f.tagName!=='TEXTAREA'){e.preventDefault();i===fields.length-1?form.requestSubmit():fields[i+1].focus()}}));
 const contractSelect=document.getElementById('contract_number');
 const contractQty=document.getElementById('quantity'),contractRate=document.getElementById('unit_price'),contractAmount=document.getElementById('amount');
-const updateContractAmount=()=>{if(!contractAmount||!contractQty||!contractRate)return;const quantity=contractQty.value.trim(),rate=contractRate.value.trim();if(['purchase-contract','delivery-order'].includes('{{ $pageKey }}')&&(!quantity||!rate)){contractAmount.value='';return}if(!quantity&&!rate){contractAmount.value='';return}contractAmount.value=((Number(quantity)||0)*(Number(rate)||0)).toFixed(2)};
+// Only contract pages calculate the amount; on other pages it is typed by the user and must be left alone.
+const updateContractAmount=()=>{if(!['purchase-contract','delivery-order'].includes('{{ $pageKey }}')||!contractAmount||!contractQty||!contractRate)return;const quantity=contractQty.value.trim(),rate=contractRate.value.trim();if(!quantity||!rate){contractAmount.value='';return}contractAmount.value=((Number(quantity)||0)*(Number(rate)||0)).toFixed(2)};
 if(['purchase-contract','delivery-order'].includes('{{ $pageKey }}')){contractQty?.addEventListener('input',updateContractAmount);contractRate?.addEventListener('input',updateContractAmount);updateContractAmount()}
 window.addEventListener('storage',event=>{
   if(event.key!=='fm-party-updated'||!event.newValue)return;
