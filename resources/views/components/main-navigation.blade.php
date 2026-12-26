@@ -147,7 +147,6 @@ dialog:modal{position:fixed;inset:0;margin:auto!important;height:fit-content;max
         <div class="nav-dropdown" role="menu">
           <div class="nav-drop-heading">Accounts</div>
           @foreach([
-            ['Home Expenses','4','home-expenses'],
             ['Cash Payment','5','cash-payment'],
             ['Cash Receipt','6','cash-receipt'],
             ['Journal Voucher','7','journal-voucher'],
@@ -202,7 +201,7 @@ dialog:modal{position:fixed;inset:0;margin:auto!important;height:fit-content;max
         <div class="nav-dropdown" role="menu">
           <div class="nav-drop-heading">Enter Expense</div>
           <a class="nav-drop-item" role="menuitem" href="{{ route('business.page', ['page' => 'cash-detail', 'entry_type' => 'Expense']) }}"><span>Business Expense</span></a>
-          <a class="nav-drop-item" role="menuitem" href="{{ route('business.page', 'home-expenses') }}"><span>Home Expenses</span></a>
+          <a class="nav-drop-item" role="menuitem" href="{{ route('business.page', 'home-expenses') }}" data-shortcut="4"><span>Home Expenses</span><span class="nav-drop-shortcut">Alt+4</span></a>
         </div>
       </div>
 

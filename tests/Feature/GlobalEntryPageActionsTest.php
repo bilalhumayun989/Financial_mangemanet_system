@@ -91,8 +91,7 @@ class GlobalEntryPageActionsTest extends TestCase
                 $accountsMenu,
             );
         }
-        $this->assertStringContainsString('href="'.route('business.page', 'home-expenses').'"', $accountsMenu);
-        foreach (['cash-detail', 'capital-tracking'] as $page) {
+        foreach (['home-expenses', 'cash-detail', 'capital-tracking'] as $page) {
             $this->assertStringNotContainsString('href="'.route('business.page', $page).'"', $accountsMenu);
             $this->get(route('business.page', $page))->assertOk();
         }
