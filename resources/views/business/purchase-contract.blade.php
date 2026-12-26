@@ -23,8 +23,6 @@
 .pc-option strong,.pc-option small{display:block}
 .pc-option small{margin-top:3px;color:#718096;font-size:10px}
 .pc-option-empty{padding:10px;color:#8a98a9;font-size:11px;text-align:center}
-.pc-party-link{display:flex;align-items:center;justify-content:center;height:43px;border:1px dashed #afc9c7;border-radius:9px;color:#087f78;background:#f7fcfb;text-decoration:none;font-size:12px;font-weight:700}
-.pc-party-link:hover{background:#eaf8f6;border-color:#087f78}
 .pc-amount-wrap{position:relative}.pc-amount-wrap:before{position:absolute;left:12px;top:50%;transform:translateY(-50%);content:'Rs';font-size:12px;color:#728197}.pc-amount-wrap input{padding-left:36px!important;font-weight:700;background:#f7f9fc!important}
 .pc-entry .bp-actions{align-items:center;margin-top:22px;padding-top:19px;border-top:1px solid #edf1f5}
 .pc-entry .bp-btn{height:41px;border-radius:9px}.pc-entry .bp-btn.primary{background:#087f78;border-color:#087f78;color:#fff}.pc-entry .bp-btn.primary:hover{background:#066d67}
@@ -56,7 +54,6 @@
 .pc-entry .bp-field label{color:#52677b;font-size:10px}
 .pc-entry .bp-input,.pc-entry .bp-select{height:46px;border-color:#d9e2eb;border-radius:10px;box-shadow:inset 0 1px 2px #14243b05}
 .pc-entry .bp-input::placeholder{color:#a1adba}
-.pc-party-link{height:46px;border-style:solid;border-color:#c8e5e1;background:linear-gradient(120deg,#f0fbf8,#fff);transition:.15s}
 .pc-entry .bp-actions{margin-top:25px;padding-top:20px}
 .pc-entry .bp-btn.primary{min-width:146px;box-shadow:0 5px 12px #087f7830}
 .pc-entry .bp-btn:not(.primary):not(.danger){border-color:#d8e0e9;background:#fff}
@@ -125,7 +122,6 @@
           @php($oldBroker=$brokers->firstWhere('id',(int) old('broker_id')))
           <div class="bp-field pc-autocomplete"><label for="supplier-search">Supplier *</label><input class="bp-input" id="supplier-search" role="combobox" aria-autocomplete="list" aria-controls="supplier-options" aria-expanded="false" required value="{{ $oldSupplier?->account_code ? $oldSupplier->account_code.' · '.$oldSupplier->name : $oldSupplier?->name }}" placeholder="Type supplier name or account code" autocomplete="off"><div class="pc-options" id="supplier-options" role="listbox" hidden></div><input type="hidden" id="party_id" name="party_id" value="{{ old('party_id') }}"></div>
           <div class="bp-field pc-autocomplete"><label for="broker-search">Broker</label><input class="bp-input" id="broker-search" role="combobox" aria-autocomplete="list" aria-controls="broker-options" aria-expanded="false" data-brokerage-shortcut data-brokerage-target="broker_id" value="{{ $oldBroker?->account_code ? $oldBroker->account_code.' · '.$oldBroker->name : $oldBroker?->name }}" placeholder="Broker name, code, or b.Ali" autocomplete="off"><div class="pc-options" id="broker-options" role="listbox" hidden></div><input type="hidden" id="broker_id" name="broker_id" value="{{ old('broker_id') }}"></div>
-          <div class="bp-field"><label>Supplier records</label><a class="pc-party-link" href="{{ route('parties.index',['type'=>'Supplier']) }}" target="_blank" rel="noopener">+ Add or view suppliers</a></div>
 
           <div class="pc-section-label">Yarn and pricing</div>
           <div class="bp-field span2"><label for="description">Contract Description *</label><input class="bp-input" id="description" name="description" maxlength="200" required value="{{ old('description') }}" placeholder="Yarn type, quality, or purchase terms"></div>
@@ -215,6 +211,7 @@
           const supplierAutocomplete=setupPartySearch(supplierSearch,supplierId,supplierOptions,suppliers,'Supplier');
           const brokerAutocomplete=setupPartySearch(brokerSearch,brokerId,brokerOptions,brokers,'Broker');
           brokerSearch.addBroker=broker=>{brokers.push(broker);brokerAutocomplete.setSelected(broker);form.dataset.dirty='true'};
+          supplierSearch.addParty=supplier=>{suppliers.push(supplier);supplierAutocomplete.setSelected(supplier);form.dataset.dirty='true'};
           const oldSupplier=suppliers.find(party=>String(party.id)===String(supplierId.value));
           const oldBroker=brokers.find(party=>String(party.id)===String(brokerId.value));
           if(oldSupplier)supplierAutocomplete.setSelected(oldSupplier);
@@ -248,6 +245,7 @@
       <x-yarn-quality-lookup :qualities="$yarnQualities" />
       <x-entry-history :entries="$entries" />
       <x-brokerage-shortcut :brokers="$brokers" />
+      <x-party-quick-add :fields="[['input'=>'supplier-search','hidden'=>'party_id','type'=>'Supplier'],['input'=>'broker-search','hidden'=>'broker_id','type'=>'Broker']]" :codes="$availablePartyCodes" :suppliers="$suppliers" :brokers="$brokers" />
       <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
       <p class="bp-hint">Enter moves to the next field. Enter on the last field saves. Esc leaves the field, then returns to the dashboard.</p>
     </div>

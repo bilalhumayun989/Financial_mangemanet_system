@@ -152,6 +152,7 @@
   </form>
   <x-yarn-quality-lookup :qualities="$yarnQualities" />
   <x-entry-history :entries="$entries" />
+  <x-party-quick-add :fields="[['input'=>'buyer-search','hidden'=>'party_id','type'=>'Buyer']]" :codes="$availablePartyCodes" :buyers="$buyers" />
   <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
 </div>
 
@@ -370,6 +371,8 @@ buyerAutocomplete=setupAutocomplete({
   onSelect:buyer=>{partyId.value=buyer.id},
   onClear:()=>{partyId.value=''}
 });
+
+buyerSearch.addParty=buyer=>{buyers.push(buyer);buyerAutocomplete.setSelected(buyer);form.dataset.dirty='true'};
 
 function calc(){
   const qtyValue=document.getElementById('quantity').value,

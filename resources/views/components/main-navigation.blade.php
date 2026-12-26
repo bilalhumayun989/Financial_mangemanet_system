@@ -119,6 +119,8 @@
   .app-nav-inner{padding:0 10px}
   .nav-dropdown{position:fixed;top:52px;left:8px;right:8px;min-width:0}
 }
+/* Popups (dialogs) always open in the middle of the screen; the design-system reset removes the browser's own centring. */
+dialog:modal{position:fixed;inset:0;margin:auto!important;height:fit-content;max-height:calc(100vh - 32px);overflow:auto}
 </style>
 
 <nav class="app-nav" aria-label="Main navigation">
@@ -302,6 +304,7 @@
 </nav>
 
 @include('components.page-toolbar')
+<script src="{{ asset('js/searchable-select.js') }}?v={{ filemtime(public_path('js/searchable-select.js')) }}"></script>
 
 <script>
 (()=>{

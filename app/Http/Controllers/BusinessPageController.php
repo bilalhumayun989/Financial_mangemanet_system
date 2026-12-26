@@ -74,7 +74,11 @@ class BusinessPageController extends Controller
             'purchase-voucher', 'purchase-contract' => ['Supplier'],
             default => ['Buyer', 'Supplier', 'Broker'],
         };
-        $availablePartyCodes = $page === 'cash-payment' ? $accounts->availablePartyCodes($partyTypes) : [];
+        $availablePartyCodes = match (true) {
+            $page === 'cash-payment' => $accounts->availablePartyCodes($partyTypes),
+            in_array($page, ['cash-receipt', 'sale-contract', 'sale-voucher', 'purchase-contract', 'purchase-voucher'], true) => $accounts->availablePartyCodes(['Buyer', 'Supplier']),
+            default => [],
+        };
         $parties = $availableParties->whereIn('type', $partyTypes)->values();
         $saleContracts = BusinessEntry::where('page', 'sale-contract')->with(['party', 'broker'])->orderByDesc('entry_date')->get();
         $saleContracts->each(function ($contract) {

@@ -34,7 +34,7 @@
 .cv-party-option small{display:block;margin-top:2px;color:#64748b;font-size:11px}
 .cv-party-empty{padding:10px;color:#94a3b8;font-size:12px;text-align:center}
 .cv-party-dialog{width:min(480px,calc(100vw - 32px));max-width:none;padding:0;border:1px solid #d1d9e0;border-radius:12px;background:#fff;color:#0a0f1a;box-shadow:0 20px 60px rgba(15,23,42,.25)}
-.cv-party-dialog[open]{position:fixed;inset:auto;top:50%;left:50%;margin:0;transform:translate(-50%,-50%);max-height:calc(100vh - 32px);overflow:auto}
+.cv-party-dialog[open]{position:fixed;inset:0;margin:auto;height:fit-content;max-height:calc(100vh - 32px);overflow:auto}
 .cv-party-dialog::backdrop{background:rgba(15,23,42,.48)}
 .cv-party-dialog form{padding:22px}
 .cv-party-dialog-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
@@ -172,6 +172,9 @@
     </div>
   </form>
   <x-entry-history :entries="$cashVouchers->map(fn ($voucher) => [...$voucher['header']->toArray(), 'lines' => $voucher['lines']->map(fn ($line) => $line->only(['id', 'payment_method', 'amount']))->values()])" form="cash-form" save-button="cash-save" delete-button="cash-delete" />
+  @if($pageKey==='cash-receipt')
+    <x-party-quick-add :fields="[['input'=>'cash-party-search','hidden'=>'cash-party-id','type'=>'Buyer']]" :codes="$availablePartyCodes" :buyers="$buyers" />
+  @endif
   <form id="cash-delete-form" method="post" hidden>@csrf @method('DELETE')</form>
 </div>
 
@@ -190,14 +193,14 @@
       </div>
       <div class="cv-field">
         <label for="cash-new-party-account-code">A/C Code *</label>
-        <input id="cash-new-party-account-code" name="account_code" type="text" list="cash-new-party-account-codes" maxlength="4" pattern="[1-9][0-9]{3}" inputmode="numeric" autocomplete="off" placeholder="Type or choose a code" required>
-        <datalist id="cash-new-party-account-codes">
+        <select id="cash-new-party-account-code" name="account_code" required>
+          <option value="">Type or choose a code</option>
           @foreach($availablePartyCodes as $partyType => $codes)
             @foreach($codes as $code)
-              <option value="{{ $code }}" data-party-type="{{ $partyType }}"></option>
+              <option value="{{ $code }}" data-party-type="{{ $partyType }}">{{ $code }} · {{ $partyType }}</option>
             @endforeach
           @endforeach
-        </datalist>
+        </select>
       </div>
       <input type="hidden" name="type" id="cash-new-party-type">
     </div>
@@ -366,6 +369,7 @@
     calc();
   });
   partySearch.addEventListener('focus',renderPartyOptions);
+  partySearch.addParty=party=>{parties.push(party);chooseParty(party);form.dataset.dirty='true'};
   partySearch.addEventListener('blur',()=>setTimeout(closePartyOptions,150));
   partySearch.addEventListener('keydown',e=>{
     if(partySearch.readOnly)return;
@@ -385,7 +389,7 @@
     const partyNameInput=document.getElementById('cash-new-party-name');
     const partyCodeInput=document.getElementById('cash-new-party-account-code');
     const partyTypeInput=document.getElementById('cash-new-party-type');
-    const partyCodeTypes=Object.fromEntries([...document.getElementById('cash-new-party-account-codes').options].map(option=>[option.value,option.dataset.partyType]));
+    const partyCodeTypes=Object.fromEntries([...partyCodeInput.options].filter(option=>option.value).map(option=>[option.value,option.dataset.partyType]));
     const partyCreateError=document.getElementById('cash-party-create-error');
     const partyCreateButton=document.getElementById('cash-party-save');
     const openPartyDialog=()=>{
@@ -400,6 +404,7 @@
     const updatePartyType=()=>{partyTypeInput.value=partyCodeTypes[partyCodeInput.value]||''};
     partyCodeInput.addEventListener('input',updatePartyType);
     partyCodeInput.addEventListener('change',updatePartyType);
+    partyCodeInput.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();partyCreateForm.requestSubmit()}});
     addPartyButton.addEventListener('click',openPartyDialog);
     document.getElementById('cash-party-close').addEventListener('click',()=>partyDialog.close());
     document.getElementById('cash-party-cancel').addEventListener('click',()=>partyDialog.close());

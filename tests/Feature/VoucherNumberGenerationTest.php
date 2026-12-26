@@ -78,12 +78,11 @@ class VoucherNumberGenerationTest extends TestCase
         $response->assertSee('id="cash-party-dialog"', false);
         $response->assertSee('id="cash-new-party-name"', false);
         $response->assertSee('id="cash-new-party-account-code"', false);
-        $response->assertSee('type="text" list="cash-new-party-account-codes"', false);
-        $response->assertSee('placeholder="Type or choose a code"', false);
-        $response->assertSee('list="cash-new-party-account-codes"', false);
-        $response->assertSee('<datalist id="cash-new-party-account-codes">', false);
-        $response->assertSee('partyCodeInput.addEventListener(\'input\',updatePartyType)', false);
-        $response->assertDontSee('<select id="cash-new-party-account-code"', false);
+        $response->assertSee('<select id="cash-new-party-account-code" name="account_code" required>', false);
+        $response->assertSee('<option value="">Type or choose a code</option>', false);
+        $response->assertDontSee('<datalist id="cash-new-party-account-codes">', false);
+        $response->assertSee('partyCodeInput.addEventListener(\'change\',updatePartyType)', false);
+        $response->assertSee('js/searchable-select.js', false);
         $response->assertSee('data-party-type="Supplier"', false);
         $response->assertSee('data-party-type="Broker"', false);
         $response->assertDontSee('data-party-type="Buyer"', false);

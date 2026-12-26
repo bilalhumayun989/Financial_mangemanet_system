@@ -112,6 +112,8 @@ All other entries (purchase, cash, journal, expenses) only need step 2: **Post**
 | **F8 then Enter** | Opens the record you are viewing for **editing** (confirmed D.O.s stay locked). |
 | **F8 then Esc** | Back to your own entry. |
 
+**Every dropdown is searchable** (on every page): click or Tab into it and the list opens below; **type** any part of the text (e.g. `cash rec`, `600`, `ban`) to filter; **↑/↓** to move, **Enter** or click to pick. Enter then moves on to the next field. Text that matches nothing is not accepted. When you leave the box it goes back to the last valid choice. Popups (Add Party, Help) always open in the middle of the screen.
+
 F7 / F8 work on: Sale Contract, Sale Voucher, Purchase Contract, Purchase Voucher, Cash Payment, Cash Receipt and Journal Voucher. While you are viewing a previous record, **Save is blocked** so you cannot change an old voucher by mistake.
 
 **Number fields**
@@ -226,6 +228,13 @@ One place for **Buyers, Suppliers and Brokers**. The account code you pick decid
 | **Brokerage Ledger** link | Only B.Ali's brokerage account. |
 | **Trial Balance** link | Trial balance filtered to this party's accounts. |
 | Type tabs / search | Filter the list by Buyer, Supplier, Broker or text. |
+
+**Adding a party from any entry page (the + button)**: on Sale Contract, Sale Voucher, Purchase Contract, Purchase Voucher, Cash Payment and Cash Receipt, type a name in a Buyer / Supplier / Broker box. If no saved party matches, a **+** button appears inside the box. Click it:
+
+- **Buyer / Supplier box**: the popup shows the name (editable) and an **A/C Code** list of the free codes in that type's range. Pick one and press **Add Party**.
+- **Broker box**: the code is **assigned automatically**, nothing to pick.
+- **Broker box with `b.ali`**: the popup opens **B.Ali**, the brokerage account of the existing party Ali (code from 26001–26999). Pressing Enter on `b.ali` does the same without the popup.
+- The new party is selected in the box straight away.
 
 **`b.` shortcut**: type **`b.ali`** in the Name field and press Enter/Save. This opens **B.Ali**, the brokerage account of the existing party *Ali*. No code needs choosing. If no party called Ali exists, or two parties share that name, you get a clear message and nothing is created.
 
@@ -516,7 +525,9 @@ Contracts (sale and purchase) post nothing.
 | F7 / F8 viewer, `?record=ID&edit=1` links | `resources/views/components/entry-history.blade.php` |
 | Yarn SKU ↔ quality search | `resources/views/components/yarn-quality-lookup.blade.php` |
 | `b.name` brokerage shortcut in broker boxes | `resources/views/components/brokerage-shortcut.blade.php` |
-| Global keys, number rules, mouse-wheel guard, menu shortcuts | `resources/views/components/main-navigation.blade.php` |
+| Global keys, number rules, mouse-wheel guard, menu shortcuts, popup centring | `resources/views/components/main-navigation.blade.php` |
+| Searchable dropdowns (every `<select>`; opt out with `data-native-select`) | `public/js/searchable-select.js` |
+| + quick-add party popup on entry pages | `resources/views/components/party-quick-add.blade.php` |
 | Page toolbar, print, CSV export | `resources/views/components/page-toolbar.blade.php`, `public/js/page-toolbar.js` |
 | Page list (titles, menu groups, shortcuts) | `config/business.php` |
 

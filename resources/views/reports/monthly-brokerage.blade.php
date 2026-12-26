@@ -70,8 +70,7 @@
       <div class="rp-p-field"><label for="from">From</label><input id="from" type="date" name="from" value="{{ $from->toDateString() }}" required @unless($preview) autofocus @endunless></div>
       <div class="rp-p-field"><label for="to">To</label><input id="to" type="date" name="to" value="{{ $to->toDateString() }}" required></div>
       <div class="rp-p-field {{ $preview ? '' : 'full' }}">
-        <label for="broker-find">Broker</label>
-        <input id="broker-find" type="search" placeholder="Type name, code or b.ali" autocomplete="off" aria-controls="broker_id" value="">
+        <label for="broker_id">Broker</label>
         <select id="broker_id" name="broker_id" aria-label="Broker">
           <option value="">All brokers</option>
           @foreach($brokers as $broker)
@@ -130,21 +129,5 @@
     </table></div>
   </div>
   @endif
-  <script>
-  (()=>{
-    const find=document.getElementById('broker-find'),select=document.getElementById('broker_id');
-    const options=[...select.options].slice(1);
-    find.addEventListener('input',()=>{
-      const query=find.value.trim().toLowerCase();
-      let first=null;
-      for(const option of options){
-        const match=!query||option.dataset.search.includes(query);
-        option.hidden=!match;
-        if(match&&!first)first=option;
-      }
-      select.value=query?(first?.value??''):'';
-    });
-    find.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();find.form.requestSubmit()}});
-  })();
-  </script>
+
 </main></body></html>

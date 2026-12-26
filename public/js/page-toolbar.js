@@ -62,7 +62,7 @@
     const page=document.querySelector('main')?.dataset.pageKey||'entry';
     const formControls=[...form.querySelectorAll('input,select,textarea')];
     const details=formControls
-      .filter(control=>!['hidden','button','submit','reset','image'].includes(control.type)&&!control.closest('table'))
+      .filter(control=>!['hidden','button','submit','reset','image'].includes(control.type)&&!control.closest('table')&&!control.classList.contains('ss-input'))
       .map(control=>{
         const label=control.labels?.[0]||control.closest('.cv-field,.pv-field,.sv-field,.sc-field,.bp-field')?.querySelector('label');
         const name=control.name.replace(/\[\d+\]/g,'').replace(/[_-]+/g,' ').replace(/\b\w/g,char=>char.toUpperCase());

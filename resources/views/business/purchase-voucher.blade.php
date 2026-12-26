@@ -148,6 +148,7 @@
   </form>
   <x-yarn-quality-lookup :qualities="$yarnQualities" />
   <x-entry-history :entries="$entries" />
+  <x-party-quick-add :fields="[['input'=>'supplier-search','hidden'=>'party_id','type'=>'Supplier']]" :codes="$availablePartyCodes" :suppliers="$suppliers" />
   <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
 </div>
 
@@ -348,6 +349,7 @@
     onClear:()=>{supplierId.value=''},
     entity:'Supplier',
   });
+  supplierSearch.addParty=supplier=>{suppliers.push(supplier);supplierAutocomplete.setSelected(supplier);form.dataset.dirty='true'};
   function calc(){const q=document.getElementById('quantity').value,p=document.getElementById('unit_price').value;if(!q||!p){amount.value='';return}const base=(Number(q)||0)*(Number(p)||0);amount.value=base.toFixed(2)}
   function loadContract(contract,preserveReceived=false){
     const quantity=document.getElementById('quantity');
