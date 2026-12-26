@@ -64,8 +64,6 @@
   <header class="coa-head">
     <div><h1>Chart of A/C</h1><p>Enter account code range to preview the chart.</p></div>
     <div class="coa-head-actions">
-      <a class="coa-btn" href="{{ route('dashboard') }}">Dashboard</a>
-      <button class="coa-btn" type="button" onclick="window.print()">Print</button>
       <a class="coa-btn" href="#coa-management" onclick="document.getElementById('coa-management').open = true">Add / Edit Accounts</a>
       <details class="coa-range">
         <summary class="coa-btn">Change range</summary>

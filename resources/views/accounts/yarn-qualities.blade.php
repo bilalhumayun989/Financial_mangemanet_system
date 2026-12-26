@@ -15,11 +15,6 @@
 <main class="yq-wrap">
   <header class="yq-head">
     <div><h1>Yarn Quality / SKU</h1><p>Keep one unique SKU for each yarn quality. Saved vouchers and contracts use this same catalog.</p></div>
-    <nav class="yq-links" aria-label="Account reports">
-      <a class="yq-link" href="{{ route('accounts.report','chart-of-accounts') }}">Chart of A/C</a>
-      <a class="yq-link" href="{{ route('accounts.report','stock-report') }}">Stock Report</a>
-      <a class="yq-link" href="{{ route('dashboard') }}">Dashboard</a>
-    </nav>
   </header>
 
   @if(session('success'))<div class="yq-alert" role="status">{{ session('success') }}</div>@endif

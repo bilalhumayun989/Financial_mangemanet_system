@@ -1,8 +1,5 @@
 <style>
 /* ===== SALE CONTRACT ===== */
-.sc-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-.sc-toolbar a,.sc-toolbar button{height:36px;padding:0 14px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:none;transition:all .12s;display:inline-flex;align-items:center;gap:5px}
-.sc-toolbar a:hover,.sc-toolbar button:hover{border-color:#8DFFF9;background:#f7fcfc}
 .sc-stock-bar{display:flex;align-items:center;gap:14px;padding:12px 18px;background:#0a0f1a;color:#fff;border-radius:9px;margin-bottom:16px;font-size:12.5px;border-left:4px solid #8DFFF9}
 .sc-stock-bar strong{color:#8DFFF9;font-size:16px;margin-left:6px}
 .sc-stock-bar span{margin-left:auto;color:#94a3b8;font-size:11.5px}
@@ -12,9 +9,6 @@
 .sc-head-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
 .sc-title{font-size:19px;font-weight:800;letter-spacing:.3px;color:#0a0f1a;display:flex;align-items:center;gap:10px}
 .sc-title::before{content:'';display:block;width:4px;height:22px;background:#8DFFF9;border-radius:2px}
-.sc-head-actions{display:flex;gap:8px}
-.sc-head-actions button{height:36px;padding:0 14px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:12px;font-weight:600;cursor:pointer;transition:all .12s}
-.sc-head-actions .sc-primary{background:#0a0f1a;color:#8DFFF9;border-color:#0a0f1a}
 
 .sc-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:11px 13px}
 .sc-grid .span2{grid-column:span 2}
@@ -74,13 +68,6 @@
 @media(max-width:460px){.sc-grid{grid-template-columns:1fr}.sc-grid .span2,.sc-grid .span3,.sc-grid .span4{grid-column:auto}.sc-line-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.sc-rate-grid{grid-template-columns:1fr}.sc-rate-grid .sc-total-box{grid-column:auto}}
 </style>
 
-<div class="sc-toolbar">
-  <button type="button" data-tool-action="print">🖨 Print / Preview</button>
-  <a href="{{ route('parties.index') }}">+ Add New Buyer</a>
-  <a href="{{ route('business.page','sale-voucher') }}">Issue Sale Voucher / D.O.</a>
-  <button type="button" onclick="document.getElementById('contract-ledger').scrollIntoView({behavior:'smooth'})">Contract Ledger</button>
-</div>
-
 <div class="sc-stock-bar">
   Physical stock available
   <strong>{{ rtrim(rtrim(number_format((float)$totals['inventory'],3),'0'),'.') }} bags</strong>
@@ -93,10 +80,6 @@
     <div class="sc-head">
       <div class="sc-head-row">
         <div class="sc-title">SALE CONTRACT</div>
-        <div class="sc-head-actions">
-          <button type="button" id="new-contract">New Contract</button>
-          <button type="button" class="sc-primary" onclick="document.getElementById('entry-form').requestSubmit()">Save Contract</button>
-        </div>
       </div>
       <div class="sc-grid">
         <div class="sc-field"><label>Contract # *</label><input class="contract-focus" id="contract_number" name="contract_number" maxlength="60" required readonly value="{{ old('contract_number',$suggestedVoucherNumber) }}"></div>
@@ -298,7 +281,6 @@
     if(existing>=0)partyList[existing]=updatedParty;else partyList.push(updatedParty);
     autocomplete.setSelected(updatedParty);form.dataset.dirty='true';
   });
-  document.getElementById('new-contract').addEventListener('click',clear);
   document.getElementById('new-contract-bottom').addEventListener('click',clear);
   function remove(id){if(confirm('Delete this sale contract? Contracts with issued D.O.s cannot be deleted.')){deleteForm.action=`{{ url('/business/'.$pageKey) }}/${id}`;deleteForm.requestSubmit()}}
   del.addEventListener('click',()=>selected&&remove(selected.id));

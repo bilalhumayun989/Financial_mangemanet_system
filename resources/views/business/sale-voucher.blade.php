@@ -1,17 +1,11 @@
 <style>
 /* ===== SALE VOUCHER ===== */
-.sv-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
-.sv-toolbar a,.sv-toolbar button{height:36px;padding:0 14px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:none;transition:all .12s;display:inline-flex;align-items:center;gap:5px}
-.sv-toolbar a:hover,.sv-toolbar button:hover{border-color:#8DFFF9;background:#f7fcfc}
 
 .sv-panel{background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.07);margin-bottom:20px}
 .sv-head{padding:20px 26px;background:linear-gradient(135deg,#f8f4ff 0%,#edfffe 100%);border-bottom:1px solid #e2e8f0}
 .sv-head-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
 .sv-title{font-size:19px;font-weight:800;letter-spacing:.3px;color:#0a0f1a;display:flex;align-items:center;gap:10px}
 .sv-title::before{content:'';display:block;width:4px;height:22px;background:#8DFFF9;border-radius:2px}
-.sv-head-actions{display:flex;gap:8px}
-.sv-head-actions button{height:36px;padding:0 14px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:12px;font-weight:600;cursor:pointer;transition:all .12s}
-.sv-head-actions button:hover{background:#0a0f1a;color:#8DFFF9;border-color:#0a0f1a}
 .sv-head-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
 .sv-head-grid .span2{grid-column:span 2}
 .sv-head-grid .span3{grid-column:span 3}
@@ -89,13 +83,6 @@
 @media(max-width:560px){.sv-head-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sv-line-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.sv-summary{grid-template-columns:1fr}.sv-head-row{flex-direction:column;align-items:flex-start}.sv-head{padding:16px}.sv-body{padding:14px 16px}}
 </style>
 
-<div class="sv-toolbar">
-  <button type="button" data-tool-action="print">🖨 Print</button>
-  <a href="{{ route('parties.index') }}">+ Add Account</a>
-  <a href="{{ route('accounts.report','stock-report') }}">Stock Report</a>
-  <button type="button" onclick="document.getElementById('sv-ledger').scrollIntoView({behavior:'smooth'})">View Ledger</button>
-</div>
-
 <div class="sv-panel">
   <form id="entry-form" method="post" action="{{ route('business.store',$pageKey) }}">
     @csrf
@@ -104,10 +91,6 @@
     <div class="sv-head">
       <div class="sv-head-row">
         <div class="sv-title">SALE VOUCHER (D.O.)</div>
-        <div class="sv-head-actions">
-          <button type="button" id="new-button">New Voucher</button>
-          <button type="button" onclick="document.getElementById('entry-form').requestSubmit()" style="background:#0a0f1a;color:#8DFFF9;border-color:#0a0f1a">Save Voucher</button>
-        </div>
       </div>
       <div class="sv-head-grid">
         <div class="sv-field"><label>Voucher #</label><input class="voucher-focus" id="voucher_number" name="voucher_number" maxlength="60" readonly value="{{ old('voucher_number', $suggestedVoucherNumber) }}"></div>
@@ -413,7 +396,6 @@ function clearForm(){
   document.getElementById('delivery_order_number').value='{{ $suggestedDeliveryOrderNumber }}';
   calc();form.dataset.dirty='false';focusFields[0]?.focus();
 }
-document.getElementById('new-button').addEventListener('click',clearForm);
 document.getElementById('new-voucher-button').addEventListener('click',clearForm);
 
 function salePrintData(entry){
@@ -457,7 +439,7 @@ document.querySelectorAll('.print-entry').forEach(button=>button.addEventListene
   renderSalePrint(JSON.parse(button.dataset.entry));
   window.print();
 }));
-document.querySelector('[data-tool-action="print"]')?.addEventListener('click',()=>{
+function printSaleSheet(){
   const contractNumber=contractId.value;
   const buyer=buyers.find(item=>String(item.id)===String(partyId.value));
   const quantity=Number(document.getElementById('quantity').value)||0,rate=Number(document.getElementById('unit_price').value)||0;
@@ -469,7 +451,7 @@ document.querySelector('[data-tool-action="print"]')?.addEventListener('click',(
     contract_number:contractNumber,
   });
   window.print();
-});
+}
 
 const wholeBags=value=>value===null||value===undefined||value===''?'':String(Number(value));
 function loadEntry(entry){
@@ -497,6 +479,7 @@ function loadEntry(entry){
 }
 document.querySelectorAll('.edit-entry').forEach(b=>b.addEventListener('click',()=>loadEntry(JSON.parse(b.dataset.entry))));
 window.entryPage={
+  print:printSaleSheet,
   clear:clearForm,
   load:loadEntry,
   refresh:calc,

@@ -32,7 +32,6 @@
     <div><h1>{{ $statementLabels[$statement] }}</h1><p>Statement for {{ $from->format('d M Y') }} – {{ $to->format('d M Y') }}.</p></div>
     <div class="ye-actions">
       <a class="ye-btn" href="{{ route('accounts.report','chart-of-accounts') }}">Configure Chart of Accounts</a>
-      <button class="ye-btn" type="button" onclick="window.print()">Print</button>
     </div>
   </header>
 

@@ -1,31 +1,10 @@
 (()=>{
   const toolbar=document.querySelector('.page-toolbar');
   if(!toolbar)return;
-  const menus=[...toolbar.querySelectorAll('.ptb-menu')];
   const recordPrintSources=new WeakMap();
-  let activeRecord=-1;
 
-  menus.forEach(menu=>{
-    const trigger=menu.querySelector(':scope>button');
-    trigger.addEventListener('click',()=>{
-      const opening=!menu.classList.contains('open');
-      menus.forEach(item=>{
-        item.classList.remove('open');
-        item.querySelector(':scope>button').setAttribute('aria-expanded','false');
-      });
-      menu.classList.toggle('open',opening);
-      trigger.setAttribute('aria-expanded',String(opening));
-    });
-  });
-
-  const focusFields=()=>[...document.querySelectorAll('main input:not([type=hidden]):not([disabled]),main select:not([disabled]),main textarea:not([disabled]),main button:not([disabled])')]
-    .filter(element=>element.offsetParent!==null);
-  const records=()=>[...document.querySelectorAll('.edit-entry,.purchase-edit,.cash-edit,.contract-edit,.party')];
   const entryForm=()=>document.querySelector('#entry-form,#cash-form');
-  const historyList=()=>{
-    const savedEntries=document.querySelector('#cash-ledger,#purchase-ledger,#sv-ledger,#contract-ledger,#pc-list,.pc-list,.bp-table-card,main .party-table');
-    return savedEntries||document.querySelector('main table')||document.querySelector('main');
-  };
+  const savedList=()=>document.querySelector('#cash-ledger,#purchase-ledger,#sv-ledger,#contract-ledger,.pc-list,.bp-table-card,.pt-list-card,.yq-table-panel');
   const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const formatMoney=value=>{
     const amount=Number(value);
@@ -191,21 +170,30 @@
     return `"${text.replace(/"/g,'""')}"`;
   }
 
+  const exportTables=main=>[...main.querySelectorAll('table')].filter(table=>!table.closest('form')&&table.getClientRects().length>0);
+  function hasExportData(){
+    const main=document.querySelector('main')||document.body;
+    return exportTables(main).some(table=>table.querySelector('thead')&&[...table.querySelectorAll('tbody tr:not(.empty-row)')].some(row=>row.cells.length>1))
+      ||!!main.querySelector('.account-row,.rp-stat');
+  }
+
   function downloadCsv(){
     const main=document.querySelector('main')||document.body;
     const sections=[];
-    const tables=[...main.querySelectorAll('table')].filter(table=>!table.closest('form')&&table.getClientRects().length>0);
+    const tables=exportTables(main);
     tables.forEach((table,index)=>{
       const headerRow=table.querySelector('thead tr:last-child');
       if(!headerRow)return;
       const headerCells=[...headerRow.cells];
       const keepIndexes=headerCells.map((cell,cellIndex)=>({cell,cellIndex}))
-        .filter(({cell})=>!/^(actions?|delete)$/i.test(cell.innerText.trim()))
+        .filter(({cell})=>!/^(actions?|delete|update)$/i.test(cell.innerText.trim()))
         .map(({cellIndex})=>cellIndex);
       const expandedCells=row=>{
         const values=[];
         [...row.cells].forEach(cell=>{
           const value=cell.cloneNode(true);
+          const editable=cell.querySelector('input:not([type=hidden])');
+          if(editable&&!cell.innerText.trim())value.textContent=editable.value;
           value.querySelectorAll('button,form,input,select,textarea').forEach(control=>control.remove());
           values.push(value.innerText||value.textContent||'');
           for(let span=1;span<cell.colSpan;span++)values.push('');
@@ -254,72 +242,81 @@
     window.setTimeout(()=>URL.revokeObjectURL(downloadUrl),1000);
   }
 
-  function act(action){
-    const form=document.querySelector('#entry-form,#cash-form');
-    const search=document.querySelector('input[type=search]');
-    const add=document.querySelector('#add-cash-line,#add-line,#add-voucher-line');
-    const del=document.querySelector('#delete-button,#cash-delete');
-    const newButton=document.querySelector('#new-button,#new-voucher-button,#new-purchase,#new-purchase-bottom,#new-contract,#new-contract-bottom,#new-cash-top,#new-cash-bottom');
-    const hasRows=records().length>0;
-    const hasAnyForm=!!document.querySelector('main form');
-    const hasNew=!!newButton;
-    const hasDelete=!!del||!!document.querySelector('.delete-entry,.purchase-delete,.cash-remove,.contract-delete,.party');
-    const hasSearch=!!search;
+  // The form that Save and New work on: only the page's own entry form, never a Post / Confirm / Delete form in a list.
+  const saveForm=()=>document.querySelector('#entry-form,#cash-form,#party-form,.yq-create form');
+  // The filter form of a report (always GET, so it can never change saved data).
+  const filterForm=()=>[...document.querySelectorAll('main form')].find(form=>form.method==='get'&&form.matches('.rp-params,.rp-filter,.db-params,.sl-params,.fs-filter,.ye-filter')&&form.getClientRects().length>0);
+  const newButton=()=>document.querySelector('#new-button,#new-voucher-button,#new-purchase-bottom,#new-contract-bottom,#new-cash-bottom');
+  const deleteButton=()=>document.querySelector('#delete-button,#cash-delete');
+  const addLineButton=()=>document.querySelector('#add-cash-line');
+  const history=()=>window.entryHistory;
+  const viewing=()=>!!history()?.isViewing();
+  const editingSaved=()=>{const button=deleteButton();return !!button&&!button.hidden&&!viewing()};
 
+  // When each action can really do something on this page, at this moment.
+  const available={
+    new:()=>!!saveForm(),
+    save:()=>!!saveForm()&&!viewing(),
+    delete:editingSaved,
+    history:()=>!!history()&&history().count>0,
+    newer:viewing,
+    edit:()=>viewing()&&history().canEdit(),
+    back:viewing,
+    'add-line':()=>!!addLineButton()&&!viewing(),
+    list:()=>!!savedList(),
+    run:()=>!!filterForm(),
+    pdf:()=>entryForm()?viewing()||editingSaved()||entryForm().dataset.dirty==='true':hasExportData()||!!document.querySelector('main .rp-paper,main .db-paper,main .sl-paper,main.dash'),
+    csv:hasExportData,
+    help:()=>true,
+  };
+  function refresh(){
     toolbar.querySelectorAll('[data-tool-action]').forEach(button=>{
-      const currentAction=button.dataset.toolAction;
-      button.disabled=(currentAction==='save'&&!hasAnyForm)||(currentAction==='new'&&!hasNew&&!hasAnyForm)||((currentAction==='delete'||currentAction==='delete-row')&&!hasDelete)||(currentAction==='edit'&&!hasRows)||(currentAction==='add-line'&&!add)||(currentAction==='remove-line'&&!add)||(currentAction==='clear-search'&&!hasSearch)||(['first','last','previous','next'].includes(currentAction)&&!hasRows)||(['next-field','previous-field'].includes(currentAction)&&!focusFields().length);
+      const action=button.dataset.toolAction;
+      button.hidden=!available[action]?.();
+      const label=button.querySelector('span');
+      if(action==='save')label.textContent=editingSaved()?'Update':'Save';
+      if(action==='history')label.textContent=viewing()?'Older':'Previous record';
     });
-    if(action==='save'){if(form)form.requestSubmit();else document.querySelector('main form')?.requestSubmit();}
-    if(action==='new'){if(newButton)newButton.click();else document.querySelector('main form[method="get"]')?.reset();}
-    if(action==='delete'){if(del&&!del.hidden)del.click();else document.querySelector('.delete-entry,.purchase-delete,.cash-remove')?.click();}
-    if(action==='delete-row'){del&&!del.hidden?del.click():document.querySelector('.delete-entry,.purchase-delete,.cash-remove,.party')?.click();}
-    if(action==='edit')records()[0]?.click();
-    if(action==='print'||action==='pdf'){
-      if(document.querySelector('main')?.dataset.pageKey==='purchase-voucher')window.print();
-      else printCurrentEntry();
-    }
-    if(action==='csv')downloadCsv();
-    if(action==='search'){
-      if(search){search.focus();search.scrollIntoView({block:'center',behavior:'smooth'});}
-      else document.querySelector('main input:not([type=hidden]),main select')?.focus();
-    }
-    if(action==='clear-search'&&search){search.value='';search.form?.requestSubmit();}
-    if(action==='add-line'){if(add)add.click();else document.querySelector('main form input:not([type=hidden]),main form select')?.focus();}
-    if(action==='remove-line')document.activeElement?.closest('tr')?.querySelector('.remove-row')?.click();
-    if(['first','last','previous','next'].includes(action)){
-      const rows=records();
-      if(rows.length){
-        const index=action==='first'?0:action==='last'?rows.length-1:Math.max(0,Math.min(rows.length-1,(activeRecord<0?(action==='previous'?rows.length:0):activeRecord)+(action==='next'?1:-1)));
-        activeRecord=index;
-        rows[index]?.click();
-      }
-    }
-    if(action==='next-field'||action==='previous-field'){
-      const fields=focusFields();
-      const current=fields.indexOf(document.activeElement);
-      const delta=action==='next-field'?1:-1;
-      fields[Math.max(0,Math.min(fields.length-1,(current<0?0:current)+delta))]?.focus();
-    }
-    if(action==='dashboard')location.href=toolbar.dataset.dashboardUrl;
-    if(action==='top')window.scrollTo({top:0,behavior:'smooth'});
-    if(action==='help')document.getElementById('page-tool-help')?.showModal();
-    if(action==='history'){
-      const list=historyList();
-      list?.scrollIntoView({block:'start',behavior:'smooth'});
-      const listSearch=list?.querySelector('input[type="search"]')||document.querySelector('main input[type="search"]');
-      listSearch?.focus({preventScroll:true});
-    }
-    menus.forEach(menu=>{
-      menu.classList.remove('open');
-      menu.querySelector(':scope>button').setAttribute('aria-expanded','false');
-    });
+    toolbar.querySelectorAll('.ptb-group').forEach(group=>{group.hidden=![...group.children].some(item=>!item.hidden)});
+  }
+  let refreshQueued=false;
+  function queueRefresh(){
+    if(refreshQueued)return;
+    refreshQueued=true;
+    setTimeout(()=>{refreshQueued=false;refresh()});
   }
 
-  document.addEventListener('click',event=>{
-    const row=event.target.closest('.edit-entry,.purchase-edit,.cash-edit');
-    if(row)activeRecord=records().indexOf(row);
-  });
+  const run={
+    new:()=>{
+      if(history())history().clear();
+      else if(newButton())newButton().click();
+      else{const form=saveForm();form.reset();form.querySelector('input:not([type=hidden])')?.focus()}
+    },
+    save:()=>saveForm().requestSubmit(),
+    delete:()=>deleteButton().click(),
+    history:()=>history().older(),
+    newer:()=>history().newer(),
+    edit:()=>history().edit(),
+    back:()=>history().back(),
+    'add-line':()=>addLineButton().click(),
+    list:()=>{
+      savedList().scrollIntoView({block:'start',behavior:'smooth'});
+      savedList().querySelector('input[type="search"]')?.focus({preventScroll:true});
+    },
+    run:()=>filterForm().requestSubmit(),
+    pdf:()=>{
+      if(window.entryPage?.print)window.entryPage.print();
+      else if(document.querySelector('main')?.dataset.pageKey==='purchase-voucher')window.print();
+      else printCurrentEntry();
+    },
+    csv:downloadCsv,
+    help:()=>document.getElementById('page-tool-help')?.showModal(),
+  };
+  function act(action){
+    if(available[action]?.())run[action]();
+    queueRefresh();
+  }
+
   document.addEventListener('click',event=>{
     const button=event.target.closest('[data-tool-action]');
     if(button)act(button.dataset.toolAction);
@@ -337,32 +334,31 @@
     }
   });
   document.addEventListener('keydown',event=>{
-    if(event.key==='Escape'){
-      menus.forEach(menu=>{
-        menu.classList.remove('open');
-        menu.querySelector(':scope>button').setAttribute('aria-expanded','false');
-      });
-    }
     const keys=window.fmKeys||{isClear:e=>e.key==='F7',isHistory:e=>e.key==='F8'};
-    if(keys.isClear(event)&&entryForm()){
+    if(keys.isClear(event)&&saveForm()){
       event.preventDefault();
       act('new');
     }
-    if(keys.isHistory(event)&&entryForm()){
+    if(keys.isHistory(event)&&savedList()){
       event.preventDefault();
-      act('history');
+      act('list');
     }
   });
   document.addEventListener('DOMContentLoaded',()=>{
     addRecordPrintButtons();
+    refresh();
+    ['click','input','change','keyup','entry-history'].forEach(type=>document.addEventListener(type,queueRefresh));
+    const removeButton=deleteButton();
+    if(removeButton)new MutationObserver(queueRefresh).observe(removeButton,{attributes:true,attributeFilter:['hidden']});
+    if(saveForm())new MutationObserver(queueRefresh).observe(saveForm(),{attributes:true,attributeFilter:['data-dirty']});
     const hint=document.querySelector('[data-tool-hint]');
     const clearKey=window.fmKeys?.clearLabel||'<kbd>F7</kbd>',historyKey=window.fmKeys?.historyLabel||'<kbd>F8</kbd>';
     if(hint){
       hint.innerHTML=window.entryHistoryEnabled
-        ? `${clearKey} Clear form &nbsp;·&nbsp; ${historyKey} Previous saved records (<kbd>↑</kbd> older, <kbd>↓</kbd> newer, <kbd>Esc</kbd> back) &nbsp;·&nbsp; Use Export to PDF or Export CSV from the toolbar`
-        : entryForm()
-        ? `${clearKey} New entry / clear form &nbsp;·&nbsp; ${historyKey} View saved entries &nbsp;·&nbsp; Use Export to PDF or Export CSV from the toolbar`
-        : 'Use Export to PDF to print or save as PDF, and Export CSV to download visible report data.';
+        ? `${clearKey} Clear form &nbsp;·&nbsp; ${historyKey} Previous saved records (<kbd>↑</kbd> older, <kbd>↓</kbd> newer, <kbd>Esc</kbd> back)`
+        : saveForm()
+        ? `${clearKey} New entry / clear form &nbsp;·&nbsp; ${historyKey} Go to the saved list`
+        : 'Use Print / PDF and Export CSV on top to print or download what you see.';
       hint.hidden=false;
       document.body.append(hint);
     }

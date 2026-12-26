@@ -3,24 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Dashboard Â· Financial Management System</title>
+  <title>Dashboard · Financial Management System</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400&display=swap" rel="stylesheet">
 <style>
 /* ================================================================
-   DASHBOARD â€” Financial Management System
-   Colors: #000/#0a0f1a text Â· #fff bg Â· #8DFFF9 accent cyan
+   DASHBOARD — Financial Management System
+   Colors: #000/#0a0f1a text · #fff bg · #8DFFF9 accent cyan
 ================================================================ */
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Inter',system-ui,sans-serif;background:#f0f2f5;color:#0a0f1a;-webkit-font-smoothing:antialiased}
 a{text-decoration:none;color:inherit}
 button{font:inherit}
 
-/* â”€â”€ LAYOUT SHELL â”€â”€ */
+/* ── LAYOUT SHELL ── */
 .dash{max-width:1540px;margin:0 auto;padding:22px clamp(12px,2.2vw,40px) 48px}
 
-/* â”€â”€ TOP HEADER BAR â”€â”€ */
+/* ── TOP HEADER BAR ── */
 .dash-topbar{
   display:flex;align-items:center;justify-content:space-between;
   gap:16px;margin-bottom:24px;flex-wrap:wrap;
@@ -50,7 +50,7 @@ button{font:inherit}
 .range-btn:hover{border-color:#8DFFF9;color:#0a0f1a}
 .range-btn.active{background:#0a0f1a;color:#8DFFF9;border-color:#0a0f1a}
 
-/* â”€â”€ METRIC CARDS ROW â”€â”€ */
+/* ── METRIC CARDS ROW ── */
 .metrics-row{
   display:grid;
   grid-template-columns:repeat(4,minmax(0,1fr));
@@ -62,7 +62,7 @@ button{font:inherit}
   gap:14px;margin-bottom:22px;
 }
 
-/* â”€â”€ NEW KPI CARD STYLE (image-matched) â”€â”€ */
+/* ── NEW KPI CARD STYLE (image-matched) ── */
 .metric-card{
   background:#fff;border-radius:18px;padding:20px 20px 16px;
   border:1px solid rgba(0,0,0,.06);
@@ -124,14 +124,14 @@ button{font:inherit}
 .metric-card:hover .metric-arrow{background:#fff;box-shadow:0 3px 10px rgba(0,0,0,.12)}
 .metric-arrow svg{width:13px;height:13px;stroke:#374151;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 
-/* â”€â”€ MAIN BODY: LEFT (charts) + RIGHT (actions + table) â”€â”€ */
+/* ── MAIN BODY: LEFT (charts) + RIGHT (actions + table) ── */
 .dash-body{
   display:grid;
   grid-template-columns:1fr 340px;
   gap:18px;align-items:start;margin-bottom:22px;
 }
 
-/* â”€â”€ CHART SECTION (left column) â”€â”€ */
+/* ── CHART SECTION (left column) ── */
 .charts-col{display:flex;flex-direction:column;gap:14px}
 .chart-card{
   background:#fff;border-radius:16px;border:1px solid #e8ecf0;
@@ -167,7 +167,7 @@ button{font:inherit}
 /* 2-column charts grid */
 .charts-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 
-/* â”€â”€ RIGHT COLUMN â”€â”€ */
+/* ── RIGHT COLUMN ── */
 .right-col{display:flex;flex-direction:column;gap:14px}
 
 /* Quick Actions */
@@ -225,7 +225,7 @@ button{font:inherit}
 .dos-count{font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:20px;background:#fef2f2;color:#dc2626;border:1px solid #fecaca}
 .dos-scroll{overflow:auto;max-height:200px}
 
-/* â”€â”€ BOTTOM ROW: payments + notes â”€â”€ */
+/* ── BOTTOM ROW: payments + notes ── */
 .dash-bottom{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:14px;margin-bottom:22px}
 
 /* Payments due */
@@ -256,10 +256,10 @@ button{font:inherit}
 .notes-textarea:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
 .notes-status{font-size:10.5px;color:#94a3b8;margin-top:6px}
 
-/* â”€â”€ FOOTER â”€â”€ */
+/* ── FOOTER ── */
 .dash-footer{text-align:right;font-size:11px;color:#94a3b8;margin-top:4px}
 
-/* â”€â”€ RESPONSIVE â”€â”€ */
+/* ── RESPONSIVE ── */
 @media(max-width:1280px){
   .metrics-row,.metrics-row-2{grid-template-columns:repeat(4,minmax(0,1fr))}
   .dash-body{grid-template-columns:1fr 320px}
@@ -467,7 +467,7 @@ button{font:inherit}
         <div class="chart-card-head">
           <div>
             <h3>Sale vs Purchase</h3>
-            <p>Monthly comparison Â· {{ now()->year }}</p>
+            <p>Monthly comparison · {{ now()->year }}</p>
           </div>
           <div class="chart-legend">
             <div class="chart-legend-item">
@@ -675,16 +675,16 @@ button{font:inherit}
     {{-- Notes --}}
     <div class="notes-card">
       <h3>Notes &amp; Reminders</h3>
-      <textarea class="notes-textarea" id="dash-notes" placeholder="Add a reminderâ€¦" aria-label="Dashboard notes"></textarea>
+      <textarea class="notes-textarea" id="dash-notes" placeholder="Add a reminder…" aria-label="Dashboard notes"></textarea>
       <div class="notes-status" id="notes-status">Saves in browser.</div>
     </div>
   </div>
 
-  <div class="dash-footer">Tab / arrow keys to navigate Â· Enter to open Â· Esc to go back</div>
+  <div class="dash-footer">Tab / arrow keys to navigate · Enter to open · Esc to go back</div>
 </main>
 
 <script>
-/* â”€â”€ DATA â”€â”€ */
+/* ── DATA ── */
 const months   = @json($months);
 const sales    = @json($monthlySale);
 const purchases= @json($monthlyPurchase);
@@ -695,7 +695,7 @@ const buyers   = {{ Illuminate\Support\Js::from($topBuyers->map(fn($b)=>['name'=
 const DARK='#0a0f1a', CYAN='#8DFFF9', TEAL='#00C9C0', SLATE='#334155';
 const PAL=[DARK,CYAN,'#1e293b','#6bf5ef','#475569','#a7f3ef'];
 
-/* â”€â”€ BAR CHART (Sale vs Purchase) â”€â”€ */
+/* ── BAR CHART (Sale vs Purchase) ── */
 function barChart(el,a,b){
   const hasData=a.some(Number)||b.some(Number);
   if(!hasData){el.innerHTML='<div class="chart-empty">No data yet</div>';return}
@@ -720,7 +720,7 @@ function barChart(el,a,b){
   el.innerHTML=s+'</svg>';
 }
 
-/* â”€â”€ LINE CHART (Profit) â”€â”€ */
+/* ── LINE CHART (Profit) ── */
 function lineChart(el,data){
   if(!data.some(v=>v!==0)){el.innerHTML='<div class="chart-empty">No data</div>';return}
   const W=el.clientWidth||el.offsetWidth||400;
@@ -748,7 +748,7 @@ function lineChart(el,data){
   el.innerHTML=s+'</svg>';
 }
 
-/* â”€â”€ DONUT CHART (Stock) â”€â”€ */
+/* ── DONUT CHART (Stock) ── */
 function donutChart(el,data){
   const entries=Object.entries(data).filter(([,v])=>Number(v)>0);
   if(!entries.length){el.innerHTML='<div class="chart-empty" style="padding:30px 0">No stock data</div>';return}
@@ -759,7 +759,7 @@ function donutChart(el,data){
     <div class="donut-legend-row">
       <div class="donut-legend-left">
         <span class="donut-legend-dot" style="background:${PAL[i%PAL.length]}"></span>
-        <span>${name.length>14?name.slice(0,14)+'â€¦':name}</span>
+        <span>${name.length>14?name.slice(0,14)+'…':name}</span>
       </div>
       <span class="donut-legend-val">${Number(v).toLocaleString()}</span>
     </div>`).join('');
@@ -771,7 +771,7 @@ function donutChart(el,data){
   </div>`;
 }
 
-/* â”€â”€ BUYERS HORIZONTAL BAR â”€â”€ */
+/* ── BUYERS HORIZONTAL BAR ── */
 function buyersChart(el,data){
   if(!data.length||!data.some(x=>x.total)){el.innerHTML='<div class="chart-empty">No data</div>';return}
   const W=el.clientWidth||el.offsetWidth||600;
@@ -790,7 +790,7 @@ function buyersChart(el,data){
   el.innerHTML=s+'</svg>';
 }
 
-/* â”€â”€ RENDER â€” wait for layout then draw â”€â”€ */
+/* ── RENDER — wait for layout then draw ── */
 function renderAll(){
   barChart(document.getElementById('chart-sales'),sales,purchases);
   lineChart(document.getElementById('chart-profit'),profits);
@@ -802,13 +802,13 @@ requestAnimationFrame(()=>requestAnimationFrame(renderAll));
 /* re-render on resize */
 let _rt;window.addEventListener('resize',()=>{clearTimeout(_rt);_rt=setTimeout(renderAll,120)});
 
-/* â”€â”€ NOTES â”€â”€ */
+/* ── NOTES ── */
 const notesEl=document.getElementById('dash-notes');
 const statusEl=document.getElementById('notes-status');
 notesEl.value=localStorage.getItem('fm-dash-notes')||'';
 let t;
 notesEl.addEventListener('input',()=>{
-  statusEl.textContent='Savingâ€¦';
+  statusEl.textContent='Saving…';
   clearTimeout(t);
   t=setTimeout(()=>{localStorage.setItem('fm-dash-notes',notesEl.value);statusEl.textContent='Saved âœ“'},300);
 });

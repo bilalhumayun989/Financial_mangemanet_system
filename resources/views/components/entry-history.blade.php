@@ -83,6 +83,7 @@
     if(form.contains(document.activeElement))document.activeElement.blur();
   }
   function renderBanner(){
+    document.dispatchEvent(new Event('entry-history'));
     banner.hidden=viewing<0;
     if(viewing<0){form.classList.remove('eh-viewing');return}
     const record=records[viewing];
@@ -162,6 +163,12 @@
     newer:()=>viewing===0?backToOwnForm():show(viewing-1),
     edit:editRecord,
     back:backToOwnForm,
+  };
+  window.entryHistory={
+    ...actions,
+    count:records.length,
+    isViewing:()=>viewing>=0,
+    canEdit:()=>viewing>=0&&(page().canEdit?page().canEdit(records[viewing]):true),
   };
   // Keep the cursor in the user's field, so Back returns to exactly where they were typing.
   form.addEventListener('mousedown',event=>{if(event.target.closest?.('[data-eh-action]'))event.preventDefault()});

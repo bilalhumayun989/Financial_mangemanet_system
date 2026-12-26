@@ -47,10 +47,6 @@
 <main class="rp-wrap">
   <header class="rp-header">
     <div><h1>{{ $title }}</h1><p>Stock movements and delivery orders calculated from saved entries.</p></div>
-    <div class="rp-actions">
-      <a class="rp-btn" href="{{ route('dashboard') }}">Dashboard</a>
-      <button class="rp-btn" onclick="window.print()">🖨 Print</button>
-    </div>
   </header>
 
   @if($reportKey==='stock-report')
@@ -68,7 +64,6 @@
     @elseif($quality !== '')
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:14px">
       <a class="rp-btn" href="{{ route('accounts.report',['report'=>'stock-report','preview'=>1]) }}">All Qualities</a>
-      <button class="rp-btn" type="button" onclick="window.print()">🖨 Print</button>
     </div>
     <div class="rp-paper">
       <div class="rp-paper-head">
@@ -100,10 +95,6 @@
       </table></div>
     </div>
     @else
-    <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:14px">
-      <a class="rp-btn" href="{{ route('accounts.report','stock-report') }}">Change Parameters</a>
-      <button class="rp-btn" onclick="window.print()">🖨 Print</button>
-    </div>
     <div class="rp-paper">
       <div class="rp-paper-head">
         <h2>STOCK REPORT</h2>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>{{ $title }} Â· Financial Management System</title>
+  <title>{{ $title }} · Financial Management System</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
@@ -93,9 +93,9 @@
     body{background:#fff!important}
     .bp-wrap[data-page-key]{max-width:none!important;width:100%!important;padding:0!important}
     .bp-wrap[data-page-key]>.bp-flash,.bp-wrap[data-page-key]>.bp-error,
-    .bp-wrap[data-page-key]>.bp-stats,.bp-wrap[data-page-key]>.bp-form-card,.bp-wrap[data-page-key]>.cv-toolbar,
-    .bp-wrap[data-page-key]>.cv-panel,.bp-wrap[data-page-key]>.pv-toolbar,.bp-wrap[data-page-key]>.pv-panel,
-    .bp-wrap[data-page-key]>.sv-toolbar,.bp-wrap[data-page-key]>.sv-panel,.bp-wrap[data-page-key]>.sc-toolbar,
+    .bp-wrap[data-page-key]>.bp-stats,.bp-wrap[data-page-key]>.bp-form-card,
+    .bp-wrap[data-page-key]>.cv-panel,.bp-wrap[data-page-key]>.pv-panel,
+    .bp-wrap[data-page-key]>.sv-panel,
     .bp-wrap[data-page-key]>.sc-stock-bar,.bp-wrap[data-page-key]>.sc-panel,.bp-wrap[data-page-key] .pc-overview,
     .bp-wrap[data-page-key] .pc-entry{display:none!important}
     .bp-wrap[data-page-key]>.bp-table-card,.bp-wrap[data-page-key]>.cv-ledger,.bp-wrap[data-page-key]>.pv-ledger,
@@ -126,7 +126,7 @@
   <header class="bp-header">
     <div class="bp-header-left">
       <h1>{{ $title }}</h1>
-      <p>{{ $group }}@if($shortcut) Â· Shortcut: Alt+{{ $shortcut }}@endif</p>
+      <p>{{ $group }}@if($shortcut) · Shortcut: Alt+{{ $shortcut }}@endif</p>
     </div>
   </header>
 
@@ -327,7 +327,7 @@
     <div class="bp-table-header">
       <div class="bp-table-title">Saved Entries ({{ $entries->count() }})</div>
       <form class="bp-table-search" method="get">
-        <input name="search" type="search" placeholder="{{ $pageKey==='home-expenses'?'Search expense name or note':'Search reference, descriptionâ€¦' }}" value="{{ request('search') }}">
+        <input name="search" type="search" placeholder="{{ $pageKey==='home-expenses'?'Search expense name or note':'Search reference, description…' }}" value="{{ request('search') }}">
         <button class="bp-btn">Search</button>
       </form>
     </div>
@@ -369,13 +369,13 @@
               <td>{{ $creditAccount ? $creditAccount->code.' · '.$creditAccount->name : '—' }}</td>
               <td>Rs {{ number_format((float)$entry->amount,2) }}</td>
             @else
-            <td>{{ $entry->reference ?: 'â€”' }}</td>
+            <td>{{ $entry->reference ?: '—' }}</td>
             @if($pageKey==='delivery-order')<td>{{ $entry->contract_number ?: '—' }}</td>@endif
-            @if($pageKey==='cash-detail')<td>{{ $entry->entry_type ?: 'â€”' }}</td>@endif
+            @if($pageKey==='cash-detail')<td>{{ $entry->entry_type ?: '—' }}</td>@endif
             <td>{{ $entry->description }}</td>
             <td>{{ optional($parties->firstWhere('id',$entry->party_id))->name ?: '—' }}</td>
             @if(in_array($pageKey,['purchase-contract','delivery-order'],true))<td>{{ optional($parties->firstWhere('id',$entry->broker_id))->name ?: '—' }}</td>@endif
-            <td>{{ $entry->quantity ?? 'â€”' }}</td>
+            <td>{{ $entry->quantity ?? '—' }}</td>
             <td>Rs {{ number_format((float)$entry->amount,2) }}</td>
             @endif
             <td style="display:flex;gap:10px">

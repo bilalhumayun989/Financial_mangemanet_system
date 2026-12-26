@@ -75,13 +75,6 @@
       <h1>{{ $title }}</h1>
       <p>Saved transactions for the selected dates and voucher range.</p>
     </div>
-    <div class="db-actions">
-      <a class="db-btn" href="{{ route('dashboard') }}">Dashboard</a>
-      @if($preview)
-        <button class="db-btn" onclick="window.print()">🖨 Print Day Book</button>
-        <a class="db-btn" href="{{ route('accounts.report','day-book') }}">Change Parameters</a>
-      @endif
-    </div>
   </header>
 
   @if(session('success'))<div class="db-flash">{{ session('success') }}</div>@endif
@@ -117,10 +110,6 @@
   </form>
 
   @else
-  <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:14px">
-    <a class="db-btn" href="{{ route('accounts.report','day-book') }}">Change Parameters</a>
-    <button class="db-btn" onclick="window.print()">🖨 Print</button>
-  </div>
 
   <div class="db-paper">
     <div class="db-paper-head">

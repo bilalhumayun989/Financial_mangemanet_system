@@ -61,7 +61,7 @@ class GlobalEntryPageActionsTest extends TestCase
             $response->assertOk();
             $response->assertSee('data-tool-action="pdf"', false);
             $response->assertSee('data-tool-action="csv"', false);
-            $response->assertSee('Export to PDF', false);
+            $response->assertSee('Print / PDF', false);
             $response->assertSee('Export CSV', false);
         }
     }
@@ -85,19 +85,14 @@ class GlobalEntryPageActionsTest extends TestCase
         $this->assertStringContainsString('href="'.route('accounts.report', 'stock-report').'"', $stockMenu);
         $this->assertStringNotContainsString('href="'.route('year-end.index').'"', $accountsMenu);
         $this->assertStringNotContainsString('statement=other-expenses', $accountsMenu);
-        foreach ([
-            'trading',
-            'profit-loss',
-            'business-expenses',
-            'home-expenses',
-            'partners-distribution',
-            'balance-sheet',
-        ] as $statement) {
+        foreach (['trading', 'profit-loss', 'business-expenses', 'home-expenses', 'partners-distribution', 'balance-sheet'] as $statement) {
             $this->assertStringContainsString(
                 'href="'.route('year-end.index', ['statement' => $statement]).'"',
                 $accountsMenu,
             );
         }
+        $this->assertStringNotContainsString('href="'.route('business.page', 'home-expenses').'"', $accountsMenu);
+        $dashboard->assertSee('data-shortcut="4"', false);
         $dashboard->assertDontSee('Inventory Management');
         $dashboard->assertDontSee('Invoice Parties');
 
@@ -184,5 +179,38 @@ class GlobalEntryPageActionsTest extends TestCase
         $this->assertDatabaseHas('business_entries', [
             'page' => 'journal-voucher', 'amount' => 99.99, 'party_id' => null, 'quantity' => null, 'entry_type' => 'Journal',
         ]);
+    }
+
+    public function test_each_page_toolbar_offers_only_the_actions_that_page_needs(): void
+    {
+        $entry = ['new', 'save', 'delete', 'history', 'newer', 'edit', 'back', 'list'];
+        $export = ['pdf', 'csv', 'help'];
+        $pages = [
+            [route('dashboard'), $export],
+            [route('business.page', 'sale-voucher'), [...$entry, ...$export]],
+            [route('business.page', 'purchase-contract'), [...$entry, ...$export]],
+            [route('business.page', 'journal-voucher'), [...$entry, ...$export]],
+            [route('business.page', 'cash-payment'), ['new', 'save', 'delete', 'history', 'newer', 'edit', 'back', 'add-line', 'list', ...$export]],
+            [route('parties.index'), ['new', 'save', 'delete', 'list', ...$export]],
+            [route('yarn-qualities.index'), ['new', 'save', 'list', ...$export]],
+            [route('accounts.report', ['report' => 'day-book', 'preview' => 1]), ['run', ...$export]],
+            [route('accounts.report', 'trial-balance'), ['run', ...$export]],
+            [route('year-end.index'), ['run', ...$export]],
+        ];
+
+        foreach ($pages as [$url, $expected]) {
+            preg_match_all('/data-tool-action="([a-z-]+)"/', $this->get($url)->assertOk()->getContent(), $matches);
+            $this->assertSame($expected, $matches[1], $url);
+        }
+    }
+
+    public function test_toolbar_links_lead_to_the_next_step_and_back_to_the_chosen_filters(): void
+    {
+        $this->get(route('business.page', 'sale-voucher'))->assertSee('Post in Day Book')->assertSee('transaction=sale-voucher', false);
+        $this->get(route('business.page', 'sale-contract'))->assertSee('Sale Voucher / D.O.')->assertDontSee('Post in Day Book');
+        $this->get(route('accounts.report', ['report' => 'day-book', 'from' => '2026-01-01', 'to' => '2026-01-31', 'preview' => 1]))
+            ->assertSee(e(route('accounts.report', ['report' => 'day-book', 'from' => '2026-01-01', 'to' => '2026-01-31'])), false)
+            ->assertSee('Change filters');
+        $this->get(route('accounts.report', 'day-book'))->assertDontSee('Change filters');
     }
 }

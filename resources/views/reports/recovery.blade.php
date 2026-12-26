@@ -52,10 +52,6 @@
 <main class="rp-wrap">
   <header class="rp-header">
     <div><h1>{{ $title }}</h1><p>Open buyer invoices and due amounts as of the selected date.</p></div>
-    <div class="rp-actions">
-      <a class="rp-btn" href="{{ route('dashboard') }}">Dashboard</a>
-      @if($preview)<button class="rp-btn" onclick="window.print()">🖨 Print</button><a class="rp-btn" href="{{ route('accounts.report','recovery-report') }}">Change Parameters</a>@endif
-    </div>
   </header>
   @if(!$preview)
   <form class="rp-params" method="get">
@@ -68,10 +64,6 @@
     <div class="rp-params-submit"><button class="rp-btn primary" type="submit">Preview Recovery Report</button></div>
   </form>
   @else
-  <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:14px">
-    <a class="rp-btn" href="{{ route('accounts.report','recovery-report') }}">Change Parameters</a>
-    <button class="rp-btn" onclick="window.print()">🖨 Print</button>
-  </div>
   <div class="rp-stats">
     <div class="rp-stat"><span>Open Invoices</span><strong>{{ $recoveryRows->count() }}</strong></div>
     <div class="rp-stat"><span>Total to Recover</span><strong>Rs {{ number_format($recoveryTotal,2) }}</strong></div>

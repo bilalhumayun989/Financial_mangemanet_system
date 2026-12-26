@@ -62,13 +62,6 @@
       <h1>{{ $title }}</h1>
       <p>Accounts reports · Values calculated from saved parties and entries.</p>
     </div>
-    <div class="rp-actions">
-      <a class="rp-btn" href="{{ route('dashboard') }}">Dashboard</a>
-      <a class="rp-btn" href="{{ route('business.page','cash-detail') }}">Cash Detail</a>
-      @if(isset($preview)&&$preview || isset($ledgerPreview)&&$ledgerPreview)
-        <button class="rp-btn" onclick="window.print()">🖨 Print</button>
-      @endif
-    </div>
   </header>
 
   <form class="rp-filter" method="get">

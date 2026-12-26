@@ -47,10 +47,6 @@
 <main class="rp-wrap">
   <header class="rp-header">
     <div><h1>{{ $title }}</h1><p>Filter saved {{ $isSalePaper?'sales':'purchases' }} by date, quality, {{ strtolower($partyType) }}, and rate.</p></div>
-    <div class="rp-actions">
-      <a class="rp-btn" href="{{ route('dashboard') }}">Dashboard</a>
-      @if($preview)<button class="rp-btn" onclick="window.print()">🖨 Print</button><a class="rp-btn" href="{{ route('accounts.report',$isSalePaper?'daily-sale-paper':'purchase-paper') }}">Change Parameters</a>@endif
-    </div>
   </header>
   @if(!$preview)
   <form class="rp-params" method="get">
@@ -69,10 +65,6 @@
     <div class="rp-params-submit"><button class="rp-btn primary" type="submit">Preview {{ $isSalePaper?'Daily Sale Paper':'Purchase Paper' }}</button></div>
   </form>
   @else
-  <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:14px">
-    <a class="rp-btn" href="{{ route('accounts.report',$isSalePaper?'daily-sale-paper':'purchase-paper') }}">Change Parameters</a>
-    <button class="rp-btn" onclick="window.print()">🖨 Print</button>
-  </div>
   <div class="rp-paper">
     <div class="rp-paper-head">
       <div class="meta">Financial Management System</div>

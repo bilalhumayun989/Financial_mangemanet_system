@@ -1,8 +1,5 @@
 <style>
 /* ===== PURCHASE VOUCHER ===== */
-.pv-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-.pv-toolbar a,.pv-toolbar button{height:36px;padding:0 14px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:none;transition:all .12s;display:inline-flex;align-items:center;gap:5px}
-.pv-toolbar a:hover,.pv-toolbar button:hover{border-color:#8DFFF9;background:#f7fcfc}
 
 .pv-panel{background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.07);margin-bottom:20px}
 .pv-head{padding:20px 26px;background:linear-gradient(135deg,#f4f8ff 0%,#edfffe 100%);border-bottom:1px solid #e2e8f0}
@@ -10,10 +7,6 @@
 .pv-title{font-size:19px;font-weight:800;letter-spacing:.3px;color:#0a0f1a;display:flex;align-items:center;gap:10px}
 .pv-title::before{content:'';display:block;width:4px;height:22px;background:#8DFFF9;border-radius:2px}
 .pv-subtitle{margin:6px 0 0 14px;color:#64748b;font-size:12px}
-.pv-head-actions{display:flex;gap:8px}
-.pv-head-actions button{height:36px;padding:0 14px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:12px;font-weight:600;cursor:pointer;transition:all .12s}
-.pv-head-actions .primary-btn{background:#0a0f1a;color:#8DFFF9;border-color:#0a0f1a}
-.pv-head-actions .primary-btn:hover{background:#1e293b}
 
 .pv-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:11px 13px}
 .pv-grid .span2{grid-column:span 2}
@@ -85,23 +78,12 @@
 @media(max-width:460px){.pv-grid{grid-template-columns:1fr}.pv-grid .span2,.pv-grid .span3,.pv-grid .span4{grid-column:auto}.pv-line-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 
-<div class="pv-toolbar">
-  <button type="button" data-tool-action="print">🖨 Print</button>
-  <a href="{{ route('parties.index') }}">+ Add Account</a>
-  <a href="{{ route('accounts.report','stock-report') }}">Stock Report</a>
-  <button type="button" onclick="document.getElementById('purchase-ledger').scrollIntoView({behavior:'smooth'})">View Ledger</button>
-</div>
-
 <div class="pv-panel">
   <form id="entry-form" method="post" action="{{ route('business.store',$pageKey) }}" novalidate>
     @csrf<input type="hidden" id="method-field" name="_method" value="POST">
     <div class="pv-head">
       <div class="pv-head-row">
         <div><div class="pv-title">PURCHASE VOUCHER</div><p class="pv-subtitle">Record the supplier invoice and quantity received. Choose a contract to load its saved terms.</p></div>
-        <div class="pv-head-actions">
-          <button type="button" id="new-purchase">New Voucher</button>
-          <button type="button" class="primary-btn" onclick="document.getElementById('entry-form').requestSubmit()">Save Inward</button>
-        </div>
       </div>
       @php($oldPurchaseContract=$purchaseContracts->firstWhere('reference',old('contract_number')))
       @php($oldSupplier=$suppliers->firstWhere('id',(int) old('party_id')))
@@ -403,7 +385,6 @@
   }
   document.querySelectorAll('.purchase-calc').forEach(e=>e.addEventListener('input',calc));
   function clear(){selected=null;form.action='{{ route('business.store',$pageKey) }}';method.value='POST';save.textContent='Save Purchase Voucher';del.hidden=true;form.reset();contractAutocomplete.setSelected(null);document.getElementById('entry_date').value='{{ now()->toDateString() }}';calc();form.dataset.dirty='false';focusFields[0]?.focus()}
-  document.getElementById('new-purchase').addEventListener('click',clear);
   document.getElementById('new-purchase-bottom').addEventListener('click',clear);
   function remove(id){if(confirm('Delete this purchase voucher?')){delForm.action=`{{ url('/business/'.$pageKey) }}/${id}`;delForm.requestSubmit()}}
   del.addEventListener('click',()=>selected&&remove(selected.id));

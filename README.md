@@ -150,8 +150,10 @@ What each action changes, and every page or report where you will then see it.
 | **Party names, amounts, bags, Top 5 Buyers** | Dashboard | The party's ledger / the saved entry |
 | **Broker name** | Monthly Brokerage | That broker's Main Ledger for the same dates |
 | **Configure Chart of Accounts** | Year-end Profit & Loss | Chart of A/C |
-| **Stock Report** / **View Ledger** / **+ Add Account** | Voucher page toolbars | Stock Report / the page's saved list / Parties page |
-| **Issue Sale Voucher / D.O.** | Sale Contract toolbar | Sale Voucher page |
+| **Post in Day Book** | Toolbar of every voucher, cash and expense page | Day Book showing only that page's unposted entries |
+| **Stock Report** | Toolbar of Sale Voucher, Purchase Voucher, Yarn Quality | Stock Report |
+| **Change filters** | Toolbar of a report you are viewing | The same report's filter form, with your choices kept |
+| **Sale Voucher / D.O.** / **Purchase Voucher** | Toolbar of Sale Contract / Purchase Contract | The voucher page for that contract type |
 | **+** inside a party box | Entry pages | Add Party popup; the new party is selected in that box |
 | **F8** / **↑** / **↓** | Contract, voucher, cash and JV pages | Previous saved records on the same page (read-only) |
 
@@ -202,14 +204,13 @@ F7 / F8 work on: Sale Contract, Sale Voucher, Purchase Contract, Purchase Vouche
 |---|---|---|---|
 | **Accounts** | Cash Detail | Alt+2 | [16](#16-other-entry-pages) |
 | | Capital Tracking | Alt+3 | [16](#16-other-entry-pages) |
-| | Home Expenses | Alt+4 | [16](#16-other-entry-pages) |
 | | Cash Payment | Alt+5 | [14](#14-cash-payment-and-cash-receipt) |
 | | Cash Receipt | Alt+6 | [14](#14-cash-payment-and-cash-receipt) |
 | | Journal Voucher | Alt+7 | [15](#15-journal-voucher) |
 | | Year-end Statements (Trading, P&L, Business Expenses, Home Expense, Partners Distribution, Balance Sheet) | | [19](#19-year-end-profit--loss) |
 | **Purchase** | Purchase Contract | Alt+8 | [12](#12-purchase-contract) |
 | | Purchase Voucher | Alt+9 | [13](#13-purchase-voucher) |
-| **Enter Expense** | Business Expense (Cash Detail, type Expense) / Home Expenses | | [16](#16-other-entry-pages) |
+| **Enter Expense** | Business Expense (Cash Detail, type Expense) / Home Expenses (Alt+4) | | [16](#16-other-entry-pages) |
 | **ADD PARTY** | Parties page | Alt+1 | [7](#7-parties-add-party) |
 | **Sale** | Sale Contract | Alt+Q | [10](#10-sale-contract) |
 | | Sale Voucher / D.O. | Alt+W | [11](#11-sale-voucher--do) |
@@ -237,20 +238,30 @@ F7 / F8 work on: Sale Contract, Sale Voucher, Purchase Contract, Purchase Vouche
 
 ## 5. Page toolbar (under the menu)
 
-Present on every page (except the Dashboard, which only shows the export buttons).
+One row of buttons on every page. **Each page shows only the actions it needs**, and a button is hidden while it cannot do anything.
 
-| Menu / icon | Buttons | What they do |
+| Page | Buttons |
+|---|---|
+| Sale / Purchase Voucher | New, Save, Previous record, Saved list, Post in Day Book, Stock Report |
+| Sale / Purchase Contract | New, Save, Previous record, Saved list, link to its voucher page |
+| Cash Payment / Receipt | New, Save, Previous record, Add line, Saved list, Post in Day Book |
+| Journal Voucher | New, Save, Previous record, Saved list, Post in Day Book |
+| Cash Detail, Capital Tracking, Home Expenses | New, Save, Saved list, Post in Day Book |
+| Parties, Yarn Quality / SKU | New, Save, Saved list |
+| Reports | Show report (while the filter form is open), Change filters (while viewing a report that has its own filter page) |
+| Every page | Help, plus Print / PDF and Export CSV when there is something to print or download |
+
+| Button | When it shows | What it does |
 |---|---|---|
-| **Action** | Save, New, Delete, Print, Export PDF, Export CSV | Same as the form's own Save / New / Delete buttons. Print prints the current entry as a receipt. |
-| **Edit** | Edit first, Delete first | Opens / deletes the first record in the saved list. |
-| **Query** | Search, Clear, Previous entries | Jumps to the list's search box, clears the search, scrolls to the saved list. |
-| **Block** | Add line, Remove line | On Cash vouchers: add / remove a payment-method line. |
-| **Record** | First, Previous, Next, Last | Steps through the saved list and opens each record for editing. |
-| **Field** | Next field, Prev field | Moves the cursor between fields. |
-| **Window** | Dashboard, Top | Go to Dashboard / scroll to top. |
-| **Help** | Keyboard help | Shows the keyboard guide. |
-| **Export to PDF** | | Opens the browser print dialog (choose *Save as PDF*). |
-| **Export CSV** | | Downloads the visible table(s) as a CSV file for Excel. |
+| **New** | Entry pages | Clears the form (same as F7). |
+| **Save / Update** | Entry pages, not while viewing an old record | Saves the form. Reads **Update** when a saved record is open for editing. |
+| **Delete** | Only while a saved record is open for editing | Deletes that record, after asking. |
+| **Previous record** | Pages with F8 | Shows the last saved record. While viewing it becomes **Older**, with **Newer**, **Edit** and **Back to my entry**. A confirmed D.O. has no Edit. |
+| **Saved list** | Pages with a list | Goes to the list and its search box. |
+| **Print / PDF** | When an entry is typed or open, or a report has data | Prints the voucher or report. Choose *Save as PDF* in the print window for a PDF. |
+| **Export CSV** | When the page has a table with rows | Downloads the visible table(s) for Excel. |
+
+The toolbar never posts, unposts, confirms or deletes from a list: those buttons stay on their own row.
 
 The footer line under each page repeats the shortcuts for that page.
 
@@ -364,7 +375,7 @@ Sale → Sale Contract (Alt+Q). A promise to sell bags to a buyer. **No accounti
 | **Contract Ledger** list | Shows contract bags, **issued D.O.** bags, **remaining** bags and Open / Complete. |
 | Buyer box | Type a name or code. A new buyer? Click the **+** in the box (pick a code in the popup). |
 | Broker box | Type a broker name/code, or **`b.ali`** to use (or create) Ali's brokerage account. A new broker? Click **+** (code is automatic). |
-| **+ Add New Buyer** / **Issue Sale Voucher / D.O.** / **Contract Ledger** (toolbar) | Parties page / Sale Voucher page / scroll to the list. |
+| **Sale Voucher / D.O.** / **Saved list** (toolbar) | Sale Voucher page / go to the contract list. |
 
 ---
 
@@ -380,7 +391,7 @@ Sale → Sale Voucher / D.O. (Alt+W).
 | Button | What it does |
 |---|---|
 | **Save Voucher** | Saves a **Draft** (see [the D.O. life cycle](#2-how-everything-connects)). |
-| **New Voucher / New** | Clears the form. |
+| **New** | Clears the form. |
 | **Delete Voucher** | Only before it is confirmed. |
 | **Print** (toolbar or list) | Prints the D.O. with a **Godown copy** and an **Office copy** (quantity in words, half quantity). |
 | **Edit** (list) | Only before confirmation; confirmed rows show **Locked**. |
@@ -421,7 +432,7 @@ Purchase → Purchase Voucher (Alt+9). Goods received from a supplier.
 | Button | What it does |
 |---|---|
 | **Save Inward / Save Purchase Voucher** | Saves (not posted yet). |
-| **New Voucher / New** | Clears the form. |
+| **New** | Clears the form. |
 | **Delete Voucher**, **Edit** (list) | Remove / load a voucher. |
 | **Print** | Prints the **GODOWN INWARD** slip. |
 
@@ -443,7 +454,7 @@ The blue boxes show the automatic posting: Cash Payment = **Dr Party, Cr Cash/Ba
 | **+ Add Payment / Receipt Method** | Adds a line (e.g. part Bank, part Cash). **×** removes a line. |
 | **+** in the Party box | Appears when no party matches; adds a new party on the spot. Cash Payment: pick a Supplier or Broker code (the code decides the type). Cash Receipt: pick a Buyer code. The code box is searchable. |
 | **Save Voucher / Update Voucher** | Saves every line as one voucher. |
-| **New Voucher / New** | Clears the form. |
+| **New** | Clears the form. |
 | **Delete Voucher** / **Delete** (list) | Deletes the **whole voucher** (all lines). |
 | **Edit** (list) | Loads the voucher with all its lines. |
 
@@ -523,7 +534,7 @@ All money reports read the **posted journals**, so they always agree with each o
 
 | Report | What it shows / buttons |
 |---|---|
-| **Main Ledger** (Alt+D) | Choose an account and dates → statement with Debit, Credit and running Balance (Dr/Cr). Choosing a party shows its **main account and its B.&lt;name&gt; brokerage account together**, with an *Account* column saying which one each line belongs to. Opening balance = everything before the start date. **Print Ledger**, **Change Parameters**. |
+| **Main Ledger** (Alt+D) | Choose an account and dates → statement with Debit, Credit and running Balance (Dr/Cr). Choosing a party shows its **main account and its B.&lt;name&gt; brokerage account together**, with an *Account* column saying which one each line belongs to. Opening balance = everything before the start date. **Print / PDF** and **Change filters** are in the toolbar. |
 | **Main Ledger (Cash Flow)** (Alt+F) | Same, but only cash lines. |
 | **Trial Balance** (Alt+A) | Every account's debit/credit balance; totals must match (*Difference 0*). Opened from a party's link it shows **only that party** (main + brokerage) with a **Net balance**; **Show all accounts** returns to the full report. |
 | **Ledger Summary** (Alt+S) | Per party: sales, purchases, cash in/out for the dates, and the balance. |

@@ -1,17 +1,11 @@
 <style>
 /* ===== CASH PAYMENT / RECEIPT VOUCHER ===== */
-.cv-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-.cv-toolbar a,.cv-toolbar button{height:36px;padding:0 14px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:none;transition:all .12s;display:inline-flex;align-items:center;gap:5px}
-.cv-toolbar a:hover,.cv-toolbar button:hover{border-color:#8DFFF9;background:#f7fcfc}
 
 .cv-panel{background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.07);margin-bottom:20px}
 .cv-head{padding:20px 26px;background:linear-gradient(135deg,#f4fff8 0%,#edfffe 100%);border-bottom:1px solid #e2e8f0}
 .cv-head-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
 .cv-title{font-size:19px;font-weight:800;letter-spacing:.3px;color:#0a0f1a;display:flex;align-items:center;gap:10px}
 .cv-title::before{content:'';display:block;width:4px;height:22px;background:#8DFFF9;border-radius:2px}
-.cv-head-actions{display:flex;gap:8px}
-.cv-head-actions button{height:36px;padding:0 14px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:12px;font-weight:600;cursor:pointer;transition:all .12s}
-.cv-head-actions .cv-primary{background:#0a0f1a;color:#8DFFF9;border-color:#0a0f1a}
 .cv-head-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:11px 13px}
 .cv-head-grid .span2{grid-column:span 2}
 
@@ -104,22 +98,12 @@
 @media(max-width:520px){.cv-head-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cv-head-grid .span2{grid-column:auto}}
 </style>
 
-<div class="cv-toolbar">
-  <button type="button" data-tool-action="print">🖨 Print</button>
-  <a href="{{ route('parties.index') }}">+ Add Account</a>
-  <button type="button" onclick="document.getElementById('cash-ledger').scrollIntoView({behavior:'smooth'})">View Ledger</button>
-</div>
-
 <div class="cv-panel">
   <form id="cash-form" method="post" action="{{ route('business.store',$pageKey) }}">
     @csrf<input type="hidden" name="_method" id="cash-method" value="POST">
     <div class="cv-head">
       <div class="cv-head-row">
         <div class="cv-title">{{ $pageKey==='cash-receipt'?'CASH RECEIPT VOUCHER':'CASH PAYMENT VOUCHER' }}</div>
-        <div class="cv-head-actions">
-          <button type="button" id="new-cash-top">New Voucher</button>
-          <button type="button" class="cv-primary" onclick="document.getElementById('cash-form').requestSubmit()">Save {{ $pageKey==='cash-receipt'?'Receipt':'Payment' }}</button>
-        </div>
       </div>
       <div class="cv-head-grid">
         <div class="cv-field"><label>Voucher No</label><input id="cash-voucher-number" name="voucher_number" maxlength="60" required readonly value="{{ old('voucher_number', $suggestedVoucherNumber) }}"></div>
@@ -359,7 +343,6 @@
   function clearForm(){selected=null;form.action='{{ route('business.store',$pageKey) }}';method.value='POST';save.textContent='Save {{ $pageKey==='cash-receipt'?'Receipt':'Payment' }} Voucher';removeButton.hidden=true;form.reset();document.getElementById('cash-voucher-number').value=@json($suggestedVoucherNumber);document.getElementById('cash-date').value='{{ now()->toDateString() }}';setParty(null);setLines([]);form.dataset.dirty='false';focusables()[0]?.focus()}
 
   document.getElementById('add-cash-line').addEventListener('click',()=>{const row=addLine();row.querySelector('.payment-method').focus();form.dataset.dirty='true'});
-  document.getElementById('new-cash-top').addEventListener('click',clearForm);
   document.getElementById('new-cash-bottom').addEventListener('click',clearForm);
   partySearch.addEventListener('input',()=>{
     const exact=findParty(partySearch.value);

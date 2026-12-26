@@ -58,13 +58,6 @@
       <h1>{{ $title }}</h1>
       <p>Choose an account and date range to open its ledger.</p>
     </div>
-    <div class="sl-actions">
-      <a class="sl-btn" href="{{ route('dashboard') }}">Dashboard</a>
-      @if($ledgerPreview)
-        <button class="sl-btn" onclick="window.print()">🖨 Print Ledger</button>
-        <a class="sl-btn" href="{{ route('accounts.report',array_filter(['report'=>$reportKey,'party_id'=>$selectedParty?->id,'account_id'=>$selectedAccount?->id,'from'=>$from->toDateString(),'to'=>$to->toDateString()])) }}">Change Parameters</a>
-      @endif
-    </div>
   </header>
 
   @if(!$ledgerPreview)

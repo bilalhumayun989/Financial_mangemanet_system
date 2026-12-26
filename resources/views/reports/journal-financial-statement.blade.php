@@ -34,7 +34,6 @@
 <main class="fs-wrap">
   <header class="fs-head">
     <div><h1>{{ $title }}</h1><p>Balances are calculated from balanced journal entries and active account mappings.</p></div>
-    <button class="fs-btn" type="button" onclick="window.print()">Print</button>
   </header>
 
   <section class="fs-card fs-filter-card">
