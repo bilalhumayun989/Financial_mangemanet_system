@@ -1,58 +1,528 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Financial Management System
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A yarn-trading accounts system: contracts, D.O.s / sale vouchers, purchases, cash, journals, brokerage, stock, ledgers, trial balance and year-end profit distribution.
 
-## About Laravel
+Every money screen follows one rule: **you save an entry → it waits in the Day Book → you post it there → only then does it reach the books** (ledgers, trial balance, balance sheet). Sale vouchers / D.O.s have one extra step: after posting, they are **confirmed on the Dashboard**.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Contents
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+1. [Setup and running](#1-setup-and-running)
+2. [How everything connects](#2-how-everything-connects)
+3. [Keyboard: works on every page](#3-keyboard-works-on-every-page)
+4. [Top menu](#4-top-menu)
+5. [Page toolbar (under the menu)](#5-page-toolbar-under-the-menu)
+6. [Dashboard](#6-dashboard)
+7. [Parties (Add Party)](#7-parties-add-party)
+8. [Chart of Accounts](#8-chart-of-accounts)
+9. [Yarn Quality / SKU](#9-yarn-quality--sku)
+10. [Sale Contract](#10-sale-contract)
+11. [Sale Voucher / D.O.](#11-sale-voucher--do)
+12. [Purchase Contract](#12-purchase-contract)
+13. [Purchase Voucher](#13-purchase-voucher)
+14. [Cash Payment and Cash Receipt](#14-cash-payment-and-cash-receipt)
+15. [Journal Voucher](#15-journal-voucher)
+16. [Other entry pages](#16-other-entry-pages)
+17. [Day Book](#17-day-book)
+18. [Reports](#18-reports)
+19. [Year-end Profit & Loss](#19-year-end-profit--loss)
+20. [What each entry posts (debit / credit)](#20-what-each-entry-posts-debit--credit)
+21. [Rules the system enforces](#21-rules-the-system-enforces)
+22. [For developers](#22-for-developers)
 
-## Learning Laravel
+---
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## 1. Setup and running
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Requirements: PHP 8.4, Composer, Node.js, MySQL.
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
+npm install
+cp .env.example .env        # then set DB_DATABASE, DB_USERNAME, DB_PASSWORD
+php artisan key:generate
+php artisan migrate         # also run this after every update
+npm run build               # or: composer run dev   (runs server + Vite together)
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Optional `.env` setting:
 
-## Contributing
+| Setting | What it does |
+|---|---|
+| `SALE_DO_OVERRIDE_PIN=1234` | PIN that lets you confirm a D.O. even when the buyer is over their credit limit. Leave empty to never allow overrides. |
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+> **After pulling the latest code, run `php artisan migrate`.** Two newer migrations move brokerage accounts under **26000 Brokery Khata** and tidy the equity groups.
 
-## Code of Conduct
+---
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## 2. How everything connects
 
-## Security Vulnerabilities
+```mermaid
+flowchart LR
+    P[Parties & Chart of A/C] --> SC[Sale Contract]
+    P --> PC[Purchase Contract]
+    SC --> SV[Sale Voucher / D.O.]
+    PC --> PV[Purchase Voucher]
+    P --> CASH[Cash Payment / Receipt]
+    P --> JV[Journal Voucher]
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+    SV -->|saved as Draft| DB[Day Book]
+    PV -->|saved, not posted| DB
+    CASH --> DB
+    JV --> DB
 
-## License
+    DB -->|Post| BOOKS[(Journals)]
+    DB -->|Post a D.O.| DASH[Dashboard: Confirm]
+    DASH -->|Confirm: credit check, sale booked, D.O. locked| BOOKS
+    DB -->|Mark work complete| BOOKS
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+    BOOKS --> L[Main Ledger]
+    BOOKS --> TB[Trial Balance]
+    BOOKS --> BS[Balance Sheet / Income Statement]
+    BOOKS --> YE[Year-end P&L]
+```
+
+**Life of a D.O. / sale voucher**
+
+| Step | Where | Status shown | What happens |
+|---|---|---|---|
+| 1. Save | Sale Voucher page | *Draft · post in Day Book* | Saved. Bags are reserved against stock. Nothing in the books yet. |
+| 2. Post | Day Book → **Post** | *Posted · confirm on Dashboard* | Appears on the Dashboard under *Posted D.O.s · Awaiting Confirmation*. Still not in the books. Can be **Unposted**. |
+| 3. Confirm | Dashboard → **Confirm** | *Confirmed* | Credit-limit check, contract-quantity check, then the sale is booked (Buyer Dr / Sales Cr). The D.O. is **locked**: no edit, no delete, no unpost. |
+| 4. Work complete | Day Book → **Mark work complete** | *Work complete* | Stock leaves the godown (cost of goods sold is booked) and the **broker's commission** is booked to the broker's account. |
+
+All other entries (purchase, cash, journal, expenses) only need step 2: **Post** in the Day Book.
+
+---
+
+## 3. Keyboard: works on every page
+
+| Key | What it does |
+|---|---|
+| **Enter** | Moves to the next field. Enter on the **last field saves** the form. In a search box (party, contract, account, yarn quality), Enter picks the highlighted match first, then moves on. |
+| **↑ / ↓** | Inside a search box: move through the suggestions. |
+| **Esc** | First press leaves the field / closes a dropdown. Pressing again (outside a field) goes back to the Dashboard (asks first if you have unsaved changes). |
+| **Alt + key** | Opens a page directly. The key is shown next to each menu item (e.g. **Alt+W** = Sale Voucher). See [Top menu](#4-top-menu). |
+| **F7** | Clears the form for a new entry. |
+| **F8** | Shows your **last saved record** in the form, read-only, with a yellow bar: *"Previous record 1 of 34 · CP-0005 · date · party"*. |
+| **F8 then ↑** | Older record. (F8 again also goes older.) |
+| **F8 then ↓** | Newer record. **↓ past the newest record brings back the entry you were typing**, exactly as you left it. |
+| **F8 then Enter** | Opens the record you are viewing for **editing** (confirmed D.O.s stay locked). |
+| **F8 then Esc** | Back to your own entry. |
+
+F7 / F8 work on: Sale Contract, Sale Voucher, Purchase Contract, Purchase Voucher, Cash Payment, Cash Receipt and Journal Voucher. While you are viewing a previous record, **Save is blocked** so you cannot change an old voucher by mistake.
+
+**Number fields**
+
+- **Bags / quantity** on contracts and vouchers: whole numbers only (10, not 10.5).
+- **Money** (rate, amount, brokerage, tax %): at most **2 decimals**. Typing `12.345` becomes `12.34`.
+- **Mouse wheel** never changes a number field: scrolling the page over a focused number field leaves its value alone.
+
+---
+
+## 4. Top menu
+
+| Menu | Item | Shortcut | Section |
+|---|---|---|---|
+| **Accounts** | Cash Detail | Alt+2 | [16](#16-other-entry-pages) |
+| | Capital Tracking | Alt+3 | [16](#16-other-entry-pages) |
+| | Home Expenses | Alt+4 | [16](#16-other-entry-pages) |
+| | Cash Payment | Alt+5 | [14](#14-cash-payment-and-cash-receipt) |
+| | Cash Receipt | Alt+6 | [14](#14-cash-payment-and-cash-receipt) |
+| | Journal Voucher | Alt+7 | [15](#15-journal-voucher) |
+| | Year-end Statements (Trading, P&L, Business Expenses, Home Expense, Partners Distribution, Balance Sheet) | | [19](#19-year-end-profit--loss) |
+| **Purchase** | Purchase Contract | Alt+8 | [12](#12-purchase-contract) |
+| | Purchase Voucher | Alt+9 | [13](#13-purchase-voucher) |
+| **Enter Expense** | Business Expense (Cash Detail, type Expense) / Home Expenses | | [16](#16-other-entry-pages) |
+| **ADD PARTY** | Parties page | Alt+1 | [7](#7-parties-add-party) |
+| **Sale** | Sale Contract | Alt+Q | [10](#10-sale-contract) |
+| | Sale Voucher / D.O. | Alt+W | [11](#11-sale-voucher--do) |
+| **Stock** | Stock Report | Alt+Z | [18](#18-reports) |
+| **Main Reports** | Income Statement | Alt+Y | [18](#18-reports) |
+| | Balance Sheet | Alt+U | |
+| | Asset Management | Alt+I | |
+| | Chart of A/C | Alt+O | [8](#8-chart-of-accounts) |
+| | Yarn Quality / SKU | | [9](#9-yarn-quality--sku) |
+| | Index (Account Index) | Alt+P | [18](#18-reports) |
+| | Trial Balance | Alt+A | |
+| | Ledger Summary | Alt+S | |
+| | Main Ledger | Alt+D | |
+| | Main Ledger (Cash Flow) | Alt+F | |
+| | Day Book | Alt+G | [17](#17-day-book) |
+| | Year-end Profit & Loss | | [19](#19-year-end-profit--loss) |
+| | Recovery Report | Alt+H | [18](#18-reports) |
+| | Monthly Brokerage | Alt+J | |
+| | Daily Sale Paper | Alt+K | |
+| | Purchase Paper | Alt+L | |
+| | Not Lifted D.O.'s (Set) | Alt+X | |
+| | Stock Not Lifted | Alt+C | |
+
+---
+
+## 5. Page toolbar (under the menu)
+
+Present on every page (except the Dashboard, which only shows the export buttons).
+
+| Menu / icon | Buttons | What they do |
+|---|---|---|
+| **Action** | Save, New, Delete, Print, Export PDF, Export CSV | Same as the form's own Save / New / Delete buttons. Print prints the current entry as a receipt. |
+| **Edit** | Edit first, Delete first | Opens / deletes the first record in the saved list. |
+| **Query** | Search, Clear, Previous entries | Jumps to the list's search box, clears the search, scrolls to the saved list. |
+| **Block** | Add line, Remove line | On Cash vouchers: add / remove a payment-method line. |
+| **Record** | First, Previous, Next, Last | Steps through the saved list and opens each record for editing. |
+| **Field** | Next field, Prev field | Moves the cursor between fields. |
+| **Window** | Dashboard, Top | Go to Dashboard / scroll to top. |
+| **Help** | Keyboard help | Shows the keyboard guide. |
+| **Export to PDF** | | Opens the browser print dialog (choose *Save as PDF*). |
+| **Export CSV** | | Downloads the visible table(s) as a CSV file for Excel. |
+
+The footer line under each page repeats the shortcuts for that page.
+
+---
+
+## 6. Dashboard
+
+Opens at `/`. Choose **Today / This month / This year** to change the cards' period.
+
+**Cards**
+
+| Card | Shows | Click |
+|---|---|---|
+| Total Sales | Confirmed sale vouchers | |
+| Total Purchase | Purchase vouchers | |
+| Net Profit / Loss | Sales minus purchases | |
+| Stock in Hand | Bags in the godown (purchases in, completed D.O.s out) | |
+| Cash Balance | Cash in minus cash out | |
+| Receivable / Payable | Owed by buyers / to suppliers | |
+| **D.O. to Confirm** | Number of **posted** D.O.s waiting for confirmation, plus how many are still **unposted in the Day Book** | Jumps to the confirmation list (or to the Day Book when nothing waits) |
+
+**Sections**
+
+- **Posted D.O.s · Awaiting Confirmation**: one row per posted D.O.
+  - **D.O. number** link: opens that D.O. read-only on the Sale Voucher page.
+  - **Confirm** button: runs the checks and books the sale. Success shows a green message at the top.
+  - **Override PIN box** (appears only when the buyer would go over their credit limit): enter the `SALE_DO_OVERRIDE_PIN` and press **Override & confirm**. A wrong PIN is refused; the D.O. stays posted.
+- **Pending DOs**: confirmed D.O.s whose work is not yet complete.
+- **Quick actions**: Add Party, Purchase Voucher, Sale Voucher, Cash Payment, Cash Receipt, Day Book, Search Entries.
+- Charts (Sale vs Purchase, Monthly Profit, Stock by Type), Top 5 Buyers, Recent Transactions, Payments Due.
+
+---
+
+## 7. Parties (Add Party)
+
+One place for **Buyers, Suppliers and Brokers**. The account code you pick decides the type (each type has its own code range in the Chart of Accounts).
+
+**Fields**: Name\*, A/C Code\* (only free codes are offered), Phone, City, Address, Opening Balance, Credit Limit (0 = no limit), Set as Broker, Notes.
+
+| Button / link | What it does |
+|---|---|
+| **Save Party / Update Party** | Saves. Creates the party's ledger account automatically. An **opening balance** is posted as a journal (Buyer: positive = they owe you; Supplier / Broker: positive = you owe them), so it shows in the ledger and trial balance. Changing it later updates that journal. |
+| **New** | Clears the form. |
+| **Delete** | Deletes a party with no history. A party with history is **deactivated** instead, so its ledger is kept. |
+| **Set as Broker** | Gives the party a **separate brokerage account** named **B.&lt;name&gt;** (e.g. *B.Ali*) under **26000 Brokery Khata** (codes 26001–26999). Ali keeps his normal account too. |
+| **Main Ledger** link | Ali's ledger (main account + brokerage account together). |
+| **Brokerage Ledger** link | Only B.Ali's brokerage account. |
+| **Trial Balance** link | Trial balance filtered to this party's accounts. |
+| Type tabs / search | Filter the list by Buyer, Supplier, Broker or text. |
+
+**`b.` shortcut**: type **`b.ali`** in the Name field and press Enter/Save. This opens **B.Ali**, the brokerage account of the existing party *Ali*. No code needs choosing. If no party called Ali exists, or two parties share that name, you get a clear message and nothing is created.
+
+---
+
+## 8. Chart of Accounts
+
+Main Reports → Chart of A/C (Alt+O).
+
+- **Preview**: enter a code range and preview / print the chart.
+- **Add Account / Update**: code, name, category, normal balance, parent, and optionally:
+  - **Party type + code range**: makes the account a *control account* for Buyers, Suppliers, Brokers or **Brokerage** (B.&lt;name&gt; accounts). New parties get codes from that range.
+  - **Posting role**: tells the system which account to use automatically (Cash in Hand, Sales Revenue, Inventory, Brokerage Expense, Home Expenses, Retained Earnings, Trading A/C, etc.).
+  - **Partner settings**: profit-share % or fixed amount for partner accounts under *Partner Current Accounts* (used at year end).
+- Only **leaf** (bottom-level, active) accounts receive postings; group accounts only total their children.
+
+Control accounts in the current chart:
+
+| Code | Name | Holds |
+|---|---|---|
+| 1130 (under 23000) | Accounts Receivable | Buyers (23001–23999) |
+| 2110 (under 6000) | Accounts Payable | Suppliers (6001–6999) |
+| 2150 (under 5000) | Broker Commission Payable | Brokers (5001–5999) |
+| 26000 | Brokery Khata (Total) | Brokerage accounts B.&lt;name&gt; (26001–26999) |
+
+---
+
+## 9. Yarn Quality / SKU
+
+Main Reports → Yarn Quality / SKU.
+
+- Every yarn quality has **one 4-digit SKU** (e.g. `1007`), and every SKU has one quality.
+- **Add / Update** a quality here, or let the entry pages create it: when you type a **new** quality name in any voucher or contract and save, it is created automatically with the next free SKU.
+- On every entry page the **Yarn SKU** and **Yarn Quality** boxes work as a pair:
+  - Type part of a code or a name and a dropdown shows matches as `SKU · Name`.
+  - Typing a full SKU fills the quality; typing a full quality name fills the SKU.
+  - Capital letters and extra spaces don't matter ("30/1  COTTON" = "30/1 Cotton").
+- Renaming a quality here updates all saved entries that use its SKU.
+
+---
+
+## 10. Sale Contract
+
+Sale → Sale Contract (Alt+Q). A promise to sell bags to a buyer. **No accounting entry**: it only reserves quantity and carries the brokerage rate.
+
+**Fields**: Contract # (automatic, SC-0001…), Date\*, Due Date, Buyer\*, Broker, Brokerage (Rs per bag), Delivery Schedule, Invoice Name, Description Address, Yarn SKU / Quality, Qty Narration\*, Qty (bags)\*, Ex-Rate\*, Tax %, Contract Amount (automatic), Other Terms.
+
+| Button | What it does |
+|---|---|
+| **Save Contract / Update Contract** | Saves. Total = bags × rate (+ tax %). |
+| **New Contract / New** | Clears the form (same as F7). |
+| **Delete Contract** | Only when no D.O. has been issued against it. |
+| **Edit** (list) | Loads the contract. Bags cannot go below what is already issued. |
+| **Contract Ledger** list | Shows contract bags, **issued D.O.** bags, **remaining** bags and Open / Complete. |
+| Broker box | Type a broker name/code, or **`b.ali`** to use (or create) Ali's brokerage account. |
+
+---
+
+## 11. Sale Voucher / D.O.
+
+Sale → Sale Voucher / D.O. (Alt+W).
+
+**Fields**: Voucher # and D.O. # (automatic), Invoice Name, Invoice Number, Invoice Sold To, Date\*, Buyer\*, Contract # (optional), Broker (read-only, from contract), Yarn SKU, Yarn Quality, Qty (bags)\*, Rate\*, Amount (automatic).
+
+- **Choosing a contract** fills buyer, quality, SKU and rate, and **locks** buyer and quality to the contract. Bags cannot exceed what remains on the contract.
+- **Without a contract** you choose the buyer and quality yourself. Bags cannot exceed stock in hand.
+
+| Button | What it does |
+|---|---|
+| **Save Voucher** | Saves a **Draft** (see [the D.O. life cycle](#2-how-everything-connects)). |
+| **New Voucher / New** | Clears the form. |
+| **Delete Voucher** | Only before it is confirmed. |
+| **Print** (toolbar or list) | Prints the D.O. with a **Godown copy** and an **Office copy** (quantity in words, half quantity). |
+| **Edit** (list) | Only before confirmation; confirmed rows show **Locked**. |
+| Status column | Draft · post in Day Book → Posted · confirm on Dashboard → Confirmed → Work complete |
+
+---
+
+## 12. Purchase Contract
+
+Purchase → Purchase Contract (Alt+8). An agreement with a supplier. **No accounting entry.**
+
+**Fields**: Contract Date\*, Contract Number (automatic, PC-0001…), Supplier\*, Broker, Contract Description\*, Yarn Quality, Yarn SKU, Contract Bags\*, Rate per Bag\*, Contract Amount (automatic), Notes / Terms.
+
+| Button | What it does |
+|---|---|
+| **Save / Update Contract** | Saves. |
+| **New Contract** | Clears the form. |
+| **Delete Contract** / **Edit** (cards) | Removes / loads a contract. |
+| **+ Add or view suppliers** | Opens the Parties page in a new tab; a new supplier appears here automatically. |
+| Broker box | Supports **`b.ali`** like the Sale Contract. |
+
+---
+
+## 13. Purchase Voucher
+
+Purchase → Purchase Voucher (Alt+9). Goods received from a supplier.
+
+**Fields**: Voucher # (automatic), Invoice Date\*, Purchase Contract (optional), Contract Date / Qty / Amount (read-only, from contract), Supplier (optional), Invoice Number, Invoice Name, Invoice Sold To, Yarn SKU, Yarn Quality, Received Quantity\*, Rate per Unit\*, Amount (automatic), Contract Notes / Terms.
+
+- **Choosing a contract** fills supplier, quality, rate and terms and locks them; the contract's broker and description are carried automatically.
+- **No supplier?** The purchase posts to *Unassigned Purchase Payable* until you correct it.
+- The description is taken automatically from the yarn quality.
+
+| Button | What it does |
+|---|---|
+| **Save Inward / Save Purchase Voucher** | Saves (not posted yet). |
+| **New Voucher / New** | Clears the form. |
+| **Delete Voucher**, **Edit** (list) | Remove / load a voucher. |
+| **Print** | Prints the **GODOWN INWARD** slip. |
+
+---
+
+## 14. Cash Payment and Cash Receipt
+
+Accounts → Cash Payment (Alt+5) / Cash Receipt (Alt+6).
+
+- **Cash Payment**: money you **pay** to a **supplier or broker**.
+- **Cash Receipt**: money you **receive** from a **buyer**.
+
+**Fields**: Voucher No (automatic, CP-/CR-…), Date\*, Party\*, Remarks, and one or more lines of **Payment Method** (Bank / Cash / Cheque on Hand) + **Amount**.
+
+The blue boxes show the automatic posting: Cash Payment = **Dr Party, Cr Cash/Bank/Cheque**; Cash Receipt = **Dr Cash/Bank/Cheque, Cr Party**.
+
+| Button | What it does |
+|---|---|
+| **+ Add Payment / Receipt Method** | Adds a line (e.g. part Bank, part Cash). **×** removes a line. |
+| **+** next to Party (Cash Payment only) | Appears when no party matches; adds a new party on the spot (name + code). |
+| **Save Voucher / Update Voucher** | Saves every line as one voucher. |
+| **New Voucher / New** | Clears the form. |
+| **Delete Voucher** / **Delete** (list) | Deletes the **whole voucher** (all lines). |
+| **Edit** (list) | Loads the voucher with all its lines. |
+
+Enter order: Date → Party → Remarks → Method → Amount → (next line…) → Enter on the last amount saves.
+
+---
+
+## 15. Journal Voucher
+
+Accounts → Journal Voucher (Alt+7). For adjustments that are not cash, purchase or sale.
+
+**Fields**: Date\*, Reference, Narration\*, **Debit Account\***, **Credit Account\***, Amount\*, Notes.
+
+- **Debit / Credit Account** are search boxes: type a code (`1110`) or a name (`sales rev`), pick with ↑/↓ + Enter or click. Party ledgers are in the list too (e.g. `23013 · Ahmad`). Text that is not an account is refused, and both sides cannot be the same account.
+- A JV has **no party, quantity or yarn fields**: it only moves the amount from the credit account to the debit account.
+
+| Button | What it does |
+|---|---|
+| **Save / Update** | Saves (not posted yet). |
+| **New** | Clears the form. |
+| **Delete**, **Edit** (list) | Remove / load a JV. The list shows Debit A/C and Credit A/C. |
+
+---
+
+## 16. Other entry pages
+
+| Page | Use | Posts as |
+|---|---|---|
+| **Cash Detail** (Alt+2) | Small cash movements. Entry Type decides the posting: Cash In / Receipt, Cash Out / Payment, Deposit (cash → bank), Withdrawal (bank → cash), Income, Expense, Home Expense, Asset. | See [section 20](#20-what-each-entry-posts-debit--credit) |
+| **Business Expense** (Enter Expense menu) | Opens Cash Detail with type *Expense* already chosen. | Dr Operating Expenses / Cr Cash |
+| **Capital Tracking** (Alt+3) | Owner puts money into the business. | Dr Cash / Cr Owner Capital |
+| **Home Expenses** (Alt+4) | Household spending paid from business cash. Fields: Date, Expense Name, Amount, Note. | Dr Home Expenses / Cr Cash. Deducted from profit before partner distribution. |
+
+Each has **Save**, **New**, **Delete** and **Edit** in the list, the same as the other pages.
+
+---
+
+## 17. Day Book
+
+Main Reports → Day Book (Alt+G). **The control room: nothing reaches the books until it is posted here.**
+
+**Parameters**: From / To date, Transaction type (or all), Voucher # from–to, Posted (N = not posted, Y = posted). Press **Preview Day Book**.
+
+**Posted column**
+
+| Entry | Buttons |
+|---|---|
+| Normal entries (purchase, cash, JV, expenses…) | **Post** (creates the journal) / **Unpost** (removes the journal) |
+| D.O. / sale voucher, Draft | **Post** → it moves to the Dashboard for confirmation |
+| D.O., Posted | **Confirm on Dashboard** link, **Unpost** |
+| D.O., Confirmed | **Mark work complete** (books stock out + broker commission) |
+| D.O., Work complete | shows *Work complete* |
+
+**Actions column**
+
+| Button | What it does |
+|---|---|
+| **View** | Opens the record read-only on its own page (contracts and vouchers). |
+| **Edit** | Opens the record on its page ready to edit. If it was already posted, its journal is updated when you save. |
+| **Delete** | Asks first, then deletes and returns to the Day Book. For a cash voucher it deletes the **whole voucher**. Its journal is removed too. |
+| **Locked** | Shown instead of Edit/Delete for confirmed D.O.s. |
+
+Errors (for example *"Choose Cash, Bank or Cheque on Hand before posting"*) appear in red at the top.
+
+---
+
+## 18. Reports
+
+All money reports read the **posted journals**, so they always agree with each other.
+
+| Report | What it shows / buttons |
+|---|---|
+| **Main Ledger** (Alt+D) | Choose an account and dates → statement with Debit, Credit and running Balance (Dr/Cr). Choosing a party shows its **main account and its B.&lt;name&gt; brokerage account together**, with an *Account* column saying which one each line belongs to. Opening balance = everything before the start date. **Print Ledger**, **Change Parameters**. |
+| **Main Ledger (Cash Flow)** (Alt+F) | Same, but only cash lines. |
+| **Trial Balance** (Alt+A) | Every account's debit/credit balance; totals must match (*Difference 0*). Opened from a party's link it shows **only that party** (main + brokerage) with a **Net balance**; **Show all accounts** returns to the full report. |
+| **Ledger Summary** (Alt+S) | Per party: sales, purchases, cash in/out for the dates, and the balance. |
+| **Account Index** (Alt+P) | Party list with phone, city, opening and current balance. |
+| **Income Statement** (Alt+Y) | Income vs expenses → net profit for the dates. |
+| **Balance Sheet** (Alt+U) | Assets, liabilities, equity (including accumulated profit) and the balance difference. |
+| **Asset Management** (Alt+I) | Asset accounts. |
+| **Stock Report** (Alt+Z) | Bags in the godown by quality/SKU, with optional average rate. Filters: Up to Date, Lifted, Show Rate. |
+| **Not Lifted D.O.'s (Set)** (Alt+X) / **Stock Not Lifted** (Alt+C) | D.O.s whose goods have not left the godown yet. |
+| **Daily Sale Paper** (Alt+K) / **Purchase Paper** (Alt+L) | Confirmed sales / purchases for dates, filterable by quality, buyer/supplier and rate. |
+| **Recovery Report** (Alt+H) | Buyers' unpaid confirmed sales as on a date (receipts applied oldest first). Filter: overdue only / all outstanding. |
+| **Monthly Brokerage** (Alt+J) | See below. |
+
+**Monthly Brokerage**
+
+- **Filters** (they stay on top of the results): **From**, **To**, **Broker** (type a name, code or `b.ali`; empty = all brokers), **Paid** (Outstanding only / Fully paid only / Paid and outstanding). Press **Show Brokerage**.
+- Brokerage is earned on D.O.s marked **work complete**, at the contract's **brokerage rate × bags**.
+- **Posted** cash payments to the broker are applied **oldest first** across all their brokerage, giving *Paid* and *Due* per D.O.
+- Results are grouped per broker with a **Subtotal** and a **Ledger** link.
+- **Voucher / D.O.** and **Contract** numbers are links that open that saved record (read-only) on its page.
+
+---
+
+## 19. Year-end Profit & Loss
+
+Main Reports → Year-end Profit & Loss, or the Year-end Statements in the Accounts menu.
+
+Choose **Period from / to** → **Show period**. Tabs: **Trading A/C** (sales − cost of goods), **P&L A/C**, **Business Expenses**, **Home Expense Statement**, **Partners Distribution**, **Balance Sheet**.
+
+| Button | What it does |
+|---|---|
+| **Post closing journal & lock period** | Closes revenue/expense accounts into Trading → P&L → Partners Distribution, shares the result between partners (fixed amounts first, then percentages) and the owner (rest → Retained Earnings), and **locks** the period so its entries can no longer change. Disabled while there are warnings (unposted entries, posted D.O.s not confirmed, missing partner setup…). |
+| **Post reversal & reopen** | Needs an audit reason. Posts an exact reversal and unlocks the period. |
+| **Configure Chart of Accounts** | Opens the chart (to set partners, roles, etc.). |
+| **Recent period close audit** | History of closes and reopens. |
+
+---
+
+## 20. What each entry posts (debit / credit)
+
+| Entry | Debit | Credit | When |
+|---|---|---|---|
+| Purchase Voucher | Inventory (+ Tax Receivable if taxed) | Supplier (or Unassigned Purchase Payable) | Posted in Day Book |
+| Sale Voucher / D.O. | Buyer | Sales Revenue | **Confirmed** on Dashboard |
+| D.O. work complete | Cost of Goods Sold | Inventory (average cost) | Mark work complete |
+| D.O. work complete (contract has a broker) | Brokerage Commission Expense | Broker / B.&lt;name&gt; account (bags × brokerage rate) | Mark work complete |
+| Cash Receipt | Cash in Hand / Cash at Bank / Cheques on Hand | Buyer | Posted |
+| Cash Payment | Supplier or Broker | Cash in Hand / Cash at Bank / Cheques on Hand | Posted |
+| Journal Voucher | Chosen debit account | Chosen credit account | Posted |
+| Capital Tracking | Cash in Hand | Owner Capital | Posted |
+| Home Expenses | Home Expenses | Cash in Hand | Posted |
+| Cash Detail – Expense / Income | Operating Expenses / Cash | Cash / Other Income | Posted |
+| Cash Detail – Deposit / Withdrawal | Bank / Cash | Cash / Bank | Posted |
+| Party opening balance | Party (Buyer) or Owner Capital | Owner Capital or Party (Supplier/Broker) | When the party is saved |
+
+Contracts (sale and purchase) post nothing.
+
+---
+
+## 21. Rules the system enforces
+
+- Voucher, D.O. and contract numbers are generated by the server; you cannot type them.
+- A D.O. cannot exceed the contract's remaining bags, checked when saving **and again when confirming**.
+- A D.O. without a contract cannot exceed stock in hand.
+- A buyer over their **credit limit** needs the override PIN to confirm.
+- Confirmed D.O.s are locked: no edit, delete or unpost.
+- Dates inside a **closed year-end period** cannot be posted, edited or deleted until the period is reopened.
+- Only active, bottom-level accounts can receive postings; inactive parties cannot be posted to.
+- Yarn SKUs are exactly 4 digits; each SKU belongs to exactly one quality.
+- Bags are whole numbers; money has at most 2 decimals.
+
+---
+
+## 22. For developers
+
+| Area | Where |
+|---|---|
+| Entry pages (store / update / delete, validation) | `app/Http/Controllers/BusinessPageController.php`, views in `resources/views/business/` |
+| Day Book actions, reports, ledger, trial balance, monthly brokerage | `app/Http/Controllers/AccountsReportController.php`, views in `resources/views/reports/` |
+| Journal posting rules | `app/Accounting/JournalPostingService.php` |
+| Party ledgers, code ranges, opening balances | `app/Accounting/ChartAccountService.php`, `app/Http/Controllers/PartyController.php` |
+| Year-end close | `app/Accounting/YearEndProfitDistributionService.php` |
+| Yarn quality / SKU catalog | `app/Accounting/YarnQualityCatalog.php` |
+| Dashboard | `app/Http/Controllers/DashboardController.php`, `resources/views/dashboard.blade.php` |
+| F7 / F8 viewer, `?record=ID&edit=1` links | `resources/views/components/entry-history.blade.php` |
+| Yarn SKU ↔ quality search | `resources/views/components/yarn-quality-lookup.blade.php` |
+| `b.name` brokerage shortcut in broker boxes | `resources/views/components/brokerage-shortcut.blade.php` |
+| Global keys, number rules, mouse-wheel guard, menu shortcuts | `resources/views/components/main-navigation.blade.php` |
+| Page toolbar, print, CSV export | `resources/views/components/page-toolbar.blade.php`, `public/js/page-toolbar.js` |
+| Page list (titles, menu groups, shortcuts) | `config/business.php` |
+
+Run the tests:
+
+```bash
+php artisan test --compact
+vendor/bin/pint --dirty     # code style
+```

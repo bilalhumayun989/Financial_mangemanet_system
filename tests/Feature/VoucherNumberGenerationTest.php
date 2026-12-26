@@ -140,7 +140,7 @@ class VoucherNumberGenerationTest extends TestCase
             ->assertDontSee('Eligible Selector Broker');
         $purchaseVoucher->assertOk()
             ->assertSee('Eligible Selector Supplier')
-            ->assertSee('Eligible Selector Broker')
+            ->assertDontSee('Eligible Selector Broker')
             ->assertDontSee('Eligible Selector Buyer')
             ->assertDontSee('Inactive Selector Supplier');
     }
@@ -430,8 +430,8 @@ class VoucherNumberGenerationTest extends TestCase
         $response->assertSee('aria-controls="contract-options"', false);
         $response->assertSee('id="supplier-search" role="combobox"', false);
         $response->assertSee('aria-controls="supplier-options"', false);
-        $response->assertSee('id="broker-search" role="combobox"', false);
-        $response->assertSee('aria-controls="broker-options"', false);
+        $response->assertDontSee('id="broker-search"', false);
+        $response->assertSee('<input type="hidden" id="broker_id" name="broker_id"', false);
         $response->assertSee('PC-2026-001');
         $response->assertSee('"party_name":"Contract Supplier"', false);
         $response->assertSee('"number":"PC-2026-001","date":"2026-12-17"', false);
@@ -988,6 +988,25 @@ class VoucherNumberGenerationTest extends TestCase
 
         $this->assertDatabaseHas('business_entries', ['id' => $second->id, 'confirmed_at' => null, 'posted' => true]);
         $this->assertDatabaseMissing('journal_entries', ['source_business_entry_id' => $second->id]);
+    }
+
+    public function test_purchase_voucher_description_defaults_to_the_yarn_quality(): void
+    {
+        $supplier = Party::create(['type' => 'Supplier', 'name' => 'No Description Supplier']);
+
+        $this->post(route('business.store', 'purchase-voucher'), [
+            'entry_date' => '2026-12-18',
+            'party_id' => $supplier->id,
+            'yarn_type' => 'Polyester 40s',
+            'quantity' => '3',
+            'unit_price' => '50',
+        ])->assertSessionHasNoErrors()->assertRedirect(route('business.page', 'purchase-voucher'));
+
+        $this->assertDatabaseHas('business_entries', [
+            'page' => 'purchase-voucher',
+            'description' => 'Polyester 40s',
+            'amount' => 150,
+        ]);
     }
 
     public function test_trade_pages_accept_whole_bags_and_two_decimal_money_only(): void

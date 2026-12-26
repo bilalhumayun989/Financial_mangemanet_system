@@ -34,7 +34,7 @@
 .pv-empty{padding:10px;color:#94a3b8;font-size:12px;text-align:center}
 
 .pv-body{padding:18px 26px;background:#f8fafc}
-.pv-line-fields{display:grid;grid-template-columns:.62fr 1.2fr 1fr .65fr .75fr .85fr;gap:8px;align-items:end}
+.pv-line-fields{display:grid;grid-template-columns:.62fr 1.4fr .75fr .85fr .95fr;gap:8px;align-items:end}
 .pv-line-fields .pv-field input{min-width:0}
 
 .pv-actions{display:flex;gap:9px;margin-top:16px;flex-wrap:wrap}
@@ -104,7 +104,6 @@
       </div>
       @php($oldPurchaseContract=$purchaseContracts->firstWhere('reference',old('contract_number')))
       @php($oldSupplier=$suppliers->firstWhere('id',(int) old('party_id')))
-      @php($oldBroker=$brokers->firstWhere('id',(int) old('broker_id')))
       <div class="pv-grid">
         <div class="pv-field"><label>Voucher #</label><input id="voucher_number" name="voucher_number" maxlength="60" readonly value="{{ old('voucher_number', $suggestedVoucherNumber) }}"><small class="pv-help">Generated automatically for tracking.</small></div>
         <div class="pv-field"><label>Invoice Date *</label><input class="purchase-focus" id="entry_date" name="entry_date" type="date" required value="{{ old('entry_date',now()->toDateString()) }}"><small class="pv-help">Date shown on the supplier's invoice.</small></div>
@@ -118,7 +117,7 @@
           <input type="hidden" id="party_id" name="party_id" value="{{ old('party_id') }}">
           <small class="pv-help">Choose a supplier, or leave blank to post to Unassigned Purchase Payable.</small>
         </div>
-        <div class="pv-field span2 pv-autocomplete"><label for="broker-search">Broker</label><input class="purchase-focus" id="broker-search" role="combobox" aria-autocomplete="list" aria-controls="broker-options" aria-expanded="false" data-brokerage-shortcut data-brokerage-target="broker_id" value="{{ $oldBroker?->account_code ? $oldBroker->account_code.' · '.$oldBroker->name : $oldBroker?->name }}" placeholder="Broker name, code, or b.Ali" autocomplete="off"><div class="pv-options" id="broker-options" role="listbox" hidden></div><input type="hidden" id="broker_id" name="broker_id" value="{{ old('broker_id') }}"><small class="pv-help">Loaded from the contract; optional for direct purchases.</small></div>
+        <input type="hidden" id="broker_id" name="broker_id" value="{{ old('broker_id') }}">
         <div class="pv-field span2"><label>Invoice Number</label><input class="purchase-focus" id="inventory_number" name="inventory_number" maxlength="60" value="{{ old('inventory_number') }}"><small class="pv-help">Supplier's invoice reference number.</small></div>
         <div class="pv-field span2"><label>Invoice Name</label><input class="purchase-focus" id="invoice_name" name="invoice_name" maxlength="150" value="{{ old('invoice_name') }}"><small class="pv-help">Name shown on the supplier invoice.</small></div>
         <div class="pv-field span2"><label>Invoice Sold To</label><input class="purchase-focus" id="sold_to" name="sold_to" maxlength="150" value="{{ old('sold_to') }}"><small class="pv-help">Customer or business the invoice is sold to.</small></div>
@@ -129,7 +128,7 @@
       <div class="pv-line-fields">
         <div class="pv-field"><label>Yarn SKU</label><input class="purchase-focus" id="quality_code" name="quality_code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" data-yarn-quality-sku value="{{ old('quality_code') }}"><small class="pv-help">Unique four-digit stock keeping unit for this quality.</small></div>
         <div class="pv-field"><label>Yarn Quality</label><input class="purchase-focus" id="yarn_type" name="yarn_type" maxlength="100" data-yarn-quality-name value="{{ old('yarn_type') }}" placeholder="Yarn quality"><small class="pv-help">Choose a saved quality or enter a new one.</small></div>
-        <div class="pv-field"><label>Description *</label><input class="purchase-focus" id="description" name="description" maxlength="200" required value="{{ old('description') }}"><small class="pv-help">Short description of this purchase.</small></div>
+        <input type="hidden" id="description" name="description" value="{{ old('description') }}">
         <div class="pv-field"><label>Received Quantity *</label><input class="purchase-focus purchase-calc" id="quantity" name="quantity" type="number" step="1" min="1" inputmode="numeric" data-whole-number required value="{{ old('quantity') }}"><small class="pv-help">Whole bags received on this invoice.</small></div>
         <div class="pv-field"><label>Rate per Unit *</label><input class="purchase-focus purchase-calc" id="unit_price" name="unit_price" type="number" step="0.01" min="0" inputmode="decimal" data-money required value="{{ old('unit_price') }}"><small class="pv-help">Agreed rate loaded from the contract.</small></div>
         <div class="pv-field"><label>Amount</label><input id="amount" name="amount" readonly value="" placeholder="Auto"><small class="pv-help">Calculated from received quantity and rate.</small></div>
@@ -138,7 +137,6 @@
       <input type="hidden" id="entry_type" name="entry_type" value="Inward">
       <input type="hidden" id="reference" name="reference" value="">
       <input type="hidden" id="lifted" name="lifted" value="0">
-      <input type="hidden" id="tax_percent" name="tax_percent" value="{{ old('tax_percent','0') }}">
       <div class="pv-grid" style="margin-top:16px"><div class="pv-field span4"><label>Contract Notes / Terms</label><input class="purchase-focus" id="notes" name="notes" maxlength="2000" value="{{ old('notes') }}"><small class="pv-help">Terms loaded from the contract, or an optional note.</small></div></div>
 
       <div class="pv-actions">
@@ -150,7 +148,6 @@
   </form>
   <x-yarn-quality-lookup :qualities="$yarnQualities" />
   <x-entry-history :entries="$entries" />
-  <x-brokerage-shortcut :brokers="$brokers" />
   <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
 </div>
 
@@ -220,11 +217,10 @@
   const focusFields=[...document.querySelectorAll('.purchase-focus')],amount=document.getElementById('amount');
   const purchaseContracts=@json($purchaseContractOptions);
   const suppliers=@json($suppliers->map(fn($supplier)=>['id'=>$supplier->id,'code'=>$supplier->account_code,'name'=>$supplier->name])->values());
-  const brokers=@json($brokers->map(fn($broker)=>['id'=>$broker->id,'code'=>$broker->account_code,'name'=>$broker->name])->values());
   const contractSearch=document.getElementById('contract-search'),contractId=document.getElementById('contract_number'),contractOptions=document.getElementById('contract-options');
   const supplierSearch=document.getElementById('supplier-search'),supplierId=document.getElementById('party_id'),supplierOptions=document.getElementById('supplier-options');
-  const brokerSearch=document.getElementById('broker-search'),brokerId=document.getElementById('broker_id'),brokerOptions=document.getElementById('broker-options');
-  let selected=null,printEntry=null,contractAutocomplete,supplierAutocomplete,brokerAutocomplete;
+  const brokerId=document.getElementById('broker_id');
+  let selected=null,printEntry=null,contractAutocomplete,supplierAutocomplete;
   function formPrintData(){
     const value=id=>document.getElementById(id)?.value??'';
     return{
@@ -352,22 +348,14 @@
     onClear:()=>{supplierId.value=''},
     entity:'Supplier',
   });
-  brokerAutocomplete=setupAutocomplete({
-    input:brokerSearch,optionsElement:brokerOptions,items:brokers,
-    getLabel:partyLabel,getSearchText:party=>`${party.code||''} ${party.name}`,getDetail:party=>party.code||'Broker account',
-    onSelect:broker=>{brokerId.value=broker.id},
-    onClear:()=>{brokerId.value=''},
-    entity:'Broker',
-  });
-  brokerSearch.addBroker=broker=>{brokers.push(broker);brokerAutocomplete.setSelected(broker);form.dataset.dirty='true'};
-  function calc(){const q=document.getElementById('quantity').value,p=document.getElementById('unit_price').value;if(!q||!p){amount.value='';return}const base=(Number(q)||0)*(Number(p)||0),pct=Number(document.getElementById('tax_percent').value)||0,tax=Math.round(base*pct)/100;amount.value=(base+tax).toFixed(2)}
+  function calc(){const q=document.getElementById('quantity').value,p=document.getElementById('unit_price').value;if(!q||!p){amount.value='';return}const base=(Number(q)||0)*(Number(p)||0);amount.value=base.toFixed(2)}
   function loadContract(contract,preserveReceived=false){
     const quantity=document.getElementById('quantity');
     const previousQuantity=quantity.value;
     if(!contract){
       contractId.value='';
       for(const id of ['contract-date','contract-quantity','contract-amount','party_id','broker_id','description','yarn_type','quality_code','quantity','unit_price','notes'])document.getElementById(id).value='';
-      supplierAutocomplete.setSelected(null);brokerAutocomplete.setSelected(null);
+      supplierAutocomplete.setSelected(null);
       for(const id of ['description','yarn_type','quality_code','unit_price','notes'])document.getElementById(id).readOnly=false;
       calc();
       return;
@@ -376,9 +364,8 @@
     document.getElementById('contract-quantity').value=String(Number(contract.quantity));
     document.getElementById('contract-amount').value=Number(contract.amount).toFixed(2);
     const supplier=suppliers.find(party=>String(party.id)===String(contract.party_id));
-    const broker=brokers.find(party=>String(party.id)===String(contract.broker_id));
     supplierAutocomplete.setSelected(supplier||null,true,'No supplier in contract');
-    brokerAutocomplete.setSelected(broker||null,true,'No broker in contract');
+    brokerId.value=contract.broker_id??'';
     document.getElementById('description').value=contract.description||contract.yarn_type||'Purchase voucher';
     document.getElementById('yarn_type').value=contract.yarn_type||'';
     document.getElementById('quality_code').value=contract.quality_code||'';
@@ -389,7 +376,7 @@
     calc();
   }
   document.querySelectorAll('.purchase-calc').forEach(e=>e.addEventListener('input',calc));
-  function clear(){selected=null;form.action='{{ route('business.store',$pageKey) }}';method.value='POST';save.textContent='Save Purchase Voucher';del.hidden=true;form.reset();contractAutocomplete.setSelected(null);document.getElementById('entry_date').value='{{ now()->toDateString() }}';document.getElementById('tax_percent').value='0';calc();form.dataset.dirty='false';focusFields[0]?.focus()}
+  function clear(){selected=null;form.action='{{ route('business.store',$pageKey) }}';method.value='POST';save.textContent='Save Purchase Voucher';del.hidden=true;form.reset();contractAutocomplete.setSelected(null);document.getElementById('entry_date').value='{{ now()->toDateString() }}';calc();form.dataset.dirty='false';focusFields[0]?.focus()}
   document.getElementById('new-purchase').addEventListener('click',clear);
   document.getElementById('new-purchase-bottom').addEventListener('click',clear);
   function remove(id){if(confirm('Delete this purchase voucher?')){delForm.action=`{{ url('/business/'.$pageKey) }}/${id}`;delForm.requestSubmit()}}
@@ -400,14 +387,14 @@
     selected=e;form.action=`{{ url('/business/'.$pageKey) }}/${e.id}`;method.value='PUT';save.textContent='Update Purchase Voucher';del.hidden=false;
     contractAutocomplete.setSelected(null);
     for(const field of form.querySelectorAll('[name]'))if(e[field.name]!==undefined&&field.type!=='hidden')field.type==='checkbox'?field.checked=Boolean(e[field.name]):field.value=e[field.name]??'';
-    document.getElementById('tax_percent').value=e.tax_percent??'0';
     document.getElementById('entry_date').value=e.entry_date?.slice(0,10)||'';
+    document.getElementById('description').value=e.description??'';
     const contract=purchaseContracts.find(item=>item.number===e.contract_number);
     if(contract){
       contractAutocomplete.setSelected(contract);
     }else{
       supplierAutocomplete.setSelected(suppliers.find(party=>String(party.id)===String(e.party_id))||null);
-      brokerAutocomplete.setSelected(brokers.find(party=>String(party.id)===String(e.broker_id))||null);
+      brokerId.value=e.broker_id??'';
     }
     document.getElementById('quantity').value=wholeBags(e.quantity);
     calc();form.dataset.dirty='false';focusFields[0]?.focus();
@@ -426,8 +413,7 @@
   form.addEventListener('submit',event=>{
     contractSearch.setCustomValidity(contractSearch.value.trim()&&!contractId.value?'Choose a purchase contract from the list.':'');
     supplierSearch.setCustomValidity(supplierSearch.value.trim()&&!supplierId.value?'Choose a supplier from the list or clear the field.':'');
-    brokerSearch.setCustomValidity(!brokerSearch.readOnly&&brokerSearch.value.trim()&&!brokerId.value?'Choose a broker from the list or clear the field.':'');
-    const invalid=[contractSearch,supplierSearch,brokerSearch].find(input=>!input.checkValidity());
+    const invalid=[contractSearch,supplierSearch].find(input=>!input.checkValidity());
     if(invalid){event.preventDefault();invalid.reportValidity()}
   });
   document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;if(document.activeElement.matches('input,select,textarea')){event.preventDefault();document.activeElement.blur();return}if(form.dataset.dirty==='true'&&!confirm('Discard unsaved purchase voucher changes?'))return;location.href='{{ route('dashboard') }}'});
@@ -438,7 +424,6 @@
     if(receivedQuantity)document.getElementById('quantity').value=receivedQuantity;
   }else{
     supplierAutocomplete.setSelected(suppliers.find(party=>String(party.id)===String(supplierId.value))||null);
-    brokerAutocomplete.setSelected(brokers.find(party=>String(party.id)===String(brokerId.value))||null);
   }
   calc();focusFields[0]?.focus();
 })();

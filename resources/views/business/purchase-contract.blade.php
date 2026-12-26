@@ -117,7 +117,6 @@
       <form id="entry-form" method="post" action="{{ route('business.store',$pageKey) }}">
         @csrf
         <input type="hidden" id="method-field" name="_method" value="POST">
-        <input type="hidden" name="entry_type" value="Purchase Contract">
         <div class="bp-form-grid">
           <div class="pc-section-label">Contract details</div>
           <div class="bp-field"><label for="entry_date">Contract Date *</label><input class="bp-input" id="entry_date" name="entry_date" type="date" required value="{{ old('entry_date',now()->toDateString()) }}"></div>

@@ -118,12 +118,10 @@
           <div class="sc-party-options" id="broker-options" role="listbox" hidden></div>
           <input type="hidden" id="broker_id" name="broker_id" value="{{ old('broker_id') }}">
         </div>
-        <div class="sc-field"><label>Commission A/C</label><input class="contract-focus" id="commission_account" name="commission_account" maxlength="100" value="{{ old('commission_account') }}"></div>
         <div class="sc-field"><label>Brokerage (Rs / bag)</label><input class="contract-focus" id="brokerage" name="brokerage" type="number" min="0" step="0.01" inputmode="decimal" data-money value="{{ old('brokerage') }}"></div>
-        <div class="sc-field span3"><label>Delivery Schedule</label><input class="contract-focus" id="delivery_schedule" name="delivery_schedule" maxlength="5000" value="{{ old('delivery_schedule') }}" placeholder="Delivery dates / quantities"></div>
-        <div class="sc-field"><label>Invoice Name</label><input class="contract-focus" id="invoice_name" name="invoice_name" maxlength="150" value="{{ old('invoice_name') }}"></div>
-        <div class="sc-field"><label>Description Address</label><input class="contract-focus" id="sold_to" name="sold_to" maxlength="150" value="{{ old('sold_to') }}"></div>
-        <div class="sc-field span4"><label>Other Terms</label><input class="contract-focus" id="remarks" name="remarks" maxlength="2000" value="{{ old('remarks') }}"></div>
+        <div class="sc-field span4"><label>Delivery Schedule</label><input class="contract-focus" id="delivery_schedule" name="delivery_schedule" maxlength="5000" value="{{ old('delivery_schedule') }}" placeholder="Delivery dates / quantities"></div>
+        <div class="sc-field span3"><label>Invoice Name</label><input class="contract-focus" id="invoice_name" name="invoice_name" maxlength="150" value="{{ old('invoice_name') }}"></div>
+        <div class="sc-field span3"><label>Description Address</label><input class="contract-focus" id="sold_to" name="sold_to" maxlength="150" value="{{ old('sold_to') }}"></div>
       </div>
     </div>
 
@@ -138,7 +136,7 @@
       </div>
 
       <div class="sc-bottom-grid">
-        <div class="sc-field"><label>Other Terms</label><textarea class="contract-focus" id="remarks_box" maxlength="2000" aria-label="Additional contract terms">{{ old('remarks') }}</textarea></div>
+        <div class="sc-field"><label>Other Terms</label><textarea class="contract-focus" id="remarks" name="remarks" maxlength="2000" aria-label="Other contract terms">{{ old('remarks') }}</textarea></div>
         <div class="sc-rate-grid">
           <div class="sc-field"><label>Contract Amount</label><input class="contract-focus" id="amount" name="amount" type="number" readonly value="" placeholder="Auto"></div>
           <div class="sc-total-box"><div class="label">Total Contract Value</div><div class="amount" id="contract-total-text">—</div></div>
@@ -309,7 +307,6 @@
     document.getElementById('entry_date').value=e.entry_date?.slice(0,10)||'';
     document.getElementById('due_date').value=e.due_date?.slice(0,10)||'';
     document.getElementById('quantity').value=e.quantity===null||e.quantity===undefined?'':String(Number(e.quantity));
-    document.getElementById('remarks_box').value=e.remarks??'';
     buyerAutocomplete.setSelected(buyers.find(buyer=>String(buyer.id)===String(e.party_id))||null);
     brokerAutocomplete.setSelected(brokers.find(broker=>String(broker.id)===String(e.broker_id))||null);
     calc();form.dataset.dirty='false';focusFields[0]?.focus();
@@ -324,8 +321,6 @@
     firstField:()=>focusFields.find(field=>!field.readOnly),
   };
   focusFields.forEach((f,i)=>f.addEventListener('keydown',event=>{if(event.key==='Enter'&&f.tagName!=='TEXTAREA'){event.preventDefault();i===focusFields.length-1?form.requestSubmit():focusFields[i+1]?.focus()}}));
-  document.getElementById('remarks_box').addEventListener('input',e=>document.getElementById('remarks').value=e.target.value);
-  document.getElementById('remarks').addEventListener('input',e=>document.getElementById('remarks_box').value=e.target.value);
   form.addEventListener('submit',event=>{
     if(!buyerId.value){event.preventDefault();buyerSearch.setCustomValidity('Choose a buyer from the list.');buyerSearch.reportValidity();return}
     if(brokerSearch.value.trim()&&!brokerId.value){event.preventDefault();brokerSearch.setCustomValidity('Choose a broker from the list or clear the field.');brokerSearch.reportValidity()}

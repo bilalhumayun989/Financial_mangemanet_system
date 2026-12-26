@@ -292,7 +292,7 @@ class BusinessPageController extends Controller
             'entry_date' => ['required', 'date'], 'reference' => $referenceRules,
             'party_id' => [$partyRequired ? 'required' : 'nullable', Rule::exists('parties', 'id')->when(in_array($page, ['sale-voucher', 'delivery-order', 'sale-contract'], true), fn ($rule) => $rule->where('type', 'Buyer'))->when(in_array($page, ['purchase-voucher', 'purchase-contract'], true), fn ($rule) => $rule->where('type', 'Supplier'))],
             'broker_id' => ['nullable', Rule::exists('parties', 'id')->where('type', 'Broker')], 'entry_type' => ['nullable', 'string', 'max:60'],
-            'description' => ['required', 'string', 'max:200'], 'yarn_type' => ['nullable', 'string', 'max:100'],
+            'description' => [in_array($page, ['sale-voucher', 'purchase-voucher'], true) ? 'nullable' : 'required', 'string', 'max:200'], 'yarn_type' => ['nullable', 'string', 'max:100'],
             'quantity' => $isTradePage
                 ? ['required', 'integer', 'min:1']
                 : [in_array($effect, ['goods_in', 'goods_out', 'bags_in', 'bags_out'], true) ? 'required' : 'nullable', 'numeric', 'min:0'],
@@ -438,7 +438,7 @@ class BusinessPageController extends Controller
             $data['bilty_amount'] = null;
         }
         $data['entry_type'] = ($data['entry_type'] ?? null) ?: ($page === 'sale-voucher' ? 'Outward' : 'Inward');
-        $data['description'] = $data['description'] ?: ($data['yarn_type'] ?? 'Sale voucher');
+        $data['description'] = ($data['description'] ?? null) ?: (($data['yarn_type'] ?? null) ?: ($page === 'sale-voucher' ? 'Sale voucher' : 'Purchase voucher'));
         $data['reference'] = $page === 'sale-voucher'
             ? ($data['delivery_order_number'] ?: $data['voucher_number'] ?: ($data['reference'] ?? null))
             : ($data['voucher_number'] ?: ($data['reference'] ?? null));
