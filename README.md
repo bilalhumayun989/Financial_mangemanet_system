@@ -158,12 +158,24 @@ What each action changes, and every page or report where you will then see it.
 | **↑ / ↓** | Inside a search box: move through the suggestions. |
 | **Esc** | First press leaves the field / closes a dropdown. Pressing again (outside a field) goes back to the Dashboard (asks first if you have unsaved changes). |
 | **Alt + key** | Opens a page directly. The key is shown next to each menu item (e.g. **Alt+W** = Sale Voucher). See [Top menu](#4-top-menu). |
-| **F7** | Clears the form for a new entry. |
-| **F8** | Shows your **last saved record** in the form, read-only, with a yellow bar: *"Previous record 1 of 34 · CP-0005 · date · party"*. |
+| **F7** (or **Alt+Shift+7**) | Clears the form for a new entry. |
+| **F8** (or **Alt+Shift+8**) | Shows your **last saved record** in the form, read-only, with a yellow bar: *"Previous record 1 of 34 · CP-0005 · date · party"*. |
 | **F8 then ↑** | Older record. (F8 again also goes older.) |
 | **F8 then ↓** | Newer record. **↓ past the newest record brings back the entry you were typing**, exactly as you left it. |
 | **F8 then Enter** | Opens the record you are viewing for **editing** (confirmed D.O.s stay locked). |
 | **F8 then Esc** | Back to your own entry. |
+
+**On a MacBook**: the top row is media keys by default (F7 = rewind, F8 = play), so macOS keeps those presses. Use one of these:
+
+| Instead of | On a Mac press |
+|---|---|
+| **F7** | **⌥ Option + ⇧ Shift + 7**, or **fn + F7** |
+| **F8** | **⌥ Option + ⇧ Shift + 8**, or **fn + F8** |
+| **Alt + key** (page shortcuts) | **⌥ Option + key**, e.g. ⌥W = Sale Voucher |
+
+The **Clear form** and **Previous record** buttons under the form do the same with a click, and the yellow bar has **Older / Newer / Edit / Back to my entry** buttons.
+
+To use plain F7 / F8 on a Mac, turn on *System Settings → Keyboard → Keyboard Shortcuts → Function Keys → Use F1, F2, etc. keys as standard function keys*.
 
 **Every dropdown is searchable** (on every page): click or Tab into it and the list opens below; **type** any part of the text (e.g. `cash rec`, `600`, `ban`) to filter; **↑/↓** to move, **Enter** or click to pick. Enter then moves on to the next field. Text that matches nothing is not accepted. When you leave the box it goes back to the last valid choice. Popups (Add Party, Help) always open in the middle of the screen.
 

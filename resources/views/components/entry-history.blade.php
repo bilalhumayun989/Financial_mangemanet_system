@@ -8,6 +8,11 @@
   .eh-banner .eh-message{flex-basis:100%;color:#b45309;font-weight:600}
   .eh-hint{margin:10px 0 0;color:#64748b;font-size:11.5px}
   .eh-hint kbd{border-color:#cbd5e1;background:#f8fafc;color:#334155}
+  .eh-btn{display:inline-flex;align-items:center;gap:5px;margin:2px 4px 2px 0;padding:4px 9px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#334155;font:600 11.5px Inter,Arial,sans-serif;cursor:pointer}
+  .eh-btn:hover{border-color:#00C9C0;background:#f0fdfc}
+  .eh-banner .eh-btn{border-color:#e7c873;color:#78350f}
+  .eh-mac{display:block;margin-top:5px}
+  @media print{.eh-banner,.eh-hint{display:none!important}}
   form.eh-viewing input,form.eh-viewing select,form.eh-viewing textarea{background:#fffdf5!important;color:#475569!important}
 </style>
 <script>
@@ -29,7 +34,11 @@
 
   const hint=document.createElement('p');
   hint.className='eh-hint';
-  hint.innerHTML='<kbd>F7</kbd> clear the form &nbsp;·&nbsp; <kbd>F8</kbd> previous saved records (<kbd>↑</kbd> older, <kbd>↓</kbd> newer, <kbd>Enter</kbd> edit, <kbd>Esc</kbd> back to your entry)';
+  const keys=window.fmKeys||{isClear:e=>e.key==='F7',isHistory:e=>e.key==='F8',clearLabel:'<kbd>F7</kbd>',historyLabel:'<kbd>F8</kbd>'};
+  // Each hint is also a button, so nothing depends on a key the keyboard may not send.
+  const actionButton=(action,label)=>`<button type="button" class="eh-btn" data-eh-action="${action}">${label}</button>`;
+  hint.innerHTML=actionButton('clear',`Clear form ${keys.clearLabel}`)+actionButton('history',`Previous record ${keys.historyLabel}`)
+    +(keys.isMac?'<span class="eh-mac">To use F7 / F8 alone on this Mac: System Settings → Keyboard → Keyboard Shortcuts → Function Keys → turn on “Use F1, F2, etc. keys as standard function keys”.</span>':'');
   form.append(hint);
 
   let viewing=-1,ownForm=null,loadedForm=null,message='';
@@ -66,7 +75,7 @@
   }
   function lock(){
     for(const element of form.elements){
-      if(element.type==='hidden')continue;
+      if(element.type==='hidden'||element.dataset.ehAction)continue;
       if(element instanceof HTMLInputElement||element instanceof HTMLTextAreaElement)element.readOnly=true;
       else element.disabled=true;
     }
@@ -83,9 +92,9 @@
     const title=document.createElement('strong');
     title.textContent=`Previous record ${viewing+1} of ${records.length} · ${recordLabel(record)}`;
     info.append(title,` · ${recordDate(record)}${record.party?.name?` · ${record.party.name}`:''} (read only)`);
-    const keys=document.createElement('span');
-    keys.innerHTML='<kbd>↑</kbd> older &nbsp;<kbd>↓</kbd> newer &nbsp;'+(editable?'<kbd>Enter</kbd> edit this record &nbsp;':'')+'<kbd>Esc</kbd> back to your entry';
-    banner.append(info,keys);
+    const controls=document.createElement('span');
+    controls.innerHTML=actionButton('older','<kbd>↑</kbd> Older')+actionButton('newer','<kbd>↓</kbd> Newer')+(editable?actionButton('edit','<kbd>Enter</kbd> Edit'):'')+actionButton('back','<kbd>Esc</kbd> Back to my entry');
+    banner.append(info,controls);
     if(message){
       const note=document.createElement('span');
       note.className='eh-message';
@@ -146,24 +155,39 @@
     renderBanner();
   },true);
 
+  const actions={
+    clear:clearAll,
+    history:()=>show(viewing<0?0:viewing+1),
+    older:()=>show(viewing+1),
+    newer:()=>viewing===0?backToOwnForm():show(viewing-1),
+    edit:editRecord,
+    back:backToOwnForm,
+  };
+  // Keep the cursor in the user's field, so Back returns to exactly where they were typing.
+  form.addEventListener('mousedown',event=>{if(event.target.closest?.('[data-eh-action]'))event.preventDefault()});
+  form.addEventListener('click',event=>{
+    const button=event.target.closest?.('[data-eh-action]');
+    if(button)actions[button.dataset.ehAction]();
+  });
+
   window.addEventListener('keydown',event=>{
-    if(event.key==='F7'){
+    if(keys.isClear(event)){
       event.preventDefault();event.stopImmediatePropagation();
-      clearAll();
+      actions.clear();
       return;
     }
-    if(event.key==='F8'){
+    if(keys.isHistory(event)){
       event.preventDefault();event.stopImmediatePropagation();
-      show(viewing<0?0:viewing+1);
+      actions.history();
       return;
     }
     if(viewing<0)return;
     if(event.ctrlKey||event.altKey||event.metaKey)return;
     const handled={
-      ArrowUp:()=>show(viewing+1),
-      ArrowDown:()=>viewing===0?backToOwnForm():show(viewing-1),
-      Escape:backToOwnForm,
-      Enter:editRecord,
+      ArrowUp:actions.older,
+      ArrowDown:actions.newer,
+      Escape:actions.back,
+      Enter:actions.edit,
     }[event.key];
     if(!handled)return;
     event.preventDefault();event.stopImmediatePropagation();

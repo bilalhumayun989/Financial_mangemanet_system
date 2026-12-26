@@ -307,6 +307,20 @@ dialog:modal{position:fixed;inset:0;margin:auto!important;height:fit-content;max
 <script src="{{ asset('js/searchable-select.js') }}?v={{ filemtime(public_path('js/searchable-select.js')) }}"></script>
 
 <script>
+// F7 / F8 for every page. On a MacBook the top row is media keys (F7 = rewind, F8 = play), so
+// macOS keeps those presses unless fn is held. Option+Shift+7 / Option+Shift+8 (Alt+Shift+7/8 on
+// Windows) do the same job without fn. e.code is used because Option changes e.key on a Mac.
+window.fmKeys=(()=>{
+  const isMac=/mac/i.test(navigator.userAgentData?.platform||navigator.platform||navigator.userAgent);
+  const combo=(e,digit)=>e.altKey&&e.shiftKey&&!e.ctrlKey&&!e.metaKey&&e.code===`Digit${digit}`;
+  return {
+    isMac,
+    isClear:e=>e.key==='F7'||combo(e,7),
+    isHistory:e=>e.key==='F8'||combo(e,8),
+    clearLabel:isMac?'<kbd>⌥⇧7</kbd> (or <kbd>fn F7</kbd>)':'<kbd>F7</kbd> (or <kbd>Alt+Shift+7</kbd>)',
+    historyLabel:isMac?'<kbd>⌥⇧8</kbd> (or <kbd>fn F8</kbd>)':'<kbd>F8</kbd> (or <kbd>Alt+Shift+8</kbd>)',
+  };
+})();
 (()=>{
   const menus=[...document.querySelectorAll('.nav-menu')];
   menus.forEach((menu,idx)=>{
@@ -351,6 +365,8 @@ dialog:modal{position:fixed;inset:0;margin:auto!important;height:fit-content;max
   const shortcutKey=e=>{
     if(e.code?.startsWith('Digit'))return e.code.slice(5);
     if(e.code?.startsWith('Numpad'))return e.code.slice(6);
+    // Physical letter key: on a Mac, Option+W types "∑", so e.key cannot be used.
+    if(/^Key[A-Z]$/.test(e.code||''))return e.code.slice(3);
     return e.key.length===1?e.key.toUpperCase():'';
   };
   document.addEventListener('keydown',e=>{

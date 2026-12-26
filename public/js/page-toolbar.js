@@ -343,11 +343,12 @@
         menu.querySelector(':scope>button').setAttribute('aria-expanded','false');
       });
     }
-    if(event.key==='F7'&&entryForm()){
+    const keys=window.fmKeys||{isClear:e=>e.key==='F7',isHistory:e=>e.key==='F8'};
+    if(keys.isClear(event)&&entryForm()){
       event.preventDefault();
       act('new');
     }
-    if(event.key==='F8'&&entryForm()){
+    if(keys.isHistory(event)&&entryForm()){
       event.preventDefault();
       act('history');
     }
@@ -355,11 +356,12 @@
   document.addEventListener('DOMContentLoaded',()=>{
     addRecordPrintButtons();
     const hint=document.querySelector('[data-tool-hint]');
+    const clearKey=window.fmKeys?.clearLabel||'<kbd>F7</kbd>',historyKey=window.fmKeys?.historyLabel||'<kbd>F8</kbd>';
     if(hint){
       hint.innerHTML=window.entryHistoryEnabled
-        ? '<kbd>F7</kbd> Clear form &nbsp;·&nbsp; <kbd>F8</kbd> Previous saved records (<kbd>↑</kbd> older, <kbd>↓</kbd> newer, <kbd>Esc</kbd> back) &nbsp;·&nbsp; Use Export to PDF or Export CSV from the toolbar'
+        ? `${clearKey} Clear form &nbsp;·&nbsp; ${historyKey} Previous saved records (<kbd>↑</kbd> older, <kbd>↓</kbd> newer, <kbd>Esc</kbd> back) &nbsp;·&nbsp; Use Export to PDF or Export CSV from the toolbar`
         : entryForm()
-        ? '<kbd>F7</kbd> New entry / clear form &nbsp;·&nbsp; <kbd>F8</kbd> View saved entries &nbsp;·&nbsp; Use Export to PDF or Export CSV from the toolbar'
+        ? `${clearKey} New entry / clear form &nbsp;·&nbsp; ${historyKey} View saved entries &nbsp;·&nbsp; Use Export to PDF or Export CSV from the toolbar`
         : 'Use Export to PDF to print or save as PDF, and Export CSV to download visible report data.';
       hint.hidden=false;
       document.body.append(hint);
