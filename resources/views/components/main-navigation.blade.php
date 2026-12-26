@@ -147,8 +147,7 @@ dialog:modal{position:fixed;inset:0;margin:auto!important;height:fit-content;max
         <div class="nav-dropdown" role="menu">
           <div class="nav-drop-heading">Accounts</div>
           @foreach([
-            ['Cash Detail','2','cash-detail'],
-            ['Capital Tracking','3','capital-tracking'],
+            ['Home Expenses','4','home-expenses'],
             ['Cash Payment','5','cash-payment'],
             ['Cash Receipt','6','cash-receipt'],
             ['Journal Voucher','7','journal-voucher'],
@@ -203,7 +202,7 @@ dialog:modal{position:fixed;inset:0;margin:auto!important;height:fit-content;max
         <div class="nav-dropdown" role="menu">
           <div class="nav-drop-heading">Enter Expense</div>
           <a class="nav-drop-item" role="menuitem" href="{{ route('business.page', ['page' => 'cash-detail', 'entry_type' => 'Expense']) }}"><span>Business Expense</span></a>
-          <a class="nav-drop-item" role="menuitem" href="{{ route('business.page', 'home-expenses') }}" data-shortcut="4"><span>Home Expenses</span><span class="nav-drop-shortcut">Alt+4</span></a>
+          <a class="nav-drop-item" role="menuitem" href="{{ route('business.page', 'home-expenses') }}"><span>Home Expenses</span></a>
         </div>
       </div>
 
@@ -294,6 +293,9 @@ dialog:modal{position:fixed;inset:0;margin:auto!important;height:fit-content;max
         </div>
       </div>
 
+      {{-- Not listed in a menu, but Alt+2 and Alt+3 still open them. --}}
+      <a hidden href="{{ route('business.page','cash-detail') }}" data-shortcut="2">Cash Detail</a>
+      <a hidden href="{{ route('business.page','capital-tracking') }}" data-shortcut="3">Capital Tracking</a>
     </div>{{-- end nav-menus --}}
 
     <div class="nav-right">

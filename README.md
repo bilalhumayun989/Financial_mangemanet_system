@@ -202,15 +202,14 @@ F7 / F8 work on: Sale Contract, Sale Voucher, Purchase Contract, Purchase Vouche
 
 | Menu | Item | Shortcut | Section |
 |---|---|---|---|
-| **Accounts** | Cash Detail | Alt+2 | [16](#16-other-entry-pages) |
-| | Capital Tracking | Alt+3 | [16](#16-other-entry-pages) |
+| **Accounts** | Home Expenses | Alt+4 | [16](#16-other-entry-pages) |
 | | Cash Payment | Alt+5 | [14](#14-cash-payment-and-cash-receipt) |
 | | Cash Receipt | Alt+6 | [14](#14-cash-payment-and-cash-receipt) |
 | | Journal Voucher | Alt+7 | [15](#15-journal-voucher) |
 | | Year-end Statements (Trading, P&L, Business Expenses, Home Expense, Partners Distribution, Balance Sheet) | | [19](#19-year-end-profit--loss) |
 | **Purchase** | Purchase Contract | Alt+8 | [12](#12-purchase-contract) |
 | | Purchase Voucher | Alt+9 | [13](#13-purchase-voucher) |
-| **Enter Expense** | Business Expense (Cash Detail, type Expense) / Home Expenses (Alt+4) | | [16](#16-other-entry-pages) |
+| **Enter Expense** | Business Expense (Cash Detail, type Expense) / Home Expenses | | [16](#16-other-entry-pages) |
 | **ADD PARTY** | Parties page | Alt+1 | [7](#7-parties-add-party) |
 | **Sale** | Sale Contract | Alt+Q | [10](#10-sale-contract) |
 | | Sale Voucher / D.O. | Alt+W | [11](#11-sale-voucher--do) |
@@ -233,6 +232,7 @@ F7 / F8 work on: Sale Contract, Sale Voucher, Purchase Contract, Purchase Vouche
 | | Purchase Paper | Alt+L | |
 | | Not Lifted D.O.'s (Set) | Alt+X | |
 | | Stock Not Lifted | Alt+C | |
+| *Not in a menu* | Cash Detail / Capital Tracking | Alt+2 / Alt+3 | [16](#16-other-entry-pages) |
 
 ---
 

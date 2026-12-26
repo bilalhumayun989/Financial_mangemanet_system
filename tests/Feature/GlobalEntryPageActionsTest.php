@@ -91,7 +91,13 @@ class GlobalEntryPageActionsTest extends TestCase
                 $accountsMenu,
             );
         }
-        $this->assertStringNotContainsString('href="'.route('business.page', 'home-expenses').'"', $accountsMenu);
+        $this->assertStringContainsString('href="'.route('business.page', 'home-expenses').'"', $accountsMenu);
+        foreach (['cash-detail', 'capital-tracking'] as $page) {
+            $this->assertStringNotContainsString('href="'.route('business.page', $page).'"', $accountsMenu);
+            $this->get(route('business.page', $page))->assertOk();
+        }
+        $dashboard->assertSee('data-shortcut="2"', false);
+        $dashboard->assertSee('data-shortcut="3"', false);
         $dashboard->assertSee('data-shortcut="4"', false);
         $dashboard->assertDontSee('Inventory Management');
         $dashboard->assertDontSee('Invoice Parties');
