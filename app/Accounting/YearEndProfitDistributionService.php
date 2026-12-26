@@ -147,7 +147,7 @@ class YearEndProfitDistributionService
     {
         $fromDate = $from instanceof DateTimeInterface ? $from->format('Y-m-d') : $from;
         $toDate = $to instanceof DateTimeInterface ? $to->format('Y-m-d') : $to;
-        $accounts = ChartAccount::query()->withCount('children')->orderBy('code')->get()->keyBy('id');
+        $accounts = ChartAccount::query()->withCount('children')->orderByCode()->get()->keyBy('id');
         $periodBalances = $this->journalBalances($fromDate, $toDate)->keyBy('chart_account_id');
         $warnings = [];
         if ($this->hasOpenTransactions($fromDate, $toDate)) {
@@ -178,7 +178,7 @@ class YearEndProfitDistributionService
         }
         if ($partnerGroup && $partnerGroup->subaccount_code_start && $partnerGroup->subaccount_code_end) {
             foreach ($partners as $partner) {
-                if ($partner->code < $partnerGroup->subaccount_code_start || $partner->code > $partnerGroup->subaccount_code_end) {
+                if (! app(AccountCodeBlocks::class)->contains($partnerGroup, $partner->code)) {
                     $warnings[] = 'Move partner account '.$partner->code.' into the configured partner code range before closing.';
                 }
             }
@@ -471,7 +471,7 @@ class YearEndProfitDistributionService
 
     /**
      * Home expense leaves: the role accounts plus any leaf added under the
-     * dedicated Home Expense group (for example 15001 Home Electricity).
+     * dedicated Home Expense group (for example 13002 Home Electricity).
      *
      * @param  Collection<int, ChartAccount>  $accounts
      * @return Collection<int, ChartAccount>

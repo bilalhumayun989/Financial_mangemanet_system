@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Accounting\AccountCodeBlocks;
 use App\Accounting\JournalPostingService;
 use App\Models\BusinessEntry;
 use App\Models\ChartAccount;
@@ -169,7 +170,7 @@ class AccountsReportController extends Controller
         return redirect()->back()->with('success', 'D.O. work marked complete; the stock dispatch and brokerage reports can now include it.');
     }
 
-    public function show(Request $request, string $report): View
+    public function show(Request $request, string $report, AccountCodeBlocks $blocks): View
     {
         abort_unless(isset(self::REPORTS[$report]), 404);
         $from = $request->date('from');
@@ -183,7 +184,8 @@ class AccountsReportController extends Controller
         }
         $parties = Party::with('brokerAccount')->orderBy('type')->orderBy('name')->get();
         $startCode = max(1000, (int) $request->query('start_code', 1000));
-        $endCode = min(27999, max($startCode, (int) $request->query('end_code', 27999)));
+        $lastCode = $report === 'chart-of-accounts' ? $blocks->nextBlock() - 1 : 99999;
+        $endCode = min($lastCode, max($startCode, (int) $request->query('end_code', $lastCode)));
         $chartPreview = $request->boolean('preview');
         if ($report === 'chart-of-accounts') {
             $accounts = ChartAccount::query()
@@ -196,22 +198,24 @@ class AccountsReportController extends Controller
                     ->orWhere('name', 'like', '%(Seed)%')
                     ->orWhere('notes', 'like', '%Seed dataset%'))
                 ->when($chartPreview, fn ($query) => $query
-                    ->whereRaw('CAST(code AS INTEGER) >= ?', [$startCode])
-                    ->whereRaw('CAST(code AS INTEGER) <= ?', [$endCode]))
-                ->orderByRaw('LENGTH(code), code')
+                    ->whereRaw('code + 0 >= ?', [$startCode])
+                    ->whereRaw('code + 0 <= ?', [$endCode]))
+                ->orderByCode()
                 ->get();
+
+            $groups = ChartAccount::query()->whereNull('parent_id')->orderByCode()->get();
+            $usedCodes = $blocks->usedCodes();
 
             return view('reports.chart-of-accounts', [
                 'accounts' => $accounts,
-                'parents' => ChartAccount::query()
-                    ->whereDoesntHave('party', fn ($query) => $query
-                        ->where('legacy_account_code', 'like', 'DEMO-%')
-                        ->orWhere('name', 'like', '%(Seed)%')
-                        ->orWhere('notes', 'like', '%Seed dataset%'))
-                    ->orderBy('code')
-                    ->get(),
+                'parents' => $groups->reject(fn (ChartAccount $group): bool => $group->party_type !== null)->values(),
+                'groupInfo' => $groups->mapWithKeys(fn (ChartAccount $group): array => [$group->id => [
+                    'ranges' => $blocks->describe($group),
+                    'next' => $blocks->peekNextCode($group, $usedCodes),
+                ]]),
+                'nextGroupCode' => (string) $blocks->nextBlock(),
+                'lastCode' => $lastCode,
                 'categories' => ChartAccount::CATEGORIES,
-                'categoryRanges' => ChartAccount::CATEGORY_RANGES,
                 'postingRoles' => ChartAccount::POSTING_ROLES,
                 'partyTypes' => ChartAccount::PARTY_TYPES,
                 'startCode' => $startCode,
@@ -669,7 +673,7 @@ class AccountsReportController extends Controller
         $accounts = ChartAccount::query()
             ->whereDoesntHave('children')
             ->with('party')
-            ->orderByRaw('LENGTH(code), code')
+            ->orderByCode()
             ->get()
             ->map(function (ChartAccount $account) use ($balances): ChartAccount {
                 $balance = $balances->get($account->id);

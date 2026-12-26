@@ -136,7 +136,7 @@ class BusinessPageController extends Controller
         $postingAccounts = $page === 'journal-voucher'
             ? ChartAccount::query()->where('is_active', true)->whereNull('party_type')->whereDoesntHave('children')
                 ->where(fn ($query) => $query->whereNull('party_id')->orWhereIn('party_id', $accounts->activePartyQuery()->select('parties.id')))
-                ->orderBy('code')->get()
+                ->orderByCode()->get()
             : collect();
 
         return view('business.page', ['pageKey' => $page, 'title' => $config[0], 'group' => $config[1], 'effect' => $config[3], 'shortcut' => $config[2], 'entries' => $entries, 'parties' => $parties, 'brokers' => $availableParties->where('type', 'Broker')->values(), 'buyers' => $availableParties->where('type', 'Buyer')->values(), 'suppliers' => $availableParties->where('type', 'Supplier')->values(), 'availablePartyCodes' => $availablePartyCodes, 'saleContracts' => $saleContracts, 'saleContractOptions' => $saleContractOptions, 'purchaseContracts' => $purchaseContracts, 'purchaseContractOptions' => $purchaseContractOptions, 'cashVouchers' => $cashVouchers, 'totals' => $totals, 'suggestedVoucherNumber' => $suggestedVoucherNumber, 'suggestedDeliveryOrderNumber' => $suggestedDeliveryOrderNumber, 'postingAccounts' => $postingAccounts, 'yarnQualities' => $yarnQualities]);

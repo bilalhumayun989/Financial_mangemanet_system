@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -18,18 +19,6 @@ class ChartAccount extends Model
         'other_income' => 'Other Income',
         'other_expenses' => 'Other Expenses',
         'taxes_statutory' => 'Taxes and Statutory Accounts',
-    ];
-
-    public const CATEGORY_RANGES = [
-        'equity' => '1000-1999, 15000-16999',
-        'liabilities' => '2000-2999, 5000-8999, 26000-26999',
-        'assets' => '3000-3999, 9000-13999, 22000-23999',
-        'cost_of_goods_sold' => '14000-14999',
-        'operating_expenses' => '4000-4999, 24000-24999',
-        'revenue' => '17000-21999',
-        'taxes_statutory' => '25000-25999',
-        'other_income' => '27000-27999',
-        'other_expenses' => '',
     ];
 
     public const POSTING_ROLES = [
@@ -117,6 +106,7 @@ class ChartAccount extends Model
     protected $fillable = [
         'code',
         'name',
+        'description',
         'category',
         'normal_balance',
         'parent_id',
@@ -125,6 +115,7 @@ class ChartAccount extends Model
         'party_code_end',
         'subaccount_code_start',
         'subaccount_code_end',
+        'extra_code_blocks',
         'profit_share_percentage',
         'fixed_distribution_amount',
         'party_id',
@@ -141,7 +132,16 @@ class ChartAccount extends Model
             'is_system' => 'boolean',
             'profit_share_percentage' => 'decimal:2',
             'fixed_distribution_amount' => 'decimal:2',
+            'extra_code_blocks' => 'array',
         ];
+    }
+
+    /**
+     * Low to high by number. Codes are stored as text, where 10000 would sort before 2000.
+     */
+    public function scopeOrderByCode(Builder $query): void
+    {
+        $query->orderByRaw('chart_accounts.code + 0');
     }
 
     public function parent(): BelongsTo

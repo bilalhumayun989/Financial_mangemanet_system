@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Accounting\AccountCodeBlocks;
 use App\Models\ChartAccount;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -11,16 +12,18 @@ use Illuminate\Validation\ValidationException;
 
 class ChartAccountController extends Controller
 {
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, AccountCodeBlocks $blocks): RedirectResponse
     {
-        DB::transaction(function () use ($request): void {
+        DB::transaction(function () use ($request, $blocks): void {
             ChartAccount::query()->whereNotNull('party_type')->lockForUpdate()->get();
+            $this->fillBlankCode($request, $blocks);
             $data = $this->validated($request);
             $this->validateHierarchy($data, null, $request->boolean('is_active'));
             $this->validatePartyRange($data, null);
             $this->validatePartnerAccount($data, null);
-            $this->validateCodeNotReservedByPartyRange($data['code']);
-            $this->validateCodeNotReservedByPartnerRange($data['code'], $data);
+            $this->validateCodeNotReservedByPartyRange($data['code'], $blocks);
+            $this->validateCodeNotReservedByPartnerRange($data['code'], $data, $blocks);
+            $this->validateCodeBelongsToGroup($data, $blocks);
 
             ChartAccount::query()->create([
                 ...$data,
@@ -33,20 +36,24 @@ class ChartAccountController extends Controller
         return redirect()->route('accounts.report', 'chart-of-accounts')->with('success', 'Account created.');
     }
 
-    public function update(Request $request, ChartAccount $chartAccount): RedirectResponse
+    public function update(Request $request, ChartAccount $chartAccount, AccountCodeBlocks $blocks): RedirectResponse
     {
-        DB::transaction(function () use ($request, $chartAccount): void {
+        DB::transaction(function () use ($request, $chartAccount, $blocks): void {
             ChartAccount::query()->whereNotNull('party_type')->lockForUpdate()->get();
             $chartAccount = ChartAccount::query()->lockForUpdate()->findOrFail($chartAccount->id);
+            $this->fillBlankCode($request, $blocks, $chartAccount);
             $data = $this->validated($request, $chartAccount);
             $this->validateHierarchy($data, $chartAccount, $request->boolean('is_active'));
             $this->validatePartyRange($data, $chartAccount);
             $this->validatePartnerAccount($data, $chartAccount);
-            $this->validateCodeNotReservedByPartnerRange($data['code'], $data, $chartAccount);
+            $this->validateCodeNotReservedByPartnerRange($data['code'], $data, $blocks, $chartAccount);
 
             $isPartySubledger = $chartAccount->party_id
                 || ($chartAccount->is_system && $chartAccount->parent()->whereNotNull('party_type')->exists());
-            $this->validateCodeNotReservedByPartyRange($data['code'], $chartAccount);
+            $this->validateCodeNotReservedByPartyRange($data['code'], $blocks, $chartAccount);
+            if (! $isPartySubledger) {
+                $this->validateCodeBelongsToGroup($data, $blocks, $chartAccount);
+            }
             if ($isPartySubledger && $data['code'] !== $chartAccount->code) {
                 throw ValidationException::withMessages([
                     'code' => 'Party ledger codes are assigned automatically and cannot be changed manually.',
@@ -99,6 +106,7 @@ class ChartAccountController extends Controller
                 Rule::unique('chart_accounts', 'code')->ignore($chartAccount),
             ],
             'name' => ['required', 'string', 'max:150'],
+            'description' => ['nullable', 'string', 'max:60'],
             'category' => ['required', Rule::in(array_keys(ChartAccount::CATEGORIES))],
             'normal_balance' => ['required', Rule::in(['debit', 'credit'])],
             'parent_id' => ['nullable', 'integer', 'exists:chart_accounts,id'],
@@ -152,6 +160,12 @@ class ChartAccountController extends Controller
         if ($parent && $parent->category !== $data['category']) {
             throw ValidationException::withMessages([
                 'parent_id' => 'An account must have a parent in the same main account category.',
+            ]);
+        }
+
+        if ($parent && $parent->id !== $chartAccount?->parent_id && $parent->journalLines()->exists()) {
+            throw ValidationException::withMessages([
+                'parent_id' => 'This parent already has entries posted to it. Choose a group account without entries.',
             ]);
         }
 
@@ -254,8 +268,8 @@ class ChartAccountController extends Controller
             ->whereNotNull('party_code_start')
             ->whereNotNull('party_code_end')
             ->when($chartAccount, fn ($query) => $query->where('id', '!=', $chartAccount->id))
-            ->where('party_code_start', '<=', $end)
-            ->where('party_code_end', '>=', $start)
+            ->whereRaw('party_code_start + 0 <= ?', [(int) $end])
+            ->whereRaw('party_code_end + 0 >= ?', [(int) $start])
             ->exists();
         if ($overlapsAnotherRange) {
             throw ValidationException::withMessages([
@@ -264,11 +278,10 @@ class ChartAccountController extends Controller
         }
 
         $occupiedByOtherAccounts = ChartAccount::query()
-            ->whereBetween('code', [$start, $end])
-            ->when($chartAccount, function ($query) use ($chartAccount): void {
-                $query->where('id', '!=', $chartAccount->id)
-                    ->where(fn ($accounts) => $accounts->whereNull('party_id')->orWhere('parent_id', '!=', $chartAccount->id));
-            })
+            ->whereRaw('code + 0 BETWEEN ? AND ?', [(int) $start, (int) $end])
+            ->when($chartAccount, fn ($query) => $query
+                ->where('id', '!=', $chartAccount->id)
+                ->where(fn ($accounts) => $accounts->whereNull('parent_id')->orWhere('parent_id', '!=', $chartAccount->id)))
             ->exists();
         if ($occupiedByOtherAccounts) {
             throw ValidationException::withMessages([
@@ -278,8 +291,9 @@ class ChartAccountController extends Controller
 
         $existingLedgersOutsideRange = $chartAccount?->children()
             ->whereNotNull('party_id')
-            ->where(fn ($query) => $query->where('code', '<', $start)->orWhere('code', '>', $end))
-            ->exists();
+            ->pluck('code')
+            ->contains(fn (string $code): bool => ((int) $code < (int) $start || (int) $code > (int) $end)
+                && ! in_array(intdiv((int) $code, 1000) * 1000, $chartAccount->extra_code_blocks ?? [], true));
         if ($existingLedgersOutsideRange) {
             throw ValidationException::withMessages([
                 'party_code_start' => 'Move existing party ledgers into the new range before saving this change.',
@@ -312,7 +326,7 @@ class ChartAccountController extends Controller
             }
 
             $occupiedCodes = ChartAccount::query()
-                ->whereBetween('code', [$rangeStart, $rangeEnd])
+                ->whereRaw('code + 0 BETWEEN ? AND ?', [(int) $rangeStart, (int) $rangeEnd])
                 ->when($chartAccount, fn ($query) => $query->where(fn ($accounts) => $accounts
                     ->whereNull('parent_id')
                     ->orWhere('parent_id', '!=', $chartAccount->id)))
@@ -324,8 +338,9 @@ class ChartAccountController extends Controller
             }
 
             $childrenOutsideRange = $chartAccount?->children()
-                ->where(fn ($query) => $query->where('code', '<', $rangeStart)->orWhere('code', '>', $rangeEnd))
-                ->exists();
+                ->pluck('code')
+                ->contains(fn (string $code): bool => ((int) $code < (int) $rangeStart || (int) $code > (int) $rangeEnd)
+                    && ! in_array(intdiv((int) $code, 1000) * 1000, $chartAccount->extra_code_blocks ?? [], true));
             if ($childrenOutsideRange) {
                 throw ValidationException::withMessages([
                     'subaccount_code_start' => 'Move existing child accounts into the configured partner range before saving.',
@@ -366,8 +381,7 @@ class ChartAccountController extends Controller
                 ]);
             }
             if (! $parent->subaccount_code_start || ! $parent->subaccount_code_end
-                || $data['code'] < $parent->subaccount_code_start
-                || $data['code'] > $parent->subaccount_code_end) {
+                || ! app(AccountCodeBlocks::class)->contains($parent, $data['code'])) {
                 throw ValidationException::withMessages([
                     'code' => 'Partner current account codes must be within the configured partner range.',
                 ]);
@@ -393,15 +407,70 @@ class ChartAccountController extends Controller
         }
     }
 
-    private function validateCodeNotReservedByPartyRange(string $code, ?ChartAccount $chartAccount = null): void
+    /**
+     * A blank code means "number it for me": the next free number of the parent's
+     * group, or the next free thousand for a new top-level group.
+     */
+    private function fillBlankCode(Request $request, AccountCodeBlocks $blocks, ?ChartAccount $chartAccount = null): void
     {
-        $control = ChartAccount::query()
-            ->whereNotNull('party_type')
-            ->whereNotNull('party_code_start')
-            ->whereNotNull('party_code_end')
-            ->where('party_code_start', '<=', $code)
-            ->where('party_code_end', '>=', $code)
-            ->first();
+        if ($request->filled('code')) {
+            return;
+        }
+
+        $parent = $request->filled('parent_id') ? ChartAccount::query()->find($request->integer('parent_id')) : null;
+        if ($chartAccount && (int) $chartAccount->parent_id === (int) $parent?->id) {
+            $request->merge(['code' => $chartAccount->code]);
+
+            return;
+        }
+
+        $request->merge([
+            'code' => $parent ? $blocks->takeNextCode($blocks->ownerOf($parent)) : (string) $blocks->nextBlock(),
+        ]);
+    }
+
+    /**
+     * Groups sit on a full thousand; every other account sits inside its group's numbers.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function validateCodeBelongsToGroup(array $data, AccountCodeBlocks $blocks, ?ChartAccount $chartAccount = null): void
+    {
+        $code = $data['code'];
+        $parentId = $data['parent_id'] ?? null;
+        if ($chartAccount && $chartAccount->code === $code && (int) $chartAccount->parent_id === (int) $parentId) {
+            return;
+        }
+
+        if ($parentId) {
+            $owner = $blocks->ownerOf(ChartAccount::query()->findOrFail($parentId));
+            if ($owner->party_type) {
+                throw ValidationException::withMessages([
+                    'parent_id' => $owner->party_type.' accounts are created from Add Party, not here.',
+                ]);
+            }
+            if (! $blocks->contains($owner, $code)) {
+                throw ValidationException::withMessages([
+                    'code' => 'Accounts under '.$owner->code.' '.$owner->name.' use codes '.$blocks->describe($owner).'. Next free code: '.$blocks->peekNextCode($owner).'.',
+                ]);
+            }
+
+            return;
+        }
+
+        $isTakenByAnotherGroup = ChartAccount::query()->whereNotNull('extra_code_blocks')->get()
+            ->contains(fn (ChartAccount $group): bool => in_array((int) $code, $group->extra_code_blocks, true));
+        if ((int) $code % 1000 !== 0 || $isTakenByAnotherGroup) {
+            throw ValidationException::withMessages([
+                'code' => 'A new group needs its own full thousand. Next free: '.$blocks->nextBlock().'.',
+            ]);
+        }
+    }
+
+    private function validateCodeNotReservedByPartyRange(string $code, AccountCodeBlocks $blocks, ?ChartAccount $chartAccount = null): void
+    {
+        $control = ChartAccount::query()->whereNotNull('party_type')->get()
+            ->first(fn (ChartAccount $control): bool => $blocks->contains($control, $code));
 
         if (! $control) {
             return;
@@ -420,26 +489,14 @@ class ChartAccountController extends Controller
     /**
      * @param  array<string, mixed>  $data
      */
-    private function validateCodeNotReservedByPartnerRange(string $code, array $data, ?ChartAccount $chartAccount = null): void
+    private function validateCodeNotReservedByPartnerRange(string $code, array $data, AccountCodeBlocks $blocks, ?ChartAccount $chartAccount = null): void
     {
-        $group = ChartAccount::query()
-            ->where('posting_role', 'partner_current_accounts')
-            ->when($chartAccount?->posting_role === 'partner_current_accounts', fn ($query) => $query->where('id', '!=', $chartAccount->id))
-            ->first();
-        $start = $chartAccount?->posting_role === 'partner_current_accounts'
-            ? ($data['subaccount_code_start'] ?? null)
-            : $group?->subaccount_code_start;
-        $end = $chartAccount?->posting_role === 'partner_current_accounts'
-            ? ($data['subaccount_code_end'] ?? null)
-            : $group?->subaccount_code_end;
-
-        if (! $start || ! $end || $code < $start || $code > $end) {
+        $group = ChartAccount::query()->where('posting_role', 'partner_current_accounts')->first();
+        if (! $group || $group->id === $chartAccount?->id || ! $blocks->contains($group, $code)) {
             return;
         }
 
-        $isPartnerLeaf = ($chartAccount && $chartAccount->parent_id === $group?->id)
-            || (! $chartAccount && (int) ($data['parent_id'] ?? 0) === (int) $group?->id);
-        if (! $isPartnerLeaf) {
+        if ((int) ($data['parent_id'] ?? 0) !== $group->id) {
             throw ValidationException::withMessages([
                 'code' => 'This code is reserved for partner current accounts.',
             ]);

@@ -220,7 +220,7 @@ class AccountsReportControllerTest extends TestCase
 
     public function test_selected_ledger_combines_main_and_brokerage_accounts_from_posted_journals(): void
     {
-        $this->post(route('parties.store'), ['name' => 'Hassan', 'account_code' => '23001', 'opening_balance' => '100', 'set_as_broker' => '1'])->assertRedirect();
+        $this->post(route('parties.store'), ['name' => 'Hassan', 'account_code' => '17001', 'opening_balance' => '100', 'set_as_broker' => '1'])->assertRedirect();
         $mainParty = Party::query()->where('name', 'Hassan')->sole();
         $brokerAccount = $mainParty->brokerAccount;
         $sale = BusinessEntry::create([
@@ -270,9 +270,9 @@ class AccountsReportControllerTest extends TestCase
         ]));
 
         $response->assertOk()
-            ->assertSee('Combined view includes brokerage A/C 26001 (B.Hassan)')
-            ->assertSee('Main A/C 23001')
-            ->assertSee('Brokerage A/C 26001')
+            ->assertSee('Combined view includes brokerage A/C 20001 (B.Hassan)')
+            ->assertSee('Main A/C 17001')
+            ->assertSee('Brokerage A/C 20001')
             ->assertSee('100.00 Dr')
             ->assertSee('270.00 Dr')
             ->assertSee('Main account sale')
@@ -341,7 +341,7 @@ class AccountsReportControllerTest extends TestCase
 
         $this->get(route('accounts.report', ['report' => 'trial-balance', 'party_id' => $brokerage->id]))
             ->assertOk()
-            ->assertSee('26001')
+            ->assertSee('20001')
             ->assertSee('Rs 20.00 Cr');
     }
 
@@ -392,7 +392,7 @@ class AccountsReportControllerTest extends TestCase
             ->assertSee('SV-ALI-DEC')
             ->assertDontSee('SV-ALI-NOV')
             ->assertDontSee('SV-KAM-DEC')
-            ->assertSee('B.Ali · 26001 · From 01/12/2026', false)
+            ->assertSee('B.Ali · 20001 · From 01/12/2026', false)
             ->assertSee(route('business.page', ['page' => 'sale-contract', 'record' => BusinessEntry::query()->where('contract_number', 'SC-ALI')->value('id')]), false)
             ->assertSee(route('business.page', ['page' => 'sale-voucher', 'record' => BusinessEntry::query()->where('voucher_number', 'SV-ALI-DEC')->value('id')]), false);
 

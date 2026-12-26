@@ -76,7 +76,7 @@
       title.textContent='Open Brokerage Account';
       nameInput.value=`B.${brokerage}`;nameInput.readOnly=true;
       codeRow.hidden=true;autoRow.hidden=false;
-      autoRow.textContent='A/C code: assigned automatically from 26000 Brokery Khata (26001–26999).';
+      autoRow.textContent='A/C code: assigned automatically from Brokery Khata.';
       help.textContent=`This opens the separate brokerage account of the existing party "${brokerage}". ${brokerage} keeps the normal account too.`;
     }else if(field.type==='Broker'){
       title.textContent='Add Broker';

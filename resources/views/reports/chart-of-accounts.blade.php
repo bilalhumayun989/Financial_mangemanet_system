@@ -25,13 +25,19 @@
     .coa-document-head h2{margin:0;color:#173b63;font:700 32px/1.1 Georgia,'Times New Roman',serif}
     .coa-document-meta{color:#58749b;text-align:right;font:14px/1.55 Inter,Arial,sans-serif}
     .coa-ledger-table{width:100%;border-collapse:collapse;table-layout:fixed}
-    .coa-ledger-table col:first-child{width:112px}
-    .coa-ledger-group th{padding:23px 0 8px;text-align:left;color:#173b63;font:700 22px/1.2 Georgia,'Times New Roman',serif;text-transform:uppercase}
-    .coa-ledger-row td{padding:12px 10px;border-bottom:1px solid #aebccd;color:#183b63;font:17px/1.45 Georgia,'Times New Roman',serif;vertical-align:top}
-    .coa-ledger-row td:first-child{padding-left:32px;color:#234a78;overflow-wrap:anywhere}
-    .coa-ledger-row td:last-child{padding-left:14px}
-    .coa-ledger-row.indented td:last-child{padding-left:32px}
-    .coa-visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    .coa-ledger-table col:first-child{width:112px}.coa-ledger-table col:last-child{width:36%}
+    .coa-ledger-table thead th{padding:14px 10px 8px;text-align:left;color:#64748b;font:600 11px Inter,Arial,sans-serif;border-bottom:1px solid #d5deea}
+    .coa-ledger-table td{padding:8px 10px;border-bottom:1px solid #e8edf3;font:14px/1.45 Inter,Arial,sans-serif;color:#243955;overflow-wrap:anywhere}
+    .coa-ledger-table td:first-child{font-variant-numeric:tabular-nums;color:#234a78}
+    .coa-ledger-table td:last-child{color:#64748b;font-size:13px}
+    .coa-ledger-table tbody::before{content:'';display:block;height:18px}
+    .coa-ledger-group td{padding:11px 10px;background:#e6edf6;border-bottom:1px solid #b9c8dc;color:#173b63;font-size:16px;font-weight:700}
+    .coa-ledger-group td:first-child{border-left:4px solid #173b63;color:#173b63}.coa-ledger-group td:last-child{color:#475d7a;font-weight:400}
+    .coa-ledger-table .coa-ledger-group .r-link{color:#173b63!important;font-weight:700!important;border-bottom:0!important;text-decoration:none!important}
+    .coa-ledger-row td:first-child{padding-left:24px}.coa-ledger-row td:nth-child(2){padding-left:34px}
+    .coa-ledger-table .coa-ledger-row .r-link{color:#243955!important;font-weight:500!important;border-bottom:0!important;text-decoration:none!important}
+    .coa-ledger-table .r-link:hover{text-decoration:underline!important}
+    .coa-unused{margin-left:8px;color:#94a3b8;font-size:12px}
     .coa-empty{text-align:center;padding:32px!important;color:#64748b!important}
     .coa-management{margin-top:22px;border:1px solid #d7e0eb;border-radius:7px;background:#fff}
     .coa-management>summary{padding:14px 18px;color:#294a70;font-size:13px;font-weight:650}
@@ -54,22 +60,22 @@
     .coa-edit summary{cursor:pointer;color:#0f766e;font-weight:700}
     .coa-help{margin:11px 0 0;color:#64748b;font-size:11px}
     @media(max-width:850px){.coa-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.coa-document{padding:28px 22px}}
-    @media(max-width:520px){.coa-wrap{padding:16px 12px 32px}.coa-head{align-items:flex-start;flex-direction:column}.coa-head-actions{width:100%}.coa-head-actions>.coa-btn,.coa-head-actions>.coa-range{flex:1}.coa-head-actions>.coa-range>.coa-btn{width:100%}.coa-form-grid{grid-template-columns:1fr}.coa-document{padding:22px 14px}.coa-document-head{align-items:flex-start;flex-direction:column}.coa-document-meta{text-align:left}.coa-document-head h2{font-size:27px}.coa-ledger-table col:first-child{width:86px}.coa-ledger-row td{font-size:15px}.coa-ledger-row td:first-child{padding-left:8px}}
-    @media print{body{background:#fff}.app-nav,.page-toolbar,.coa-head,.coa-alert,.coa-error,.coa-range,.coa-management{display:none!important}.coa-wrap{max-width:none;padding:0}.coa-document{border:0;padding:0;min-height:0}.coa-document-head{padding-bottom:12px}.coa-document-head h2{font-size:24pt}.coa-document-meta{font-size:10pt}.coa-ledger-group th{padding-top:16px;font-size:14pt}.coa-ledger-row td{padding:7px 6px;font-size:11pt}.coa-ledger-row td:first-child{padding-left:18px}}
+    @media(max-width:520px){.coa-wrap{padding:16px 12px 32px}.coa-head{align-items:flex-start;flex-direction:column}.coa-head-actions{width:100%}.coa-head-actions>.coa-btn,.coa-head-actions>.coa-range{flex:1}.coa-head-actions>.coa-range>.coa-btn{width:100%}.coa-form-grid{grid-template-columns:1fr}.coa-document{padding:22px 14px}.coa-document-head{align-items:flex-start;flex-direction:column}.coa-document-meta{text-align:left}.coa-document-head h2{font-size:27px}.coa-ledger-table col:first-child{width:70px}.coa-ledger-table td{padding:8px 6px}.coa-ledger-row td:first-child{padding-left:12px}.coa-ledger-row td:nth-child(2){padding-left:14px}}
+    @media print{body{background:#fff}.app-nav,.page-toolbar,.coa-head,.coa-alert,.coa-error,.coa-range,.coa-management{display:none!important}.coa-wrap{max-width:none;padding:0}.coa-document{border:0;padding:0;min-height:0}.coa-document-head{padding-bottom:12px}.coa-document-head h2{font-size:24pt}.coa-document-meta{font-size:10pt}.coa-ledger-table td{padding:4px 6px;font-size:10pt}.coa-ledger-table tr{break-inside:avoid}.coa-ledger-table tbody::before{height:8px}.coa-ledger-group{break-after:avoid}.coa-ledger-group td{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
   </style>
 </head>
 <body>
 @include('components.main-navigation')
 <main class="coa-wrap">
   <header class="coa-head">
-    <div><h1>Chart of A/C</h1><p>Enter account code range to preview the chart.</p></div>
+    <div><h1>Chart of A/C</h1><p>Every group has its own thousand, low to high. A full group continues in the next free thousand ({{ $nextGroupCode }}).</p></div>
     <div class="coa-head-actions">
       <a class="coa-btn" href="#coa-management" onclick="document.getElementById('coa-management').open = true">Add / Edit Accounts</a>
       <details class="coa-range">
         <summary class="coa-btn">Change range</summary>
         <form class="coa-range-form" method="get" action="{{ route('accounts.report','chart-of-accounts') }}">
-          <div class="coa-field"><label for="start_code">Start code</label><input id="start_code" name="start_code" type="number" min="1000" max="27999" value="{{ $startCode }}" required></div>
-          <div class="coa-field"><label for="end_code">End code</label><input id="end_code" name="end_code" type="number" min="1000" max="27999" value="{{ $endCode }}" required></div>
+          <div class="coa-field"><label for="start_code">Start code</label><input id="start_code" name="start_code" type="number" min="1000" max="{{ $lastCode }}" value="{{ $startCode }}" required></div>
+          <div class="coa-field"><label for="end_code">End code</label><input id="end_code" name="end_code" type="number" min="1000" max="{{ $lastCode }}" value="{{ $endCode }}" required></div>
           <button class="coa-btn" type="submit" name="preview" value="1">Preview</button>
         </form>
       </details>
@@ -79,27 +85,31 @@
   @if(session('success'))<div class="coa-alert" role="status">{{ session('success') }}</div>@endif
   @if($errors->any())<div class="coa-error" role="alert">{{ $errors->first() }}</div>@endif
 
-  @php($accountGroups = $accounts->groupBy(fn ($account) => $account->party?->type ? strtoupper($account->party->type).' A/C' : ($account->parent?->party_type ? ($account->parent->parent?->name ?: strtoupper($account->parent->party_type).' A/C') : ($account->parent?->name ?: $account->name))))
+  @php($accountGroups = $accounts->groupBy(fn ($account) => intdiv((int) $account->code, 1000) * 1000))
   <section class="coa-document" aria-label="Chart of accounts report">
     <header class="coa-document-head">
       <h2>Chart Of A/C</h2>
       <div class="coa-document-meta">{{ now()->format('d-M-y') }}<br>Code range: {{ $startCode }}–{{ $endCode }}</div>
     </header>
     <table class="coa-ledger-table">
-      <colgroup><col><col></colgroup>
-      <thead class="coa-visually-hidden"><tr><th>Account Code</th><th>Account Name</th></tr></thead>
-      @forelse($accountGroups as $groupTitle=>$groupAccounts)
+      <colgroup><col><col><col></colgroup>
+      <thead><tr><th>Code</th><th>Account</th><th>What it is for</th></tr></thead>
+      @forelse($accountGroups as $block=>$groupAccounts)
         <tbody>
-          <tr class="coa-ledger-group"><th colspan="2">{{ $groupTitle }}</th></tr>
+          @if((int) $groupAccounts->first()->code !== $block)
+            @php($continuedGroup = $groupAccounts->first()->parent)
+            <tr class="coa-ledger-group"><td>{{ $block }}</td><td>{{ $continuedGroup?->name }}</td><td>{{ $continuedGroup && intdiv((int) $continuedGroup->code, 1000) * 1000 !== $block ? 'Continued from '.$continuedGroup->code : $continuedGroup?->description }}</td></tr>
+          @endif
           @foreach($groupAccounts as $account)
-            <tr class="coa-ledger-row {{ $account->parent_id ? 'indented' : '' }}">
+            <tr class="{{ (int) $account->code === $block ? 'coa-ledger-group' : 'coa-ledger-row' }}">
               <td><x-ledger-link :account="$account->id" >{{ $account->code }}</x-ledger-link></td>
               <td><x-ledger-link :account="$account->id" >{{ $account->name }}</x-ledger-link></td>
+              <td>{{ $account->description ?: ($account->party ? $account->party->type.($account->party->main_party_id ? ' brokerage' : '') : ($account->profit_share_percentage !== null ? 'Partner, '.(float) $account->profit_share_percentage.'% share' : '')) }}@if(! $account->parent_id && ! $account->children_count && ! $account->journal_lines_count)<span class="coa-unused">not used yet</span>@endif</td>
             </tr>
           @endforeach
         </tbody>
       @empty
-        <tbody><tr><td class="coa-empty" colspan="2">No accounts exist in this code range.</td></tr></tbody>
+        <tbody><tr><td class="coa-empty" colspan="3">No accounts exist in this code range.</td></tr></tbody>
       @endforelse
     </table>
   </section>
@@ -111,10 +121,11 @@
       <form method="post" action="{{ route('chart-accounts.store') }}">
       @csrf
       <div class="coa-form-grid">
-        <div class="coa-field"><label for="new-code">Account code</label><input id="new-code" name="code" inputmode="numeric" pattern="[1-9][0-9]{3,4}" maxlength="5" value="{{ old('code') }}" required></div>
+        <div class="coa-field"><label for="new-code">Account code</label><input id="new-code" name="code" inputmode="numeric" pattern="[1-9][0-9]{3,4}" maxlength="5" value="{{ old('code') }}" placeholder="Automatic: {{ $nextGroupCode }}" data-next-group="{{ $nextGroupCode }}"></div>
         <div class="coa-field"><label for="new-name">Account name</label><input id="new-name" name="name" maxlength="150" value="{{ old('name') }}" required></div>
+        <div class="coa-field"><label for="new-description">What it is for (3-4 words)</label><input id="new-description" name="description" maxlength="60" value="{{ old('description') }}" placeholder="e.g. Staff pay"></div>
         <div class="coa-field"><label for="new-category">Category</label><select id="new-category" name="category" required>@foreach($categories as $key=>$label)<option value="{{ $key }}" @selected(old('category')===$key)>{{ $label }}</option>@endforeach</select></div>
-        <div class="coa-field"><label for="new-parent">Parent account</label><select id="new-parent" name="parent_id"><option value="">Top-level account</option>@foreach($parents as $parent)<option value="{{ $parent->id }}" @selected(old('parent_id')==$parent->id)>{{ $parent->code }} · {{ $parent->name }}</option>@endforeach</select></div>
+        <div class="coa-field"><label for="new-parent">Parent account</label><select id="new-parent" name="parent_id"><option value="">New group (own thousand)</option>@foreach($parents as $parent)<option value="{{ $parent->id }}" data-next="{{ $groupInfo[$parent->id]['next'] }}" data-category="{{ $parent->category }}" data-normal="{{ $parent->normal_balance }}" @selected(old('parent_id')==$parent->id)>{{ $parent->code }} · {{ $parent->name }}</option>@endforeach</select></div>
         <div class="coa-field"><label for="new-normal-balance">Normal balance</label><select id="new-normal-balance" name="normal_balance"><option value="debit">Debit</option><option value="credit">Credit</option></select></div>
         <div class="coa-field"><label for="new-role">Automatic posting role</label><select id="new-role" name="posting_role"><option value="">No automatic role</option>@foreach($postingRoles as $key=>$label)<option value="{{ $key }}" @selected(old('posting_role')===$key)>{{ $label }}</option>@endforeach</select></div>
         <div class="coa-field"><label for="new-party-type">Party control account</label><select id="new-party-type" name="party_type"><option value="">Not a party control account</option>@foreach($partyTypes as $type=>$category)<option value="{{ $type }}" @selected(old('party_type')===$type)>{{ $type }}</option>@endforeach</select></div>
@@ -128,7 +139,7 @@
       <label class="coa-inline"><input type="hidden" name="is_active" value="0"><input type="checkbox" name="is_active" value="1" checked> Active</label>
       <div class="coa-submit"><button class="coa-btn primary" type="submit">Add Account</button></div>
       </form>
-      <p class="coa-help">Parent accounts group balances but cannot receive postings. Add each partner or owner as an active leaf account and set either a profit-sharing percentage or a fixed amount. Percentages may total less than 100%; the owner keeps the remainder in Retained Earnings.</p>
+      <p class="coa-help">Leave the code empty and the next free number of the chosen parent is used. Parent accounts group balances but cannot receive postings. Add each partner or owner as an active leaf account and set either a profit-sharing percentage or a fixed amount. Percentages may total less than 100%; the owner keeps the remainder in Retained Earnings.</p>
       <h2 style="margin-top:26px">Accounts ({{ $accounts->count() }})</h2>
       <div class="coa-admin-table-wrap">
       <table class="coa-admin-table">
@@ -141,9 +152,9 @@
           @php($debit = (float) ($account->debit_total ?? 0))
           @php($credit = (float) ($account->credit_total ?? 0))
           <tr>
-            <td class="coa-code"><x-ledger-link :account="$account->id" >{{ $account->code }}</x-ledger-link></td>
-            <td><span class="coa-account-name"><x-ledger-link :account="$account->id" >{{ $account->name }}</x-ledger-link></span>@if($account->party)<span class="coa-party">{{ $account->party->type }} subledger</span>@endif @if($account->children_count)<span class="coa-party">Parent account · {{ $account->children_count }} children</span>@endif</td>
-            <td>{{ $categories[$account->category] ?? $account->category }}<span class="coa-party">{{ $categoryRanges[$account->category] ?? '' }}</span></td>
+            <td class="coa-code"><x-ledger-link :account="$account->id" >{{ $account->code }}</x-ledger-link>@isset($groupInfo[$account->id])<span class="coa-party">Codes {{ $groupInfo[$account->id]['ranges'] }}</span>@endisset</td>
+            <td><span class="coa-account-name"><x-ledger-link :account="$account->id" >{{ $account->name }}</x-ledger-link></span>@if($account->description)<span class="coa-party">{{ $account->description }}</span>@endif @if($account->party)<span class="coa-party">{{ $account->party->type }} subledger</span>@endif @if($account->children_count)<span class="coa-party">Parent account · {{ $account->children_count }} children</span>@endif</td>
+            <td>{{ $categories[$account->category] ?? $account->category }}</td>
             <td><x-ledger-link :account="$account->parent_id" >{{ $account->parent ? $account->parent->code.' · '.$account->parent->name : '—' }}</x-ledger-link></td>
             <td>{{ ucfirst($account->normal_balance) }}</td>
             <td>{{ $postingRoles[$account->posting_role] ?? ($account->party_type ? $account->party_type.' control · '.$account->party_code_start.'–'.$account->party_code_end : '—') }}@if($isPartnerAccount)<span class="coa-party">Profit share · {{ number_format((float) $account->profit_share_percentage, 2) }}%</span>@endif @if($isPartnerGroup)<span class="coa-party">Partner code range · {{ $account->subaccount_code_start }}–{{ $account->subaccount_code_end }}</span>@endif</td>
@@ -155,21 +166,28 @@
                 <summary>Edit</summary>
                 <form class="coa-edit" method="post" action="{{ route('chart-accounts.update',$account) }}">
                   @csrf @method('PUT')
+                  @if($isPartySubledger)
+                    <div class="coa-form-grid"><div class="coa-field"><label>What it is for (3-4 words)</label><input name="description" maxlength="60" value="{{ $account->description }}"></div></div>
+                    <input type="hidden" name="code" value="{{ $account->code }}">
+                    <input type="hidden" name="name" value="{{ $account->name }}">
+                  @else
                   <div class="coa-form-grid">
-                    <div class="coa-field"><label>Account code</label><input name="code" inputmode="numeric" pattern="[1-9][0-9]{3,4}" maxlength="5" value="{{ $account->code }}" required @readonly($isPartySubledger)></div>
-                    <div class="coa-field"><label>Account name</label><input name="name" maxlength="150" value="{{ $account->name }}" required @readonly($isPartySubledger)></div>
-                    <div class="coa-field"><label>Category</label><select name="category" required @disabled($isPartySubledger)>@foreach($categories as $key=>$label)<option value="{{ $key }}" @selected($account->category===$key)>{{ $label }}</option>@endforeach</select></div>
-                    <div class="coa-field"><label>Parent account</label><select name="parent_id" @disabled($isPartySubledger)><option value="">Top-level account</option>@foreach($parents as $parent)<option value="{{ $parent->id }}" @selected($account->parent_id===$parent->id)>{{ $parent->code }} · {{ $parent->name }}</option>@endforeach</select></div>
-                    <div class="coa-field"><label>Normal balance</label><select name="normal_balance" @disabled($isPartySubledger)><option value="debit" @selected($account->normal_balance==='debit')>Debit</option><option value="credit" @selected($account->normal_balance==='credit')>Credit</option></select></div>
-                    <div class="coa-field"><label>Automatic posting role</label><select name="posting_role" @disabled($isPartySubledger || $account->children_count)>@if($isPartySubledger || $account->children_count)<option value="">—</option>@else<option value="">No automatic role</option>@foreach($postingRoles as $key=>$label)<option value="{{ $key }}" @selected($account->posting_role===$key)>{{ $label }}</option>@endforeach @endif</select></div>
-                    <div class="coa-field"><label>Party control account</label><select name="party_type" @disabled($isPartySubledger || $account->posting_role)><option value="">Not a party control account</option>@foreach($partyTypes as $type=>$category)<option value="{{ $type }}" @selected($account->party_type===$type)>{{ $type }}</option>@endforeach</select></div>
-                    <div class="coa-field"><label>Party ledger range start</label><input name="party_code_start" inputmode="numeric" pattern="[1-9][0-9]{3,4}" maxlength="5" value="{{ $account->party_code_start }}" placeholder="Control accounts only" @disabled($isPartySubledger)></div>
-                    <div class="coa-field"><label>Party ledger range end</label><input name="party_code_end" inputmode="numeric" pattern="[1-9][0-9]{3,4}" maxlength="5" value="{{ $account->party_code_end }}" placeholder="Control accounts only" @disabled($isPartySubledger)></div>
+                    <div class="coa-field"><label>Account code</label><input name="code" inputmode="numeric" pattern="[1-9][0-9]{3,4}" maxlength="5" value="{{ $account->code }}" required></div>
+                    <div class="coa-field"><label>Account name</label><input name="name" maxlength="150" value="{{ $account->name }}" required></div>
+                    <div class="coa-field"><label>What it is for (3-4 words)</label><input name="description" maxlength="60" value="{{ $account->description }}"></div>
+                    <div class="coa-field"><label>Category</label><select name="category" required>@foreach($categories as $key=>$label)<option value="{{ $key }}" @selected($account->category===$key)>{{ $label }}</option>@endforeach</select></div>
+                    <div class="coa-field"><label>Parent account</label><select name="parent_id"><option value="">Group (own thousand)</option>@if($account->parent && ! $parents->contains('id', $account->parent_id))<option value="{{ $account->parent_id }}" selected>{{ $account->parent->code }} · {{ $account->parent->name }}</option>@endif @foreach($parents as $parent)<option value="{{ $parent->id }}" @selected($account->parent_id===$parent->id)>{{ $parent->code }} · {{ $parent->name }}</option>@endforeach</select></div>
+                    <div class="coa-field"><label>Normal balance</label><select name="normal_balance"><option value="debit" @selected($account->normal_balance==='debit')>Debit</option><option value="credit" @selected($account->normal_balance==='credit')>Credit</option></select></div>
+                    <div class="coa-field"><label>Automatic posting role</label><select name="posting_role" @disabled($account->children_count)>@if($account->children_count)<option value="">—</option>@else<option value="">No automatic role</option>@foreach($postingRoles as $key=>$label)<option value="{{ $key }}" @selected($account->posting_role===$key)>{{ $label }}</option>@endforeach @endif</select></div>
+                    <div class="coa-field"><label>Party control account</label><select name="party_type" @disabled($account->posting_role)><option value="">Not a party control account</option>@foreach($partyTypes as $type=>$category)<option value="{{ $type }}" @selected($account->party_type===$type)>{{ $type }}</option>@endforeach</select></div>
+                    <div class="coa-field"><label>Party ledger range start</label><input name="party_code_start" inputmode="numeric" pattern="[1-9][0-9]{3,4}" maxlength="5" value="{{ $account->party_code_start }}" placeholder="Control accounts only"></div>
+                    <div class="coa-field"><label>Party ledger range end</label><input name="party_code_end" inputmode="numeric" pattern="[1-9][0-9]{3,4}" maxlength="5" value="{{ $account->party_code_end }}" placeholder="Control accounts only"></div>
                     <div class="coa-field"><label>Partner code range start</label><input name="subaccount_code_start" inputmode="numeric" pattern="[1-9][0-9]{3,4}" maxlength="5" value="{{ $account->subaccount_code_start }}" placeholder="Partner parent only" @disabled(!$isPartnerGroup)></div>
                     <div class="coa-field"><label>Partner code range end</label><input name="subaccount_code_end" inputmode="numeric" pattern="[1-9][0-9]{3,4}" maxlength="5" value="{{ $account->subaccount_code_end }}" placeholder="Partner parent only" @disabled(!$isPartnerGroup)></div>
                     <div class="coa-field"><label>Partner profit share (%)</label><input name="profit_share_percentage" type="number" min="0" max="100" step="0.01" value="{{ $account->profit_share_percentage }}" placeholder="Partner leaf only" @disabled(!$isPartnerAccount)></div>
                     <div class="coa-field"><label>Fixed distribution amount (Rs)</label><input name="fixed_distribution_amount" type="number" min="0" step="0.01" value="{{ $account->fixed_distribution_amount }}" placeholder="Partner leaf only" @disabled(!$isPartnerAccount)></div>
                   </div>
+                  @endif
                   @if($isPartySubledger)
                     <input type="hidden" name="category" value="{{ $account->category }}">
                     <input type="hidden" name="parent_id" value="{{ $account->parent_id }}">
@@ -196,5 +214,17 @@
     </div>
   </details>
 </main>
+<script>
+(()=>{
+  const parent=document.getElementById('new-parent'),code=document.getElementById('new-code'),category=document.getElementById('new-category'),normal=document.getElementById('new-normal-balance');
+  const showNextCode=()=>{code.placeholder=`Automatic: ${parent.selectedOptions[0]?.dataset.next||code.dataset.nextGroup}`};
+  parent.addEventListener('change',()=>{
+    const group=parent.selectedOptions[0]?.dataset;
+    if(group?.category){category.value=group.category;normal.value=group.normal}
+    showNextCode();
+  });
+  showNextCode();
+})();
+</script>
 </body>
 </html>

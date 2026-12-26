@@ -19,7 +19,7 @@ class YearEndProfitDistributionTest extends TestCase
     public function test_it_closes_a_profitable_period_and_persists_the_statements(): void
     {
         $period = ['from' => '2026-01-01', 'to' => '2026-12-31'];
-        $this->createPartners([['code' => '3210', 'name' => 'Partner A', 'share' => 10], ['code' => '3211', 'name' => 'Partner B', 'share' => 0]]);
+        $this->createPartners([['code' => '22001', 'name' => 'Partner A', 'share' => 10], ['code' => '22002', 'name' => 'Partner B', 'share' => 0]]);
         $this->addJournal('cash_in_hand', 'sales_revenue', 200);
         $this->addJournal('cost_of_goods_sold', 'inventory', 50);
         $this->addJournal('operating_expenses', 'cash_in_hand', 30);
@@ -75,7 +75,7 @@ class YearEndProfitDistributionTest extends TestCase
     public function test_it_allocates_a_loss_using_the_configured_shares(): void
     {
         $period = ['from' => '2026-01-01', 'to' => '2026-12-31'];
-        $this->createPartners([['code' => '3210', 'name' => 'Partner A', 'share' => 40], ['code' => '3211', 'name' => 'Partner B', 'share' => 30]]);
+        $this->createPartners([['code' => '22001', 'name' => 'Partner A', 'share' => 40], ['code' => '22002', 'name' => 'Partner B', 'share' => 30]]);
         $this->addJournal('cash_in_hand', 'sales_revenue', 100);
         $this->addJournal('cost_of_goods_sold', 'inventory', 50);
         $this->addJournal('operating_expenses', 'cash_in_hand', 80);
@@ -107,7 +107,7 @@ class YearEndProfitDistributionTest extends TestCase
 
     public function test_it_rejects_close_when_partner_shares_exceed_one_hundred_percent(): void
     {
-        $this->createPartners([['code' => '3210', 'name' => 'Partner A', 'share' => 60], ['code' => '3211', 'name' => 'Partner B', 'share' => 50]]);
+        $this->createPartners([['code' => '22001', 'name' => 'Partner A', 'share' => 60], ['code' => '22002', 'name' => 'Partner B', 'share' => 50]]);
 
         $this->post(route('year-end.close'), ['from' => '2026-01-01', 'to' => '2026-12-31'])
             ->assertSessionHasErrors('period');
@@ -117,7 +117,7 @@ class YearEndProfitDistributionTest extends TestCase
 
     public function test_it_closes_when_partner_shares_leave_a_remainder_for_the_owner(): void
     {
-        $this->createPartners([['code' => '3210', 'name' => 'Partner A', 'share' => 60], ['code' => '3211', 'name' => 'Partner B', 'share' => 40]]);
+        $this->createPartners([['code' => '22001', 'name' => 'Partner A', 'share' => 60], ['code' => '22002', 'name' => 'Partner B', 'share' => 40]]);
 
         $this->post(route('year-end.close'), ['from' => '2026-01-01', 'to' => '2026-12-31'])
             ->assertRedirect();
@@ -127,7 +127,7 @@ class YearEndProfitDistributionTest extends TestCase
 
     public function test_it_allocates_a_fixed_partner_amount_and_retains_the_remainder_for_the_owner(): void
     {
-        $this->createPartners([['code' => '3210', 'name' => 'Partner A', 'fixed_amount' => 25]]);
+        $this->createPartners([['code' => '22001', 'name' => 'Partner A', 'fixed_amount' => 25]]);
         $this->addJournal('cash_in_hand', 'sales_revenue', 100);
         $this->addJournal('cost_of_goods_sold', 'inventory', 10);
 
@@ -168,7 +168,7 @@ class YearEndProfitDistributionTest extends TestCase
     public function test_reopening_creates_audited_reversal_and_unlocks_the_period(): void
     {
         $period = ['from' => '2026-01-01', 'to' => '2026-12-31'];
-        $this->createPartners([['code' => '3210', 'name' => 'Partner A', 'share' => 100]]);
+        $this->createPartners([['code' => '22001', 'name' => 'Partner A', 'share' => 100]]);
         $this->addJournal('cash_in_hand', 'sales_revenue', 200);
         $this->addJournal('cost_of_goods_sold', 'inventory', 50);
         $this->post(route('year-end.close'), $period)->assertRedirect();
@@ -195,7 +195,7 @@ class YearEndProfitDistributionTest extends TestCase
 
     public function test_deleting_a_transaction_inside_a_closed_period_is_rejected(): void
     {
-        $this->createPartners([['code' => '3210', 'name' => 'Partner A', 'share' => 100]]);
+        $this->createPartners([['code' => '22001', 'name' => 'Partner A', 'share' => 100]]);
         $entry = BusinessEntry::query()->create([
             'page' => 'cash-detail',
             'entry_date' => '2026-06-16',
@@ -216,7 +216,7 @@ class YearEndProfitDistributionTest extends TestCase
 
     public function test_posting_a_transaction_inside_a_closed_period_is_rejected(): void
     {
-        $this->createPartners([['code' => '3210', 'name' => 'Partner A', 'share' => 100]]);
+        $this->createPartners([['code' => '22001', 'name' => 'Partner A', 'share' => 100]]);
         $this->addJournal('cash_in_hand', 'sales_revenue', 200);
         $this->post(route('year-end.close'), ['from' => '2026-01-01', 'to' => '2026-12-31'])->assertRedirect();
         $entry = BusinessEntry::query()->create([
@@ -256,10 +256,10 @@ class YearEndProfitDistributionTest extends TestCase
 
     public function test_leaf_accounts_added_under_the_home_expense_group_are_deducted_before_distribution(): void
     {
-        $this->createPartners([['code' => '3210', 'name' => 'Partner A', 'share' => 50]]);
+        $this->createPartners([['code' => '22001', 'name' => 'Partner A', 'share' => 50]]);
         $homeRoleAccount = ChartAccount::query()->where('posting_role', 'home_expenses')->sole();
         $homeElectricity = ChartAccount::query()->create([
-            'code' => '15901',
+            'code' => '13901',
             'name' => 'Home Electricity',
             'category' => 'equity',
             'normal_balance' => 'debit',
@@ -281,7 +281,7 @@ class YearEndProfitDistributionTest extends TestCase
 
     public function test_balance_sheet_balances_with_earlier_unclosed_profit_and_tax_accounts(): void
     {
-        $this->createPartners([['code' => '3210', 'name' => 'Partner A', 'share' => 50]]);
+        $this->createPartners([['code' => '22001', 'name' => 'Partner A', 'share' => 50]]);
         $this->addJournal('cash_in_hand', 'sales_revenue', 100, '2026-01-10');
         $this->addJournal('cash_in_hand', 'output_tax', 40, '2026-01-10');
         $this->addJournal('cash_in_hand', 'sales_revenue', 60);
@@ -305,13 +305,13 @@ class YearEndProfitDistributionTest extends TestCase
     public function test_fixed_amount_partner_closing_line_uses_fixed_amount_label(): void
     {
         $this->createPartners([
-            ['code' => '3210', 'name' => 'Fixed Partner', 'fixed_amount' => 40],
-            ['code' => '3211', 'name' => 'Share Partner', 'share' => 50],
+            ['code' => '22001', 'name' => 'Fixed Partner', 'fixed_amount' => 40],
+            ['code' => '22002', 'name' => 'Share Partner', 'share' => 50],
         ]);
         $this->addJournal('cash_in_hand', 'sales_revenue', 100);
 
         $close = app(YearEndProfitDistributionService::class)->close(Carbon::parse('2026-01-01'), Carbon::parse('2026-12-31'));
-        $fixedPartner = ChartAccount::query()->where('code', '3210')->sole();
+        $fixedPartner = ChartAccount::query()->where('code', '22001')->sole();
 
         $this->assertDatabaseHas('journal_lines', [
             'journal_entry_id' => $close->close_journal_entry_id,

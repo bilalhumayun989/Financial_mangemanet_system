@@ -44,7 +44,7 @@ class ChartAccountService
                 ]);
             }
 
-            [$start, $end] = $this->configuredRange($parent);
+            $this->assertRangeConfigured($parent);
             $account = ChartAccount::query()->where('party_id', $party->id)->lockForUpdate()->first();
 
             if ($account && $account->parent_id !== $parent->id) {
@@ -59,7 +59,7 @@ class ChartAccountService
                         'account_code' => 'An assigned party ledger code cannot be changed.',
                     ]);
                 }
-                if ($account->code < $start || $account->code > $end) {
+                if (! $this->blocks()->contains($parent, $account->code)) {
                     throw ValidationException::withMessages([
                         'account_code' => 'The party ledger code is outside its configured control account range.',
                     ]);
@@ -70,8 +70,12 @@ class ChartAccountService
                 return $account->fresh();
             }
 
-            $code = $requestedCode ?? $this->nextCode($start, $end, $ledgerType);
-            if ($code < $start || $code > $end) {
+            if ($requestedCode !== null
+                && ($this->blocks()->upcomingPartyBlocks()[$parent->id] ?? null) === $this->blocks()->blockOf($requestedCode)) {
+                $this->blocks()->openBlockFor($parent, $requestedCode);
+            }
+            $code = $requestedCode ?? $this->blocks()->takeNextCode($parent);
+            if (! $this->blocks()->contains($parent, $code)) {
                 throw ValidationException::withMessages([
                     'account_code' => 'Choose a code within the configured range for '.$party->type.'.',
                 ]);
@@ -91,6 +95,7 @@ class ChartAccountService
                 'party_id' => $party->id,
                 'is_active' => true,
                 'is_system' => true,
+                'sort_order' => (int) $code,
             ]);
             $party->updateQuietly(['account_code' => $account->code]);
 
@@ -104,34 +109,26 @@ class ChartAccountService
     public function availablePartyCodes(?array $partyTypes = null): array
     {
         $partyTypes ??= ChartAccount::SELECTABLE_PARTY_TYPES;
+        $usedCodes = $this->blocks()->usedCodes();
+        $upcomingBlocks = $this->blocks()->upcomingPartyBlocks();
         $controls = ChartAccount::query()
-            ->whereNotNull('party_type')
+            ->whereIn('party_type', array_intersect($partyTypes, ChartAccount::SELECTABLE_PARTY_TYPES))
             ->where('is_active', true)
-            ->get(['party_type', 'party_code_start', 'party_code_end'])
+            ->get()
             ->keyBy('party_type');
-        $usedCodes = ChartAccount::query()->pluck('code')->flip();
         $availableCodes = [];
 
         foreach ($partyTypes as $partyType) {
-            if (! in_array($partyType, ChartAccount::SELECTABLE_PARTY_TYPES, true)) {
-                continue;
-            }
-
             $control = $controls->get($partyType);
-            if (! $control
-                || ! is_string($control->party_code_start)
-                || ! preg_match('/^[1-9][0-9]{3,4}$/', $control->party_code_start)
-                || ! is_string($control->party_code_end)
-                || ! preg_match('/^[1-9][0-9]{3,4}$/', $control->party_code_end)
-                || $control->party_code_start > $control->party_code_end) {
+            if (! $control) {
                 continue;
             }
 
-            for ($code = (int) $control->party_code_start; $code <= (int) $control->party_code_end; $code++) {
-                $formattedCode = (string) $code;
-                if (! $usedCodes->has($formattedCode)) {
-                    $availableCodes[$partyType][] = $formattedCode;
-                }
+            $codes = isset($upcomingBlocks[$control->id])
+                ? array_map('strval', range($upcomingBlocks[$control->id] + 1, $upcomingBlocks[$control->id] + 999))
+                : $this->blocks()->freeCodes($control, $usedCodes);
+            if ($codes !== []) {
+                $availableCodes[$partyType] = $codes;
             }
         }
 
@@ -144,12 +141,17 @@ class ChartAccountService
             return null;
         }
 
-        return ChartAccount::query()
+        $controls = ChartAccount::query()
             ->whereIn('party_type', ChartAccount::SELECTABLE_PARTY_TYPES)
             ->where('is_active', true)
-            ->where('party_code_start', '<=', $code)
-            ->where('party_code_end', '>=', $code)
-            ->value('party_type');
+            ->get();
+        $control = $controls->first(fn (ChartAccount $control): bool => $this->blocks()->contains($control, $code));
+        if (! $control) {
+            $controlId = array_search($this->blocks()->blockOf($code), $this->blocks()->upcomingPartyBlocks(), true);
+            $control = $controlId === false ? null : $controls->firstWhere('id', $controlId);
+        }
+
+        return $control?->party_type;
     }
 
     /**
@@ -157,6 +159,7 @@ class ChartAccountService
      */
     public function activePartyQuery(): Builder
     {
+        $controls = ChartAccount::query()->whereNotNull('party_type')->where('is_active', true)->get();
         $activeAccountPartyIds = ChartAccount::query()
             ->select('chart_accounts.party_id')
             ->join('chart_accounts as party_controls', 'party_controls.id', '=', 'chart_accounts.parent_id')
@@ -171,8 +174,16 @@ class ChartAccountService
                         ->where('parties.type', 'Broker')
                         ->where('party_controls.party_type', ChartAccount::BROKERAGE_LEDGER));
             })
-            ->whereColumn('chart_accounts.code', '>=', 'party_controls.party_code_start')
-            ->whereColumn('chart_accounts.code', '<=', 'party_controls.party_code_end')
+            ->where(function ($query) use ($controls): void {
+                $query->whereRaw('1 = 0');
+                foreach ($controls as $control) {
+                    foreach ($this->blocks()->rangesOf($control) as $range) {
+                        $query->orWhere(fn ($inRange) => $inRange
+                            ->where('chart_accounts.parent_id', $control->id)
+                            ->whereRaw('chart_accounts.code + 0 BETWEEN ? AND ?', $range));
+                    }
+                }
+            })
             ->whereNotExists(function ($query): void {
                 $query->selectRaw('1')
                     ->from('chart_accounts as party_children')
@@ -182,39 +193,18 @@ class ChartAccountService
         return Party::query()->whereIn('id', $activeAccountPartyIds);
     }
 
-    /**
-     * @return array{0: string, 1: string}
-     */
-    private function configuredRange(ChartAccount $parent): array
+    private function assertRangeConfigured(ChartAccount $parent): void
     {
-        $start = $parent->party_code_start;
-        $end = $parent->party_code_end;
-        if (! is_string($start) || ! preg_match('/^[1-9][0-9]{3,4}$/', $start)
-            || ! is_string($end) || ! preg_match('/^[1-9][0-9]{3,4}$/', $end)
-            || $start > $end) {
+        if ($this->blocks()->rangesOf($parent) === []) {
             throw ValidationException::withMessages([
                 'account_code' => 'Configure a valid account range for '.$parent->party_type.' contacts.',
             ]);
         }
-
-        return [$start, $end];
     }
 
-    private function nextCode(string $start, string $end, string $partyType): string
+    private function blocks(): AccountCodeBlocks
     {
-        $lastUsedCode = ChartAccount::query()
-            ->whereBetween('code', [$start, $end])
-            ->lockForUpdate()
-            ->max('code');
-        $nextCode = max((int) $start, (int) ($lastUsedCode ?? ((int) $start - 1)) + 1);
-
-        if ($nextCode > (int) $end) {
-            throw ValidationException::withMessages([
-                'type' => 'Range full for '.$partyType,
-            ]);
-        }
-
-        return (string) $nextCode;
+        return app(AccountCodeBlocks::class);
     }
 
     /**
@@ -294,9 +284,8 @@ class ChartAccountService
                 'party_id' => 'The selected party account is not under its configured control account.',
             ]);
         }
-        [$start, $end] = $this->configuredRange($parent);
 
-        if (! $account->is_active || $account->children_count > 0 || $account->code < $start || $account->code > $end) {
+        if (! $account->is_active || $account->children_count > 0 || ! $this->blocks()->contains($parent, $account->code)) {
             throw ValidationException::withMessages([
                 'party_id' => 'The selected party account is inactive or is not a posting-level account.',
             ]);

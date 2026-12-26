@@ -55,7 +55,7 @@ Optional `.env` setting:
 |---|---|
 | `SALE_DO_OVERRIDE_PIN=1234` | PIN that lets you confirm a D.O. even when the buyer is over their credit limit. Leave empty to never allow overrides. |
 
-> **After pulling the latest code, run `php artisan migrate`.** Two newer migrations move brokerage accounts under **26000 Brokery Khata** and tidy the equity groups.
+> **After pulling the latest code, run `php artisan migrate`.** The newest one renumbers the Chart of Accounts into thousands (section 8); the chart page needs it.
 
 ---
 
@@ -105,7 +105,7 @@ What each action changes, and every page or report where you will then see it.
 |---|---|---|---|
 | **Add a party** | Parties page, or the **+** in any Buyer / Supplier / Broker box | Party + its own ledger account (code from its type's range). An opening balance becomes a journal. | Party boxes on every entry page, Chart of A/C, Main Ledger, Trial Balance, Ledger Summary, Account Index |
 | **Change a party's opening balance** | Parties page | Its opening-balance journal is updated (or removed at 0) | Main Ledger opening line, Trial Balance, Balance Sheet |
-| **Set as Broker** / type **`b.ali`** | Parties page or any Broker box | Separate brokerage account **B.Ali** under 26000 Brokery Khata | Broker boxes, Monthly Brokerage broker list, Ali's Main Ledger (shown together with Ali), Trial Balance |
+| **Set as Broker** / type **`b.ali`** | Parties page or any Broker box | Separate brokerage account **B.Ali** under 20000 Brokery Khata | Broker boxes, Monthly Brokerage broker list, Ali's Main Ledger (shown together with Ali), Trial Balance |
 | **Delete a party** | Parties page | Deleted if unused; otherwise **deactivated** (ledger kept, no new postings) | Disappears from party boxes |
 | **Add / rename a yarn quality** | Yarn Quality / SKU page, or by typing a new quality in any entry page | One SKU per quality. Renaming updates every saved entry with that SKU. | Yarn boxes everywhere, Stock Report, Daily Sale / Purchase Paper filters |
 | **Save a Sale Contract** | Sale Contract | Contract with *remaining bags*, the broker and the brokerage rate | Sale Voucher → Contract box, Contract Ledger (issued / remaining), Monthly Brokerage (rate and broker come from here) |
@@ -325,7 +325,7 @@ One place for **Buyers, Suppliers and Brokers**. The account code you pick decid
 | **Save Party / Update Party** | Saves. Creates the party's ledger account automatically. An **opening balance** is posted as a journal (Buyer: positive = they owe you; Supplier / Broker: positive = you owe them), so it shows in the ledger and trial balance. Changing it later updates that journal. |
 | **New** | Clears the form. |
 | **Delete** | Deletes a party with no history. A party with history is **deactivated** instead, so its ledger is kept. |
-| **Set as Broker** | Gives the party a **separate brokerage account** named **B.&lt;name&gt;** (e.g. *B.Ali*) under **26000 Brokery Khata** (codes 26001–26999). Ali keeps his normal account too. |
+| **Set as Broker** | Gives the party a **separate brokerage account** named **B.&lt;name&gt;** (e.g. *B.Ali*) under **20000 Brokery Khata** (codes from 20001). Ali keeps his normal account too. |
 | **Main Ledger** link | Ali's ledger (main account + brokerage account together). |
 | **Brokerage Ledger** link | Only B.Ali's brokerage account. |
 | **Trial Balance** link | Trial balance filtered to this party's accounts. |
@@ -335,7 +335,7 @@ One place for **Buyers, Suppliers and Brokers**. The account code you pick decid
 
 - **Buyer / Supplier box**: the popup shows the name (editable) and an **A/C Code** list of the free codes in that type's range. Pick one and press **Add Party**.
 - **Broker box**: the code is **assigned automatically**, nothing to pick.
-- **Broker box with `b.ali`**: the popup opens **B.Ali**, the brokerage account of the existing party Ali (code from 26001–26999). Pressing Enter on `b.ali` does the same without the popup.
+- **Broker box with `b.ali`**: the popup opens **B.Ali**, the brokerage account of the existing party Ali (code from 20001). Pressing Enter on `b.ali` does the same without the popup.
 - The new party is selected in the box straight away.
 
 **`b.` shortcut**: type **`b.ali`** in the Name field and press Enter/Save. This opens **B.Ali**, the brokerage account of the existing party *Ali*. No code needs choosing. If no party called Ali exists, or two parties share that name, you get a clear message and nothing is created.
@@ -346,22 +346,38 @@ One place for **Buyers, Suppliers and Brokers**. The account code you pick decid
 
 Main Reports → Chart of A/C (Alt+O).
 
-- **Preview**: enter a code range and preview / print the chart.
-- **Add Account / Update**: code, name, category, normal balance, parent, and optionally:
-  - **Party type + code range**: makes the account a *control account* for Buyers, Suppliers, Brokers or **Brokerage** (B.&lt;name&gt; accounts). New parties get codes from that range.
-  - **Posting role**: tells the system which account to use automatically (Cash in Hand, Sales Revenue, Inventory, Brokerage Expense, Home Expenses, Retained Earnings, Trading A/C, etc.).
-  - **Partner settings**: profit-share % or fixed amount for partner accounts under *Partner Current Accounts* (used at year end).
-- Only **leaf** (bottom-level, active) accounts receive postings; group accounts only total their children.
-- Every dropdown here (category, parent, posting role, party type) is searchable: type to filter.
+The chart is one list from the lowest code to the highest: **Code, Account, What it is for** (a 3-4 word explanation).
 
-Control accounts in the current chart:
+### How the numbers work
+
+- Every **group** has its own full thousand: 9000 Cash & Bank, 15000 Sales, 18000 Office expenses.
+- Accounts inside a group count up from there: 9001 Cash in Hand, 9002 Cash at Bank, 9003 Cheques on Hand.
+- One group holds **999 accounts** (18001–18999).
+- **When a group is full, it continues by itself** in the next free thousand after the whole chart. Example: the chart ends at 22000 and Buyers (17001–17999) are full, so the next buyer gets **23001**, then 23002, and so on. They are still Buyers under 17000 and total together. The chart shows them under **23000, "Continued from 17000"**.
+- If a second group also fills up, it gets the thousand after that (24000). Two groups never share a thousand.
+- A used number is never given to another account.
+
+### Buttons and fields
+
+- **Change range**: enter a start and end code to preview / print a part of the chart.
+- **Add Account**: choose the parent and the category, normal balance and next free code are filled for you. Leave the code empty to use that number. With no parent, a new group is made on the next free thousand. A code outside its group is refused, and the message shows the next free one.
+- **What it is for**: the 3-4 word explanation shown beside the name.
+- **Party type + code range**: makes the group hold Buyers, Suppliers, Brokers or **Brokerage** (B.&lt;name&gt; accounts). Party accounts are created from Add Party, not here.
+- **Posting role**: tells the system which account to use automatically (Cash in Hand, Sales Revenue, Inventory, Brokerage Expense, Home Expenses, Retained Earnings, Trading A/C, etc.).
+- **Partner settings**: profit-share % or fixed amount for partner accounts under *22000 Partner Current Accounts* (used at year end).
+- Only **leaf** (bottom-level, active) accounts receive postings; group accounts only total their children. A group that already has entries posted directly to it cannot get accounts under it.
+- Every dropdown here is searchable: type to filter.
+
+There is **one sales account**, 15001 Sales Revenue under 15000 Sales. Every sale voucher posts there.
+
+### Groups that hold parties
 
 | Code | Name | Holds |
 |---|---|---|
-| 1130 (under 23000) | Accounts Receivable | Buyers (23001–23999) |
-| 2110 (under 6000) | Accounts Payable | Suppliers (6001–6999) |
-| 2150 (under 5000) | Broker Commission Payable | Brokers (5001–5999) |
-| 26000 | Brokery Khata (Total) | Brokerage accounts B.&lt;name&gt; (26001–26999) |
+| 5000 | Brokers | Outside brokers (from 5001) |
+| 6000 | Suppliers | All suppliers, cotton and PC mills (from 6001) |
+| 17000 | Other Receivable (Suspense A/C) | Buyers (from 17001) |
+| 20000 | Brokery Khata (Total) | Brokerage accounts B.&lt;name&gt; (from 20001) |
 
 ---
 
@@ -487,7 +503,7 @@ Accounts → Journal Voucher (Alt+7). For adjustments that are not cash, purchas
 
 **Fields**: Date\*, Reference, Narration\*, **Debit Account\***, **Credit Account\***, Amount\*, Notes.
 
-- **Debit / Credit Account** are search boxes: type a code (`1110`) or a name (`sales rev`), pick with ↑/↓ + Enter or click. Party ledgers are in the list too (e.g. `23013 · Ahmad`). Text that is not an account is refused, and both sides cannot be the same account.
+- **Debit / Credit Account** are search boxes: type a code (`9001`) or a name (`sales rev`), pick with ↑/↓ + Enter or click. Party ledgers are in the list too (e.g. `17013 · Ahmad`). Text that is not an account is refused, and both sides cannot be the same account.
 - A JV has **no party, quantity or yarn fields**: it only moves the amount from the credit account to the debit account.
 
 | Button | What it does |

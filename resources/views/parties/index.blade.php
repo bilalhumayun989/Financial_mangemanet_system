@@ -251,7 +251,7 @@ function syncBrokerageShortcut(){
   const match=!selectedParty&&/^\s*b\.\s*(\S.*)$/i.exec(nameInput.value);
   accountCode.required=!match;
   accountCode.disabled=Boolean(match)||Boolean(selectedParty);
-  if(match){brokerageHint.textContent=`Saving opens the brokerage account B.${match[1].trim()} for party "${match[1].trim()}" — its code is assigned automatically from Brokery Khata (26001-26999).`;brokerageHint.style.color='#0f766e'}
+  if(match){brokerageHint.textContent=`Saving opens the brokerage account B.${match[1].trim()} for party "${match[1].trim()}" — its code is assigned automatically from Brokery Khata.`;brokerageHint.style.color='#0f766e'}
   else{brokerageHint.innerHTML=brokerageHintText;brokerageHint.style.color='#64748b'}
 }
 nameInput.addEventListener('input',syncBrokerageShortcut);
