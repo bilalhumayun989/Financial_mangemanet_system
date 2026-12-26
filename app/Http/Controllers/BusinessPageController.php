@@ -20,7 +20,8 @@ use Illuminate\View\View;
 class BusinessPageController extends Controller
 {
     /**
-     * Trade pages where bags are counted in whole numbers and money has at most two decimals.
+     * Trade pages where bags are required (at least 1) and the rate has at most two decimals.
+     * Bags are whole numbers on every page.
      */
     private const WHOLE_BAG_PAGES = ['purchase-contract', 'sale-contract', 'sale-voucher', 'delivery-order', 'purchase-voucher'];
 
@@ -285,7 +286,7 @@ class BusinessPageController extends Controller
         $page = $request->route('page');
         $partyRequired = in_array($page, ['sale-voucher', 'delivery-order', 'purchase-contract', 'sale-contract'], true);
         $isTradePage = in_array($page, self::WHOLE_BAG_PAGES, true);
-        if ($isTradePage && preg_match('/^\s*(\d+)(?:\.0*)?\s*$/', (string) $request->input('quantity'), $wholeBags)) {
+        if (preg_match('/^\s*(\d+)(?:\.0*)?\s*$/', (string) $request->input('quantity'), $wholeBags)) {
             $request->merge(['quantity' => $wholeBags[1]]);
         }
         $data = $request->validate([
@@ -295,7 +296,7 @@ class BusinessPageController extends Controller
             'description' => [in_array($page, ['sale-voucher', 'purchase-voucher'], true) ? 'nullable' : 'required', 'string', 'max:200'], 'yarn_type' => ['nullable', 'string', 'max:100'],
             'quantity' => $isTradePage
                 ? ['required', 'integer', 'min:1']
-                : [in_array($effect, ['goods_in', 'goods_out', 'bags_in', 'bags_out'], true) ? 'required' : 'nullable', 'numeric', 'min:0'],
+                : [in_array($effect, ['goods_in', 'goods_out', 'bags_in', 'bags_out'], true) ? 'required' : 'nullable', 'integer', 'min:0'],
             'unit_price' => $isTradePage
                 ? ['required', 'numeric', 'min:0', 'decimal:0,2']
                 : ['nullable', 'numeric', 'min:0'], 'amount' => [in_array($request->route('page'), ['journal-voucher', 'home-expenses'], true) ? 'required' : 'nullable', 'numeric', in_array($request->route('page'), ['journal-voucher', 'home-expenses'], true) ? 'gt:0' : 'min:0', 'decimal:0,2'], 'lifted' => ['nullable', 'boolean'], 'notes' => ['nullable', 'string', 'max:2000'],

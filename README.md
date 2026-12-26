@@ -116,7 +116,7 @@ F7 / F8 work on: Sale Contract, Sale Voucher, Purchase Contract, Purchase Vouche
 
 **Number fields**
 
-- **Bags / quantity** on contracts and vouchers: whole numbers only (10, not 10.5).
+- **Bags / quantity** on every page: whole numbers only (10, not 10.5). The `.` key is blocked in bag fields and the server rejects decimals too.
 - **Money** (rate, amount, brokerage, tax %): at most **2 decimals**. Typing `12.345` becomes `12.34`.
 - **Mouse wheel** never changes a number field: scrolling the page over a focused number field leaves its value alone.
 

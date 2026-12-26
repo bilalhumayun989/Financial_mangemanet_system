@@ -990,6 +990,22 @@ class VoucherNumberGenerationTest extends TestCase
         $this->assertDatabaseMissing('journal_entries', ['source_business_entry_id' => $second->id]);
     }
 
+    public function test_bags_are_whole_numbers_on_every_entry_page(): void
+    {
+        $this->post(route('business.store', 'stock-inventory'), [
+            'entry_date' => '2026-12-18', 'description' => 'Stock count', 'quantity' => '4.5',
+        ])->assertSessionHasErrors('quantity');
+
+        $this->post(route('business.store', 'stock-inventory'), [
+            'entry_date' => '2026-12-18', 'description' => 'Stock count', 'quantity' => '4.000',
+        ])->assertSessionHasNoErrors();
+        $this->assertSame('4.000', BusinessEntry::query()->where('page', 'stock-inventory')->sole()->quantity);
+
+        $this->get(route('business.page', 'stock-inventory'))
+            ->assertOk()
+            ->assertSee('id="quantity" name="quantity" type="number" step="1" min="0" inputmode="numeric" data-whole-number', false);
+    }
+
     public function test_purchase_voucher_description_defaults_to_the_yarn_quality(): void
     {
         $supplier = Party::create(['type' => 'Supplier', 'name' => 'No Description Supplier']);
