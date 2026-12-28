@@ -63,7 +63,7 @@ class DatabaseSeeder extends Seeder
                     'description'=>$quality[1].' supplier invoice','yarn_type'=>$quality[1],'quality_code'=>$quality[0],
                     'quantity'=>$qty,'unit_price'=>$rate,'amount'=>$amount,'sales_tax'=>0,'tax_percent'=>0,
                     'inventory_number'=>'INV-'.str_pad((string)(4200+$i),5,'0',STR_PAD_LEFT),
-                    'invoice_name'=>$supplier->name,'remarks'=>'Seeded supplier invoice with receiving record.','posted'=>true,
+                    'invoice_name'=>$supplier->name,'invoice_party_id'=>$supplier->id,'remarks'=>'Seeded supplier invoice with receiving record.','posted'=>true,
                 ]);
             }
 

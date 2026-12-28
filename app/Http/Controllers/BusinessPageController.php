@@ -86,12 +86,24 @@ class BusinessPageController extends Controller
                 ->where('party_id', $contract->party_id)
                 ->where('quality_code', $contract->quality_code)
                 ->where('yarn_type', $contract->yarn_type)
-                ->whereNotNull('confirmed_at')
-                ->get();
-            $issued = $dispatches->unique(fn ($entry) => $entry->delivery_order_number ?: $entry->reference ?: 'entry:'.$entry->id)->sum('quantity');
+                ->get()
+                ->sortByDesc(fn ($entry) => $entry->confirmed_at !== null)
+                ->unique(fn ($entry) => $entry->delivery_order_number ?: $entry->reference ?: 'entry:'.$entry->id);
+            $issued = $dispatches->whereNotNull('confirmed_at')->sum('quantity');
             $contract->setAttribute('issued_quantity', (float) $issued);
+            $contract->setAttribute('waiting_quantity', (float) $dispatches->whereNull('confirmed_at')->sum('quantity'));
             $contract->setAttribute('remaining_quantity', max(0, (float) $contract->quantity - (float) $issued));
         });
+        if ($page === 'sale-contract') {
+            $entries->each(function (BusinessEntry $entry) use ($saleContracts): void {
+                $contract = $saleContracts->find($entry->id);
+                $entry->setAttribute('issued_quantity', $contract?->issued_quantity);
+                $entry->setAttribute('remaining_quantity', $contract?->remaining_quantity);
+            });
+        }
+        $receivedByContract = $page === 'purchase-voucher'
+            ? $entries->whereNotNull('contract_number')->groupBy('contract_number')->map(fn ($vouchers): float => (float) $vouchers->sum('quantity'))
+            : collect();
         $purchaseContracts = $page === 'purchase-voucher'
             ? BusinessEntry::where('page', 'purchase-contract')->with(['party', 'broker'])->orderByDesc('entry_date')->get()
             : collect();
@@ -111,6 +123,8 @@ class BusinessPageController extends Controller
             'unit_price' => (float) $contract->unit_price,
             'description' => $contract->description,
             'remaining' => (float) $contract->remaining_quantity,
+            'done' => (float) $contract->issued_quantity,
+            'waiting' => (float) $contract->waiting_quantity,
         ])->values();
         $purchaseContractOptions = $purchaseContracts->map(fn ($contract) => [
             'number' => $contract->reference,
@@ -123,6 +137,7 @@ class BusinessPageController extends Controller
             'yarn_type' => $contract->yarn_type,
             'quality_code' => $contract->quality_code,
             'quantity' => (float) $contract->quantity,
+            'done' => (float) $receivedByContract->get($contract->reference, 0),
             'unit_price' => (float) $contract->unit_price,
             'amount' => (float) $contract->amount,
             'notes' => $contract->notes,
@@ -134,7 +149,9 @@ class BusinessPageController extends Controller
             ? $this->nextDeliveryOrderNumber()
             : null;
         $yarnQualities = YarnQuality::query()->where('is_active', true)->orderBy('name')->get(['sku', 'name']);
-        $invoiceFirms = in_array($page, ['purchase-voucher', 'sale-voucher'], true) ? BusinessEntry::invoiceFirms() : collect();
+        $invoiceParties = in_array($page, ['purchase-voucher', 'sale-voucher'], true)
+            ? $availableParties->whereIn('type', ['Buyer', 'Supplier'])->map(fn (Party $party) => ['id' => $party->id, 'code' => $party->account_code, 'name' => $party->name, 'type' => $party->type])->values()
+            : collect();
 
         $postingAccounts = $page === 'journal-voucher'
             ? ChartAccount::query()->where('is_active', true)->whereNull('party_type')->whereDoesntHave('children')
@@ -142,7 +159,7 @@ class BusinessPageController extends Controller
                 ->orderByCode()->get()
             : collect();
 
-        return view('business.page', ['pageKey' => $page, 'title' => $config[0], 'group' => $config[1], 'effect' => $config[3], 'shortcut' => $config[2], 'entries' => $entries, 'parties' => $parties, 'brokers' => $availableParties->where('type', 'Broker')->values(), 'buyers' => $availableParties->where('type', 'Buyer')->values(), 'suppliers' => $availableParties->where('type', 'Supplier')->values(), 'availablePartyCodes' => $availablePartyCodes, 'saleContracts' => $saleContracts, 'saleContractOptions' => $saleContractOptions, 'purchaseContracts' => $purchaseContracts, 'purchaseContractOptions' => $purchaseContractOptions, 'cashVouchers' => $cashVouchers, 'totals' => $totals, 'suggestedVoucherNumber' => $suggestedVoucherNumber, 'suggestedDeliveryOrderNumber' => $suggestedDeliveryOrderNumber, 'postingAccounts' => $postingAccounts, 'yarnQualities' => $yarnQualities, 'invoiceFirms' => $invoiceFirms]);
+        return view('business.page', ['pageKey' => $page, 'title' => $config[0], 'group' => $config[1], 'effect' => $config[3], 'shortcut' => $config[2], 'entries' => $entries, 'parties' => $parties, 'brokers' => $availableParties->where('type', 'Broker')->values(), 'buyers' => $availableParties->where('type', 'Buyer')->values(), 'suppliers' => $availableParties->where('type', 'Supplier')->values(), 'availablePartyCodes' => $availablePartyCodes, 'saleContracts' => $saleContracts, 'saleContractOptions' => $saleContractOptions, 'purchaseContracts' => $purchaseContracts, 'purchaseContractOptions' => $purchaseContractOptions, 'cashVouchers' => $cashVouchers, 'totals' => $totals, 'suggestedVoucherNumber' => $suggestedVoucherNumber, 'suggestedDeliveryOrderNumber' => $suggestedDeliveryOrderNumber, 'postingAccounts' => $postingAccounts, 'yarnQualities' => $yarnQualities, 'invoiceParties' => $invoiceParties]);
     }
 
     public function store(Request $request, string $page, JournalPostingService $posting, ChartAccountService $accounts, YarnQualityCatalog $qualities): RedirectResponse
@@ -295,6 +312,7 @@ class BusinessPageController extends Controller
         if (preg_match('/^\s*(\d+)(?:\.0*)?\s*$/', (string) $request->input('quantity'), $wholeBags)) {
             $request->merge(['quantity' => $wholeBags[1]]);
         }
+        $this->useInvoicePartyNames($request, $page);
         $data = $request->validate([
             'entry_date' => ['required', 'date'], 'reference' => $referenceRules,
             'party_id' => [$partyRequired ? 'required' : 'nullable', Rule::exists('parties', 'id')->when(in_array($page, ['sale-voucher', 'delivery-order', 'sale-contract'], true), fn ($rule) => $rule->where('type', 'Buyer'))->when(in_array($page, ['purchase-voucher', 'purchase-contract'], true), fn ($rule) => $rule->where('type', 'Supplier'))],
@@ -313,6 +331,8 @@ class BusinessPageController extends Controller
             'quality_code' => ['nullable', 'regex:/^\d{4}$/'], 'line_narration' => ['nullable', 'string', 'max:200'],
             'tax_percent' => ['nullable', 'numeric', 'min:0', 'max:100', 'decimal:0,2'], 'tax_rate' => ['nullable', 'numeric', 'min:0'], 'sales_tax' => ['nullable', 'numeric', 'min:0'],
             'commission_account' => ['nullable', 'string', 'max:100'], 'commission_pb' => ['nullable', 'string', 'max:100'], 'invoice_name' => ['nullable', 'string', 'max:150'], 'sold_to' => ['nullable', 'string', 'max:150'],
+            'invoice_party_id' => ['nullable', 'integer', Rule::exists('parties', 'id')->whereIn('type', ['Buyer', 'Supplier'])],
+            'sold_to_party_id' => ['nullable', 'integer', Rule::exists('parties', 'id')->whereIn('type', ['Buyer', 'Supplier'])],
             'invoice_sold' => ['nullable', 'boolean'], 'invoice_rate_percent' => ['nullable', 'numeric', 'min:0', 'max:100'], 'it_amount' => ['nullable', 'numeric', 'min:0'], 'it_received_amount' => ['nullable', 'numeric', 'min:0'], 'freight' => ['nullable', 'boolean'],
             'invoice_rate' => ['nullable', 'numeric', 'min:0'], 'invoice_received_amount' => ['nullable', 'numeric', 'min:0'], 'invoice_sale_date' => ['nullable', 'date'], 'remarks' => ['nullable', 'string', 'max:2000'], 'bilty_amount' => ['nullable', 'numeric', 'min:0'],
             'delivery_schedule' => ['nullable', 'string', 'max:5000'], 'brokerage' => ['nullable', 'numeric', 'min:0', 'decimal:0,2'],
@@ -342,6 +362,37 @@ class BusinessPageController extends Controller
         }
 
         return $data;
+    }
+
+    /**
+     * Invoice Name and Sold To on a voucher are parties. A chosen party gives its saved name; a name
+     * sent alone is linked when exactly one buyer or supplier has it, and otherwise stays as text.
+     */
+    private function useInvoicePartyNames(Request $request, string $page): void
+    {
+        foreach (['invoice_name' => 'invoice_party_id', 'sold_to' => 'sold_to_party_id'] as $nameField => $idField) {
+            if (! in_array($page, ['purchase-voucher', 'sale-voucher'], true)) {
+                $request->merge([$idField => null]);
+
+                continue;
+            }
+
+            $parties = Party::query()->whereIn('type', ['Buyer', 'Supplier']);
+            if ($request->filled($idField)) {
+                $party = $parties->find($request->integer($idField));
+            } else {
+                $name = $request->input($nameField);
+                $matches = is_string($name) && trim($name) !== ''
+                    ? $parties->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim($name))])->limit(2)->get()
+                    : collect();
+                $party = $matches->count() === 1 ? $matches->first() : null;
+            }
+            if ($party) {
+                $request->merge([$idField => $party->id, $nameField => $party->name]);
+            } elseif ($request->has($nameField) && ! $request->filled($idField)) {
+                $request->merge([$idField => null]);
+            }
+        }
     }
 
     private function applyPurchaseContract(array $data, string $page): array

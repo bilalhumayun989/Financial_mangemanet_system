@@ -441,7 +441,13 @@ class AccountsReportController extends Controller
             };
             [$openingBalance, $ledgerEntries] = $this->journalLedger($ledgerAccounts, $from, $to, $report === 'selected-ledger-cash-flow');
 
+            $invoicePartyId = $selectedParty?->id ?? $selectedAccount?->party_id;
+            $invoiceEntries = $invoicePartyId && $report === 'selected-ledger'
+                ? $this->invoicesNamingParty($invoicePartyId, $from, $to)
+                : collect();
+
             return view('reports.selected-ledger', [
+                'invoiceEntries' => $invoiceEntries,
                 'reportKey' => $report, 'title' => self::REPORTS[$report], 'parties' => $parties,
                 'selectedParty' => $selectedParty, 'from' => $from, 'to' => $to, 'ledgerEntries' => $ledgerEntries,
                 'selectedAccount' => $selectedAccount,
@@ -646,6 +652,25 @@ class AccountsReportController extends Controller
         }
 
         return $accounts;
+    }
+
+    /**
+     * Posted purchases and confirmed sales whose Invoice Name or Sold To is this party while another
+     * party owes the amount. Shown under the ledger for reference; they never change its balance.
+     *
+     * @return Collection<int, BusinessEntry>
+     */
+    private function invoicesNamingParty(int $partyId, ?CarbonInterface $from, ?CarbonInterface $to): Collection
+    {
+        return BusinessEntry::query()
+            ->where(fn ($query) => $query->where('invoice_party_id', $partyId)->orWhere('sold_to_party_id', $partyId))
+            ->where(fn ($query) => $query->whereNull('party_id')->orWhere('party_id', '!=', $partyId))
+            ->where(fn ($query) => $query
+                ->where(fn ($purchase) => $purchase->where('page', 'purchase-voucher')->where('posted', true))
+                ->orWhere(fn ($sale) => $sale->whereIn('page', ['sale-voucher', 'delivery-order'])->whereNotNull('confirmed_at')))
+            ->when($from, fn ($query) => $query->whereDate('entry_date', '>=', $from->toDateString()))
+            ->when($to, fn ($query) => $query->whereDate('entry_date', '<=', $to->toDateString()))
+            ->with('party')->orderBy('entry_date')->orderBy('id')->get();
     }
 
     /**

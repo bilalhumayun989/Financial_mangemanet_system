@@ -10,7 +10,7 @@ use Illuminate\Support\Collection;
 
 class BusinessEntry extends Model
 {
-    protected $fillable = ['page', 'entry_date', 'reference', 'party_id', 'broker_id', 'entry_type', 'description', 'yarn_type', 'quantity', 'unit_price', 'amount', 'lifted', 'posted', 'notes', 'voucher_number', 'contract_number', 'delivery_order_number', 'due_date', 'booking_ref', 'inventory_number', 'quality_code', 'line_narration', 'tax_percent', 'tax_rate', 'sales_tax', 'commission_account', 'commission_pb', 'invoice_name', 'sold_to', 'invoice_sold', 'invoice_rate_percent', 'it_amount', 'it_received_amount', 'freight', 'invoice_rate', 'invoice_received_amount', 'invoice_sale_date', 'remarks', 'bilty_amount', 'delivery_schedule', 'brokerage', 'payment_terms', 'payment_method', 'cheque_number', 'confirmed_at', 'confirmation_override', 'confirmation_warning', 'debit_account_id', 'credit_account_id'];
+    protected $fillable = ['page', 'entry_date', 'reference', 'party_id', 'broker_id', 'entry_type', 'description', 'yarn_type', 'quantity', 'unit_price', 'amount', 'lifted', 'posted', 'notes', 'voucher_number', 'contract_number', 'delivery_order_number', 'due_date', 'booking_ref', 'inventory_number', 'quality_code', 'line_narration', 'tax_percent', 'tax_rate', 'sales_tax', 'commission_account', 'commission_pb', 'invoice_name', 'invoice_party_id', 'sold_to', 'sold_to_party_id', 'invoice_sold', 'invoice_rate_percent', 'it_amount', 'it_received_amount', 'freight', 'invoice_rate', 'invoice_received_amount', 'invoice_sale_date', 'remarks', 'bilty_amount', 'delivery_schedule', 'brokerage', 'payment_terms', 'payment_method', 'cheque_number', 'confirmed_at', 'confirmation_override', 'confirmation_warning', 'debit_account_id', 'credit_account_id'];
 
     protected function casts(): array
     {
@@ -42,6 +42,22 @@ class BusinessEntry extends Model
     public function broker(): BelongsTo
     {
         return $this->belongsTo(Party::class, 'broker_id');
+    }
+
+    /**
+     * The party whose name is on the invoice. It is a reference only: the amount is owed by `party`.
+     */
+    public function invoiceParty(): BelongsTo
+    {
+        return $this->belongsTo(Party::class, 'invoice_party_id');
+    }
+
+    /**
+     * The party the invoice is sold to. A reference only, like invoiceParty().
+     */
+    public function soldToParty(): BelongsTo
+    {
+        return $this->belongsTo(Party::class, 'sold_to_party_id');
     }
 
     public function journalEntry(): HasOne

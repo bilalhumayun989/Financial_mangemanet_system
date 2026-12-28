@@ -88,10 +88,54 @@ class VoucherBrokerTaxAndReportsTest extends TestCase
             $this->get(route('accounts.report', ['report' => 'purchase-paper', 'from' => '2026-12-01', 'to' => '2026-12-31', 'invoice' => $invoice, 'preview' => 1]))
                 ->assertOk()->assertSee('PV-0001')->assertSee('Buying Broker')->assertDontSee('PV-0002');
         }
+    }
+
+    public function test_invoice_name_and_sold_to_are_parties_linked_to_their_ledger(): void
+    {
+        [$supplier, $invoiceFirm, $customer] = [$this->party('Supplier', 'Real Supplier'), $this->party('Supplier', 'Invoice Firm'), $this->party('Buyer', 'Final Customer')];
+        $purchase = ['entry_date' => '2026-12-05', 'party_id' => $supplier->id, 'yarn_type' => 'Direct 30s', 'quality_code' => '3030', 'quantity' => 10, 'unit_price' => 100, 'inventory_number' => 'INV-9'];
         foreach (['purchase-voucher', 'sale-voucher'] as $page) {
             $this->get(route('business.page', $page))->assertOk()
-                ->assertSeeInOrder(['id="invoice-firms"', 'Alpha Traders', 'Beta Mills', 'Gamma Textiles'], false);
+                ->assertSee('name="invoice_party_id"', false)->assertSee('name="sold_to_party_id"', false)
+                ->assertViewHas('invoiceParties', fn ($parties): bool => $parties->pluck('name')->all() === ['Final Customer', 'Invoice Firm', 'Real Supplier']);
         }
+
+        // A chosen party gives its own name; a name alone is matched to the saved party.
+        $this->post(route('business.store', 'purchase-voucher'), [...$purchase, 'invoice_party_id' => $invoiceFirm->id, 'invoice_name' => '6002 · Invoice Firm', 'sold_to' => 'final customer'])->assertSessionHasNoErrors();
+        $entry = BusinessEntry::where('page', 'purchase-voucher')->sole();
+        $this->assertSame(['Invoice Firm', $invoiceFirm->id, 'Final Customer', $customer->id], [$entry->invoice_name, $entry->invoice_party_id, $entry->sold_to, $entry->sold_to_party_id]);
+
+        $ledger = fn (Party $party) => $this->get(route('accounts.report', ['report' => 'selected-ledger', 'party_id' => $party->id, 'from' => '2026-12-01', 'to' => '2026-12-31', 'preview' => 1]))->assertOk();
+        $ledger($invoiceFirm)->assertDontSee('PV-0001');
+        $this->post(route('reports.day-book.toggle-posted', $entry))->assertSessionHasNoErrors();
+
+        // Only the supplier is owed the money; the other two see the invoice for reference.
+        $this->assertSame([0.0, 1000.0], $this->journalLines($entry)[$this->partyAccount($supplier)]);
+        $this->assertArrayNotHasKey($this->partyAccount($invoiceFirm), $this->journalLines($entry));
+        $ledger($invoiceFirm)->assertViewHas('openingBalance', 0.0)->assertViewHas('ledgerEntries', fn ($rows): bool => $rows->isEmpty())
+            ->assertSee('Invoices in the name of Invoice Firm')->assertSee('PV-0001')->assertSee('INV-9');
+        $ledger($customer)->assertSee('Invoices in the name of Final Customer')->assertSee('PV-0001');
+        $ledger($supplier)->assertDontSee('Invoices in the name of');
+
+        $this->get(route('accounts.report', ['report' => 'purchase-paper', 'from' => '2026-12-01', 'to' => '2026-12-31', 'preview' => 1]))
+            ->assertOk()->assertSee('party_id='.$invoiceFirm->id.'&amp;', false)->assertSee('party_id='.$customer->id.'&amp;', false);
+
+        // Renaming the party renames it on its invoices, and its history keeps it from being deleted.
+        $this->put(route('parties.update', $invoiceFirm), ['type' => 'Supplier', 'name' => 'Renamed Firm'])->assertSessionHasNoErrors();
+        $this->assertSame('Renamed Firm', $entry->fresh()->invoice_name);
+        $this->delete(route('parties.destroy', $customer));
+        $this->assertDatabaseHas('parties', ['id' => $customer->id]);
+
+        $this->put(route('business.update', ['page' => 'purchase-voucher', 'entry' => $entry]), [...$purchase, 'voucher_number' => 'PV-0001', 'invoice_party_id' => '', 'invoice_name' => '', 'sold_to_party_id' => '', 'sold_to' => ''])->assertSessionHasNoErrors();
+        $this->assertSame([null, null, null, null], array_values($entry->fresh()->only(['invoice_name', 'invoice_party_id', 'sold_to', 'sold_to_party_id'])));
+    }
+
+    public function test_invoice_party_must_be_a_buyer_or_supplier(): void
+    {
+        $broker = $this->party('Broker', 'Wrong Type');
+
+        $this->post(route('business.store', 'purchase-voucher'), ['entry_date' => '2026-12-05', 'yarn_type' => 'Direct 30s', 'quality_code' => '3030', 'quantity' => 1, 'unit_price' => 1, 'invoice_party_id' => $broker->id])
+            ->assertSessionHasErrors('invoice_party_id');
     }
 
     public function test_cheque_number_is_saved_for_bank_and_cheque_lines_only(): void
@@ -180,6 +224,27 @@ class VoucherBrokerTaxAndReportsTest extends TestCase
         return ['entry_date' => '2026-12-05', 'party_id' => $buyer->id, 'yarn_type' => 'Direct 30s', 'quality_code' => '3030', 'quantity' => 10, 'unit_price' => 100, ...$extra];
     }
 
+    public function test_contract_bags_sent_received_and_left_are_counted_for_vouchers(): void
+    {
+        [$buyer, $supplier] = [$this->party('Buyer', 'Contract Buyer'), $this->party('Supplier', 'Contract Supplier')];
+        $this->stock(50);
+        $contract = ['entry_date' => '2026-12-01', 'description' => 'Contract', 'yarn_type' => 'Direct 30s', 'quality_code' => '3030', 'quantity' => 35, 'unit_price' => 100, 'amount' => 3500];
+        BusinessEntry::create([...$contract, 'page' => 'sale-contract', 'contract_number' => 'SC-0001', 'party_id' => $buyer->id]);
+        BusinessEntry::create([...$contract, 'page' => 'purchase-contract', 'reference' => 'PC-0001', 'party_id' => $supplier->id]);
+
+        $this->post(route('business.store', 'sale-voucher'), $this->sale($buyer, ['contract_number' => 'SC-0001', 'quantity' => 5]))->assertSessionHasNoErrors();
+        $bags = fn (string $page, string $list): array => collect($this->get(route('business.page', $page))->assertOk()->viewData($list)->first())->only(['quantity', 'done', 'waiting'])->all();
+        $this->assertEquals(['quantity' => 35, 'done' => 0, 'waiting' => 5], $bags('sale-voucher', 'saleContractOptions'));
+
+        $this->completeSale(BusinessEntry::where('page', 'sale-voucher')->sole());
+        $this->assertEquals(['quantity' => 35, 'done' => 5, 'waiting' => 0], $bags('sale-voucher', 'saleContractOptions'));
+        $ledgerRow = $this->get(route('business.page', 'sale-contract'))->assertOk()->assertSee('Open')->viewData('entries')->sole();
+        $this->assertEquals([5, 30], [$ledgerRow->issued_quantity, $ledgerRow->remaining_quantity]);
+
+        $this->post(route('business.store', 'purchase-voucher'), ['entry_date' => '2026-12-05', 'contract_number' => 'PC-0001', 'quantity' => 12, 'unit_price' => 100])->assertSessionHasNoErrors();
+        $this->assertEquals(['quantity' => 35, 'done' => 12], $bags('purchase-voucher', 'purchaseContractOptions'));
+    }
+
     public function test_recovery_report_shows_late_days_as_a_whole_number(): void
     {
         $this->travelTo('2026-12-28 15:45:00');
@@ -189,6 +254,39 @@ class VoucherBrokerTaxAndReportsTest extends TestCase
         $rows = $this->get(route('accounts.report', ['report' => 'recovery-report', 'preview' => 1]))
             ->assertOk()->assertSee('Late Buyer')->assertSee('<td class="num">5</td>', false);
         $rows->assertDontSee('<td class="num">5.', false);
+    }
+
+    public function test_posted_delivery_order_can_be_edited_and_deleted_from_dashboard_until_confirmed(): void
+    {
+        $buyer = $this->party('Buyer', 'Dashboard Buyer');
+        $this->stock(50);
+        $this->post(route('business.store', 'sale-voucher'), $this->sale($buyer, ['quantity' => 5]))->assertSessionHasNoErrors();
+        $sale = BusinessEntry::where('page', 'sale-voucher')->sole();
+        $dashboard = route('dashboard');
+        $editUrl = e(route('business.page', ['page' => 'sale-voucher', 'record' => $sale->id, 'edit' => 1]));
+        $destroyUrl = route('business.destroy', ['page' => 'sale-voucher', 'entry' => $sale]);
+
+        $this->get($dashboard)->assertOk()->assertDontSee($editUrl, false)->assertDontSee($destroyUrl, false);
+
+        $this->post(route('reports.day-book.toggle-posted', $sale))->assertSessionHasNoErrors();
+        $this->get($dashboard)->assertOk()
+            ->assertSeeInOrder([route('reports.day-book.confirm', $sale), $editUrl, $destroyUrl], false);
+
+        $this->put(route('business.update', ['page' => 'sale-voucher', 'entry' => $sale]), $this->sale($buyer, [
+            'quantity' => 7, 'voucher_number' => $sale->voucher_number, 'delivery_order_number' => $sale->delivery_order_number,
+        ]))->assertSessionHasNoErrors();
+        $this->assertEquals([7, true], [$sale->fresh()->quantity, $sale->fresh()->posted]);
+        $this->get($dashboard)->assertOk()->assertSee($editUrl, false);
+
+        $this->from($dashboard)->delete($destroyUrl, ['return' => 'back'])->assertRedirect($dashboard)->assertSessionHas('success', 'Entry deleted.');
+        $this->assertModelMissing($sale);
+
+        $this->post(route('business.store', 'sale-voucher'), $this->sale($buyer, ['quantity' => 5]))->assertSessionHasNoErrors();
+        $confirmed = BusinessEntry::where('page', 'sale-voucher')->sole();
+        $this->completeSale($confirmed);
+        $lockedUrl = route('business.destroy', ['page' => 'sale-voucher', 'entry' => $confirmed]);
+        $this->get($dashboard)->assertOk()->assertDontSee($lockedUrl, false);
+        $this->delete($lockedUrl)->assertForbidden();
     }
 
     private function completeSale(BusinessEntry $sale): void

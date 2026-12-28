@@ -143,7 +143,8 @@ What each action changes, and every page or report where you will then see it.
 | **Main Ledger** / **Brokerage Ledger** / **Trial Balance** | Parties list | That party's ledger / its B.&lt;name&gt; ledger / Trial Balance for that party only |
 | **Show all accounts** | Trial Balance (party view) | Full Trial Balance |
 | **Voucher / D.O.** or **Contract** number | Monthly Brokerage | That saved record, read-only on its page |
-| **Invoice name / number / sold to** (blue) | Daily Sale Paper, Purchase Paper | The same report showing only that invoice detail |
+| **Invoice Name / Sold To** (blue) | Daily Sale Paper, Purchase Paper | That party's Main Ledger (an old name that is not a saved party filters the report instead) |
+| **Invoice number** (blue) | Daily Sale Paper, Purchase Paper | The same report showing only that invoice |
 | **Method** / **Not posted** (blue) | Cash Payment / Receipt Report | That cash, bank or cheque account's ledger / the Day Book, to post it |
 | **Yarn quality or SKU** (blue) | Stock, Not Lifted, Sale / Purchase Paper, Recovery, Monthly Brokerage | Stock history of that quality: every purchase in, every D.O. out, running balance |
 | **Sales / Purchases / Cash** amounts | Ledger Summary | Sale Paper / Purchase Paper for that party / their posted cash entries |
@@ -307,9 +308,12 @@ Opens at `/`. Choose **Today / This month / This year** to change the cards' per
 
 **Sections**
 
-- **Posted D.O.s · Awaiting Confirmation**: one row per posted D.O.
+- **Posted D.O.s · Awaiting Confirmation** (full width, right under the cards; shown only while a posted D.O. is waiting): one row per posted D.O.
   - **D.O. number** link: opens that D.O. read-only on the Sale Voucher page.
   - **Confirm** button: runs the checks and books the sale. Success shows a green message at the top.
+  - **Edit** button (beside Confirm): opens the D.O. on the Sale Voucher page ready to change. After saving, it stays posted and is still waiting on the Dashboard.
+  - **Delete** button (beside Edit): asks first, then deletes the D.O. and returns to the Dashboard; its reserved bags are free again. After Confirm the D.O. is locked, so Edit and Delete are gone.
+  - Only Sale Vouchers / D.O.s come here. A Purchase Voucher is only posted in the Day Book; it needs no confirmation.
   - **Override PIN box** (appears only when the buyer would go over their credit limit): enter the `SALE_DO_OVERRIDE_PIN` and press **Override & confirm**. A wrong PIN is refused; the D.O. stays posted.
 - **Pending DOs**: confirmed D.O.s whose work is not yet complete.
 - **Quick actions**: Add Party, Purchase Voucher, Sale Voucher, Cash Payment, Cash Receipt, Day Book, Search Entries.
@@ -425,9 +429,10 @@ Sale → Sale Voucher / D.O. (Alt+W).
 
 - **Broker**: with a contract, the broker and brokerage rate come from the contract and are locked. Without a contract, pick the broker yourself (name, code or `b.ali`; **+** adds a new one) and type the brokerage per bag. A rate without a broker is refused.
 - **Tax %** is optional. Blank = no tax. With tax, Amount = bags × rate + tax; the tax goes to *Sales Tax Payable*, not to sales. A contract's tax % is filled in for you and can be changed.
-- **Invoice Name / Sold To** suggest the firm names already used on purchase and sale vouchers.
+- **Invoice Name / Sold To** are parties: search any buyer or supplier by name or A/C code, or press **+** to add a new one. Both are optional. They are a reference only: the amount is always owed by the *Buyer*, and the invoice also appears under the Main Ledger of the party named here.
 - **Remarks** print on the D.O. directly below the party's address.
 - **Choosing a contract** fills buyer, quality, SKU, rate and tax, and **locks** buyer and quality to the contract. Bags cannot exceed what remains on the contract.
+- **Contract bags**: *Qty* is filled with the bags still left to send, and a line below the fields shows *Contract 35 · Sent 5 · Left to send 30*, saved D.O.s that are not confirmed yet, and what will be left after this D.O. It turns red if you type more than what is left.
 - **Without a contract** (the contract is optional): leave the box empty and press Enter to skip it, or pick **No contract** at the top of its list. Then type buyer, quality, bags and rate yourself. Typing in the contract box never clears what you already entered. Picking **No contract** after a contract was chosen clears and unlocks the contract's fields. Bags cannot exceed stock in hand.
 
 | Button | What it does |
@@ -465,12 +470,13 @@ Purchase → Purchase Voucher (Alt+9). Goods received from a supplier.
 **Fields**: Voucher # (automatic), Invoice Date\*, Purchase Contract (optional), Contract Date / Qty / Amount (read-only, from contract), Supplier (optional), Broker (optional), Invoice Number, Invoice Name, Invoice Sold To, Yarn SKU, Yarn Quality, Received Quantity\*, Rate per Unit\*, Tax % (optional), Amount (automatic), Contract Notes / Terms.
 
 - **Choosing a contract** fills supplier, quality, rate and terms and locks them; the contract's broker and description are carried automatically.
+- **Contract bags**: *Received Quantity* is filled with the bags still left to receive, and a line below the fields shows *Contract · Received · Left to receive* and what will be left after this voucher. It turns red if you go over the contract; this is a warning, it does not stop the save.
 - **Without a contract** (the contract is optional): leave the box empty and press Enter to skip it, or pick **No contract** at the top of its list, then enter supplier, quality, bags and rate yourself. Typing in the contract box never clears what you already entered.
 - **No supplier?** The purchase posts to *Unassigned Purchase Payable* until you correct it.
 - The description is taken automatically from the yarn quality.
 - **Broker**: with a contract it comes from the contract and is locked; without one, pick it yourself (or leave it blank). It is shown in the Purchase Paper; purchases do not post brokerage.
 - **Tax %** is optional. With tax, Amount = quantity × rate + tax, and the tax goes to *Tax Receivables*, not to stock cost.
-- **Invoice Name / Sold To** suggest the firm names already used.
+- **Invoice Name / Sold To** are parties, chosen the same way as on the Sale Voucher. They are a reference only: the amount is always owed to the *Supplier*.
 - **Supplier box**: a new supplier? Click the **+** in the box.
 
 | Button | What it does |
@@ -580,7 +586,7 @@ All money reports read the **posted journals**, so they always agree with each o
 
 | Report | What it shows / buttons |
 |---|---|
-| **Main Ledger** (Alt+D) | Choose an account and dates → statement with Debit, Credit and running Balance (Dr/Cr). Choosing a party shows its **main account and its B.&lt;name&gt; brokerage account together**, with an *Account* column saying which one each line belongs to. Opening balance = everything before the start date. **Print / PDF** and **Change filters** are in the toolbar. |
+| **Main Ledger** (Alt+D) | Choose an account and dates → statement with Debit, Credit and running Balance (Dr/Cr). Choosing a party shows its **main account and its B.&lt;name&gt; brokerage account together**, with an *Account* column saying which one each line belongs to. Opening balance = everything before the start date. Below the ledger, *Invoices in the name of …* lists posted purchases and confirmed sales where this party is the Invoice Name or Sold To but another party owes the money; it never changes the balance. **Print / PDF** and **Change filters** are in the toolbar. |
 | **Main Ledger (Cash Flow)** (Alt+F) | Same, but only cash lines. |
 | **Trial Balance** (Alt+A) | Every account's debit/credit balance; totals must match (*Difference 0*). Opened from a party's link it shows **only that party** (main + brokerage) with a **Net balance**; **Show all accounts** returns to the full report. |
 | **Ledger Summary** (Alt+S) | Per party: sales, purchases, cash in/out for the dates, and the balance. |

@@ -292,6 +292,10 @@ button{font:inherit}
 .do-confirm-form input{width:96px;height:26px;padding:0 7px;border:1px solid #d1d9e0;border-radius:5px;font-size:11px}
 .do-confirm-btn{height:26px;padding:0 10px;border:1px solid #0a0f1a;border-radius:5px;background:#0a0f1a;color:#8DFFF9;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
 .do-confirm-btn:hover{background:#1e293b}
+.do-row-btn{display:inline-flex;align-items:center;height:26px;padding:0 9px;border:1px solid #d1d9e0;border-radius:5px;background:#fff;color:#0a0f1a;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;text-decoration:none;vertical-align:middle}
+.do-row-btn:hover{background:#f1f5f9}
+.do-row-btn.danger{border-color:#fecaca;color:#dc2626}
+.do-row-btn.danger:hover{background:#fef2f2}
 </style>
 </head>
 <body>
@@ -456,6 +460,56 @@ button{font:inherit}
     </a>
   </div>
 
+  {{-- Posted D.O.s awaiting confirmation --}}
+  @if($draftDos->isNotEmpty())
+  <div class="dos-card" id="do-confirmations" style="margin-bottom:22px">
+    <div class="dos-head">
+      <h3>Posted D.O.s · Awaiting Confirmation</h3>
+      <span class="dos-count">{{ $draftDos->count() }} to confirm</span>
+    </div>
+    <div class="dos-scroll">
+      <table class="rt">
+        <thead><tr><th>Date</th><th>D.O.</th><th>Buyer</th><th>Amount</th><th>Confirm</th></tr></thead>
+        <tbody>
+          @foreach($draftDos as $entry)
+          <tr>
+            <td>{{ $entry->entry_date->format('d M') }}</td>
+            <td><a href="{{ route('business.page',['page'=>'sale-voucher','record'=>$entry->id]) }}" title="View this D.O.">{{ $entry->delivery_order_number ?: $entry->reference ?: '—' }}</a></td>
+            <td style="max-width:260px;overflow:hidden;text-overflow:ellipsis"><x-ledger-link :party="$entry->party_id">{{ $entry->party?->name ?? '—' }}</x-ledger-link></td>
+            <td>{{ number_format((float)$entry->amount,2) }}</td>
+            <td>
+              @if(session('confirmation_warning_entry') == $entry->id)
+                @if($overridePinConfigured)
+                <form method="post" action="{{ route('reports.day-book.confirm',$entry) }}" class="do-confirm-form">
+                  @csrf
+                  <label class="sr-only" for="override-pin-{{ $entry->id }}">Authorized override PIN</label>
+                  <input id="override-pin-{{ $entry->id }}" name="override_pin" type="password" maxlength="255" autocomplete="off" placeholder="Override PIN" required>
+                  <button class="do-confirm-btn" type="submit">Override &amp; confirm</button>
+                </form>
+                @else
+                  <span style="font-size:11px;color:#b45309">Over credit limit; no override PIN set.</span>
+                @endif
+              @else
+                <form method="post" action="{{ route('reports.day-book.confirm',$entry) }}" class="do-confirm-form">
+                  @csrf
+                  <button class="do-confirm-btn" type="submit">Confirm</button>
+                </form>
+              @endif
+              <a class="do-row-btn" href="{{ route('business.page',['page'=>'sale-voucher','record'=>$entry->id,'edit'=>1]) }}">Edit</a>
+              <form method="post" action="{{ route('business.destroy',['page'=>'sale-voucher','entry'=>$entry]) }}" class="do-confirm-form" onsubmit="return confirm(@js('Delete '.($entry->delivery_order_number ?: $entry->voucher_number ?: $entry->reference ?: 'this D.O.').'?'))">
+                @csrf @method('DELETE')
+                <input type="hidden" name="return" value="back">
+                <button class="do-row-btn danger" type="submit">Delete</button>
+              </form>
+            </td>
+          </tr>
+          @endforeach
+        </tbody>
+      </table>
+    </div>
+  </div>
+  @endif
+
   {{-- â•â•â• MAIN BODY â•â•â• --}}
   <div class="dash-body">
 
@@ -564,50 +618,6 @@ button{font:inherit}
           </table>
         </div>
       </div>
-
-      {{-- Posted D.O.s awaiting confirmation --}}
-      @if($draftDos->isNotEmpty())
-      <div class="dos-card" id="do-confirmations" style="margin-bottom:16px">
-        <div class="dos-head">
-          <h3>Posted D.O.s · Awaiting Confirmation</h3>
-          <span class="dos-count">{{ $draftDos->count() }} to confirm</span>
-        </div>
-        <div class="dos-scroll">
-          <table class="rt">
-            <thead><tr><th>Date</th><th>D.O.</th><th>Buyer</th><th>Amount</th><th>Confirm</th></tr></thead>
-            <tbody>
-              @foreach($draftDos as $entry)
-              <tr>
-                <td>{{ $entry->entry_date->format('d M') }}</td>
-                <td><a href="{{ route('business.page',['page'=>'sale-voucher','record'=>$entry->id]) }}" title="View this D.O.">{{ $entry->delivery_order_number ?: $entry->reference ?: '—' }}</a></td>
-                <td style="max-width:100px;overflow:hidden;text-overflow:ellipsis"><x-ledger-link :party="$entry->party_id">{{ $entry->party?->name ?? '—' }}</x-ledger-link></td>
-                <td>{{ number_format((float)$entry->amount,2) }}</td>
-                <td>
-                  @if(session('confirmation_warning_entry') == $entry->id)
-                    @if($overridePinConfigured)
-                    <form method="post" action="{{ route('reports.day-book.confirm',$entry) }}" class="do-confirm-form">
-                      @csrf
-                      <label class="sr-only" for="override-pin-{{ $entry->id }}">Authorized override PIN</label>
-                      <input id="override-pin-{{ $entry->id }}" name="override_pin" type="password" maxlength="255" autocomplete="off" placeholder="Override PIN" required>
-                      <button class="do-confirm-btn" type="submit">Override &amp; confirm</button>
-                    </form>
-                    @else
-                      <span style="font-size:11px;color:#b45309">Over credit limit; no override PIN set.</span>
-                    @endif
-                  @else
-                    <form method="post" action="{{ route('reports.day-book.confirm',$entry) }}" class="do-confirm-form">
-                      @csrf
-                      <button class="do-confirm-btn" type="submit">Confirm</button>
-                    </form>
-                  @endif
-                </td>
-              </tr>
-              @endforeach
-            </tbody>
-          </table>
-        </div>
-      </div>
-      @endif
 
       {{-- Approved D.O.s awaiting physical completion --}}
       @if($pendingDos->isNotEmpty())

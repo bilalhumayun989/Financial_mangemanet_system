@@ -106,8 +106,8 @@
           <td><x-ledger-link :party="$entry->broker_id" :from="$from" :to="$to">{{ $entry->broker?->account_code ?: $entry->broker_id ?: '—' }}</x-ledger-link></td>
           <td><x-ledger-link :party="$entry->broker_id" :from="$from" :to="$to">{{ $entry->broker?->name ?: '—' }}</x-ledger-link></td>
           @endif
-          @foreach([$entry->invoice_name, $entry->inventory_number, $entry->sold_to] as $invoiceValue)
-          <td>@if($invoiceValue)<a class="r-link" title="Show every {{ $isSalePaper ? 'sale' : 'purchase' }} with this invoice detail" href="{{ route('accounts.report', ['report' => $isSalePaper ? 'daily-sale-paper' : 'purchase-paper', 'from' => $from->toDateString(), 'to' => $to->toDateString(), 'invoice' => $invoiceValue, 'preview' => 1]) }}">{{ $invoiceValue }}</a>@else — @endif</td>
+          @foreach([[$entry->invoice_name, $entry->invoice_party_id], [$entry->inventory_number, null], [$entry->sold_to, $entry->sold_to_party_id]] as [$invoiceValue, $invoicePartyId])
+          <td>@if($invoicePartyId)<x-ledger-link :party="$invoicePartyId" :from="$from" :to="$to">{{ $invoiceValue }}</x-ledger-link>@elseif($invoiceValue)<a class="r-link" title="Show every {{ $isSalePaper ? 'sale' : 'purchase' }} with this invoice detail" href="{{ route('accounts.report', ['report' => $isSalePaper ? 'daily-sale-paper' : 'purchase-paper', 'from' => $from->toDateString(), 'to' => $to->toDateString(), 'invoice' => $invoiceValue, 'preview' => 1]) }}">{{ $invoiceValue }}</a>@else — @endif</td>
           @endforeach
         </tr>
         @empty

@@ -135,12 +135,14 @@ class VoucherNumberGenerationTest extends TestCase
         $saleVoucher->assertOk()
             ->assertSee('Eligible Selector Buyer')
             ->assertDontSee('Out Of Range Selector Buyer')
-            ->assertDontSee('Eligible Selector Supplier')
+            // Suppliers are offered only as Invoice Name / Sold To, never as the buyer.
+            ->assertViewHas('buyers', fn ($buyers): bool => $buyers->pluck('name')->all() === ['Eligible Selector Buyer'])
+            ->assertViewHas('invoiceParties', fn ($parties): bool => $parties->pluck('name')->all() === ['Eligible Selector Buyer', 'Eligible Selector Supplier'])
             ->assertSee('Eligible Selector Broker');
         $purchaseVoucher->assertOk()
             ->assertSee('Eligible Selector Supplier')
             ->assertSee('Eligible Selector Broker')
-            ->assertDontSee('Eligible Selector Buyer')
+            ->assertViewHas('suppliers', fn ($suppliers): bool => $suppliers->pluck('name')->all() === ['Eligible Selector Supplier'])
             ->assertDontSee('Inactive Selector Supplier');
     }
 

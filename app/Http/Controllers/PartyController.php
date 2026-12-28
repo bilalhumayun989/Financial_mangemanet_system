@@ -168,6 +168,10 @@ class PartyController extends Controller
         DB::transaction(function () use ($party, $data, $setAsBroker, $accounts): void {
             $party->update($data);
             $party->refresh();
+            if ($party->wasChanged('name')) {
+                BusinessEntry::query()->where('invoice_party_id', $party->id)->update(['invoice_name' => $party->name]);
+                BusinessEntry::query()->where('sold_to_party_id', $party->id)->update(['sold_to' => $party->name]);
+            }
             $this->syncBrokerAccount($party, $setAsBroker, $accounts);
             $accounts->ensurePartyAccount($party);
             $accounts->syncOpeningBalance($party);
@@ -190,6 +194,8 @@ class PartyController extends Controller
             $hasActivity = BusinessEntry::query()
                 ->whereIn('party_id', $partyIds)
                 ->orWhereIn('broker_id', $partyIds)
+                ->orWhereIn('invoice_party_id', $partyIds)
+                ->orWhereIn('sold_to_party_id', $partyIds)
                 ->exists()
                 || $accounts->contains(fn (ChartAccount $account): bool => $account->journalLines()
                     ->whereHas('journalEntry', fn ($journal) => $journal->whereNull('source_party_id'))

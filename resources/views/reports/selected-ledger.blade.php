@@ -154,6 +154,32 @@
       </table>
     </div>
     <p class="sl-hint">{{ $selectedParty ? 'Debit = amount owed by party · Credit = amount owed to party · ' : '' }}Dr/Cr indicates the closing position. Click a voucher to open the saved entry. Shows posted entries only (posted or confirmed in the Day Book), so it always matches the Trial Balance.</p>
+    @if($invoiceEntries->isNotEmpty())
+    @php($invoiceParty = $selectedParty ?? $selectedAccount->party)
+    <div style="margin-top:22px">
+      <h3 style="margin:0 0 4px;font-size:15px;color:#0a0f1a">Invoices in the name of {{ $invoiceParty->name }}</h3>
+      <p class="sl-hint" style="margin:0 0 10px">For information only. The amount belongs to the supplier or buyer shown on each line, so it does not change the balance above.</p>
+      <div class="sl-scroll">
+        <table class="sl-table">
+          <thead><tr><th>Date</th><th>Voucher</th><th>Type</th><th>Used As</th><th>Invoice #</th><th>Supplier / Buyer</th><th class="num">Bags</th><th class="num">Amount (Rs)</th></tr></thead>
+          <tbody>
+            @foreach($invoiceEntries as $entry)
+            <tr>
+              <td>{{ $entry->entry_date->format('d/m/Y') }}</td>
+              <td><x-record-link :page="$entry->page" :id="$entry->id">{{ $entry->voucher_number ?: $entry->delivery_order_number ?: $entry->reference ?: 'Open entry' }}</x-record-link></td>
+              <td>{{ $entry->page === 'purchase-voucher' ? 'Purchase' : 'Sale' }}</td>
+              <td>{{ implode(' + ', array_filter([$entry->invoice_party_id === $invoiceParty->id ? 'Invoice Name' : null, $entry->sold_to_party_id === $invoiceParty->id ? 'Sold To' : null])) }}</td>
+              <td>{{ $entry->inventory_number ?: '—' }}</td>
+              <td><x-ledger-link :party="$entry->party_id" :from="$from" :to="$to">{{ $entry->party?->name ?: '—' }}</x-ledger-link></td>
+              <td class="num">{{ number_format((float) $entry->quantity) }}</td>
+              <td class="num">{{ number_format((float) $entry->amount,2) }}</td>
+            </tr>
+            @endforeach
+          </tbody>
+        </table>
+      </div>
+    </div>
+    @endif
     @else
     <div style="text-align:center;color:#94a3b8;font-style:italic;padding:40px">Choose an account to show its ledger.</div>
     @endif

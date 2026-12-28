@@ -35,6 +35,9 @@
 .sv-total-box{padding:12px 16px;background:#0a0f1a;color:#fff;border-radius:9px;border-left:3px solid #8DFFF9}
 .sv-total-box .label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:#8DFFF9}
 .sv-total-box .amount{font-size:20px;font-weight:800;margin-top:5px}
+.sv-contract-bags{margin-top:12px;padding:9px 13px;border:1px solid #b6e4df;border-radius:8px;background:#f3fcfb;color:#0f5f5a;font-size:12.5px;line-height:1.6}
+.sv-contract-bags.over{border-color:#fca5a5;background:#fef2f2;color:#991b1b}
+.sv-contract-bags[hidden]{display:none}
 .sv-tax-note{margin-top:4px;color:#cbd5e1;font-size:11.5px}
 
 .sv-actions{display:flex;gap:9px;margin-top:16px;flex-wrap:wrap}
@@ -95,9 +98,9 @@
       <div class="sv-head-grid">
         <div class="sv-field"><label>Voucher #</label><input class="voucher-focus" id="voucher_number" name="voucher_number" maxlength="60" readonly value="{{ old('voucher_number', $suggestedVoucherNumber) }}"></div>
         <div class="sv-field"><label>D.O. # *</label><input class="voucher-focus" id="delivery_order_number" name="delivery_order_number" maxlength="60" required readonly value="{{ old('delivery_order_number', $suggestedDeliveryOrderNumber) }}"></div>
-        <div class="sv-field"><label for="invoice_name">Invoice Name</label><input class="voucher-focus" id="invoice_name" name="invoice_name" maxlength="150" list="invoice-firms" value="{{ old('invoice_name') }}"></div>
+        <div class="sv-field sv-autocomplete"><label for="invoice_name">Invoice Name (party)</label><input class="voucher-focus" id="invoice_name" name="invoice_name" role="combobox" aria-autocomplete="list" aria-controls="invoice-name-options" aria-expanded="false" value="{{ old('invoice_name') }}" placeholder="Party name or A/C code" autocomplete="off"><div class="sv-options" id="invoice-name-options" role="listbox" hidden></div><input type="hidden" id="invoice_party_id" name="invoice_party_id" value="{{ old('invoice_party_id') }}"></div>
         <div class="sv-field"><label for="inventory_number">Invoice Number</label><input class="voucher-focus" id="inventory_number" name="inventory_number" maxlength="60" value="{{ old('inventory_number') }}"></div>
-        <div class="sv-field"><label for="sold_to">Invoice Sold To</label><input class="voucher-focus" id="sold_to" name="sold_to" maxlength="150" list="invoice-firms" value="{{ old('sold_to') }}"><datalist id="invoice-firms">@foreach($invoiceFirms as $firm)<option value="{{ $firm }}"></option>@endforeach</datalist></div>
+        <div class="sv-field sv-autocomplete"><label for="sold_to">Invoice Sold To (party)</label><input class="voucher-focus" id="sold_to" name="sold_to" role="combobox" aria-autocomplete="list" aria-controls="sold-to-options" aria-expanded="false" value="{{ old('sold_to') }}" placeholder="Party name or A/C code" autocomplete="off"><div class="sv-options" id="sold-to-options" role="listbox" hidden></div><input type="hidden" id="sold_to_party_id" name="sold_to_party_id" value="{{ old('sold_to_party_id') }}"></div>
         <div class="sv-field"><label>Date *</label><input class="voucher-focus" id="entry_date" name="entry_date" type="date" required value="{{ old('entry_date',now()->toDateString()) }}"></div>
         @php($oldContract=$saleContracts->firstWhere('contract_number',old('contract_number')))
         @php($oldParty=$buyers->firstWhere('id',(int) old('party_id')))
@@ -119,6 +122,7 @@
         <div class="sv-field"><label for="tax_percent">Tax %</label><input class="voucher-focus calc" id="tax_percent" name="tax_percent" type="number" step="0.01" min="0" max="100" inputmode="decimal" data-money value="{{ old('tax_percent') }}" placeholder="Optional"></div>
         <div class="sv-field"><label>Amount</label><input id="amount" name="amount" type="number" readonly value=" placeholder="Auto"></div>
       </div>
+      <div class="sv-contract-bags" id="contract-bags" role="status" hidden></div>
 
       <input type="hidden" id="description" name="description" value="{{ old('description') }}">
       <input type="hidden" id="entry_type" name="entry_type" value="Outward">
@@ -140,7 +144,7 @@
   <x-yarn-quality-lookup :qualities="$yarnQualities" />
   <x-entry-history :entries="$entries" />
   <x-brokerage-shortcut :brokers="$brokers" />
-  <x-party-quick-add :fields="[['input'=>'buyer-search','hidden'=>'party_id','type'=>'Buyer'],['input'=>'broker-search','hidden'=>'broker_id','type'=>'Broker']]" :codes="$availablePartyCodes" :buyers="$buyers" :brokers="$brokers" />
+  <x-party-quick-add :fields="[['input'=>'buyer-search','hidden'=>'party_id','type'=>'Buyer'],['input'=>'broker-search','hidden'=>'broker_id','type'=>'Broker'],['input'=>'invoice_name','hidden'=>'invoice_party_id','type'=>'Buyer','types'=>['Buyer','Supplier']],['input'=>'sold_to','hidden'=>'sold_to_party_id','type'=>'Buyer','types'=>['Buyer','Supplier']]]" :codes="$availablePartyCodes" :suppliers="$suppliers" :buyers="$buyers" :brokers="$brokers" />
   <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
 </div>
 
@@ -229,6 +233,7 @@ const amountInput=document.getElementById('amount');
 const contracts=@json($saleContractOptions);
 const buyers={{ Illuminate\Support\Js::from($buyers->map(fn($b)=>['id'=>$b->id,'code'=>$b->account_code,'name'=>$b->name,'address'=>$b->address])->values()) }};
 const brokers=@json($brokers->map(fn($b)=>['id'=>$b->id,'code'=>$b->account_code,'name'=>$b->name])->values());
+const invoiceParties=@json($invoiceParties);
 const contractSearch=document.getElementById('contract-search'),contractId=document.getElementById('contract_number'),contractOptions=document.getElementById('contract-options');
 contractSearch.required=false;
 const buyerSearch=document.getElementById('buyer-search'),partyId=document.getElementById('party_id'),buyerOptions=document.getElementById('buyer-options');
@@ -328,6 +333,22 @@ function setupAutocomplete({input,optionsElement,items,getLabel,getSearchText,on
   };
 }
 
+// How many bags of the chosen contract are already used, without the voucher that is open now.
+function contractBags(contract){
+  const own=selected&&selected.contract_number===contract.number?Number(selected.quantity)||0:0;
+  const total=Number(contract.quantity)||0;
+  const done=Math.max(0,contract.done-(selected?.confirmed_at?own:0)),waiting=Math.max(0,contract.waiting-(selected?.confirmed_at?0:own));
+  return {total,done,waiting,left:total-done-waiting};
+}
+function showContractBags(){
+  const note=document.getElementById('contract-bags'),contract=contracts.find(item=>item.number===contractId.value);
+  note.hidden=!contract;
+  if(!contract)return;
+  const {total,done,waiting,left}=contractBags(contract),typed=Number(document.getElementById('quantity').value)||0,after=left-typed;
+  note.classList.toggle('over',after<0);
+  note.innerHTML=`Contract <b>${total}</b> bags · Sent <b>${done}</b>${waiting?` · Saved, not confirmed <b>${waiting}</b>`:''} · Left to send <b>${Math.max(0,left)}</b>`
+    +(typed?`<br>${after<0?`This D.O. is ${-after} bags more than what is left`:`After this D.O. (${typed}): <b>${after}</b> left`}`:left<=0?'<br>No bags left on this contract':'');
+}
 function contractLabel(contract){return `${contract.number} · ${contract.party_name||'No buyer'}`}
 function buyerLabel(buyer){return buyer.code?`${buyer.code} · ${buyer.name}`:buyer.name}
 const contractLockedFields=()=>[buyerSearch,brokerSearch,brokerage,document.getElementById('quality_code'),document.getElementById('yarn_type')];
@@ -353,7 +374,8 @@ function selectContract(contract){
   brokerSearch.value=contract.broker_name||'No broker in contract';
   brokerage.value=contract.brokerage||'';
   taxPercent.value=contract.tax_percent||'';
-  document.getElementById('quantity').value='';
+  const {left}=contractBags(contract);
+  document.getElementById('quantity').value=left>0?left:'';
   document.getElementById('quality_code').value=contract.quality_code||'';
   document.getElementById('yarn_type').value=contract.yarn_type||'';
   document.getElementById('unit_price').value=contract.unit_price;
@@ -397,9 +419,28 @@ brokerAutocomplete=setupAutocomplete({
 brokerSearch.addBroker=brokerSearch.addParty=broker=>{if(!brokers.some(item=>String(item.id)===String(broker.id)))brokers.push(broker);brokerAutocomplete.setSelected(broker);form.dataset.dirty='true'};
 brokerSearch.addEventListener('input',()=>brokerSearch.setCustomValidity(''));
 
-buyerSearch.addParty=buyer=>{buyers.push(buyer);buyerAutocomplete.setSelected(buyer);form.dataset.dirty='true'};
+const invoiceFields=[['invoice_name','invoice_party_id','invoice-name-options'],['sold_to','sold_to_party_id','sold-to-options']].map(([inputId,hiddenId,optionsId])=>{
+  const input=document.getElementById(inputId),hidden=document.getElementById(hiddenId);
+  const autocomplete=setupAutocomplete({
+    input,optionsElement:document.getElementById(optionsId),items:invoiceParties,
+    getLabel:buyerLabel,getSearchText:party=>`${party.code||''} ${party.name} ${party.type}`,
+    onSelect:party=>{hidden.value=party.id},
+    onClear:()=>{hidden.value=''},
+  });
+  input.addEventListener('input',()=>input.setCustomValidity(''));
+  input.addParty=party=>{invoiceParties.push(party);if(party.type==='Buyer')buyers.push(party);autocomplete.setSelected(party);form.dataset.dirty='true'};
+  return {
+    input,hidden,autocomplete,
+    // An old voucher can hold a name that is not a saved party; it stays as text until a party is chosen.
+    load(id,name){autocomplete.setSelected(invoiceParties.find(party=>String(party.id)===String(id))||null);if(!hidden.value)input.value=name||''},
+    valid:()=>!input.value.trim()||Boolean(hidden.value)||input.value===(selected?.[inputId]??null),
+  };
+});
+
+buyerSearch.addParty=buyer=>{buyers.push(buyer);invoiceParties.push(buyer);buyerAutocomplete.setSelected(buyer);form.dataset.dirty='true'};
 
 function calc(){
+  showContractBags();
   const qtyValue=document.getElementById('quantity').value,
         priceValue=document.getElementById('unit_price').value;
   const taxText=document.getElementById('tax-text');
@@ -421,7 +462,7 @@ function clearForm(){
   selected=null;form.action='{{ route('business.store',$pageKey) }}';method.value='POST';
   save.textContent='Save Voucher';del.hidden=true;form.reset();
   document.getElementById('entry_date').value='{{ now()->toDateString() }}';
-  contractAutocomplete.setSelected(null);buyerAutocomplete.setSelected(null);brokerAutocomplete.setSelected(null);
+  contractAutocomplete.setSelected(null);buyerAutocomplete.setSelected(null);brokerAutocomplete.setSelected(null);invoiceFields.forEach(field=>field.load(null,''));
   document.getElementById('voucher_number').value='{{ $suggestedVoucherNumber }}';
   document.getElementById('delivery_order_number').value='{{ $suggestedDeliveryOrderNumber }}';
   calc();form.dataset.dirty='false';focusFields[0]?.focus();
@@ -491,9 +532,8 @@ function loadEntry(entry){
   const contract=contracts.find(item=>item.number===entry.contract_number);
   contractAutocomplete.setSelected(contract);
   document.getElementById('voucher_number').value=entry.voucher_number||'';
-  document.getElementById('invoice_name').value=entry.invoice_name||'';
+  invoiceFields[0].load(entry.invoice_party_id,entry.invoice_name);invoiceFields[1].load(entry.sold_to_party_id,entry.sold_to);
   document.getElementById('inventory_number').value=entry.inventory_number||'';
-  document.getElementById('sold_to').value=entry.sold_to||'';
   document.getElementById('quality_code').value=entry.quality_code||'';
   document.getElementById('yarn_type').value=entry.yarn_type||'';
   document.getElementById('quantity').value=wholeBags(entry.quantity);
@@ -516,7 +556,7 @@ window.entryPage={
   print:printSaleSheet,
   clear:clearForm,
   load:loadEntry,
-  refresh:()=>{contractAutocomplete.markChosen(contractId.value);buyerAutocomplete.markChosen(partyId.value);brokerAutocomplete.markChosen(brokerId.value);calc()},
+  refresh:()=>{contractAutocomplete.markChosen(contractId.value);buyerAutocomplete.markChosen(partyId.value);brokerAutocomplete.markChosen(brokerId.value);invoiceFields.forEach(field=>field.autocomplete.markChosen(field.hidden.value));calc()},
   canEdit:entry=>!entry.confirmed_at,
   getState:()=>selected,
   setState:value=>{selected=value??null},
@@ -530,6 +570,8 @@ del.addEventListener('click',()=>selected&&removeEntry(selected.id));
 focusFields.forEach((field,i)=>field.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();i===focusFields.length-1?form.requestSubmit():focusFields[i+1]?.focus()}}));
 form.addEventListener('submit',event=>{
   if(!partyId.value){event.preventDefault();buyerSearch.setCustomValidity('Choose a buyer from the list');buyerSearch.reportValidity();return}
+  const invalidInvoiceField=invoiceFields.find(field=>!field.valid());
+  if(invalidInvoiceField){event.preventDefault();invalidInvoiceField.input.setCustomValidity('Choose a party from the list, press + to add it, or clear this box');invalidInvoiceField.input.reportValidity();return}
   if(!contractId.value&&!brokerId.value&&(brokerSearch.value.trim()||Number(brokerage.value)>0)){event.preventDefault();brokerSearch.setCustomValidity(brokerSearch.value.trim()?'Choose a broker from the list, or clear this box':'Choose the broker who earns this brokerage, or clear the rate');brokerSearch.reportValidity()}
 });
 form.addEventListener('input',()=>form.dataset.dirty='true');
@@ -553,6 +595,7 @@ if(initialContract){
   if(initialBuyer)buyerAutocomplete.setSelected(initialBuyer);
   if(initialBroker)brokerAutocomplete.setSelected(initialBroker);
 }
+invoiceFields.forEach(field=>field.load(field.hidden.value,field.input.value));
 focusFields[0]?.focus();calc();
 })();
 </script>
