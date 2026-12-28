@@ -370,7 +370,7 @@ class AccountsReportController extends Controller
                     $outstanding = max(0, $amount - $applied);
                     $invoice->setAttribute('recovery_due_date', $due);
                     $invoice->setAttribute('recovery_outstanding', $outstanding);
-                    $invoice->setAttribute('recovery_overdue_days', max(0, $due->diffInDays($asOf, false)));
+                    $invoice->setAttribute('recovery_overdue_days', max(0, (int) $due->diffInDays($asOf, false)));
 
                     return $invoice;
                 })->filter(fn ($invoice) => $invoice->recovery_outstanding > 0 && ($status === 'all' || $invoice->recovery_due_date->lte($asOf)));

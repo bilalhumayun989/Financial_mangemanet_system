@@ -180,6 +180,17 @@ class VoucherBrokerTaxAndReportsTest extends TestCase
         return ['entry_date' => '2026-12-05', 'party_id' => $buyer->id, 'yarn_type' => 'Direct 30s', 'quality_code' => '3030', 'quantity' => 10, 'unit_price' => 100, ...$extra];
     }
 
+    public function test_recovery_report_shows_late_days_as_a_whole_number(): void
+    {
+        $this->travelTo('2026-12-28 15:45:00');
+        $buyer = $this->party('Buyer', 'Late Buyer');
+        BusinessEntry::create(['page' => 'sale-voucher', 'entry_date' => '2026-12-23', 'due_date' => '2026-12-23', 'party_id' => $buyer->id, 'description' => 'Late sale', 'quantity' => 1, 'unit_price' => 100, 'amount' => 100, 'confirmed_at' => now()]);
+
+        $rows = $this->get(route('accounts.report', ['report' => 'recovery-report', 'preview' => 1]))
+            ->assertOk()->assertSee('Late Buyer')->assertSee('<td class="num">5</td>', false);
+        $rows->assertDontSee('<td class="num">5.', false);
+    }
+
     private function completeSale(BusinessEntry $sale): void
     {
         $this->post(route('reports.day-book.toggle-posted', $sale))->assertSessionHasNoErrors();

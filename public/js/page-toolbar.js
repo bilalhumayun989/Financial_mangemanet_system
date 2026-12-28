@@ -34,7 +34,7 @@
   function printCurrentEntry(){
     const form=entryForm();
     if(!form){
-      window.print();
+      printReport();
       return;
     }
 
@@ -166,77 +166,226 @@
     });
   }
 
-  function csvCell(value){
-    let text=String(value??'').replace(/\s+/g,' ').trim();
-    if(/^[\t\r ]*[=+@-]/.test(text)&&!/^-\d+(?:\.\d+)?$/.test(text)){
-      text="'"+text;
+  // Print / PDF and Export CSV both use the same data: the page's title, period, totals and tables, never the web page itself.
+  const cleanText=value=>String(value??'').replace(/\s+/g,' ').trim();
+  const droppedColumn=/^(actions?|delete|update|edit|confirm|print)$/i;
+  const isMoney=/^-?(?:Rs\s*)?-?[\d,]*\d(?:\.\d+)?(?:\s*(?:Dr|Cr))?$/i;
+
+  /** The text of a cell as it is saved (not in the capitals of the screen style), without buttons, forms and hidden parts. */
+  function plainText(node){
+    if(node.nodeType===Node.TEXT_NODE)return node.textContent;
+    if(node.nodeType!==Node.ELEMENT_NODE)return '';
+    if(node.matches('input:not([type=hidden]):not([type=checkbox]):not([type=radio]),textarea'))return ` ${node.value} `;
+    if(node.matches('select'))return ` ${node.selectedOptions[0]?.textContent||''} `;
+    if(node.matches('button,form,input,script,style,svg,.do-confirm-form')||node.hidden||/^confirm on dashboard$/i.test(node.textContent.trim()))return '';
+    if(node.tagName==='BR')return ' ';
+    const text=[...node.childNodes].map(plainText).join('');
+    return getComputedStyle(node).display==='inline'?text:` ${text} `;
+  }
+  const textOf=node=>node?cleanText(plainText(node)):'';
+  // 4,708.000 bags is written 4,708, and a finished D.O. shows only its last step.
+  const tidyValue=value=>/^-?[\d,]+\.000$/.test(value)?value.slice(0,-4):value.replace(/^Confirmed Work complete$/,'Work complete');
+
+  const reportTables=main=>[...main.querySelectorAll('table')].filter(table=>
+    !table.closest('form,dialog,details:not([open]),.coa-management,.ye-audit-history,[id$="print-sheet"]')&&table.getClientRects().length>0);
+
+  function readTable(table){
+    const headerRow=table.querySelector('thead tr:last-child');
+    if(!headerRow)return null;
+    const headerCells=[...headerRow.cells];
+    const keptIndexes=headerCells.map((cell,index)=>index).filter(index=>!droppedColumn.test(cleanText(headerCells[index].textContent)));
+    const headers=keptIndexes.map(index=>{
+      const cell=headerCells[index],text=textOf(cell).replace(/^@/,'Rate');
+      return {text,numeric:['right','end'].includes(getComputedStyle(cell).textAlign)||cell.classList.contains('num')||/^(amount|bags|saved entries)\b/i.test(text)};
+    });
+    const rows=[];
+    let emptyText='';
+    [...table.rows].filter(row=>row.parentElement.tagName!=='THEAD'&&!row.hidden).forEach(row=>{
+      const cells=[...row.cells];
+      if(row.matches('.empty-row,.empty')||(cells.length===1&&/^no\b/i.test(textOf(cells[0])))){
+        emptyText=textOf(cells[0]);
+        return;
+      }
+      if(cells.length===1&&headerCells.length>1){
+        const text=textOf(cells[0]);
+        if(text)rows.push({kind:'group',cells:[{text,span:headers.length}]});
+        return;
+      }
+      const kept=[];
+      let column=0;
+      cells.forEach(cell=>{
+        const covered=keptIndexes.filter(index=>index>=column&&index<column+cell.colSpan).length;
+        column+=cell.colSpan;
+        if(covered)kept.push({text:tidyValue(textOf(cell)),span:covered});
+      });
+      if(!kept.some(({text})=>text))return;
+      const isTotal=row.parentElement.tagName==='TFOOT'||cells[0].colSpan>1;
+      rows.push({kind:isTotal?'total':/group/.test(row.className)?'group':'normal',cells:kept});
+    });
+    return {title:sectionTitle(table),headers,rows,emptyText};
+  }
+
+  /** The heading written above a table on the page. */
+  function sectionTitle(table){
+    const main=table.closest('main');
+    for(let node=table;node&&node!==main;node=node.parentElement){
+      for(let before=node.previousElementSibling;before;before=before.previousElementSibling){
+        if(before.tagName==='TABLE'||before.querySelector('table'))break;
+        const heading=before.matches('h2,h3')?before:before.querySelector('h2,h3');
+        if(heading)return textOf(heading);
+      }
     }
+    return '';
+  }
+
+  function readParties(main){
+    const cards=[...main.querySelectorAll('[data-list-row]:not([hidden]) .pt-party[data-party]')];
+    if(!cards.length)return null;
+    const rows=cards.map(card=>{
+      const party=JSON.parse(card.dataset.party);
+      return {kind:'normal',cells:[party.account_code,party.name,party.type,party.phone,party.city,party.address,Number(party.opening_balance||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})]
+        .map(value=>({text:cleanText(value),span:1}))};
+    });
+    return {title:'',headers:['A/C Code','Name','Type','Phone','City','Address','Opening Balance (Rs)'].map((text,index)=>({text,numeric:index===6})),rows,emptyText:''};
+  }
+
+  /** The dates and filters the shown figures were made with. */
+  function reportPeriod(main){
+    const parts=[];
+    const add=value=>{const text=cleanText(value);if(text&&!parts.includes(text))parts.push(text)};
+    const range=[...main.querySelectorAll('.rp-date-row span')].map(textOf);
+    if(range.length===2){
+      add(`From ${range[0].replace(/^from\s*/i,'')} to ${range[1].replace(/^to\s*/i,'')}`);
+      const query=new URLSearchParams(location.search);
+      [['quality','Quality'],['rate','Rate'],['invoice','Invoice']].forEach(([key,label])=>{const value=cleanText(query.get(key));if(value&&value!=='%')add(`${label}: ${value}`)});
+    }
+    add(textOf(main.querySelector('.rp-paper-head p')));
+    const dayBook=textOf(main.querySelector('.db-paper-head .meta')).match(/^(\S+)\s+TO\s+(\S+)/i);
+    if(dayBook)add(`From ${dayBook[1]} to ${dayBook[2]}`);
+    add(textOf(main.querySelector('.sl-paper-head > div:first-child')).replace(/^statement of account\s*/i,''));
+    add(textOf(main.querySelector('.coa-document-meta')).replace(/^.*?(?=code range)/i,''));
+    add(textOf(main.querySelector('.ye-period strong')));
+    add(textOf(main.querySelector('.ye-period .ye-status')));
+    const form=main.querySelector('.fs-filter,.rp-filter');
+    if(form){
+      const from=formatDate(form.querySelector('[name=from]')?.defaultValue),to=formatDate(form.querySelector('[name=to]')?.defaultValue);
+      if(from&&to)add(`From ${from} to ${to}`);
+      else if(to)add(`As of ${to}`);
+      else if(from)add(`From ${from}`);
+    }
+    main.querySelectorAll('.fs-note,.rp-hint').forEach(note=>{if(/^(showing|trial balance for)\b/i.test(textOf(note)))add(textOf(note))});
+    if(main.matches('.dash'))add([textOf(main.querySelector('.range-btn.active')),textOf(main.querySelector('.dash-date-chip'))].filter(Boolean).join(' · '));
+    return parts;
+  }
+
+  function reportTotals(main){
+    const money=value=>tidyValue(value.replace(/^(-?)([\d,.]+) Rs$/,'Rs $1$2'));
+    const totals=[...main.querySelectorAll('.rp-stat,.fs-stat,.ye-result')].map(stat=>[textOf(stat.querySelector('span')),money(textOf(stat.querySelector('strong')))]);
+    main.querySelectorAll('.metric-card').forEach(card=>{
+      const label=textOf(card.querySelector('.metric-label')),note=textOf(card.querySelector('.sub-label'));
+      totals.push([/^(loss|profit)$/i.test(note)?`${label} (${note})`:label,money(textOf(card.querySelector('.metric-amt')))]);
+    });
+    main.querySelectorAll('.rp-hint').forEach(hint=>{
+      const total=textOf(hint).match(/^([^:]+):\s*(Rs [\d,.-]+)$/);
+      if(total)totals.push([total[1],total[2]]);
+    });
+    return totals.filter(([label,value])=>label&&value);
+  }
+
+  function reportTitle(main){
+    if(main.matches('.dash'))return 'Dashboard Summary';
+    if(main.matches('.pt-wrap'))return 'Parties List';
+    const pageTitle=textOf(main.querySelector('h1'))||document.title;
+    const paperTitle=textOf(main.querySelector('.rp-paper-head h2'));
+    // The stock history of one quality is opened from the Stock Report and has its own heading.
+    return /^stock history$/i.test(paperTitle)?'Stock History':pageTitle;
+  }
+
+  function collectReport(){
+    const main=document.querySelector('main')||document.body;
+    const sections=[...reportTables(main).map(readTable),main.matches('.pt-wrap')?readParties(main):null].filter(Boolean);
+    const title=reportTitle(main);
+    return {
+      title,
+      period:reportPeriod(main),
+      account:textOf(main.querySelector('.sl-party-row')),
+      totals:reportTotals(main),
+      sections:sections.map(section=>({...section,title:sections.length>1&&section.title.toLowerCase()!==title.toLowerCase()?section.title:''})),
+    };
+  }
+  const printedOn=()=>formatDate(new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString());
+
+  function printReport(){
+    const report=collectReport();
+    const columns=Math.max(1,...report.sections.map(({headers})=>headers.length));
+    const landscape=columns>7;
+    const size=columns>11?7:columns>7?8:9.5;
+    const table=({title,headers,rows,emptyText})=>{
+      const body=rows.map(({kind,cells})=>{
+        let column=0;
+        return `<tr class="${kind}">${cells.map(({text,span})=>{
+          const numeric=kind!=='group'&&headers[column]?.numeric&&(span===1);
+          column+=span;
+          const short=numeric||/^(?:\d{2}\/\d{2}\/\d{4}|\+?[\d ]+)$/.test(text);
+          return `<td${span>1?` colspan="${span}"`:''} class="${numeric?'num ':''}${short?'short':''}">${escapeHtml(text)}</td>`;
+        }).join('')}</tr>`;
+      }).join('')||`<tr><td class="none" colspan="${headers.length}">${escapeHtml(emptyText||'No records for this selection.')}</td></tr>`;
+      return `${title?`<h2>${escapeHtml(title)}</h2>`:''}<table><thead><tr>${headers.map(({text,numeric})=>`<th${numeric?' class="num"':''}>${escapeHtml(text)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>`;
+    };
+    printPage(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(report.title)}</title><style>
+      @page{size:A4 ${landscape?'landscape':'portrait'};margin:12mm 10mm 14mm;@bottom-left{content:"Financial Management System";font:8pt Arial,sans-serif;color:#555}@bottom-right{content:"Page " counter(page) " of " counter(pages);font:8pt Arial,sans-serif;color:#555}}
+      *{box-sizing:border-box}body{margin:0;color:#111;font:${size}pt/1.35 Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      header{text-align:center;padding-bottom:3mm;margin-bottom:4mm;border-bottom:1.5pt solid #111}.brand{font-size:10pt;font-weight:700;letter-spacing:.04em;color:#444}h1{margin:1.5mm 0;font-size:17pt}.period{font-size:10pt}.printed{margin-top:1mm;font-size:8.5pt;color:#555}
+      .account{margin:0 0 4mm;font-size:10.5pt;font-weight:700}
+      .totals{display:flex;flex-wrap:wrap;gap:2mm;margin-bottom:4mm}.totals div{flex:1 1 38mm;padding:2mm 3mm;border:.5pt solid #999}.totals span{display:block;font-size:8pt;color:#555}.totals strong{font-size:10.5pt;white-space:nowrap}
+      h2{margin:5mm 0 2mm;font-size:12pt;break-after:avoid}
+      table{width:100%;border-collapse:collapse}thead{display:table-header-group}tr{break-inside:avoid}th,td{padding:${landscape?'1.1mm 1.2mm':'1.5mm 1.8mm'};border:.5pt solid #999;text-align:left;vertical-align:top;overflow-wrap:break-word}th{background:#e8ebef;font-weight:700;vertical-align:bottom}.num{text-align:right}.short{white-space:nowrap}
+      .group td{background:#f4f5f7;font-weight:700;break-after:avoid}.group{break-after:avoid}.total td{font-weight:700;border-top:1pt solid #111;background:#fafafa}.none{padding:5mm;text-align:center;color:#555}
+      </style></head><body><header><div class="brand">Financial Management System</div><h1>${escapeHtml(report.title)}</h1>${report.period.length?`<div class="period">${escapeHtml(report.period.join(' · '))}</div>`:''}<div class="printed">Printed ${escapeHtml(printedOn())}</div></header>${report.account?`<div class="account">${escapeHtml(report.account)}</div>`:''}${report.totals.length?`<section class="totals">${report.totals.map(([label,value])=>`<div><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join('')}</section>`:''}${report.sections.map(table).join('')}</body></html>`);
+  }
+
+  /** One value for Excel: plain numbers, dates Excel cannot mix up, and no text that Excel could run as a formula. */
+  function csvCell(value){
+    let text=cleanText(value);
+    if(/^[—–-]$/.test(text))text='';
+    if(/^\([\d,.]+\)$/.test(text))text=`-${text.slice(1,-1)}`; // (4,860.00) is a minus amount.
+    const date=text.replace(/^(\d{4})-(\d{2})-(\d{2})$/,'$3/$2/$1').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if(date)text=`${date[1]}-${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][date[2]-1]}-${date[3]}`;
+    else if(/^(?:0\d+|\+\d[\d ]*|\d{12,})$/.test(text))text=`="${text}"`; // Phone and cheque numbers keep their first 0 or +.
+    else if(isMoney.test(text)&&!/(?:Dr|Cr)$/i.test(text))text=text.replace(/Rs|[,\s]/gi,'');
+    else if(/^[=+@-]/.test(text))text=`'${text}`;
     return `"${text.replace(/"/g,'""')}"`;
   }
 
-  const exportTables=main=>[...main.querySelectorAll('table')].filter(table=>!table.closest('form')&&table.getClientRects().length>0);
   function hasExportData(){
     const main=document.querySelector('main')||document.body;
-    return exportTables(main).some(table=>table.querySelector('thead')&&[...table.querySelectorAll('tbody tr:not(.empty-row)')].some(row=>!row.hidden&&row.cells.length>1))
-      ||!!main.querySelector('.account-row,.rp-stat');
+    return reportTables(main).some(table=>table.querySelector('thead')&&[...table.querySelectorAll('tbody tr:not(.empty-row):not(.empty)')].some(row=>!row.hidden&&row.cells.length>1))
+      ||!!main.querySelector('.rp-stat,[data-list-row]:not([hidden]) .pt-party');
   }
 
   function downloadCsv(){
-    const main=document.querySelector('main')||document.body;
-    const sections=[];
-    const tables=exportTables(main);
-    tables.forEach((table,index)=>{
-      const headerRow=table.querySelector('thead tr:last-child');
-      if(!headerRow)return;
-      const headerCells=[...headerRow.cells];
-      const keepIndexes=headerCells.map((cell,cellIndex)=>({cell,cellIndex}))
-        .filter(({cell})=>!/^(actions?|delete|update)$/i.test(cell.innerText.trim()))
-        .map(({cellIndex})=>cellIndex);
-      const expandedCells=row=>{
-        const values=[];
-        [...row.cells].forEach(cell=>{
-          const value=cell.cloneNode(true);
-          const editable=cell.querySelector('input:not([type=hidden])');
-          if(editable&&!cell.innerText.trim())value.textContent=editable.value;
-          value.querySelectorAll('button,form,input,select,textarea').forEach(control=>control.remove());
-          values.push(value.innerText||value.textContent||'');
-          for(let span=1;span<cell.colSpan;span++)values.push('');
-        });
-        return values;
-      };
-      const rows=[[`Table ${index+1}`],keepIndexes.map(cellIndex=>csvCell(headerCells[cellIndex].innerText))];
-      table.querySelectorAll('tbody tr:not(.empty-row),tfoot tr').forEach(row=>{
-        if(row.hidden)return;
-        const cells=expandedCells(row);
-        if(cells.length)rows.push(keepIndexes.map(cellIndex=>csvCell(cells[cellIndex]||'')));
-      });
-      if(rows.length>2)sections.push(rows.map(row=>row.join(',')).join('\r\n'));
+    const report=collectReport();
+    const line=values=>values.map(csvCell).join(',');
+    const lines=[line([report.title]),...report.period.map(period=>line([period])),line(['Printed',printedOn()])];
+    if(report.account)lines.push(line([report.account]));
+    if(report.totals.length)lines.push('',...report.totals.map(line));
+    report.sections.filter(({rows})=>rows.length).forEach(({title,headers,rows})=>{
+      lines.push('');
+      if(title)lines.push(line([title]));
+      const expanded=rows.map(({kind,cells})=>cells.flatMap(({text,span})=>[text,...Array(span-1).fill('')]));
+      // "38,950.00 Cr" becomes a number and its own Dr/Cr column, so Excel can add it up.
+      const sided=headers.map((header,index)=>header.numeric&&expanded.some(cells=>/^[\d,.]+ (?:Dr|Cr)$/i.test(cells[index]||'')));
+      lines.push(line(headers.flatMap(({text},index)=>sided[index]?[text,'Dr/Cr']:[text])));
+      expanded.forEach(cells=>lines.push(line(headers.flatMap((header,index)=>{
+        const value=cells[index]||'';
+        if(!sided[index])return [value];
+        const side=value.match(/^(.*?)\s*(Dr|Cr)$/i);
+        return side?[side[1],side[2]]:[value,''];
+      }))));
     });
 
-    const accounts=[...main.querySelectorAll('.account-row')];
-    if(!sections.length&&accounts.length){
-      const rows=[['Account Group','Account Code','Account Name']];
-      let group='';
-      accounts.forEach(row=>{
-        const nextGroup=row.previousElementSibling?.classList.contains('account-group')?row.previousElementSibling.innerText.trim():group;
-        if(nextGroup)group=nextGroup;
-        rows.push([group,row.querySelector('.account-code')?.innerText||'',row.querySelector('span:last-child')?.innerText||''].map(csvCell));
-      });
-      sections.push(rows.map(row=>row.join(',')).join('\r\n'));
-    }
-
-    const stats=[...main.querySelectorAll('.rp-stat')];
-    if(!sections.length&&stats.length){
-      const rows=[['Metric','Value'],...stats.map(stat=>[stat.querySelector('span')?.innerText||'',stat.querySelector('strong')?.innerText||''].map(csvCell))];
-      sections.push(rows.map(row=>row.join(',')).join('\r\n'));
-    }
-    if(!sections.length){
-      window.alert('There is no visible report or saved-entry data to export.');
-      return;
-    }
-
-    const filename=(main.querySelector('h1')?.innerText||document.title||'export').trim().replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').toLowerCase()||'export';
-    const blob=new Blob(['\ufeff'+sections.join('\r\n\r\n')],{type:'text/csv;charset=utf-8'});
+    const filename=report.title.replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').toLowerCase()||'export';
+    const blob=new Blob(['\ufeff'+lines.join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'});
     const link=document.createElement('a');
     const downloadUrl=URL.createObjectURL(blob);
     link.href=downloadUrl;
@@ -306,7 +455,7 @@
     'reset-filters':()=>[...new URLSearchParams(location.search).keys()].some(key=>key!=='statement'),
     'go-back':()=>window.history.length>1,
     refresh:()=>true,
-    pdf:()=>entryForm()?viewing()||editingSaved()||entryForm().dataset.dirty==='true':hasExportData()||!!document.querySelector('main .rp-paper,main .db-paper,main .sl-paper,main.dash'),
+    pdf:()=>entryForm()?viewing()||editingSaved()||entryForm().dataset.dirty==='true':hasExportData()||!!document.querySelector('main .rp-paper,main .rp-card table,main .fs-table,main .ye-table,main .db-paper,main .sl-paper,main.dash'),
     csv:hasExportData,
     help:()=>true,
   };

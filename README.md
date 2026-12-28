@@ -268,8 +268,8 @@ One slim row of buttons on every page. Undo, Redo, Previous, Next and Help are i
 | **Saved list** | Goes to the list and its search box. |
 | **Back** / **Refresh** | Previous page / latest figures. |
 | **Reset filters** / **Change filters** | Removes all filters / returns to the filter form with your choices kept. |
-| **Print / PDF** | Opens the browser's print window (A4) for the voucher or report; no other window opens. Choose *Save as PDF* in the print window for a PDF. |
-| **Export CSV** | Downloads the visible table(s) for Excel. |
+| **Print / PDF** | Opens the browser's print window with a clean A4 paper, not the website page: title, dates and filters, totals, and the data in a table with page numbers. Wide reports turn to landscape by themselves. On an entry page it prints the open voucher. Choose *Save as PDF* in the print window for a PDF. |
+| **Export CSV** | Downloads the same data for Excel: title, dates, totals, then the table. Amounts are plain numbers, dates read like 28-Dec-2026, and a Dr/Cr balance gets its own Dr/Cr column. |
 
 ### Searching the saved list (below every form)
 
