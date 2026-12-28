@@ -53,6 +53,8 @@ class GlobalEntryPageActionsTest extends TestCase
             'stock-not-lifted',
             'daily-sale-paper',
             'purchase-paper',
+            'cash-payment-report',
+            'cash-receipt-report',
             'recovery-report',
             'monthly-brokerage',
         ] as $report) {

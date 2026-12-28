@@ -224,12 +224,27 @@ class JournalPostingService
             throw ValidationException::withMessages(['party_id' => 'Sales must use a buyer account.']);
         }
 
+        $tax = round((float) $entry->sales_tax, 2);
+        if ($tax < 0 || $tax > $amount) {
+            throw ValidationException::withMessages(['sales_tax' => 'Tax cannot exceed the sale amount.']);
+        }
+
         $lines = $this->pair(
             $this->accounts->activePartyAccount($party),
             $this->role('sales_revenue'),
             $amount,
             $entry->description,
         );
+        if ($tax > 0) {
+            // The buyer owes the full amount; only the part without tax is our sale.
+            $lines[1]['credit'] = round($amount - $tax, 2);
+            $lines[] = [
+                'chart_account_id' => $this->role('output_tax')->id,
+                'description' => 'Sales tax',
+                'debit' => 0,
+                'credit' => $tax,
+            ];
+        }
 
         if ($entry->lifted) {
             $this->appendCostOfGoodsSold($lines, $entry);
@@ -240,24 +255,24 @@ class JournalPostingService
     }
 
     /**
-     * Brokerage is owed to the contract's broker once the D.O. work is complete,
-     * whether or not a stock cost could be matched for this dispatch.
+     * Brokerage is owed once the D.O. work is complete, whether or not a stock cost could be
+     * matched. The contract names the broker and rate; without a contract the voucher does.
      */
     private function appendBrokerageCommission(array &$lines, BusinessEntry $entry): void
     {
-        $contract = $entry->contract_number
+        $source = $entry->contract_number
             ? BusinessEntry::query()->where('page', 'sale-contract')->where('contract_number', $entry->contract_number)->first()
-            : null;
-        if (! $contract?->broker_id || (float) $contract->brokerage <= 0) {
+            : $entry;
+        if (! $source?->broker_id || (float) $source->brokerage <= 0) {
             return;
         }
 
-        $commission = round((float) $entry->quantity * (float) $contract->brokerage, 2);
+        $commission = round((float) $entry->quantity * (float) $source->brokerage, 2);
         if ($commission <= 0) {
             return;
         }
 
-        $broker = Party::query()->findOrFail($contract->broker_id);
+        $broker = Party::query()->findOrFail($source->broker_id);
         $lines[] = [
             'chart_account_id' => $this->role('brokerage_expense')->id,
             'description' => 'Brokerage commission',

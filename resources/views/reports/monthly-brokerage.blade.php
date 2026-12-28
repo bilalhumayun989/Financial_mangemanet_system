@@ -53,7 +53,7 @@
   @php($paidLabels = ['no' => 'Outstanding only', 'yes' => 'Fully paid only', 'all' => 'Paid and outstanding'])
   @php($bags = fn ($value) => rtrim(rtrim(number_format((float) $value, 3), '0'), '.'))
   <header class="rp-header">
-    <div><h1>{{ $title }}</h1><p>Brokerage earned on completed D.O.s at each sale contract's brokerage rate, less posted payments to the broker.</p></div>
+    <div><h1>{{ $title }}</h1><p>Brokerage earned on completed D.O.s at the brokerage rate of the sale contract (or of the sale voucher when it has no contract), less posted payments to the broker.</p></div>
   </header>
 
   <form class="rp-params" method="get" id="brokerage-filters" style="{{ $preview ? 'max-width:none;margin-bottom:18px;padding:18px 22px' : '' }}">

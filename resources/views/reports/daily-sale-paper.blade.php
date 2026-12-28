@@ -60,7 +60,8 @@
       <div class="rp-p-field"><label>{{ $partyType }}</label>
         <select name="buyer_id"><option value="">All {{ strtolower($partyType) }}s</option>@foreach($parties as $buyer)<option value="{{ $buyer->id }}" @selected($buyerId===$buyer->id)>{{ $buyer->name }} · {{ $buyer->account_code ?: $buyer->id }}</option>@endforeach</select>
       </div>
-      <div class="rp-p-field full"><label>Rate</label><input name="rate" value="{{ $rate }}" placeholder="% for all rates"></div>
+      <div class="rp-p-field"><label>Invoice Name / Number / Sold To</label><input name="invoice" list="invoice-firms" value="{{ $invoice }}" placeholder="All invoices"><datalist id="invoice-firms">@foreach($invoiceFirms as $firm)<option value="{{ $firm }}"></option>@endforeach</datalist></div>
+      <div class="rp-p-field"><label>Rate</label><input name="rate" value="{{ $rate }}" placeholder="% for all rates"></div>
     </div>
     <div class="rp-params-submit"><button class="rp-btn primary" type="submit">Preview {{ $isSalePaper?'Daily Sale Paper':'Purchase Paper' }}</button></div>
   </form>
@@ -72,12 +73,14 @@
       <div class="meta">Page 1</div>
     </div>
     <div class="rp-date-row"><span>FROM {{ $from->format('d/m/Y') }}</span><span>TO {{ $to->format('d/m/Y') }}</span></div>
+    @if($invoice !== '')<p style="margin:0 0 12px;font-size:12.5px;color:#334155"><strong>Invoice:</strong> {{ $invoice }} · <a class="r-link" href="{{ route('accounts.report', ['report' => $isSalePaper ? 'daily-sale-paper' : 'purchase-paper', ...request()->except('invoice')]) }}">Show all invoices</a></p>@endif
     <div class="rp-divider"></div>
     <div class="rp-scroll"><table class="rp-table">
       <thead><tr>
         <th>Date</th><th>V #</th><th>{{ $partyType }}</th><th>LGR</th>
-        @if($isSalePaper)<th class="num">Rate</th><th class="num">Qty</th><th class="num">Amount</th><th>Yarn Quality / SKU</th><th>LGR (Broker)</th><th>Broker</th>
-        @else<th>Yarn Quality / SKU</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th><th>LGR</th><th>Invoice Name</th>@endif
+        @if($isSalePaper)<th class="num">Rate</th><th class="num">Qty</th><th class="num">Tax</th><th class="num">Amount</th><th>Yarn Quality / SKU</th><th>LGR (Broker)</th><th>Broker</th>
+        @else<th>Yarn Quality / SKU</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Tax</th><th class="num">Amount</th><th>LGR (Broker)</th><th>Broker</th>@endif
+        <th>Invoice Name</th><th>Invoice #</th><th>Sold To</th>
       </tr></thead>
       <tbody>
         @forelse($saleRows as $entry)
@@ -89,6 +92,7 @@
           @if($isSalePaper)
           <td class="num">{{ number_format((float)$entry->unit_price,2) }}</td>
           <td class="num">{{ number_format((float)$entry->quantity,3) }}</td>
+          <td class="num">{{ (float)$entry->sales_tax > 0 ? number_format((float)$entry->sales_tax,2) : '—' }}</td>
           <td class="num">{{ number_format((float)$entry->amount,2) }}</td>
           <td><x-quality-link :quality="$entry->yarn_type">{{ ($entry->yarn_type ?: '—').' · '.($entry->quality_code ?: 'No SKU') }}</x-quality-link></td>
           <td><x-ledger-link :party="$entry->broker_id" :from="$from" :to="$to">{{ $entry->broker?->account_code ?: $entry->broker_id ?: '—' }}</x-ledger-link></td>
@@ -97,16 +101,20 @@
           <td><x-quality-link :quality="$entry->yarn_type">{{ ($entry->yarn_type ?: '—').' · '.($entry->quality_code ?: 'No SKU') }}</x-quality-link></td>
           <td class="num">{{ number_format((float)$entry->quantity,3) }}</td>
           <td class="num">{{ number_format((float)$entry->unit_price,2) }}</td>
+          <td class="num">{{ (float)$entry->sales_tax > 0 ? number_format((float)$entry->sales_tax,2) : '—' }}</td>
           <td class="num">{{ number_format((float)$entry->amount,2) }}</td>
           <td><x-ledger-link :party="$entry->broker_id" :from="$from" :to="$to">{{ $entry->broker?->account_code ?: $entry->broker_id ?: '—' }}</x-ledger-link></td>
-          <td>{{ $entry->invoice_name ?: '—' }}</td>
+          <td><x-ledger-link :party="$entry->broker_id" :from="$from" :to="$to">{{ $entry->broker?->name ?: '—' }}</x-ledger-link></td>
           @endif
+          @foreach([$entry->invoice_name, $entry->inventory_number, $entry->sold_to] as $invoiceValue)
+          <td>@if($invoiceValue)<a class="r-link" title="Show every {{ $isSalePaper ? 'sale' : 'purchase' }} with this invoice detail" href="{{ route('accounts.report', ['report' => $isSalePaper ? 'daily-sale-paper' : 'purchase-paper', 'from' => $from->toDateString(), 'to' => $to->toDateString(), 'invoice' => $invoiceValue, 'preview' => 1]) }}">{{ $invoiceValue }}</a>@else — @endif</td>
+          @endforeach
         </tr>
         @empty
-        <tr class="empty-row"><td colspan="10">No {{ strtolower($isSalePaper?'sales':'purchases') }} match these parameters.</td></tr>
+        <tr class="empty-row"><td colspan="14">No {{ strtolower($isSalePaper?'sales':'purchases') }} match these parameters.</td></tr>
         @endforelse
       </tbody>
-      <tfoot><tr><td colspan="5">TOTAL</td><td class="num">{{ number_format((float)$saleRows->sum('quantity'),3) }}</td><td class="num">{{ number_format((float)$saleRows->sum('amount'),2) }}</td><td colspan="3"></td></tr></tfoot>
+      <tfoot><tr><td colspan="5">TOTAL</td><td class="num">{{ number_format((float)$saleRows->sum('quantity'),3) }}</td>@unless($isSalePaper)<td></td>@endunless<td class="num">{{ number_format((float)$saleRows->sum('sales_tax'),2) }}</td><td class="num">{{ number_format((float)$saleRows->sum('amount'),2) }}</td><td colspan="{{ $isSalePaper ? 6 : 5 }}"></td></tr></tfoot>
     </table></div>
   </div>
   @endif

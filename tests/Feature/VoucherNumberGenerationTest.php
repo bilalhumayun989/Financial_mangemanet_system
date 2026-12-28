@@ -136,10 +136,10 @@ class VoucherNumberGenerationTest extends TestCase
             ->assertSee('Eligible Selector Buyer')
             ->assertDontSee('Out Of Range Selector Buyer')
             ->assertDontSee('Eligible Selector Supplier')
-            ->assertDontSee('Eligible Selector Broker');
+            ->assertSee('Eligible Selector Broker');
         $purchaseVoucher->assertOk()
             ->assertSee('Eligible Selector Supplier')
-            ->assertDontSee('Eligible Selector Broker')
+            ->assertSee('Eligible Selector Broker')
             ->assertDontSee('Eligible Selector Buyer')
             ->assertDontSee('Inactive Selector Supplier');
     }
@@ -182,18 +182,21 @@ class VoucherNumberGenerationTest extends TestCase
         $response->assertSee('name="inventory_number"', false);
         $response->assertSee('name="sold_to"', false);
         $response->assertSee('id="sale-print-sheet"', false);
-        $response->assertSee('(Godown Copy)', false);
+        $response->assertSee('(Party Copy)', false);
+        $response->assertDontSee('Godown Copy', false);
+        $response->assertSeeInOrder(['(Party Copy)', 'data-sale-print="address"', 'data-sale-print="remarks"', 'data-sale-print="quality"', '(Office Copy)', 'data-sale-print="address"', 'data-sale-print="remarks"', 'data-sale-print="quality"'], false);
+        $response->assertSee('id="remarks" name="remarks"', false);
         $response->assertSee('(Office Copy)', false);
         $response->assertSee('data-sale-print="unit_price"', false);
         $response->assertSee('data-sale-print="amount"', false);
-        $response->assertSee('id="broker-name" readonly value=""', false);
+        $response->assertSee('id="broker-search"', false);
+        $response->assertSee('id="brokerage" name="brokerage"', false);
         $response->assertSee('"broker_id":'.$broker->id.',"broker_name":"Sale Contract Broker"', false);
         $response->assertSee('id="quantity" name="quantity" type="number" step="1" min="1" inputmode="numeric" data-whole-number required', false);
         $response->assertSee('id="yarn_type" name="yarn_type" maxlength="100"', false);
         $response->assertSee('id="delivery_order_number" name="delivery_order_number" maxlength="60" required readonly value="DO-0001"', false);
-        $response->assertDontSee('id="tax_percent"', false);
+        $response->assertSee('id="tax_percent" name="tax_percent"', false);
         $response->assertDontSee('id="booking_ref"', false);
-        $response->assertDontSee('id="broker_id"', false);
         $response->assertDontSee('id="commission_account"', false);
     }
 
@@ -423,13 +426,14 @@ class VoucherNumberGenerationTest extends TestCase
         $response->assertSee('Amount');
         $response->assertSee('Record the supplier invoice and quantity received.');
         $response->assertSee('Generated automatically for tracking.');
-        $response->assertSee('Calculated from received quantity and rate.');
+        $response->assertSee('Calculated from received quantity and rate, plus tax if any.');
         $response->assertSee('id="contract_number" name="contract_number"', false);
         $response->assertSee('id="contract-search" role="combobox"', false);
         $response->assertSee('aria-controls="contract-options"', false);
         $response->assertSee('id="supplier-search" role="combobox"', false);
         $response->assertSee('aria-controls="supplier-options"', false);
-        $response->assertDontSee('id="broker-search"', false);
+        $response->assertSee('id="broker-search" role="combobox"', false);
+        $response->assertSee('id="tax_percent" name="tax_percent"', false);
         $response->assertSee('<input type="hidden" id="broker_id" name="broker_id"', false);
         $response->assertSee('PC-2026-001');
         $response->assertSee('"party_name":"Contract Supplier"', false);

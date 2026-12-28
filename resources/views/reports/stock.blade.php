@@ -15,7 +15,7 @@
   .rp-btn{height:38px;padding:0 16px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;transition:all .12s;white-space:nowrap}
   .rp-btn:hover{border-color:#8DFFF9;background:#f7fcfc}
   .rp-btn.primary{background:#0a0f1a;color:#8DFFF9;border-color:#0a0f1a}
-  .rp-params{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:28px 32px;max-width:620px;box-shadow:0 4px 16px rgba(0,0,0,.07)}
+  .rp-params{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:28px 32px;max-width:820px;box-shadow:0 4px 16px rgba(0,0,0,.07)}
   .rp-params h2{font-size:20px;font-weight:800;margin-bottom:5px}
   .rp-params>p{font-size:13px;color:#64748b;margin-bottom:22px}
   .rp-p-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 20px}
@@ -50,31 +50,36 @@
   </header>
 
   @if($reportKey==='stock-report')
+    @php($bags = fn ($value) => rtrim(rtrim(number_format((float) $value, 3), '0'), '.'))
+    @php($period = ($stockFrom ? 'From '.$stockFrom->format('d/m/Y').' to ' : 'Up to ').$upTo->format('d/m/Y'))
     @if(!$stockPreview)
     <form class="rp-params" method="get">
       <input type="hidden" name="preview" value="1">
       <h2>Stock Report Parameters</h2><p>Choose the stock report options</p>
       <div class="rp-p-grid">
-        <div class="rp-p-field"><label>Up to Date</label><input type="date" name="up_to" value="{{ $upTo }}" required autofocus></div>
-        <div class="rp-p-field"><label>Lifted</label><select name="lifted"><option value="all" @selected($liftedFilter==='all')>All (%)</option><option value="yes" @selected($liftedFilter==='yes')>Lifted</option><option value="no" @selected($liftedFilter==='no')>Not Lifted</option></select></div>
+        <div class="rp-p-field"><label for="stock-from">From Date</label><input id="stock-from" type="date" name="from" value="{{ ($stockFrom ?? now()->startOfYear())->toDateString() }}" autofocus></div>
+        <div class="rp-p-field"><label for="stock-to">To Date</label><input id="stock-to" type="date" name="to" value="{{ $upTo->toDateString() }}" required></div>
+        <div class="rp-p-field"><label for="stock-quality">Yarn Quality</label><select id="stock-quality" name="quality"><option value="">All qualities</option>@foreach($stockQualities as $option)<option value="{{ $option['type'] }}" @selected($quality===$option['type'])>{{ $option['code'] }} · {{ $option['type'] }}</option>@endforeach</select></div>
+        <div class="rp-p-field"><label>Lifted</label><select name="lifted"><option value="all" @selected($liftedFilter==='all')>All</option><option value="yes" @selected($liftedFilter==='yes')>Everything lifted</option><option value="no" @selected($liftedFilter==='no')>With D.O.s not lifted</option></select></div>
         <div class="rp-p-field"><label>Show Rate</label><select name="show_rate"><option value="no" @selected(!$showRate)>No</option><option value="yes" @selected($showRate)>Yes</option></select></div>
       </div>
       <div class="rp-params-submit"><button class="rp-btn primary" type="submit">Preview Stock Report</button></div>
     </form>
     @elseif($quality !== '')
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:14px">
-      <a class="rp-btn" href="{{ route('accounts.report',['report'=>'stock-report','preview'=>1]) }}">All Qualities</a>
+      <a class="rp-btn" href="{{ route('accounts.report',['report'=>'stock-report',...request()->except('quality'),'preview'=>1]) }}">All Qualities</a>
     </div>
     <div class="rp-paper">
       <div class="rp-paper-head">
         <h2>STOCK HISTORY</h2>
-        <p>{{ $quality }} · up to {{ \Illuminate\Support\Carbon::parse($upTo)->format('d/m/Y') }}</p>
+        <p>{{ $quality }} · {{ $period }}</p>
       </div>
       <div class="rp-divider"></div>
       <div class="rp-scroll"><table class="rp-table">
         <thead><tr><th>Date</th><th>Voucher / D.O.</th><th>Party</th><th>Type</th><th class="num">Rate</th><th class="num">Bags In</th><th class="num">Bags Out</th><th class="num">Balance</th></tr></thead>
         <tbody>
-          @php($stockBalance = 0.0)
+          @php($stockBalance = $qualityOpening)
+          @if($stockFrom)<tr><td>{{ $stockFrom->format('d/m/Y') }}</td><td colspan="6"><strong>Opening stock</strong></td><td class="num"><strong>{{ $bags($qualityOpening) }}</strong></td></tr>@endif
           @forelse($qualityRows as $entry)
           @php($isIn = $entry->stock_direction === 'IN')
           @php($stockBalance += ($isIn ? 1 : -1) * (float) $entry->quantity)
@@ -89,29 +94,32 @@
             <td class="num">{{ rtrim(rtrim(number_format($stockBalance,3),'0'),'.') }}</td>
           </tr>
           @empty
-          <tr class="empty-row"><td colspan="8">No bags of this quality have moved in or out yet.</td></tr>
+          <tr class="empty-row"><td colspan="8">No bags of this quality moved in or out in these dates.</td></tr>
           @endforelse
         </tbody>
+        @if($qualityRows->isNotEmpty())
+        <tfoot><tr><th colspan="5">Total</th><th class="num">{{ $bags($qualityRows->where('stock_direction','IN')->sum('quantity')) }}</th><th class="num">{{ $bags($qualityRows->where('stock_direction','OUT')->sum('quantity')) }}</th><th class="num">{{ $bags($stockBalance) }}</th></tr></tfoot>
+        @endif
       </table></div>
     </div>
     @else
     <div class="rp-paper">
       <div class="rp-paper-head">
         <h2>STOCK REPORT</h2>
-        <p>Stock as on {{ \Illuminate\Support\Carbon::parse($upTo)->format('d/m/Y') }}</p>
+        <p>{{ $period }}@if($liftedFilter!=='all') · {{ $liftedFilter==='no' ? 'With D.O.s not lifted' : 'Everything lifted' }}@endif</p>
       </div>
       <div class="rp-divider"></div>
       <div class="rp-scroll"><table class="rp-table">
-        <thead><tr><th>Yarn SKU</th><th>Yarn Quality</th><th class="num">In Stock</th><th class="num">Not Lifted</th><th class="num">Godown Stock</th>@if($showRate)<th class="num">Avg Rate</th><th class="num">Est. Avg. Value</th>@endif</tr></thead>
+        <thead><tr><th>Yarn SKU</th><th>Yarn Quality</th><th class="num">Opening</th><th class="num">Bags In</th><th class="num">Bags Out</th><th class="num">In Stock</th><th class="num">Not Lifted</th><th class="num">Godown Stock</th>@if($showRate)<th class="num">Avg Rate</th><th class="num">Est. Avg. Value</th>@endif</tr></thead>
         <tbody>
           @forelse($stockSummary as $row)
-          <tr><td><x-quality-link :quality="$row['type']">{{ $row['code'] }}</x-quality-link></td><td><x-quality-link :quality="$row['type']">{{ $row['type'] }}</x-quality-link></td><td class="num">{{ number_format($row['in_stock'],3) }}</td><td class="num">@if($row['not_lifted'] > 0)<a class="r-link" href="{{ route('accounts.report','stock-not-lifted') }}" title="Open the D.O.s not lifted yet">{{ number_format($row['not_lifted'],3) }}</a>@else 0.000 @endif</td><td class="num">{{ number_format($row['godown'],3) }}</td>@if($showRate)<td class="num">{{ number_format($row['avg_rate'],2) }}</td><td class="num">{{ number_format($row['estimated_value'],2) }}</td>@endif</tr>
+          <tr><td><x-quality-link :quality="$row['type']" :from="$stockFrom" :to="$upTo">{{ $row['code'] }}</x-quality-link></td><td><x-quality-link :quality="$row['type']" :from="$stockFrom" :to="$upTo">{{ $row['type'] }}</x-quality-link></td><td class="num">{{ $bags($row['opening']) }}</td><td class="num in">{{ $bags($row['bags_in']) }}</td><td class="num out">{{ $bags($row['bags_out']) }}</td><td class="num">{{ number_format($row['in_stock'],3) }}</td><td class="num">@if($row['not_lifted'] > 0)<a class="r-link" href="{{ route('accounts.report','stock-not-lifted') }}" title="Open the D.O.s not lifted yet">{{ number_format($row['not_lifted'],3) }}</a>@else 0.000 @endif</td><td class="num">{{ number_format($row['godown'],3) }}</td>@if($showRate)<td class="num">{{ number_format($row['avg_rate'],2) }}</td><td class="num">{{ number_format($row['estimated_value'],2) }}</td>@endif</tr>
           @empty
-          <tr class="empty-row"><td colspan="{{ $showRate?7:5 }}">No stock data yet.</td></tr>
+          <tr class="empty-row"><td colspan="{{ $showRate?10:8 }}">No stock matches these filters.</td></tr>
           @endforelse
         </tbody>
         @if($stockSummary->isNotEmpty())
-        <tfoot><tr><th colspan="2">Total</th><th class="num">{{ number_format($stockSummary->sum('in_stock'),3) }}</th><th class="num">{{ number_format($stockSummary->sum('not_lifted'),3) }}</th><th class="num">{{ number_format($stockSummary->sum('godown'),3) }}</th>@if($showRate)<th></th><th class="num">{{ number_format($stockSummary->sum('estimated_value'),2) }}</th>@endif</tr></tfoot>
+        <tfoot><tr><th colspan="2">Total</th><th class="num">{{ $bags($stockSummary->sum('opening')) }}</th><th class="num">{{ $bags($stockSummary->sum('bags_in')) }}</th><th class="num">{{ $bags($stockSummary->sum('bags_out')) }}</th><th class="num">{{ number_format($stockSummary->sum('in_stock'),3) }}</th><th class="num">{{ number_format($stockSummary->sum('not_lifted'),3) }}</th><th class="num">{{ number_format($stockSummary->sum('godown'),3) }}</th>@if($showRate)<th></th><th class="num">{{ number_format($stockSummary->sum('estimated_value'),2) }}</th>@endif</tr></tfoot>
         @endif
       </table></div>
     </div>

@@ -57,7 +57,7 @@
       $toolbarLinks['Stock Report'] = [route('accounts.report', ['report' => 'stock-report', 'preview' => 1]), 'Open Stock Report', 'M3 17V9M8 17V3M13 17v-6M18 17H2'];
   }
   if (in_array($toolbarReport, ['day-book', 'selected-ledger', 'selected-ledger-cash-flow', 'daily-sale-paper', 'purchase-paper', 'recovery-report', 'stock-report'], true) && request()->boolean('preview')) {
-      $toolbarLinks['Change filters'] = [route('accounts.report', ['report' => $toolbarReport, ...request()->except($toolbarReport === 'stock-report' ? ['preview', 'quality'] : ['preview'])]), 'Go back to the filters, with your choices kept', 'M3 4h14l-5.500 7v5l-3-1.500V11z'];
+      $toolbarLinks['Change filters'] = [route('accounts.report', ['report' => $toolbarReport, ...request()->except('preview')]), 'Go back to the filters, with your choices kept', 'M3 4h14l-5.500 7v5l-3-1.500V11z'];
   }
 
   $toolbarButtons = [

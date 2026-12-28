@@ -58,7 +58,7 @@
 .cv-table input[readonly]{background:#f8fafc;color:#64748b}
 .cv-table .del-col{width:36px}
 .cv-payment-table{min-width:560px}
-.cv-payment-table .method-col{width:45%}.cv-payment-table .amount-col{width:35%}
+.cv-payment-table .method-col{width:34%}.cv-payment-table .cheque-col{width:32%}
 .cv-remove-row{border:0;background:transparent;color:#dc2626;font-size:16px;cursor:pointer;width:100%;height:32px;display:grid;place-items:center;border-radius:5px}
 .cv-remove-row:hover{background:#fef2f2}
 .cv-accounting{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
@@ -130,6 +130,7 @@
         <table class="cv-table cv-payment-table">
           <thead><tr>
             <th class="method-col">{{ $pageKey==='cash-payment'?'Payment Method':'Receipt Method' }}</th>
+            <th class="cheque-col">Cheque No.</th>
             <th class="amount-col">Amount (Rs)</th>
             <th class="del-col"></th>
           </tr></thead>
@@ -152,7 +153,7 @@
       <div class="cv-hint">Enter moves to the next field; Enter on the last amount saves. Debit and credit accounts are posted automatically.</div>
     </div>
   </form>
-  <x-entry-history :entries="$cashVouchers->map(fn ($voucher) => [...$voucher['header']->toArray(), 'lines' => $voucher['lines']->map(fn ($line) => $line->only(['id', 'payment_method', 'amount']))->values()])" form="cash-form" save-button="cash-save" delete-button="cash-delete" />
+  <x-entry-history :entries="$cashVouchers->map(fn ($voucher) => [...$voucher['header']->toArray(), 'lines' => $voucher['lines']->map(fn ($line) => $line->only(['id', 'payment_method', 'cheque_number', 'amount']))->values()])" form="cash-form" save-button="cash-save" delete-button="cash-delete" />
   @if($pageKey==='cash-receipt')
     <x-party-quick-add :fields="[['input'=>'cash-party-search','hidden'=>'cash-party-id','type'=>'Buyer']]" :codes="$availablePartyCodes" :buyers="$buyers" />
   @endif
@@ -209,7 +210,7 @@
           <td>{{ $voucher['header']->voucher_number }}</td>
           <td>{{ $voucher['header']->entry_date->format('d/m/Y') }}</td>
           <td>{{ $voucher['header']->party?->name ?: '—' }}</td>
-          <td>{{ $voucher['lines']->pluck('payment_method')->filter()->unique()->join(', ') ?: '—' }}</td>
+          <td>{{ $voucher['lines']->map(fn ($line) => $line->payment_method.($line->cheque_number ? ' (Cheque '.$line->cheque_number.')' : ''))->filter()->unique()->join(', ') ?: '—' }}</td>
           <td>{{ $voucher['header']->notes ?: '—' }}</td>
           <td>{{ $voucher['lines']->count() }}</td>
           <td>Rs {{ number_format($voucher['total'],2) }}</td>
@@ -310,14 +311,18 @@
 
   function addLine(data={}){
     const i=lineNumber++,row=document.createElement('tr');row.className='cash-line';
-    row.innerHTML=`<td><select class="cash-focus payment-method" name="lines[${i}][payment_method]" required aria-label="${cashPaymentMode?'Payment method':'Receipt method'}">${paymentMethodOptions(data.payment_method)}</select></td><td><input class="cash-focus cash-credit" name="lines[${i}][amount]" type="number" min="0.01" step="0.01" inputmode="decimal" data-money required value="${esc(data.amount??'')}" aria-label="Amount"></td><td><button type="button" class="cv-remove-row" aria-label="Remove ${methodWord} method">×</button></td>`;
+    row.innerHTML=`<td><select class="cash-focus payment-method" name="lines[${i}][payment_method]" required aria-label="${cashPaymentMode?'Payment method':'Receipt method'}">${paymentMethodOptions(data.payment_method)}</select></td><td><input class="cash-focus cash-cheque" name="lines[${i}][cheque_number]" maxlength="100" value="${esc(data.cheque_number??'')}" placeholder="Cheque number" aria-label="Cheque number" autocomplete="off" hidden disabled></td><td><input class="cash-focus cash-credit" name="lines[${i}][amount]" type="number" min="0.01" step="0.01" inputmode="decimal" data-money required value="${esc(data.amount??'')}" aria-label="Amount"></td><td><button type="button" class="cv-remove-row" aria-label="Remove ${methodWord} method">×</button></td>`;
     tbody.append(row);
-    row.querySelector('.payment-method').addEventListener('change',calc);
+    // The cheque number belongs to Bank and Cheque on Hand only.
+    const methodSelect=row.querySelector('.payment-method'),cheque=row.querySelector('.cash-cheque');
+    const syncCheque=()=>{const show=['Bank','Cheque on Hand'].includes(methodSelect.value);cheque.hidden=!show;cheque.disabled=!show};
+    syncCheque();
+    methodSelect.addEventListener('change',()=>{syncCheque();calc()});
     row.querySelector('.cash-credit').addEventListener('input',calc);
     row.querySelector('.cv-remove-row').addEventListener('click',()=>{row.remove();if(!tbody.children.length)addLine();calc()});
     calc();return row;
   }
-  function currentLines(){return [...tbody.querySelectorAll('.cash-line')].map(row=>({payment_method:row.querySelector('.payment-method').value,amount:row.querySelector('.cash-credit').value}))}
+  function currentLines(){return [...tbody.querySelectorAll('.cash-line')].map(row=>({payment_method:row.querySelector('.payment-method').value,cheque_number:row.querySelector('.cash-cheque').disabled?'':row.querySelector('.cash-cheque').value,amount:row.querySelector('.cash-credit').value}))}
   function setLines(lines){tbody.innerHTML='';lineNumber=0;(lines?.length?lines:[{}]).forEach(line=>addLine(line));calc()}
 
   function calc(){
@@ -430,7 +435,7 @@
     form.action=`{{ url('/business/'.$pageKey) }}/${header.id}`;method.value='PUT';save.textContent='Update Voucher';removeButton.hidden=false;
     document.getElementById('cash-voucher-number').value=header.voucher_number;document.getElementById('cash-date').value=String(header.entry_date).slice(0,10);document.getElementById('cash-remarks').value=header.notes??'';
     setParty(parties.find(p=>String(p.id)===String(header.party_id))||null);
-    setLines(lines.map(line=>({payment_method:line.payment_method||'Cash',amount:line.amount})));
+    setLines(lines.map(line=>({payment_method:line.payment_method||'Cash',cheque_number:line.cheque_number,amount:line.amount})));
     form.dataset.dirty='false';focusables()[0]?.focus();
   }
   document.querySelectorAll('.cash-edit').forEach(button=>button.addEventListener('click',()=>{

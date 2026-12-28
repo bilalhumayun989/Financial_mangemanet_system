@@ -135,7 +135,7 @@ dialog:modal{position:fixed;inset:0;margin:auto!important;height:fit-content;max
       <span>Fin Manager</span>
     </a>
 
-    @php($reportSlugs = ['income-statement','balance-sheet','asset-management','chart-of-accounts','account-index','trial-balance','ledger-summary','selected-ledger','selected-ledger-cash-flow','day-book','stock-report','not-lifted-dos-setup','stock-not-lifted','daily-sale-paper','purchase-paper','recovery-report','monthly-brokerage'])
+    @php($reportSlugs = ['income-statement','balance-sheet','asset-management','chart-of-accounts','account-index','trial-balance','ledger-summary','selected-ledger','selected-ledger-cash-flow','day-book','stock-report','not-lifted-dos-setup','stock-not-lifted','daily-sale-paper','purchase-paper','cash-payment-report','cash-receipt-report','recovery-report','monthly-brokerage'])
 
     <div class="nav-menus" role="menubar">
 
@@ -273,6 +273,10 @@ dialog:modal{position:fixed;inset:0;margin:auto!important;height:fit-content;max
 
           <a class="nav-drop-item" role="menuitem" href="{{ route('year-end.index') }}"><span>Year-end Profit &amp; Loss</span></a>
           <hr class="nav-drop-divider">
+          <div class="nav-sub-heading">Cash</div>
+          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','cash-payment-report') }}"><span>Cash Payment Report</span></a>
+          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','cash-receipt-report') }}"><span>Cash Receipt Report</span></a>
+
           <div class="nav-sub-heading">Recovery</div>
           <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','recovery-report') }}" data-shortcut="H"><span>Recovery Report</span><span class="nav-drop-shortcut">Alt+H</span></a>
 

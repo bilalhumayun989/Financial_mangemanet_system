@@ -103,6 +103,8 @@ class BusinessPageController extends Controller
             'party_name' => $contract->party?->name,
             'broker_id' => $contract->broker_id,
             'broker_name' => $contract->broker?->name,
+            'brokerage' => (float) $contract->brokerage,
+            'tax_percent' => (float) $contract->tax_percent,
             'quantity' => (float) $contract->quantity,
             'yarn_type' => $contract->yarn_type,
             'quality_code' => $contract->quality_code,
@@ -132,6 +134,7 @@ class BusinessPageController extends Controller
             ? $this->nextDeliveryOrderNumber()
             : null;
         $yarnQualities = YarnQuality::query()->where('is_active', true)->orderBy('name')->get(['sku', 'name']);
+        $invoiceFirms = in_array($page, ['purchase-voucher', 'sale-voucher'], true) ? BusinessEntry::invoiceFirms() : collect();
 
         $postingAccounts = $page === 'journal-voucher'
             ? ChartAccount::query()->where('is_active', true)->whereNull('party_type')->whereDoesntHave('children')
@@ -139,7 +142,7 @@ class BusinessPageController extends Controller
                 ->orderByCode()->get()
             : collect();
 
-        return view('business.page', ['pageKey' => $page, 'title' => $config[0], 'group' => $config[1], 'effect' => $config[3], 'shortcut' => $config[2], 'entries' => $entries, 'parties' => $parties, 'brokers' => $availableParties->where('type', 'Broker')->values(), 'buyers' => $availableParties->where('type', 'Buyer')->values(), 'suppliers' => $availableParties->where('type', 'Supplier')->values(), 'availablePartyCodes' => $availablePartyCodes, 'saleContracts' => $saleContracts, 'saleContractOptions' => $saleContractOptions, 'purchaseContracts' => $purchaseContracts, 'purchaseContractOptions' => $purchaseContractOptions, 'cashVouchers' => $cashVouchers, 'totals' => $totals, 'suggestedVoucherNumber' => $suggestedVoucherNumber, 'suggestedDeliveryOrderNumber' => $suggestedDeliveryOrderNumber, 'postingAccounts' => $postingAccounts, 'yarnQualities' => $yarnQualities]);
+        return view('business.page', ['pageKey' => $page, 'title' => $config[0], 'group' => $config[1], 'effect' => $config[3], 'shortcut' => $config[2], 'entries' => $entries, 'parties' => $parties, 'brokers' => $availableParties->where('type', 'Broker')->values(), 'buyers' => $availableParties->where('type', 'Buyer')->values(), 'suppliers' => $availableParties->where('type', 'Supplier')->values(), 'availablePartyCodes' => $availablePartyCodes, 'saleContracts' => $saleContracts, 'saleContractOptions' => $saleContractOptions, 'purchaseContracts' => $purchaseContracts, 'purchaseContractOptions' => $purchaseContractOptions, 'cashVouchers' => $cashVouchers, 'totals' => $totals, 'suggestedVoucherNumber' => $suggestedVoucherNumber, 'suggestedDeliveryOrderNumber' => $suggestedDeliveryOrderNumber, 'postingAccounts' => $postingAccounts, 'yarnQualities' => $yarnQualities, 'invoiceFirms' => $invoiceFirms]);
     }
 
     public function store(Request $request, string $page, JournalPostingService $posting, ChartAccountService $accounts, YarnQualityCatalog $qualities): RedirectResponse
@@ -421,13 +424,19 @@ class BusinessPageController extends Controller
             return $data;
         }
         $base = (float) ($data['quantity'] ?? 0) * (float) ($data['unit_price'] ?? 0);
-        $data['sales_tax'] = $page === 'sale-voucher' ? 0 : round($base * (float) ($data['tax_percent'] ?? 0) / 100, 2);
-        $data['amount'] = $page === 'sale-voucher' ? round($base, 2) : round($base + (float) $data['sales_tax'], 2);
+        $data['tax_percent'] = $data['tax_percent'] ?? 0;
+        $data['sales_tax'] = round($base * (float) $data['tax_percent'] / 100, 2);
+        $data['amount'] = round(round($base, 2) + $data['sales_tax'], 2);
         if ($page === 'sale-voucher') {
             $data['lifted'] = false;
-            $data['tax_percent'] = 0;
             $data['tax_rate'] = 0;
-            $data['broker_id'] = null;
+            if (! empty($data['contract_number'])) {
+                // The contract decides the broker and rate; reports read them from the contract.
+                $data['broker_id'] = null;
+                $data['brokerage'] = null;
+            } elseif (empty($data['broker_id']) && (float) ($data['brokerage'] ?? 0) > 0) {
+                throw ValidationException::withMessages(['broker_id' => 'Choose the broker who earns this brokerage, or clear the brokerage rate.']);
+            }
             $data['booking_ref'] = null;
             $data['commission_account'] = null;
             $data['commission_pb'] = null;
@@ -533,6 +542,7 @@ class BusinessPageController extends Controller
             'party_id' => ['required', Rule::exists('parties', 'id')->where(fn ($query) => $query->whereIn('type', $cashPartyTypes))],
             'lines' => ['required', 'array', 'min:1'],
             'lines.*.payment_method' => ['required', Rule::in(['Bank', 'Cash', 'Cheque on Hand'])],
+            'lines.*.cheque_number' => ['nullable', 'string', 'max:100'],
             'lines.*.amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2'],
         ]);
         $duplicate = BusinessEntry::where('page', $page)->where('voucher_number', $data['voucher_number'])
@@ -549,12 +559,13 @@ class BusinessPageController extends Controller
             $party = Party::findOrFail($data['party_id']);
             $accounts->activePartyAccount($party);
             foreach ($data['lines'] as $line) {
+                $chequeNumber = $line['payment_method'] === 'Cash' ? null : ($line['cheque_number'] ?? null);
                 $entry = BusinessEntry::create([
                     'page' => $page, 'voucher_number' => $data['voucher_number'], 'entry_date' => $data['entry_date'],
                     'notes' => $data['notes'] ?? null, 'party_id' => $party->id,
                     'entry_type' => $page === 'cash-payment' ? 'Cash Out' : 'Cash In',
-                    'description' => ($page === 'cash-payment' ? 'Cash payment via ' : 'Cash receipt via ').$line['payment_method'],
-                    'payment_method' => $line['payment_method'],
+                    'description' => ($page === 'cash-payment' ? 'Cash payment via ' : 'Cash receipt via ').$line['payment_method'].($chequeNumber ? ' · Cheque '.$chequeNumber : ''),
+                    'payment_method' => $line['payment_method'], 'cheque_number' => $chequeNumber,
                     'amount' => $line['amount'], 'quantity' => null, 'posted' => $wasPosted,
                 ]);
                 $posting->sync($entry);

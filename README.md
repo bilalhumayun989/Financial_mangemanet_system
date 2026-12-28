@@ -143,6 +143,8 @@ What each action changes, and every page or report where you will then see it.
 | **Main Ledger** / **Brokerage Ledger** / **Trial Balance** | Parties list | That party's ledger / its B.&lt;name&gt; ledger / Trial Balance for that party only |
 | **Show all accounts** | Trial Balance (party view) | Full Trial Balance |
 | **Voucher / D.O.** or **Contract** number | Monthly Brokerage | That saved record, read-only on its page |
+| **Invoice name / number / sold to** (blue) | Daily Sale Paper, Purchase Paper | The same report showing only that invoice detail |
+| **Method** / **Not posted** (blue) | Cash Payment / Receipt Report | That cash, bank or cheque account's ledger / the Day Book, to post it |
 | **Yarn quality or SKU** (blue) | Stock, Not Lifted, Sale / Purchase Paper, Recovery, Monthly Brokerage | Stock history of that quality: every purchase in, every D.O. out, running balance |
 | **Sales / Purchases / Cash** amounts | Ledger Summary | Sale Paper / Purchase Paper for that party / their posted cash entries |
 | **Transaction type** | Day Book | Same dates, only that type |
@@ -225,6 +227,7 @@ F7 / F8 work on: Sale Contract, Sale Voucher, Purchase Contract, Purchase Vouche
 | | Main Ledger (Cash Flow) | Alt+F | |
 | | Day Book | Alt+G | [17](#17-day-book) |
 | | Year-end Profit & Loss | | [19](#19-year-end-profit--loss) |
+| | Cash Payment Report / Cash Receipt Report | | |
 | | Recovery Report | Alt+H | [18](#18-reports) |
 | | Monthly Brokerage | Alt+J | |
 | | Daily Sale Paper | Alt+K | |
@@ -418,9 +421,13 @@ Sale → Sale Contract (Alt+Q). A promise to sell bags to a buyer. **No accounti
 
 Sale → Sale Voucher / D.O. (Alt+W).
 
-**Fields**: Voucher # and D.O. # (automatic), Invoice Name, Invoice Number, Invoice Sold To, Date\*, Buyer\*, Contract # (optional), Broker (read-only, from contract), Yarn SKU, Yarn Quality, Qty (bags)\*, Rate\*, Amount (automatic).
+**Fields**: Voucher # and D.O. # (automatic), Invoice Name, Invoice Number, Invoice Sold To, Date\*, Buyer\*, Contract # (optional), Broker (optional), Brokerage Rs per bag (optional), Remarks, Yarn SKU, Yarn Quality, Qty (bags)\*, Rate\*, Tax % (optional), Amount (automatic).
 
-- **Choosing a contract** fills buyer, quality, SKU and rate, and **locks** buyer and quality to the contract. Bags cannot exceed what remains on the contract.
+- **Broker**: with a contract, the broker and brokerage rate come from the contract and are locked. Without a contract, pick the broker yourself (name, code or `b.ali`; **+** adds a new one) and type the brokerage per bag. A rate without a broker is refused.
+- **Tax %** is optional. Blank = no tax. With tax, Amount = bags × rate + tax; the tax goes to *Sales Tax Payable*, not to sales. A contract's tax % is filled in for you and can be changed.
+- **Invoice Name / Sold To** suggest the firm names already used on purchase and sale vouchers.
+- **Remarks** print on the D.O. directly below the party's address.
+- **Choosing a contract** fills buyer, quality, SKU, rate and tax, and **locks** buyer and quality to the contract. Bags cannot exceed what remains on the contract.
 - **Without a contract** (the contract is optional): leave the box empty and press Enter to skip it, or pick **No contract** at the top of its list. Then type buyer, quality, bags and rate yourself. Typing in the contract box never clears what you already entered. Picking **No contract** after a contract was chosen clears and unlocks the contract's fields. Bags cannot exceed stock in hand.
 
 | Button | What it does |
@@ -428,7 +435,7 @@ Sale → Sale Voucher / D.O. (Alt+W).
 | **Save Voucher** | Saves a **Draft** (see [the D.O. life cycle](#2-how-everything-connects)). |
 | **New** | Clears the form. |
 | **Delete Voucher** | Only before it is confirmed. |
-| **Print** (toolbar or list) | Prints the D.O. with a **Godown copy** and an **Office copy** (quantity in words, half quantity). |
+| **Print** (toolbar or list) | Prints the D.O. with a **Party copy** and an **Office copy** (quantity in words, half quantity). |
 | **Edit** (list) | Only before confirmation; confirmed rows show **Locked**. |
 | Buyer box (no contract) | Type a name or code; a new buyer? Click **+** in the box. Locked when a contract is chosen. |
 | Status column | Draft · post in Day Book → Posted · confirm on Dashboard → Confirmed → Work complete |
@@ -455,13 +462,15 @@ Purchase → Purchase Contract (Alt+8). An agreement with a supplier. **No accou
 
 Purchase → Purchase Voucher (Alt+9). Goods received from a supplier.
 
-**Fields**: Voucher # (automatic), Invoice Date\*, Purchase Contract (optional), Contract Date / Qty / Amount (read-only, from contract), Supplier (optional), Invoice Number, Invoice Name, Invoice Sold To, Yarn SKU, Yarn Quality, Received Quantity\*, Rate per Unit\*, Amount (automatic), Contract Notes / Terms.
+**Fields**: Voucher # (automatic), Invoice Date\*, Purchase Contract (optional), Contract Date / Qty / Amount (read-only, from contract), Supplier (optional), Broker (optional), Invoice Number, Invoice Name, Invoice Sold To, Yarn SKU, Yarn Quality, Received Quantity\*, Rate per Unit\*, Tax % (optional), Amount (automatic), Contract Notes / Terms.
 
 - **Choosing a contract** fills supplier, quality, rate and terms and locks them; the contract's broker and description are carried automatically.
 - **Without a contract** (the contract is optional): leave the box empty and press Enter to skip it, or pick **No contract** at the top of its list, then enter supplier, quality, bags and rate yourself. Typing in the contract box never clears what you already entered.
 - **No supplier?** The purchase posts to *Unassigned Purchase Payable* until you correct it.
 - The description is taken automatically from the yarn quality.
-- There is no Broker box here: a purchase's broker comes from its Purchase Contract.
+- **Broker**: with a contract it comes from the contract and is locked; without one, pick it yourself (or leave it blank). It is shown in the Purchase Paper; purchases do not post brokerage.
+- **Tax %** is optional. With tax, Amount = quantity × rate + tax, and the tax goes to *Tax Receivables*, not to stock cost.
+- **Invoice Name / Sold To** suggest the firm names already used.
 - **Supplier box**: a new supplier? Click the **+** in the box.
 
 | Button | What it does |
@@ -480,7 +489,9 @@ Accounts → Cash Payment (Alt+5) / Cash Receipt (Alt+6).
 - **Cash Payment**: money you **pay** to a **supplier or broker**.
 - **Cash Receipt**: money you **receive** from a **buyer**.
 
-**Fields**: Voucher No (automatic, CP-/CR-…), Date\*, Party\*, Remarks, and one or more lines of **Payment Method** (Bank / Cash / Cheque on Hand) + **Amount**.
+**Fields**: Voucher No (automatic, CP-/CR-…), Date\*, Party\*, Remarks, and one or more lines of **Payment Method** (Bank / Cash / Cheque on Hand) + **Cheque No.** + **Amount**.
+
+**Cheque No.** appears only when the method is **Bank** or **Cheque on Hand**. It is optional, and is shown in the saved list, the ledger text and the cash reports.
 
 The blue boxes show the automatic posting: Cash Payment = **Dr Party, Cr Cash/Bank/Cheque**; Cash Receipt = **Dr Cash/Bank/Cheque, Cr Party**.
 
@@ -493,7 +504,7 @@ The blue boxes show the automatic posting: Cash Payment = **Dr Party, Cr Cash/Ba
 | **Delete Voucher** / **Delete** (list) | Deletes the **whole voucher** (all lines). |
 | **Edit** (list) | Loads the voucher with all its lines. |
 
-Enter order: Date → Party → Remarks → Method → Amount → (next line…) → Enter on the last amount saves.
+Enter order: Date → Party → Remarks → Method → Cheque No. (Bank / Cheque only) → Amount → (next line…) → Enter on the last amount saves.
 
 ---
 
@@ -577,16 +588,17 @@ All money reports read the **posted journals**, so they always agree with each o
 | **Income Statement** (Alt+Y) | Income vs expenses → net profit for the dates. |
 | **Balance Sheet** (Alt+U) | Assets, liabilities, equity (including accumulated profit) and the balance difference. |
 | **Asset Management** (Alt+I) | Asset accounts. |
-| **Stock Report** (Alt+Z) | Bags in the godown by quality/SKU, with optional average rate. Filters: Up to Date, Lifted, Show Rate. |
+| **Stock Report** (Alt+Z) | Per quality/SKU for a **From – To** range: **Opening, Bags In, Bags Out, In Stock**, bags not lifted, and optional average rate (without tax). Filters: From, To, Yarn Quality (one quality shows its full in/out history), Lifted, Show Rate. |
 | **Not Lifted D.O.'s (Set)** (Alt+X) / **Stock Not Lifted** (Alt+C) | D.O.s whose goods have not left the godown yet. |
-| **Daily Sale Paper** (Alt+K) / **Purchase Paper** (Alt+L) | Confirmed sales / purchases for dates, filterable by quality, buyer/supplier and rate. |
+| **Daily Sale Paper** (Alt+K) / **Purchase Paper** (Alt+L) | Confirmed sales / purchases for dates, filterable by quality, buyer/supplier, rate and **invoice** (name, number or sold to). Shows tax, broker, Invoice Name, Invoice # and Sold To. |
+| **Cash Payment Report** / **Cash Receipt Report** | Every payment / receipt line for the dates, with party, method, cheque no., remarks and status, a total per method and a grand total. Filters: From, To, party, method, posted, and a search on voucher, cheque no. or remarks. |
 | **Recovery Report** (Alt+H) | Buyers' unpaid confirmed sales as on a date (receipts applied oldest first). Filter: overdue only / all outstanding. |
 | **Monthly Brokerage** (Alt+J) | See below. |
 
 **Monthly Brokerage**
 
 - **Filters** (they stay on top of the results): **From**, **To**, **Broker** (type a name, code or `b.ali`; empty = all brokers), **Paid** (Outstanding only / Fully paid only / Paid and outstanding). Press **Show Brokerage**.
-- Brokerage is earned on D.O.s marked **work complete**, at the contract's **brokerage rate × bags**.
+- Brokerage is earned on D.O.s marked **work complete**, at the contract's **brokerage rate × bags** (or the voucher's own broker and rate when it has no contract).
 - **Posted** cash payments to the broker are applied **oldest first** across all their brokerage, giving *Paid* and *Due* per D.O.
 - Results are grouped per broker with a **Subtotal**. Click the broker's name for their ledger.
 - **Voucher / D.O.** and **Contract** numbers are links that open that saved record (read-only) on its page.
@@ -613,9 +625,9 @@ Choose **Period from / to** → **Show period**. Tabs: **Trading A/C** (sales �
 | Entry | Debit | Credit | When |
 |---|---|---|---|
 | Purchase Voucher | Inventory (+ Tax Receivable if taxed) | Supplier (or Unassigned Purchase Payable) | Posted in Day Book |
-| Sale Voucher / D.O. | Buyer | Sales Revenue | **Confirmed** on Dashboard |
+| Sale Voucher / D.O. | Buyer | Sales Revenue (+ Sales Tax Payable if taxed) | **Confirmed** on Dashboard |
 | D.O. work complete | Cost of Goods Sold | Inventory (average cost) | Mark work complete |
-| D.O. work complete (contract has a broker) | Brokerage Commission Expense | Broker / B.&lt;name&gt; account (bags × brokerage rate) | Mark work complete |
+| D.O. work complete (contract, or voucher without a contract, has a broker) | Brokerage Commission Expense | Broker / B.&lt;name&gt; account (bags × brokerage rate) | Mark work complete |
 | Cash Receipt | Cash in Hand / Cash at Bank / Cheques on Hand | Buyer | Posted |
 | Cash Payment | Supplier or Broker | Cash in Hand / Cash at Bank / Cheques on Hand | Posted |
 | Journal Voucher | Chosen debit account | Chosen credit account | Posted |

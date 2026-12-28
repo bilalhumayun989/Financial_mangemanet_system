@@ -35,6 +35,8 @@ class AccountsReportController extends Controller
         'stock-not-lifted' => 'Stock Not Lifted (Report)',
         'daily-sale-paper' => 'Daily Sale Paper',
         'purchase-paper' => 'Purchase Paper',
+        'cash-payment-report' => 'Cash Payment Report',
+        'cash-receipt-report' => 'Cash Receipt Report',
         'recovery-report' => 'Recovery Report',
         'monthly-brokerage' => 'Monthly Brokerage',
     ];
@@ -265,7 +267,12 @@ class AccountsReportController extends Controller
             return view('reports.day-book', ['title' => self::REPORTS[$report], 'from' => $from, 'to' => $to, 'transaction' => $transaction, 'transactionOptions' => $transactionOptions, 'voucherFrom' => $voucherFrom, 'voucherTo' => $voucherTo, 'posted' => $posted, 'dayEntries' => $dayEntries, 'preview' => $request->boolean('preview'), 'overridePinConfigured' => filled(config('app.sale_do_override_pin'))]);
         }
         if (in_array($report, ['stock-report', 'not-lifted-dos-setup', 'stock-not-lifted'], true)) {
-            $upTo = $request->date('up_to') ?? now()->toDateString();
+            $upTo = $to ?? $request->date('up_to') ?? now();
+            $stockFrom = $report === 'stock-report' ? $from : null;
+            if ($stockFrom?->gt($upTo)) {
+                [$stockFrom, $upTo] = [$upTo, $stockFrom];
+            }
+            $beforePeriod = fn (BusinessEntry $entry): bool => $stockFrom !== null && $entry->entry_date->lt($stockFrom->copy()->startOfDay());
             $lifted = in_array($request->query('lifted'), ['yes', 'no'], true) ? $request->query('lifted') : 'all';
             if ($report !== 'stock-report') {
                 $lifted = 'no';
@@ -275,7 +282,7 @@ class AccountsReportController extends Controller
             $movements = BusinessEntry::whereIn('page', ['purchase-voucher', 'sale-voucher', 'delivery-order'])
                 ->where(fn ($query) => $query->where('page', 'purchase-voucher')->orWhere(fn ($sale) => $sale->whereIn('page', ['sale-voucher', 'delivery-order'])->where('lifted', true)))
                 ->where(fn ($query) => $query->where('page', '!=', 'delivery-order')->orWhereNotNull('contract_number'))
-                ->whereDate('entry_date', '<=', $upTo)->with('party')->orderBy('id')->get();
+                ->whereDate('entry_date', '<=', $upTo->toDateString())->with('party')->orderBy('id')->get();
             $movementGroups = $movements->groupBy(fn ($entry) => $entry->reference ? 'ref:'.$entry->reference : 'entry:'.$entry->id);
             $stockRows = $movementGroups->map(function ($group) {
                 $entry = $group->first(fn ($row) => $row->page === 'delivery-order') ?? $group->first();
@@ -284,28 +291,30 @@ class AccountsReportController extends Controller
 
                 return $entry;
             })->values();
-            $pendingQuery = BusinessEntry::whereIn('page', ['delivery-order', 'sale-voucher'])->where(fn ($query) => $query->where('page', '!=', 'delivery-order')->orWhereNotNull('contract_number'))->whereDate('entry_date', '<=', $upTo)->with('party');
-            if ($lifted === 'yes') {
-                $pendingQuery->where('lifted', true);
-            }
-            if ($lifted === 'no') {
-                $pendingQuery->where('lifted', false);
-            }
-            $pendingDos = $pendingQuery->orderBy('entry_date')->get()->unique(fn ($entry) => $entry->delivery_order_number ?: $entry->reference ?: 'entry:'.$entry->id)->values();
-            $stockSummary = $stockRows->groupBy(fn ($entry) => $entry->yarn_type ?: $entry->description ?: 'Unspecified')->map(function ($rows, $type) use ($pendingDos) {
-                $inStock = (float) $rows->sum(fn ($row) => ($row->stock_direction === 'IN' ? 1 : -1) * (float) $row->quantity);
+            $pendingDos = BusinessEntry::whereIn('page', ['delivery-order', 'sale-voucher'])->where(fn ($query) => $query->where('page', '!=', 'delivery-order')->orWhereNotNull('contract_number'))
+                ->whereDate('entry_date', '<=', $upTo->toDateString())->where('lifted', false)->with('party')->orderBy('entry_date')->get()->unique(fn ($entry) => $entry->delivery_order_number ?: $entry->reference ?: 'entry:'.$entry->id)->values();
+            $stockSummary = $stockRows->groupBy(fn ($entry) => $entry->yarn_type ?: $entry->description ?: 'Unspecified')->map(function ($rows, $type) use ($pendingDos, $beforePeriod) {
+                $signedBags = fn ($row) => ($row->stock_direction === 'IN' ? 1 : -1) * (float) $row->quantity;
+                $inStock = (float) $rows->sum($signedBags);
+                [$earlierRows, $periodRows] = $rows->partition($beforePeriod);
                 $incomingQty = (float) $rows->filter(fn ($row) => $row->stock_direction === 'IN')->sum('quantity');
-                $incomingValue = (float) $rows->filter(fn ($row) => $row->stock_direction === 'IN')->sum('amount');
+                $incomingValue = (float) $rows->filter(fn ($row) => $row->stock_direction === 'IN')->sum(fn ($row) => (float) $row->amount - (float) $row->sales_tax);
                 $avgRate = $incomingQty > 0 ? $incomingValue / $incomingQty : 0;
                 $notLifted = (float) $pendingDos->filter(fn ($entry) => ! $entry->lifted && ($entry->yarn_type ?: $entry->description ?: 'Unspecified') === $type)->sum('quantity');
 
-                return ['type' => $type, 'code' => $rows->first(fn ($row) => $row->quality_code)?->quality_code ?: '—', 'in_stock' => $inStock, 'not_lifted' => $notLifted, 'godown' => $inStock, 'avg_rate' => $avgRate, 'estimated_value' => $inStock * $avgRate];
+                return ['type' => $type, 'code' => $rows->first(fn ($row) => $row->quality_code)?->quality_code ?: '—', 'opening' => (float) $earlierRows->sum($signedBags), 'bags_in' => (float) $periodRows->where('stock_direction', 'IN')->sum('quantity'), 'bags_out' => (float) $periodRows->where('stock_direction', 'OUT')->sum('quantity'), 'in_stock' => $inStock, 'not_lifted' => $notLifted, 'godown' => $inStock, 'avg_rate' => $avgRate, 'estimated_value' => $inStock * $avgRate];
             })->sortBy('type')->values();
+            $stockQualities = $stockSummary->map(fn (array $row): array => ['type' => $row['type'], 'code' => $row['code']]);
+            if ($report === 'stock-report' && $lifted !== 'all') {
+                $stockSummary = $stockSummary->filter(fn (array $row): bool => $lifted === 'no' ? $row['not_lifted'] > 0 : $row['not_lifted'] <= 0)->values();
+            }
             $qualityRows = $quality === '' ? collect() : $stockRows
                 ->filter(fn ($entry) => mb_strtolower($entry->yarn_type ?: $entry->description ?: 'Unspecified') === mb_strtolower($quality))
                 ->sortBy(fn ($entry) => [$entry->entry_date->format('Y-m-d'), $entry->id])->values();
+            [$earlierQualityRows, $qualityRows] = $qualityRows->partition($beforePeriod);
+            $qualityOpening = (float) $earlierQualityRows->sum(fn ($entry) => ($entry->stock_direction === 'IN' ? 1 : -1) * (float) $entry->quantity);
 
-            return view('reports.stock', ['quality' => $quality, 'qualityRows' => $qualityRows, 'saleContractIds' => BusinessEntry::where('page', 'sale-contract')->whereIn('contract_number', $pendingDos->pluck('contract_number')->filter())->pluck('id', 'contract_number'), 'reportKey' => $report, 'title' => self::REPORTS[$report], 'stockRows' => $stockRows, 'pendingDos' => $pendingDos, 'stockSummary' => $stockSummary, 'upTo' => $upTo, 'liftedFilter' => $lifted, 'showRate' => $showRate, 'stockPreview' => $request->boolean('preview')]);
+            return view('reports.stock', ['quality' => $quality, 'qualityRows' => $qualityRows->values(), 'qualityOpening' => $qualityOpening, 'stockFrom' => $stockFrom, 'stockQualities' => $stockQualities, 'saleContractIds' => BusinessEntry::where('page', 'sale-contract')->whereIn('contract_number', $pendingDos->pluck('contract_number')->filter())->pluck('id', 'contract_number'), 'reportKey' => $report, 'title' => self::REPORTS[$report], 'stockRows' => $stockRows, 'pendingDos' => $pendingDos, 'stockSummary' => $stockSummary, 'upTo' => $upTo, 'liftedFilter' => $lifted, 'showRate' => $showRate, 'stockPreview' => $request->boolean('preview')]);
         }
         if (in_array($report, ['daily-sale-paper', 'purchase-paper'], true)) {
             $from ??= now()->subYear()->endOfYear();
@@ -313,6 +322,7 @@ class AccountsReportController extends Controller
             $quality = trim((string) $request->query('quality', ''));
             $buyerId = $request->integer('buyer_id') ?: null;
             $rate = trim((string) $request->query('rate', '%'));
+            $invoice = trim((string) $request->query('invoice', ''));
             $isSalePaper = $report === 'daily-sale-paper';
             $entryPage = $isSalePaper ? 'sale-voucher' : 'purchase-voucher';
             $partyType = $isSalePaper ? 'Buyer' : 'Supplier';
@@ -322,9 +332,10 @@ class AccountsReportController extends Controller
                 ->when($quality !== '' && $quality !== '%', fn ($q) => $q->where(fn ($sub) => $sub->where('yarn_type', 'like', '%'.$quality.'%')->orWhere('quality_code', 'like', '%'.$quality.'%')))
                 ->when($buyerId, fn ($q) => $q->where('party_id', $buyerId))
                 ->when($rate !== '' && $rate !== '%', fn ($q) => $q->where('unit_price', 'like', '%'.$rate.'%'))
+                ->when($invoice !== '' && $invoice !== '%', fn ($q) => $q->where(fn ($sub) => $sub->where('invoice_name', 'like', '%'.$invoice.'%')->orWhere('inventory_number', 'like', '%'.$invoice.'%')->orWhere('sold_to', 'like', '%'.$invoice.'%')))
                 ->with(['party', 'broker'])->orderBy('entry_date')->orderBy('id')->get();
             if ($isSalePaper) {
-                // A sale voucher does not store its broker; the sale contract does.
+                // A sale made against a contract takes its broker from that contract.
                 $contracts = BusinessEntry::where('page', 'sale-contract')->whereNotNull('broker_id')
                     ->whereIn('contract_number', $saleRows->pluck('contract_number')->filter())->with('broker')->get()->keyBy('contract_number');
                 $saleRows->each(function (BusinessEntry $entry) use ($contracts): void {
@@ -336,7 +347,10 @@ class AccountsReportController extends Controller
                 });
             }
 
-            return view('reports.daily-sale-paper', ['title' => self::REPORTS[$report], 'partyType' => $partyType, 'parties' => $parties->where('type', $partyType)->values(), 'qualities' => $qualities, 'from' => $from, 'to' => $to, 'quality' => $quality, 'buyerId' => $buyerId, 'rate' => $rate, 'saleRows' => $saleRows, 'preview' => $request->boolean('preview'), 'isSalePaper' => $isSalePaper]);
+            return view('reports.daily-sale-paper', ['title' => self::REPORTS[$report], 'partyType' => $partyType, 'parties' => $parties->where('type', $partyType)->values(), 'qualities' => $qualities, 'from' => $from, 'to' => $to, 'quality' => $quality, 'buyerId' => $buyerId, 'rate' => $rate, 'invoice' => $invoice, 'invoiceFirms' => BusinessEntry::invoiceFirms(), 'saleRows' => $saleRows, 'preview' => $request->boolean('preview'), 'isSalePaper' => $isSalePaper]);
+        }
+        if (in_array($report, ['cash-payment-report', 'cash-receipt-report'], true)) {
+            return $this->cashVoucherReport($request, $report, $from, $to, $parties);
         }
         if ($report === 'recovery-report') {
             $asOf = $request->date('as_of') ?? now();
@@ -463,6 +477,55 @@ class AccountsReportController extends Controller
     }
 
     /**
+     * Every Cash Payment or Cash Receipt line for the dates, with the party, method and cheque.
+     *
+     * @param  Collection<int, Party>  $parties
+     */
+    private function cashVoucherReport(Request $request, string $report, ?CarbonInterface $from, ?CarbonInterface $to, Collection $parties): View
+    {
+        $isPayment = $report === 'cash-payment-report';
+        $from ??= now()->startOfYear();
+        $to ??= now();
+        if ($from->gt($to)) {
+            [$from, $to] = [$to, $from];
+        }
+        $methods = ['Cash' => 'cash_in_hand', 'Bank' => 'cash_at_bank', 'Cheque on Hand' => 'cheque_on_hand'];
+        $method = array_key_exists((string) $request->query('method'), $methods) ? $request->query('method') : '';
+        $posted = in_array($request->query('posted'), ['yes', 'no'], true) ? $request->query('posted') : 'all';
+        $partyId = $request->integer('party_id') ?: null;
+        $search = trim((string) $request->query('search', ''));
+        $rows = BusinessEntry::query()->where('page', $isPayment ? 'cash-payment' : 'cash-receipt')
+            ->whereDate('entry_date', '>=', $from->toDateString())
+            ->whereDate('entry_date', '<=', $to->toDateString())
+            ->when($partyId, fn ($query) => $query->where('party_id', $partyId))
+            ->when($method !== '', fn ($query) => $query->where('payment_method', $method))
+            ->when($posted !== 'all', fn ($query) => $query->where('posted', $posted === 'yes'))
+            ->when($search !== '', fn ($query) => $query->where(fn ($sub) => $sub->where('voucher_number', 'like', '%'.$search.'%')
+                ->orWhere('cheque_number', 'like', '%'.$search.'%')->orWhere('notes', 'like', '%'.$search.'%')))
+            ->with('party')->orderBy('entry_date')->orderBy('id')->get();
+
+        return view('reports.cash-vouchers', [
+            'title' => self::REPORTS[$report],
+            'isPayment' => $isPayment,
+            'from' => $from,
+            'to' => $to,
+            'parties' => $parties->whereIn('type', $isPayment ? ['Supplier', 'Broker'] : ['Buyer'])->sortBy('name')->values(),
+            'partyId' => $partyId,
+            'methods' => array_keys($methods),
+            'method' => $method,
+            'posted' => $posted,
+            'search' => $search,
+            'rows' => $rows,
+            'methodAccountIds' => ChartAccount::query()->whereIn('posting_role', $methods)->pluck('id', 'posting_role')
+                ->mapWithKeys(fn (int $id, string $role): array => [array_search($role, $methods, true) => $id]),
+            'methodTotals' => $rows->groupBy(fn (BusinessEntry $row): string => $row->payment_method ?: 'Not set')
+                ->map(fn (Collection $lines): float => round((float) $lines->sum('amount'), 2)),
+            'total' => round((float) $rows->sum('amount'), 2),
+            'preview' => $request->boolean('preview'),
+        ]);
+    }
+
+    /**
      * Sale vouchers and D.O.s are approved through the Day Book confirmation
      * (credit check) instead of a plain post toggle, with or without a contract.
      */
@@ -509,8 +572,8 @@ class AccountsReportController extends Controller
     }
 
     /**
-     * Brokerage earned on completed (confirmed and lifted) sale vouchers at the contract's
-     * brokerage rate. Posted payments to each broker are applied oldest-first across all
+     * Brokerage earned on completed (confirmed and lifted) sale vouchers, at the contract's broker
+     * and rate, or the voucher's own when it has no contract. Posted payments to each broker are applied oldest-first across all
      * brokerage earned up to the end date, so a row is only "paid" by money actually paid.
      *
      * @return Collection<int, BusinessEntry>
@@ -520,15 +583,18 @@ class AccountsReportController extends Controller
         $contracts = BusinessEntry::query()->where('page', 'sale-contract')->whereNotNull('contract_number')
             ->whereNotNull('broker_id')->with('broker')->get()->keyBy('contract_number');
         $rows = BusinessEntry::query()->where('page', 'sale-voucher')->whereNotNull('confirmed_at')->where('lifted', true)
-            ->whereIn('contract_number', $contracts->keys())
+            ->where(fn ($query) => $query->whereIn('contract_number', $contracts->keys())
+                ->orWhere(fn ($direct) => $direct->whereNull('contract_number')->whereNotNull('broker_id')))
             ->whereDate('entry_date', '<=', $to->toDateString())
-            ->with('party')->orderBy('entry_date')->orderBy('id')->get()
+            ->with(['party', 'broker'])->orderBy('entry_date')->orderBy('id')->get()
             ->map(function (BusinessEntry $entry) use ($contracts): BusinessEntry {
                 $contract = $contracts->get($entry->contract_number);
-                $rate = round((float) $contract->brokerage, 2);
-                $entry->setAttribute('contract_id', $contract->id);
-                $entry->setAttribute('broker_id', $contract->broker_id);
-                $entry->setRelation('broker', $contract->broker);
+                $rate = round((float) ($contract ?? $entry)->brokerage, 2);
+                $entry->setAttribute('contract_id', $contract?->id);
+                if ($contract) {
+                    $entry->setAttribute('broker_id', $contract->broker_id);
+                    $entry->setRelation('broker', $contract->broker);
+                }
                 $entry->setAttribute('brokerage_rate', $rate);
                 $entry->setAttribute('brokerage_amount', round((float) $entry->quantity * $rate, 2));
 
