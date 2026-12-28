@@ -93,7 +93,7 @@ class VoucherNumberGenerationTest extends TestCase
         $response->assertSee('name="party_id"', false);
         $response->assertDontSee('id="cash-id"', false);
         $response->assertSee('Bank', false);
-        $response->assertSee('Cheque on Hand', false);
+        $response->assertDontSee('Cheque on Hand', false);
         $response->assertSee('Debit (automatic)', false);
         $response->assertSee('Credit (automatic)', false);
     }
@@ -159,7 +159,7 @@ class VoucherNumberGenerationTest extends TestCase
         $response->assertSee('Add Receipt Method', false);
         $response->assertDontSee('id="cash-id"', false);
         $response->assertSee('Bank', false);
-        $response->assertSee('Cheque on Hand', false);
+        $response->assertDontSee('Cheque on Hand', false);
     }
 
     public function test_sale_voucher_form_uses_contract_and_buyer_search_with_locked_contract_details(): void
@@ -547,7 +547,7 @@ class VoucherNumberGenerationTest extends TestCase
                     'amount' => 250,
                 ],
                 [
-                    'payment_method' => 'Cheque on Hand',
+                    'payment_method' => 'Cash',
                     'amount' => 175,
                 ],
             ],
@@ -565,13 +565,27 @@ class VoucherNumberGenerationTest extends TestCase
             'page' => 'cash-payment',
             'voucher_number' => 'CP-0001',
             'party_id' => $party->id,
-            'payment_method' => 'Cheque on Hand',
+            'payment_method' => 'Cash',
             'amount' => 175,
         ]);
         $this->assertDatabaseMissing('business_entries', [
             'page' => 'cash-payment',
             'voucher_number' => 'MANUAL-NUMBER',
         ]);
+    }
+
+    public function test_cash_payment_and_receipt_do_not_accept_cheque_on_hand(): void
+    {
+        foreach (['cash-payment' => 'Supplier', 'cash-receipt' => 'Buyer'] as $page => $partyType) {
+            $party = Party::create(['type' => $partyType, 'name' => 'Test '.$partyType]);
+
+            $this->post(route('business.store', $page), [
+                'entry_date' => '2026-12-18',
+                'party_id' => $party->id,
+                'lines' => [['payment_method' => 'Cheque on Hand', 'amount' => 175]],
+            ])->assertSessionHasErrors('lines.0.payment_method');
+        }
+        $this->assertDatabaseCount('business_entries', 0);
     }
 
     public function test_cash_payment_requires_an_existing_party(): void

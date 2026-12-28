@@ -307,15 +307,15 @@
     partyId.value=p?p.id:'';
     partySearch.setCustomValidity('');
   }
-  function paymentMethodOptions(value=''){return '<option value="">Select method</option>'+['Bank','Cash','Cheque on Hand'].map(option=>`<option value="${esc(option)}" ${String(value)===option?'selected':''}>${esc(option)}</option>`).join('')}
+  function paymentMethodOptions(value=''){return '<option value="">Select method</option>'+['Bank','Cash'].map(option=>`<option value="${esc(option)}" ${String(value)===option?'selected':''}>${esc(option)}</option>`).join('')}
 
   function addLine(data={}){
     const i=lineNumber++,row=document.createElement('tr');row.className='cash-line';
     row.innerHTML=`<td><select class="cash-focus payment-method" name="lines[${i}][payment_method]" required aria-label="${cashPaymentMode?'Payment method':'Receipt method'}">${paymentMethodOptions(data.payment_method)}</select></td><td><input class="cash-focus cash-cheque" name="lines[${i}][cheque_number]" maxlength="100" value="${esc(data.cheque_number??'')}" placeholder="Cheque number" aria-label="Cheque number" autocomplete="off" hidden disabled></td><td><input class="cash-focus cash-credit" name="lines[${i}][amount]" type="number" min="0.01" step="0.01" inputmode="decimal" data-money required value="${esc(data.amount??'')}" aria-label="Amount"></td><td><button type="button" class="cv-remove-row" aria-label="Remove ${methodWord} method">×</button></td>`;
     tbody.append(row);
-    // The cheque number belongs to Bank and Cheque on Hand only.
+    // The cheque number belongs to Bank only.
     const methodSelect=row.querySelector('.payment-method'),cheque=row.querySelector('.cash-cheque');
-    const syncCheque=()=>{const show=['Bank','Cheque on Hand'].includes(methodSelect.value);cheque.hidden=!show;cheque.disabled=!show};
+    const syncCheque=()=>{const show=methodSelect.value==='Bank';cheque.hidden=!show;cheque.disabled=!show};
     syncCheque();
     methodSelect.addEventListener('change',()=>{syncCheque();calc()});
     row.querySelector('.cash-credit').addEventListener('input',calc);

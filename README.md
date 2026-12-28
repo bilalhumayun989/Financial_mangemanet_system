@@ -117,8 +117,8 @@ What each action changes, and every page or report where you will then see it.
 | **Save a Purchase Voucher** | Purchase Voucher | Saved, not posted. Its bags count in stock immediately. | Day Book (Post), Stock Report, Purchase Paper, Dashboard purchase / payable cards |
 | **Post the Purchase Voucher** | Day Book | Journal **Inventory Dr / Supplier Cr** (or Unassigned Purchase Payable) | Supplier's Main Ledger, Trial Balance, Balance Sheet; its cost is used for COGS on later D.O.s |
 | **Save a Cash Receipt** | Cash Receipt | Saved (counts at once in the buyer's credit check and in the Recovery Report) | Day Book, Recovery Report, D.O. credit-limit check |
-| **Post the Cash Receipt** | Day Book | Journal **Cash/Bank/Cheque Dr / Buyer Cr** | Buyer's Main Ledger, Trial Balance, Main Ledger (Cash Flow) |
-| **Post a Cash Payment** | Day Book | Journal **Supplier/Broker Dr / Cash/Bank/Cheque Cr** | Party's Main Ledger, Trial Balance. Paid to a broker: Monthly Brokerage *Paid / Due* (oldest brokerage first) |
+| **Post the Cash Receipt** | Day Book | Journal **Cash/Bank Dr / Buyer Cr** | Buyer's Main Ledger, Trial Balance, Main Ledger (Cash Flow) |
+| **Post a Cash Payment** | Day Book | Journal **Supplier/Broker Dr / Cash/Bank Cr** | Party's Main Ledger, Trial Balance. Paid to a broker: Monthly Brokerage *Paid / Due* (oldest brokerage first) |
 | **Post a Journal Voucher** | Day Book | Moves the amount from the credit account to the debit account | Both accounts' ledgers, Trial Balance, statements |
 | **Post Capital / Home Expense / Cash Detail** | Day Book | Their journals (see [section 20](#20-what-each-entry-posts-debit--credit)) | Ledgers, Trial Balance, Year-end Home Expense Statement |
 | **Edit a posted entry** | Day Book → Edit, or the page's list | Its journal is re-written | Everywhere it appeared |
@@ -495,11 +495,11 @@ Accounts → Cash Payment (Alt+5) / Cash Receipt (Alt+6).
 - **Cash Payment**: money you **pay** to a **supplier or broker**.
 - **Cash Receipt**: money you **receive** from a **buyer**.
 
-**Fields**: Voucher No (automatic, CP-/CR-…), Date\*, Party\*, Remarks, and one or more lines of **Payment Method** (Bank / Cash / Cheque on Hand) + **Cheque No.** + **Amount**.
+**Fields**: Voucher No (automatic, CP-/CR-…), Date\*, Party\*, Remarks, and one or more lines of **Payment Method** (Bank / Cash) + **Cheque No.** + **Amount**.
 
-**Cheque No.** appears only when the method is **Bank** or **Cheque on Hand**. It is optional, and is shown in the saved list, the ledger text and the cash reports.
+**Cheque No.** appears only when the method is **Bank**. It is optional, and is shown in the saved list, the ledger text and the cash reports.
 
-The blue boxes show the automatic posting: Cash Payment = **Dr Party, Cr Cash/Bank/Cheque**; Cash Receipt = **Dr Cash/Bank/Cheque, Cr Party**.
+The blue boxes show the automatic posting: Cash Payment = **Dr Party, Cr Cash/Bank**; Cash Receipt = **Dr Cash/Bank, Cr Party**.
 
 | Button | What it does |
 |---|---|
@@ -510,7 +510,7 @@ The blue boxes show the automatic posting: Cash Payment = **Dr Party, Cr Cash/Ba
 | **Delete Voucher** / **Delete** (list) | Deletes the **whole voucher** (all lines). |
 | **Edit** (list) | Loads the voucher with all its lines. |
 
-Enter order: Date → Party → Remarks → Method → Cheque No. (Bank / Cheque only) → Amount → (next line…) → Enter on the last amount saves.
+Enter order: Date → Party → Remarks → Method → Cheque No. (Bank only) → Amount → (next line…) → Enter on the last amount saves.
 
 ---
 
@@ -634,8 +634,8 @@ Choose **Period from / to** → **Show period**. Tabs: **Trading A/C** (sales �
 | Sale Voucher / D.O. | Buyer | Sales Revenue (+ Sales Tax Payable if taxed) | **Confirmed** on Dashboard |
 | D.O. work complete | Cost of Goods Sold | Inventory (average cost) | Mark work complete |
 | D.O. work complete (contract, or voucher without a contract, has a broker) | Brokerage Commission Expense | Broker / B.&lt;name&gt; account (bags × brokerage rate) | Mark work complete |
-| Cash Receipt | Cash in Hand / Cash at Bank / Cheques on Hand | Buyer | Posted |
-| Cash Payment | Supplier or Broker | Cash in Hand / Cash at Bank / Cheques on Hand | Posted |
+| Cash Receipt | Cash in Hand / Cash at Bank | Buyer | Posted |
+| Cash Payment | Supplier or Broker | Cash in Hand / Cash at Bank | Posted |
 | Journal Voucher | Chosen debit account | Chosen credit account | Posted |
 | Capital Tracking | Cash in Hand | Owner Capital | Posted |
 | Home Expenses | Home Expenses | Cash in Hand | Posted |

@@ -592,7 +592,7 @@ class BusinessPageController extends Controller
             'notes' => ['nullable', 'string', 'max:2000'],
             'party_id' => ['required', Rule::exists('parties', 'id')->where(fn ($query) => $query->whereIn('type', $cashPartyTypes))],
             'lines' => ['required', 'array', 'min:1'],
-            'lines.*.payment_method' => ['required', Rule::in(['Bank', 'Cash', 'Cheque on Hand'])],
+            'lines.*.payment_method' => ['required', Rule::in(['Bank', 'Cash'])],
             'lines.*.cheque_number' => ['nullable', 'string', 'max:100'],
             'lines.*.amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2'],
         ]);

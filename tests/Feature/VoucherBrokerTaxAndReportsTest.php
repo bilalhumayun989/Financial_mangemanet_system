@@ -138,13 +138,13 @@ class VoucherBrokerTaxAndReportsTest extends TestCase
             ->assertSessionHasErrors('invoice_party_id');
     }
 
-    public function test_cheque_number_is_saved_for_bank_and_cheque_lines_only(): void
+    public function test_cheque_number_is_saved_for_bank_lines_only(): void
     {
         $buyer = $this->party('Buyer', 'Cheque Buyer');
         $voucher = ['entry_date' => '2026-12-05', 'party_id' => $buyer->id, 'lines' => [
             ['payment_method' => 'Bank', 'cheque_number' => 'CHQ-9001', 'amount' => 500],
             ['payment_method' => 'Cash', 'cheque_number' => 'IGNORED', 'amount' => 200],
-            ['payment_method' => 'Cheque on Hand', 'amount' => 100],
+            ['payment_method' => 'Bank', 'amount' => 100],
         ]];
 
         $this->post(route('business.store', 'cash-receipt'), $voucher)->assertSessionHasNoErrors();
