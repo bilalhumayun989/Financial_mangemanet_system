@@ -393,7 +393,7 @@ There is **one sales account**, 15001 Sales Revenue under 15000 Sales. Every sal
 Main Reports → Yarn Quality / SKU.
 
 - Every yarn quality has **one 4-digit SKU** (e.g. `1007`), and every SKU has one quality.
-- **Add / Update** a quality here, or let the entry pages create it: when you type a **new** quality name in any voucher or contract and save, it is created automatically with the next free SKU.
+- **Add / Update** a quality here, or let the entry pages create it: when you type a **new** quality name in any voucher or contract and save, it is created automatically. If you leave the SKU empty it takes the **first free SKU from 1000 up** (1000 and 1001 used, 1002 free: it takes 1002). If you type a SKU, yours is used.
 - On every entry page the **Yarn SKU** and **Yarn Quality** boxes work as a pair:
   - Type part of a code or a name and a dropdown shows matches as `SKU · Name`.
   - Typing a full SKU fills the quality; typing a full quality name fills the SKU.

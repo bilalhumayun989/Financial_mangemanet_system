@@ -84,6 +84,9 @@ class YarnQualityCatalog
         return mb_strtoupper(self::normalizeName($sku));
     }
 
+    /**
+     * The first free SKU counting up from 1000, so gaps are filled before higher numbers are used.
+     */
     private function nextSku(): string
     {
         $usedSkus = YarnQuality::query()
@@ -91,12 +94,7 @@ class YarnQualityCatalog
             ->filter(fn (string $sku): bool => preg_match('/^\d{4}$/', $sku) === 1)
             ->map(fn (string $sku): int => (int) $sku)
             ->flip();
-        $highest = $usedSkus->keys()->filter(fn (int $sku): bool => $sku >= 1000)->max() ?? 999;
-        $candidates = [
-            ...($highest < 9999 ? range($highest + 1, 9999) : []),
-            ...($highest >= 1000 ? range(1000, $highest) : []),
-        ];
-        foreach ($candidates as $sequence) {
+        foreach (range(1000, 9999) as $sequence) {
             if (! $usedSkus->has($sequence)) {
                 return (string) $sequence;
             }

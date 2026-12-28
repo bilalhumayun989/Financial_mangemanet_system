@@ -99,14 +99,11 @@ class YarnQualityCatalogTest extends TestCase
         $this->assertDatabaseCount('yarn_qualities', 1);
     }
 
-    public function test_new_quality_name_without_sku_creates_the_next_sku_automatically(): void
+    public function test_new_quality_name_without_sku_takes_the_first_free_sku_from_1000(): void
     {
-        YarnQuality::query()->create([
-            'name' => 'Old Quality',
-            'name_key' => 'old quality',
-            'sku' => '1006',
-            'is_active' => true,
-        ]);
+        foreach (['1000', '1001', '1003', '3901'] as $usedSku) {
+            YarnQuality::query()->create(['name' => 'Quality '.$usedSku, 'name_key' => 'quality '.$usedSku, 'sku' => $usedSku, 'is_active' => true]);
+        }
 
         $this->post(route('business.store', 'stock-inventory'), [
             'entry_date' => '2026-12-23',
@@ -114,8 +111,15 @@ class YarnQualityCatalogTest extends TestCase
             'yarn_type' => '20/1  Polyester',
         ])->assertRedirect(route('business.page', 'stock-inventory'));
 
-        $this->assertDatabaseHas('yarn_qualities', ['name' => '20/1 Polyester', 'sku' => '1007']);
-        $this->assertDatabaseHas('business_entries', ['yarn_type' => '20/1 Polyester', 'quality_code' => '1007']);
+        $this->assertDatabaseHas('yarn_qualities', ['name' => '20/1 Polyester', 'sku' => '1002']);
+        $this->assertDatabaseHas('business_entries', ['yarn_type' => '20/1 Polyester', 'quality_code' => '1002']);
+
+        foreach (['Typed Yarn' => ['2500', '2500'], 'Next Yarn' => [null, '1004']] as $name => [$typedSku, $savedSku]) {
+            $this->post(route('business.store', 'purchase-voucher'), [
+                'entry_date' => '2026-12-23', 'yarn_type' => $name, 'quality_code' => $typedSku, 'quantity' => 5, 'unit_price' => 100,
+            ])->assertSessionHasNoErrors();
+            $this->assertDatabaseHas('business_entries', ['page' => 'purchase-voucher', 'yarn_type' => $name, 'quality_code' => $savedSku]);
+        }
     }
 
     public function test_yarn_sku_must_be_exactly_four_digits(): void
