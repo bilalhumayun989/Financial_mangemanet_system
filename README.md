@@ -268,7 +268,7 @@ One slim row of buttons on every page. Undo, Redo, Previous, Next and Help are i
 | **Saved list** | Goes to the list and its search box. |
 | **Back** / **Refresh** | Previous page / latest figures. |
 | **Reset filters** / **Change filters** | Removes all filters / returns to the filter form with your choices kept. |
-| **Print / PDF** | Prints the voucher or report. Choose *Save as PDF* in the print window for a PDF. |
+| **Print / PDF** | Opens the browser's print window (A4) for the voucher or report; no other window opens. Choose *Save as PDF* in the print window for a PDF. |
 | **Export CSV** | Downloads the visible table(s) for Excel. |
 
 ### Searching the saved list (below every form)

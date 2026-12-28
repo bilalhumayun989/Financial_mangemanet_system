@@ -127,28 +127,32 @@
       ?printLines.map(({headers,rows})=>`<table class="lines"><thead><tr>${headers.map(header=>`<th>${escapeHtml(header)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(value=>`<td>${escapeHtml(value)}</td>`).join('')}</tr>`).join('')}</tbody></table>`).join('')
       :['cash-payment','cash-receipt'].includes(page)?voucherLines.map(line=>`<tr><td>${escapeHtml(line.payment_method||line.entry_type||'Method')}</td><td>${escapeHtml(line.line_narration||line.description||'')}</td><td class="amount">${escapeHtml(formatMoney(line.amount))}</td></tr>`).join(''):'';
     const total=voucher.total??entry.amount;
-    const popup=window.open('','_blank','width=440,height=720');
-    if(!popup){
-      window.alert('Allow pop-ups for this site to print the selected entry.');
-      return;
-    }
-
     const content=`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(heading)} ${escapeHtml(identifier)}</title><style>
-      @page{size:80mm 220mm;margin:4mm}*{box-sizing:border-box}body{width:72mm;margin:0 auto;color:#111;font:11px Arial,sans-serif}.receipt{text-align:center}.brand{font-size:11px;font-weight:700;letter-spacing:.04em}.receipt h1{font-size:15px;margin:7px 0}.number{font-size:12px;font-weight:700;padding:6px 0;border-top:1px dashed #555;border-bottom:1px dashed #555}.details{text-align:left;padding:7px 0}.detail{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px dotted #ccc}.detail span{color:#555}.detail strong{text-align:right;max-width:60%;overflow-wrap:anywhere}.lines{width:100%;border-collapse:collapse;text-align:left;margin:6px 0}.lines th,.lines td{padding:4px 2px;border-bottom:1px solid #ccc;vertical-align:top}.lines th{font-size:9px}.amount{text-align:right;white-space:nowrap}.total{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid #222;font-size:13px;font-weight:700}.currency{margin-top:5px;font-size:9px;color:#555}.footer{margin-top:12px;padding-top:7px;border-top:1px dashed #555;font-size:9px}@media print{body{width:72mm}}
+      @page{size:A4 portrait;margin:15mm}*{box-sizing:border-box}body{margin:0;color:#111;font:12pt Arial,sans-serif}.receipt{max-width:165mm;margin:0 auto;text-align:center}.brand{font-size:12pt;font-weight:700;letter-spacing:.04em}.receipt h1{font-size:20pt;margin:4mm 0}.number{font-size:14pt;font-weight:700;padding:3mm 0;border-top:1px solid #555;border-bottom:1px solid #555}.details{text-align:left;padding:4mm 0}.detail{display:flex;justify-content:space-between;gap:8mm;padding:2.5mm 0;border-bottom:1px solid #ddd}.detail span{color:#555}.detail strong{text-align:right;max-width:65%;overflow-wrap:anywhere}.lines{width:100%;border-collapse:collapse;text-align:left;margin:3mm 0}.lines th,.lines td{padding:2.5mm 1.5mm;border-bottom:1px solid #ccc;vertical-align:top}.lines th{font-size:10pt}.amount{text-align:right;white-space:nowrap}.total{display:flex;justify-content:space-between;padding:4mm 0;border-top:2px solid #222;font-size:15pt;font-weight:700}.currency{margin-top:2mm;font-size:9pt;color:#555}.footer{margin-top:8mm;padding-top:3mm;border-top:1px solid #555;font-size:9pt}
       </style></head><body><main class="receipt"><div class="brand">Financial Management System</div><h1>${escapeHtml(heading)}</h1><div class="number">${escapeHtml(identifier)}</div><section class="details">${detailRows}</section>${lines?printLines.length?lines:`<table class="lines"><thead><tr><th>Method</th><th>Details</th><th class="amount">Amount</th></tr></thead><tbody>${lines}</tbody></table>`:''}<div class="total"><span>Total</span><span>${escapeHtml(formatMoney(total))}</span></div><div class="currency">All amounts in Rs</div><div class="footer">Printed ${escapeHtml(new Date().toLocaleDateString())}</div></main></body></html>`;
-    popup.document.open();
-    popup.document.write(content);
-    popup.document.close();
-    popup.focus();
-    window.setTimeout(()=>popup.print(),250);
+    printPage(content);
+  }
+
+  // Prints from a hidden frame, so the browser's own print window is the only one that opens.
+  function printPage(content){
+    document.getElementById('print-frame')?.remove();
+    const frame=document.createElement('iframe');
+    frame.id='print-frame';
+    frame.title='Print';
+    frame.tabIndex=-1;
+    frame.setAttribute('aria-hidden','true');
+    frame.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+    frame.srcdoc=content;
+    frame.addEventListener('load',()=>{
+      frame.contentWindow.focus();
+      frame.contentWindow.print();
+    },{once:true});
+    document.body.append(frame);
   }
 
   function addRecordPrintButtons(){
-    if(document.querySelector('main')?.dataset.pageKey==='purchase-voucher')return;
-    document.querySelectorAll('.print-entry[data-entry]').forEach(button=>{
-      button.dataset.printRecord='true';
-      recordPrintSources.set(button,button);
-    });
+    // These two pages print their own D.O. / Godown Inward sheet.
+    if(['purchase-voucher','sale-voucher'].includes(document.querySelector('main')?.dataset.pageKey))return;
     document.querySelectorAll('.edit-entry[data-entry],.purchase-edit[data-entry],.cash-edit[data-voucher],.contract-edit[data-entry]').forEach(source=>{
       if(source.parentElement.querySelector('[data-print-record]'))return;
       const button=document.createElement('button');
