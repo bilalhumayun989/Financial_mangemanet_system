@@ -26,17 +26,14 @@
       return formatDate(control.value);
     }
     if(control instanceof HTMLSelectElement){
-      return control.selectedOptions[0]?.textContent.trim()||'';
+      return control.value===''?'':control.selectedOptions[0]?.textContent.trim()||'';
     }
     return control.value.trim();
   };
 
-  function printCurrentEntry(){
+  /** What is on the form now: typed, or the saved record that is open. */
+  function formPaper(){
     const form=entryForm();
-    if(!form){
-      printReport();
-      return;
-    }
 
     const page=document.querySelector('main')?.dataset.pageKey||'entry';
     const formControls=[...form.querySelectorAll('input,select,textarea')];
@@ -74,7 +71,7 @@
     const amountValue=getValue('amount')||amountText||'';
     const total=Number(String(amountValue).replace(/[^\d.-]/g,''));
 
-    printRecord({
+    return recordPaper({
       header:{
         page,
         voucher_number:getValue('voucher_number'),
@@ -88,15 +85,15 @@
     });
   }
 
-  function printRecord(payload){
+  function recordPaper(payload){
     const voucher=payload.header?payload:{header:payload,lines:[],total:payload.amount};
     const entry=voucher.header;
     const page=entry.page||'entry';
     const titles={'cash-payment':'Cash Payment Voucher','cash-receipt':'Cash Receipt Voucher','purchase-voucher':'Purchase Voucher','sale-voucher':'Sale Voucher / D.O.','purchase-contract':'Purchase Contract','sale-contract':'Sale Contract','journal-voucher':'Journal Voucher'};
     const heading=voucher.heading||titles[page]||page.replace(/-/g,' ').replace(/\b\w/g,char=>char.toUpperCase());
     const identifier=page==='sale-voucher'
-      ?entry.delivery_order_number||entry.voucher_number||entry.contract_number||entry.reference||'—'
-      :entry.voucher_number||entry.contract_number||entry.reference||entry.delivery_order_number||'—';
+      ?entry.delivery_order_number||entry.voucher_number||entry.contract_number||entry.reference||''
+      :entry.voucher_number||entry.contract_number||entry.reference||entry.delivery_order_number||'';
     const details=voucher.details||[
       ['Voucher / Contract No.',identifier],
       ['Date',formatDate(entry.entry_date)],
@@ -127,27 +124,12 @@
       ?printLines.map(({headers,rows})=>`<table class="lines"><thead><tr>${headers.map(header=>`<th>${escapeHtml(header)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(value=>`<td>${escapeHtml(value)}</td>`).join('')}</tr>`).join('')}</tbody></table>`).join('')
       :['cash-payment','cash-receipt'].includes(page)?voucherLines.map(line=>`<tr><td>${escapeHtml(line.payment_method||line.entry_type||'Method')}</td><td>${escapeHtml(line.line_narration||line.description||'')}</td><td class="amount">${escapeHtml(formatMoney(line.amount))}</td></tr>`).join(''):'';
     const total=voucher.total??entry.amount;
-    const content=`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(heading)} ${escapeHtml(identifier)}</title><style>
-      @page{size:A4 portrait;margin:15mm}*{box-sizing:border-box}body{margin:0;color:#111;font:12pt Arial,sans-serif}.receipt{max-width:165mm;margin:0 auto;text-align:center}.brand{font-size:12pt;font-weight:700;letter-spacing:.04em}.receipt h1{font-size:20pt;margin:4mm 0}.number{font-size:14pt;font-weight:700;padding:3mm 0;border-top:1px solid #555;border-bottom:1px solid #555}.details{text-align:left;padding:4mm 0}.detail{display:flex;justify-content:space-between;gap:8mm;padding:2.5mm 0;border-bottom:1px solid #ddd}.detail span{color:#555}.detail strong{text-align:right;max-width:65%;overflow-wrap:anywhere}.lines{width:100%;border-collapse:collapse;text-align:left;margin:3mm 0}.lines th,.lines td{padding:2.5mm 1.5mm;border-bottom:1px solid #ccc;vertical-align:top}.lines th{font-size:10pt}.amount{text-align:right;white-space:nowrap}.total{display:flex;justify-content:space-between;padding:4mm 0;border-top:2px solid #222;font-size:15pt;font-weight:700}.currency{margin-top:2mm;font-size:9pt;color:#555}.footer{margin-top:8mm;padding-top:3mm;border-top:1px solid #555;font-size:9pt}
-      </style></head><body><main class="receipt"><div class="brand">Financial Management System</div><h1>${escapeHtml(heading)}</h1><div class="number">${escapeHtml(identifier)}</div><section class="details">${detailRows}</section>${lines?printLines.length?lines:`<table class="lines"><thead><tr><th>Method</th><th>Details</th><th class="amount">Amount</th></tr></thead><tbody>${lines}</tbody></table>`:''}<div class="total"><span>Total</span><span>${escapeHtml(formatMoney(total))}</span></div><div class="currency">All amounts in Rs</div><div class="footer">Printed ${escapeHtml(new Date().toLocaleDateString())}</div></main></body></html>`;
-    printPage(content);
-  }
-
-  // Prints from a hidden frame, so the browser's own print window is the only one that opens.
-  function printPage(content){
-    document.getElementById('print-frame')?.remove();
-    const frame=document.createElement('iframe');
-    frame.id='print-frame';
-    frame.title='Print';
-    frame.tabIndex=-1;
-    frame.setAttribute('aria-hidden','true');
-    frame.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
-    frame.srcdoc=content;
-    frame.addEventListener('load',()=>{
-      frame.contentWindow.focus();
-      frame.contentWindow.print();
-    },{once:true});
-    document.body.append(frame);
+    return {
+      title:`${heading} ${identifier}`.trim(),
+      padding:'15mm 22.5mm',
+      css:`.page{font-size:12pt}h1{padding-bottom:5mm;font-size:20pt;text-align:center}.number{margin-bottom:4mm;padding:3mm 0;border-top:1px solid #555;border-bottom:1px solid #555;font-size:14pt;font-weight:700;text-align:center}.detail{display:flex;justify-content:space-between;gap:8mm;padding:2.5mm 0;border-bottom:1px solid #ddd}.detail span{color:#555}.detail strong{text-align:right;max-width:65%;overflow-wrap:anywhere}.lines{width:100%;border-collapse:collapse;margin:7mm 0 3mm}.lines th,.lines td{padding:2.5mm 1.5mm;border-bottom:1px solid #ccc;vertical-align:top;text-align:left}.lines th{font-size:10pt}.lines .amount{text-align:right;white-space:nowrap}.total{display:flex;justify-content:space-between;margin-top:4mm;padding:4mm 0;border-top:2px solid #222;font-size:15pt;font-weight:700}`,
+      flow:`<h1>${escapeHtml(heading)}</h1>${identifier?`<div class="number">${escapeHtml(identifier)}</div>`:''}${detailRows}${lines?printLines.length?lines:`<table class="lines"><thead><tr><th>Method</th><th>Details</th><th class="amount">Amount</th></tr></thead><tbody>${lines}</tbody></table>`:''}<div class="total"><span>Total</span><span>${escapeHtml(formatMoney(total))}</span></div>`,
+    };
   }
 
   function addRecordPrintButtons(){
@@ -166,7 +148,7 @@
     });
   }
 
-  // Print / PDF and Export CSV both use the same data: the page's title, period, totals and tables, never the web page itself.
+  // Print, Download PDF and Export CSV all use the same data: the page's title, period, totals and tables, never the web page itself.
   const cleanText=value=>String(value??'').replace(/\s+/g,' ').trim();
   const droppedColumn=/^(actions?|delete|update|edit|confirm|print)$/i;
   const isMoney=/^-?(?:Rs\s*)?-?[\d,]*\d(?:\.\d+)?(?:\s*(?:Dr|Cr))?$/i;
@@ -315,7 +297,7 @@
   }
   const printedOn=()=>formatDate(new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString());
 
-  function printReport(){
+  function reportPaper(){
     const report=collectReport();
     const columns=Math.max(1,...report.sections.map(({headers})=>headers.length));
     const landscape=columns>7;
@@ -332,17 +314,23 @@
       }).join('')||`<tr><td class="none" colspan="${headers.length}">${escapeHtml(emptyText||'No records for this selection.')}</td></tr>`;
       return `${title?`<h2>${escapeHtml(title)}</h2>`:''}<table><thead><tr>${headers.map(({text,numeric})=>`<th${numeric?' class="num"':''}>${escapeHtml(text)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>`;
     };
-    printPage(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(report.title)}</title><style>
-      @page{size:A4 ${landscape?'landscape':'portrait'};margin:12mm 10mm 14mm;@bottom-left{content:"Financial Management System";font:8pt Arial,sans-serif;color:#555}@bottom-right{content:"Page " counter(page) " of " counter(pages);font:8pt Arial,sans-serif;color:#555}}
-      *{box-sizing:border-box}body{margin:0;color:#111;font:${size}pt/1.35 Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-      header{text-align:center;padding-bottom:3mm;margin-bottom:4mm;border-bottom:1.5pt solid #111}.brand{font-size:10pt;font-weight:700;letter-spacing:.04em;color:#444}h1{margin:1.5mm 0;font-size:17pt}.period{font-size:10pt}.printed{margin-top:1mm;font-size:8.5pt;color:#555}
-      .account{margin:0 0 4mm;font-size:10.5pt;font-weight:700}
+    return {
+      title:report.title,
+      landscape,
+      padding:'12mm 10mm 15mm',
+      css:`.page{font-size:${size}pt;line-height:1.35}
+      header{text-align:center;padding-bottom:3mm;margin-bottom:4mm;border-bottom:1.5pt solid #111}h1{margin-bottom:1.5mm;font-size:17pt}.period{font-size:10pt}.printed{margin-top:1mm;font-size:8.5pt;color:#555}
+      .account{margin-bottom:4mm;font-size:10.5pt;font-weight:700}
       .totals{display:flex;flex-wrap:wrap;gap:2mm;margin-bottom:4mm}.totals div{flex:1 1 38mm;padding:2mm 3mm;border:.5pt solid #999}.totals span{display:block;font-size:8pt;color:#555}.totals strong{font-size:10.5pt;white-space:nowrap}
-      h2{margin:5mm 0 2mm;font-size:12pt;break-after:avoid}
-      table{width:100%;border-collapse:collapse}thead{display:table-header-group}tr{break-inside:avoid}th,td{padding:${landscape?'1.1mm 1.2mm':'1.5mm 1.8mm'};border:.5pt solid #999;text-align:left;vertical-align:top;overflow-wrap:break-word}th{background:#e8ebef;font-weight:700;vertical-align:bottom}.num{text-align:right}.short{white-space:nowrap}
-      .group td{background:#f4f5f7;font-weight:700;break-after:avoid}.group{break-after:avoid}.total td{font-weight:700;border-top:1pt solid #111;background:#fafafa}.none{padding:5mm;text-align:center;color:#555}
-      </style></head><body><header><div class="brand">Financial Management System</div><h1>${escapeHtml(report.title)}</h1>${report.period.length?`<div class="period">${escapeHtml(report.period.join(' · '))}</div>`:''}<div class="printed">Printed ${escapeHtml(printedOn())}</div></header>${report.account?`<div class="account">${escapeHtml(report.account)}</div>`:''}${report.totals.length?`<section class="totals">${report.totals.map(([label,value])=>`<div><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join('')}</section>`:''}${report.sections.map(table).join('')}</body></html>`);
+      h2{padding:5mm 0 2mm;font-size:12pt}
+      table{width:100%;border-collapse:collapse}th,td{padding:${landscape?'1.1mm 1.2mm':'1.5mm 1.8mm'};border:.5pt solid #999;text-align:left;vertical-align:top;overflow-wrap:break-word}th{background:#e8ebef;font-weight:700;vertical-align:bottom}.num{text-align:right}.short{white-space:nowrap}
+      .group td{background:#f4f5f7;font-weight:700}.total td{font-weight:700;border-top:1pt solid #111;background:#fafafa}td.none{padding:5mm;text-align:center;color:#555}`,
+      flow:`<header><h1>${escapeHtml(report.title)}</h1>${report.period.length?`<div class="period">${escapeHtml(report.period.join(' · '))}</div>`:''}<div class="printed">Printed ${escapeHtml(printedOn())}</div></header>${report.account?`<div class="account">${escapeHtml(report.account)}</div>`:''}${report.totals.length?`<section class="totals">${report.totals.map(([label,value])=>`<div><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join('')}</section>`:''}${report.sections.map(table).join('')}`,
+    };
   }
+
+  // The paper of this page: the page's own sheet (D.O., Godown Inward), its form, or its report.
+  const currentPaper=()=>window.entryPage?.paper?.()||(entryForm()?formPaper():reportPaper());
 
   /** One value for Excel: plain numbers, dates Excel cannot mix up, and no text that Excel could run as a formula. */
   function csvCell(value){
@@ -384,16 +372,7 @@
       }))));
     });
 
-    const filename=report.title.replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').toLowerCase()||'export';
-    const blob=new Blob(['\ufeff'+lines.join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'});
-    const link=document.createElement('a');
-    const downloadUrl=URL.createObjectURL(blob);
-    link.href=downloadUrl;
-    link.download=`${filename}.csv`;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    window.setTimeout(()=>URL.revokeObjectURL(downloadUrl),1000);
+    window.fmPaper.saveFile(new Blob(['\ufeff'+lines.join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'}),report.title,'csv');
   }
 
   // The form that Save and New work on: only the page's own entry form, never a Post / Confirm / Delete form in a list.
@@ -455,7 +434,8 @@
     'reset-filters':()=>[...new URLSearchParams(location.search).keys()].some(key=>key!=='statement'),
     'go-back':()=>window.history.length>1,
     refresh:()=>true,
-    pdf:()=>entryForm()?viewing()||editingSaved()||entryForm().dataset.dirty==='true':hasExportData()||!!document.querySelector('main .rp-paper,main .rp-card table,main .fs-table,main .ye-table,main .db-paper,main .sl-paper,main.dash'),
+    print:()=>entryForm()?viewing()||editingSaved()||entryForm().dataset.dirty==='true':hasExportData()||!!document.querySelector('main .rp-paper,main .rp-card table,main .fs-table,main .ye-table,main .db-paper,main .sl-paper,main.dash'),
+    pdf:()=>available.print(),
     csv:hasExportData,
     help:()=>true,
   };
@@ -500,11 +480,8 @@
     },
     'go-back':()=>window.history.back(),
     refresh:()=>location.reload(),
-    pdf:()=>{
-      if(window.entryPage?.print)window.entryPage.print();
-      else if(document.querySelector('main')?.dataset.pageKey==='purchase-voucher')window.print();
-      else printCurrentEntry();
-    },
+    print:()=>window.fmPaper.print(currentPaper()),
+    pdf:()=>window.fmPaper.download(currentPaper()),
     csv:downloadCsv,
     help:()=>document.getElementById('page-tool-help')?.showModal(),
   };
@@ -527,7 +504,7 @@
     if(!source)return;
     const serialized=source.dataset.voucher||source.dataset.entry;
     try{
-      printRecord(JSON.parse(serialized));
+      window.fmPaper.print(recordPaper(JSON.parse(serialized)));
     }catch(error){
       window.alert('Unable to read this saved entry for printing. Reload the page and try again.');
     }
@@ -539,6 +516,12 @@
     if(event.target!==document.body&&!saveForm().contains(event.target))return;
     event.preventDefault();
     act(event.key.toLowerCase()==='y'||event.shiftKey?'redo':'undo');
+  });
+  // Ctrl+P gives the same clean paper as the Print button.
+  document.addEventListener('keydown',event=>{
+    if(event.altKey||event.shiftKey||!(event.ctrlKey||event.metaKey)||event.key.toLowerCase()!=='p'||!available.print())return;
+    event.preventDefault();
+    act('print');
   });
   document.addEventListener('keydown',event=>{
     const keys=window.fmKeys||{isClear:e=>e.key==='F7',isHistory:e=>e.key==='F8'};

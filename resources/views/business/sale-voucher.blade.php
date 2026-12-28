@@ -75,6 +75,7 @@
   .sv-print-item{display:flex;align-items:baseline;gap:9px;min-width:0;min-height:8mm}
   .sv-print-item b{flex:none;font-size:10pt;font-weight:500;white-space:nowrap}
   .sv-print-item span{flex:1;min-width:15mm;min-height:7mm;padding:0 3px 2px;border-bottom:1px solid #d1d5db;overflow-wrap:anywhere}
+  .sv-print-item span span{padding:0;border:0}
   .sv-print-do{grid-column:1/3}.sv-print-date{grid-column:4/7}.sv-print-party,.sv-print-address,.sv-print-quality,.sv-print-remarks{grid-column:1/7}
   .sv-print-quantity{grid-column:1/4}.sv-print-half{grid-column:4/7}.sv-print-due{grid-column:1/4}.sv-print-by{grid-column:4/7}
   .sv-print-words{grid-column:1/7;margin-top:-4mm;padding-left:38mm;font-size:10pt;letter-spacing:.35px}
@@ -144,7 +145,7 @@
   <x-yarn-quality-lookup :qualities="$yarnQualities" />
   <x-entry-history :entries="$entries" />
   <x-brokerage-shortcut :brokers="$brokers" />
-  <x-party-quick-add :fields="[['input'=>'buyer-search','hidden'=>'party_id','type'=>'Buyer'],['input'=>'broker-search','hidden'=>'broker_id','type'=>'Broker'],['input'=>'invoice_name','hidden'=>'invoice_party_id','type'=>'Buyer','types'=>['Buyer','Supplier']],['input'=>'sold_to','hidden'=>'sold_to_party_id','type'=>'Buyer','types'=>['Buyer','Supplier']]]" :codes="$availablePartyCodes" :suppliers="$suppliers" :buyers="$buyers" :brokers="$brokers" />
+  <x-party-quick-add :fields="[['input'=>'buyer-search','hidden'=>'party_id','type'=>'Buyer'],['input'=>'broker-search','hidden'=>'broker_id','type'=>'Broker'],['input'=>'invoice_name','hidden'=>'invoice_party_id','type'=>'Buyer'],['input'=>'sold_to','hidden'=>'sold_to_party_id','type'=>'Buyer']]" :codes="$availablePartyCodes" :parties="$invoiceParties" />
   <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
 </div>
 
@@ -231,8 +232,8 @@ const form=document.getElementById('entry-form'),method=document.getElementById(
 const focusFields=[...document.querySelectorAll('.voucher-focus')].filter(field=>!field.readOnly);
 const amountInput=document.getElementById('amount');
 const contracts=@json($saleContractOptions);
-const buyers={{ Illuminate\Support\Js::from($buyers->map(fn($b)=>['id'=>$b->id,'code'=>$b->account_code,'name'=>$b->name,'address'=>$b->address])->values()) }};
-const brokers=@json($brokers->map(fn($b)=>['id'=>$b->id,'code'=>$b->account_code,'name'=>$b->name])->values());
+const buyers={{ Illuminate\Support\Js::from($buyers->map(fn($b)=>['id'=>$b->id,'code'=>$b->account_code,'name'=>$b->name,'type'=>$b->type,'address'=>$b->address])->values()) }};
+const brokers={{ Illuminate\Support\Js::from($brokers->map(fn($b)=>['id'=>$b->id,'code'=>$b->account_code,'name'=>$b->name,'type'=>$b->type])->values()) }};
 const invoiceParties=@json($invoiceParties);
 const contractSearch=document.getElementById('contract-search'),contractId=document.getElementById('contract_number'),contractOptions=document.getElementById('contract-options');
 contractSearch.required=false;
@@ -263,7 +264,7 @@ function matchScore(text,query){
   return 0;
 }
 const NONE={none:true};
-function setupAutocomplete({input,optionsElement,items,getLabel,getSearchText,onSelect,onClear,noneLabel=null,noneDetail=''}){
+function setupAutocomplete({input,optionsElement,items,getLabel,getSearchText,onSelect,onClear,getDetail=item=>getSearchText(item).replace(getLabel(item),'').trim(),firstType=null,noneLabel=null,noneDetail=''}){
   // `chosen` is true only while a real item is selected, so typing clears the dependent
   // fields only when it replaces an actual choice, never while the user is just searching.
   let matches=[],highlight=-1,chosen=false;
@@ -271,10 +272,10 @@ function setupAutocomplete({input,optionsElement,items,getLabel,getSearchText,on
   function render(){
     if(input.readOnly)return;
     const query=normalize(input.value);
-    matches=items.map(item=>({item,score:matchScore(getSearchText(item),query)})).filter(result=>result.score>0).sort((a,b)=>b.score-a.score||getLabel(a.item).localeCompare(getLabel(b.item))).map(result=>result.item);
+    matches=items.map(item=>({item,score:matchScore(getSearchText(item),query)})).filter(result=>result.score>0).sort((a,b)=>b.score-a.score||(firstType?(b.item.type===firstType)-(a.item.type===firstType):0)||getLabel(a.item).localeCompare(getLabel(b.item))).map(result=>result.item);
     highlight=-1;
     optionsElement.innerHTML=matches.length
-      ? matches.map((item,index)=>`<button type="button" class="sv-option" role="option" data-index="${index}"><strong>${esc(getLabel(item))}</strong><small>${esc(getSearchText(item).replace(getLabel(item),'').trim())}</small></button>`).join('')
+      ? matches.map((item,index)=>`<button type="button" class="sv-option" role="option" data-index="${index}"><strong>${esc(getLabel(item))}</strong><small>${esc(getDetail(item))}</small></button>`).join('')
       : '<div class="sv-empty">No matching result found</div>';
     if(noneLabel){
       matches=[NONE,...matches];
@@ -397,12 +398,15 @@ const contractAutocomplete=setupAutocomplete({
   noneLabel:'No contract',
   noneDetail:'Enter buyer, quality and rate yourself',
 });
+// Every party box finds any party by code, name or type.
+const partyText=party=>`${party.code||''} ${party.name} ${party.type||''}`;
+const rememberParty=party=>[buyers,brokers,invoiceParties].forEach(list=>{if(!list.some(item=>String(item.id)===String(party.id)))list.push(party)});
 buyerAutocomplete=setupAutocomplete({
   input:buyerSearch,
   optionsElement:buyerOptions,
   items:buyers,
   getLabel:buyerLabel,
-  getSearchText:buyer=>`${buyer.code||''} ${buyer.name}`,
+  getSearchText:partyText,getDetail:party=>party.type,firstType:'Buyer',
   onSelect:buyer=>{partyId.value=buyer.id},
   onClear:()=>{partyId.value=''}
 });
@@ -412,23 +416,23 @@ brokerAutocomplete=setupAutocomplete({
   optionsElement:brokerOptions,
   items:brokers,
   getLabel:buyerLabel,
-  getSearchText:broker=>`${broker.code||''} ${broker.name}`,
+  getSearchText:partyText,getDetail:party=>party.type,firstType:'Broker',
   onSelect:broker=>{brokerId.value=broker.id;brokerSearch.setCustomValidity('')},
   onClear:()=>{brokerId.value=''}
 });
-brokerSearch.addBroker=brokerSearch.addParty=broker=>{if(!brokers.some(item=>String(item.id)===String(broker.id)))brokers.push(broker);brokerAutocomplete.setSelected(broker);form.dataset.dirty='true'};
+brokerSearch.addBroker=brokerSearch.addParty=broker=>{rememberParty(broker);brokerAutocomplete.setSelected(broker);form.dataset.dirty='true'};
 brokerSearch.addEventListener('input',()=>brokerSearch.setCustomValidity(''));
 
 const invoiceFields=[['invoice_name','invoice_party_id','invoice-name-options'],['sold_to','sold_to_party_id','sold-to-options']].map(([inputId,hiddenId,optionsId])=>{
   const input=document.getElementById(inputId),hidden=document.getElementById(hiddenId);
   const autocomplete=setupAutocomplete({
     input,optionsElement:document.getElementById(optionsId),items:invoiceParties,
-    getLabel:buyerLabel,getSearchText:party=>`${party.code||''} ${party.name} ${party.type}`,
+    getLabel:buyerLabel,getSearchText:partyText,getDetail:party=>party.type,
     onSelect:party=>{hidden.value=party.id},
     onClear:()=>{hidden.value=''},
   });
   input.addEventListener('input',()=>input.setCustomValidity(''));
-  input.addParty=party=>{invoiceParties.push(party);if(party.type==='Buyer')buyers.push(party);autocomplete.setSelected(party);form.dataset.dirty='true'};
+  input.addParty=party=>{rememberParty(party);autocomplete.setSelected(party);form.dataset.dirty='true'};
   return {
     input,hidden,autocomplete,
     // An old voucher can hold a name that is not a saved party; it stays as text until a party is chosen.
@@ -437,7 +441,7 @@ const invoiceFields=[['invoice_name','invoice_party_id','invoice-name-options'],
   };
 });
 
-buyerSearch.addParty=buyer=>{buyers.push(buyer);invoiceParties.push(buyer);buyerAutocomplete.setSelected(buyer);form.dataset.dirty='true'};
+buyerSearch.addParty=buyer=>{rememberParty(buyer);buyerAutocomplete.setSelected(buyer);form.dataset.dirty='true'};
 
 function calc(){
   showContractBags();
@@ -508,9 +512,10 @@ function renderSalePrint(entry){
 }
 document.querySelectorAll('.print-entry').forEach(button=>button.addEventListener('click',()=>{
   renderSalePrint(JSON.parse(button.dataset.entry));
-  window.print();
+  window.fmPaper.print(salePaper());
 }));
-function printSaleSheet(){
+const salePaper=()=>window.fmPaper.fromSheet(document.getElementById('sale-print-sheet'),`D.O. ${document.querySelector('#sale-print-sheet [data-sale-print=delivery_order_number]').textContent}`);
+function formSalePaper(){
   const contractNumber=contractId.value;
   const buyer=buyers.find(item=>String(item.id)===String(partyId.value));
   const quantity=Number(document.getElementById('quantity').value)||0,rate=Number(document.getElementById('unit_price').value)||0;
@@ -521,7 +526,7 @@ function printSaleSheet(){
     quantity,unit_price:rate,amount:amountInput.value,tax_percent:taxPercent.value,due_date:'',payment_method:'',remarks:document.getElementById('remarks').value,
     contract_number:contractNumber,
   });
-  window.print();
+  return salePaper();
 }
 
 const wholeBags=value=>value===null||value===undefined||value===''?'':String(Number(value));
@@ -553,7 +558,7 @@ function loadEntry(entry){
 }
 document.querySelectorAll('.edit-entry').forEach(b=>b.addEventListener('click',()=>loadEntry(JSON.parse(b.dataset.entry))));
 window.entryPage={
-  print:printSaleSheet,
+  paper:formSalePaper,
   clear:clearForm,
   load:loadEntry,
   refresh:()=>{contractAutocomplete.markChosen(contractId.value);buyerAutocomplete.markChosen(partyId.value);brokerAutocomplete.markChosen(brokerId.value);invoiceFields.forEach(field=>field.autocomplete.markChosen(field.hidden.value));calc()},

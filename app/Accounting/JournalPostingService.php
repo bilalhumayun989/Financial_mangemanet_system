@@ -112,11 +112,6 @@ class JournalPostingService
         if ($entry->page === 'cash-receipt') {
             return $this->pair($cashAccount, $partyAccount, $amount, $entry->description);
         }
-        if (! in_array($party->type, ['Supplier', 'Broker'], true)) {
-            throw ValidationException::withMessages([
-                'party_id' => 'Cash payments can be posted to suppliers or brokers. Record a customer refund with a Journal Voucher.',
-            ]);
-        }
 
         return $this->pair($partyAccount, $cashAccount, $amount, $entry->description);
     }
@@ -178,10 +173,6 @@ class JournalPostingService
     private function purchaseLines(BusinessEntry $entry, float $amount): array
     {
         $party = $entry->party_id ? Party::query()->findOrFail($entry->party_id) : null;
-        if ($party && $party->type !== 'Supplier') {
-            throw ValidationException::withMessages(['party_id' => 'Purchase vouchers must use a supplier account.']);
-        }
-
         $base = round($amount - (float) $entry->sales_tax, 2);
         if ($base < 0) {
             throw ValidationException::withMessages(['sales_tax' => 'Tax cannot exceed the purchase amount.']);
@@ -220,10 +211,6 @@ class JournalPostingService
         }
 
         $party = Party::query()->findOrFail($entry->party_id);
-        if ($party->type !== 'Buyer') {
-            throw ValidationException::withMessages(['party_id' => 'Sales must use a buyer account.']);
-        }
-
         $tax = round((float) $entry->sales_tax, 2);
         if ($tax < 0 || $tax > $amount) {
             throw ValidationException::withMessages(['sales_tax' => 'Tax cannot exceed the sale amount.']);

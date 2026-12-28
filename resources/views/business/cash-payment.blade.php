@@ -155,7 +155,7 @@
   </form>
   <x-entry-history :entries="$cashVouchers->map(fn ($voucher) => [...$voucher['header']->toArray(), 'lines' => $voucher['lines']->map(fn ($line) => $line->only(['id', 'payment_method', 'cheque_number', 'amount']))->values()])" form="cash-form" save-button="cash-save" delete-button="cash-delete" />
   @if($pageKey==='cash-receipt')
-    <x-party-quick-add :fields="[['input'=>'cash-party-search','hidden'=>'cash-party-id','type'=>'Buyer']]" :codes="$availablePartyCodes" :buyers="$buyers" />
+    <x-party-quick-add :fields="[['input'=>'cash-party-search','hidden'=>'cash-party-id','type'=>'Buyer']]" :codes="$availablePartyCodes" :parties="$parties" />
   @endif
   <form id="cash-delete-form" method="post" hidden>@csrf @method('DELETE')</form>
 </div>
@@ -177,9 +177,12 @@
         <label for="cash-new-party-account-code">A/C Code *</label>
         <select id="cash-new-party-account-code" name="account_code" required>
           <option value="">Type or choose a code</option>
-          @foreach($availablePartyCodes as $partyType => $codes)
-            @foreach($codes as $code)
-              <option value="{{ $code }}" data-party-type="{{ $partyType }}">{{ $code }} · {{ $partyType }}</option>
+          {{-- The next few free codes of every type first, then all the others. --}}
+          @foreach([[0, 5], [5, null]] as [$offset, $length])
+            @foreach($availablePartyCodes as $partyType => $codes)
+              @foreach(array_slice($codes, $offset, $length) as $code)
+                <option value="{{ $code }}" data-party-type="{{ $partyType }}">{{ $code }} · {{ $partyType }}</option>
+              @endforeach
             @endforeach
           @endforeach
         </select>
@@ -231,7 +234,7 @@
 (()=>{
   const form=document.getElementById('cash-form'),tbody=document.getElementById('cash-lines'),method=document.getElementById('cash-method'),save=document.getElementById('cash-save'),removeButton=document.getElementById('cash-delete'),deleteForm=document.getElementById('cash-delete-form');
   const cashPaymentMode=@json($pageKey==='cash-payment');
-  const parties=@json($parties->map(fn($p)=>['id'=>$p->id,'code'=>$p->account_code,'name'=>$p->name])->values());
+  const parties={{ Illuminate\Support\Js::from($parties->map(fn($p)=>['id'=>$p->id,'code'=>$p->account_code,'name'=>$p->name,'type'=>$p->type])->values()) }};
   const partySearch=document.getElementById('cash-party-search');
   const partyId=document.getElementById('cash-party-id');
   const partyOptions=document.getElementById('cash-party-options');
@@ -253,7 +256,7 @@
     return rows[a.length][b.length];
   }
   function partyScore(p,query){
-    const name=normalize(p.name),code=normalize(p.code),label=`${code} ${name}`.trim();
+    const name=normalize(p.name),code=normalize(p.code),label=`${code} ${name} ${normalize(p.type)}`.trim();
     if(!query)return 1;
     if(label===query||name===query||code===query)return 100;
     if(label.startsWith(query)||name.startsWith(query)||code.startsWith(query))return 90;
@@ -268,7 +271,7 @@
   }
   function matchingParties(query){
     const normalized=normalize(query);
-    return parties.map(p=>({party:p,score:partyScore(p,normalized)})).filter(item=>item.score>0).sort((a,b)=>b.score-a.score||a.party.name.localeCompare(b.party.name)).map(item=>item.party);
+    return parties.map((p,index)=>({party:p,index,score:partyScore(p,normalized)})).filter(item=>item.score>0).sort((a,b)=>b.score-a.score||a.index-b.index).map(item=>item.party);
   }
   function closePartyOptions(){partyOptions.hidden=true;partySearch.setAttribute('aria-expanded','false');partyHighlight=-1}
   function chooseParty(p){
@@ -286,7 +289,7 @@
     partyHighlight=-1;
     if(addPartyButton)addPartyButton.hidden=!partySearch.value.trim()||partyMatches.length>0;
     partyOptions.innerHTML=partyMatches.length
-      ? partyMatches.map((p,i)=>`<button type="button" class="cv-party-option" role="option" data-party-id="${esc(p.id)}" data-index="${i}"><strong>${esc(p.name)}</strong><small>${esc(p.code||p.id)}</small></button>`).join('')
+      ? partyMatches.map((p,i)=>`<button type="button" class="cv-party-option" role="option" data-party-id="${esc(p.id)}" data-index="${i}"><strong>${esc(p.name)}</strong><small>${esc([p.code||p.id,p.type].filter(Boolean).join(' · '))}</small></button>`).join('')
       : '<div class="cv-party-empty">No matching party found</div>';
     partyOptions.hidden=false;
     partySearch.setAttribute('aria-expanded','true');

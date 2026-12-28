@@ -77,7 +77,8 @@
       'add-line' => ['Add line', 'Add another payment line', '<path d="M3 5h14M3 10h7M14 9v7M10.500 12.500h7"/>'],
       'list' => ['Saved list', 'Go to the saved list on this page', '<path d="M3 5h14M3 10h14M3 15h14"/>'],
       'run' => ['Show report', 'Show the report for the chosen filters', '<path d="M6 4l10 6-10 6z"/>'],
-      'pdf' => ['Print / PDF', 'Print, or choose Save as PDF in the print window', '<path d="M5 7V2.800h10V7M5 14H3V8h14v6h-2M5 11h10v6H5z"/>'],
+      'pdf' => ['Download PDF', 'Save this form or report as a PDF file', '<path d="M5 2.800h7l3 3v11.400H5zM12 2.800v3h3M10 8.500v5.500M7.500 11.500l2.500 2.500 2.500-2.500"/>'],
+      'print' => ['Print', 'Print this form or report (Ctrl+P)', '<path d="M5 7V2.800h10V7M5 14H3V8h14v6h-2M5 11h10v6H5z"/>'],
       'csv' => ['Export CSV', 'Download the list or report on this page for Excel', '<path d="M10 3v10M6 9l4 4 4-4M3 17h14"/>'],
       'help' => ['Help', 'Keyboard and button help', '<circle cx="10" cy="10" r="8"/><path d="M7.800 7.500a2.300 2.300 0 1 1 3.800 1.700c-1 .800-1.600 1.100-1.600 2.300M10 14.700h.010"/>'],
   ];
@@ -85,7 +86,7 @@
 @endphp
 <div class="page-toolbar" role="toolbar" aria-label="Page actions">
   <div class="ptb-row">
-    @foreach([...$toolbarActions, 'links', ['pdf', 'csv', 'help']] as $toolbarGroup)
+    @foreach([...$toolbarActions, 'links', ['print', 'pdf', 'csv', 'help']] as $toolbarGroup)
       @if($toolbarGroup === 'links')
         @if($toolbarLinks)
         <div class="ptb-group">
@@ -111,4 +112,5 @@
   <p style="font-size:13px;color:#64748b"><strong>F7</strong> (or Alt+Shift+7; on a Mac Option+Shift+7, or fn+F7) clears the form. <strong>F8</strong> (or Alt+Shift+8; on a Mac Option+Shift+8, or fn+F8) shows the last saved record on every entry page: ↑ older, ↓ newer, Enter edits, Esc returns to your entry. On Parties and Yarn SKU, F8 goes to the saved list.</p>
   <form method="dialog" style="text-align:right;margin-top:16px"><button style="padding:8px 18px;border:1px solid #e2e8f0;border-radius:7px;background:#0a0f1a;color:#fff;cursor:pointer;font-weight:600">Close</button></form>
 </dialog>
+<script src="{{ asset('js/print-paper.js') }}?v={{ filemtime(public_path('js/print-paper.js')) }}" defer></script>
 <script src="{{ asset('js/page-toolbar.js') }}?v={{ filemtime(public_path('js/page-toolbar.js')) }}" defer></script>

@@ -254,7 +254,7 @@ One slim row of buttons on every page. Undo, Redo, Previous, Next and Help are i
 | Yarn Quality / SKU | New, Save, Clear · Undo, Redo · Saved list · Stock Report |
 | Reports and Year-end | Back, Refresh · Show report, Reset filters · Change filters |
 | Dashboard | Refresh |
-| Every page | Print / PDF, Export CSV, Help |
+| Every page (right side) | **Print**, **Download PDF**, **Export CSV**, Help |
 
 | Button | What it does |
 |---|---|
@@ -269,7 +269,8 @@ One slim row of buttons on every page. Undo, Redo, Previous, Next and Help are i
 | **Saved list** | Goes to the list and its search box. |
 | **Back** / **Refresh** | Previous page / latest figures. |
 | **Reset filters** / **Change filters** | Removes all filters / returns to the filter form with your choices kept. |
-| **Print / PDF** | Opens the browser's print window with a clean A4 paper, not the website page: title, dates and filters, totals, and the data in a table with page numbers. Wide reports turn to landscape by themselves. On an entry page it prints the open voucher. Choose *Save as PDF* in the print window for a PDF. |
+| **Print** (Ctrl+P) | Prints a clean A4 paper, not the website page, without the browser's own date and title lines. On a form: what you typed, or the saved record that is open (Sale Voucher: the D.O. with Party and Office copy; Purchase Voucher: the Godown Inward slip). On a report: title, dates and filters, totals and the table; wide reports turn to landscape and long ones get page numbers. The content sits in the middle of the paper; a report of several pages starts at the top of each page. |
+| **Download PDF** | Saves exactly the same paper as a PDF file (e.g. `purchase-contract-pc-0001.pdf`), without opening the print window. |
 | **Export CSV** | Downloads the same data for Excel: title, dates, totals, then the table. Amounts are plain numbers, dates read like 28-Dec-2026, and a Dr/Cr balance gets its own Dr/Cr column. |
 
 ### Searching the saved list (below every form)
@@ -338,10 +339,9 @@ One place for **Buyers, Suppliers and Brokers**. The account code you pick decid
 | **Trial Balance** link | Trial balance filtered to this party's accounts. |
 | Type tabs / search | Filter the list by Buyer, Supplier, Broker or text. |
 
-**Adding a party from any entry page (the + button)**: on Sale Contract, Sale Voucher, Purchase Contract, Purchase Voucher, Cash Payment and Cash Receipt, type a name in a Buyer / Supplier / Broker box. If no saved party matches, a **+** button appears inside the box. Click it:
+**Adding a party from any entry page (the + button)**: on Sale Contract, Sale Voucher, Purchase Contract, Purchase Voucher, Cash Payment and Cash Receipt, type a name in any party box (Buyer, Supplier, Broker, Party, Invoice Name, Sold To). **Every party box finds every party**: search by name, by A/C code, or by type (`supplier`, `broker`, `buyer`). The box's own type is listed first, but you can pick any, e.g. buy from a party saved as a Buyer; everything then goes to that party's one ledger. If no saved party matches, a **+** button appears inside the box. Click it:
 
-- **Buyer / Supplier box**: the popup shows the name (editable) and an **A/C Code** list of the free codes in that type's range. Pick one and press **Add Party**.
-- **Broker box**: the code is **assigned automatically**, nothing to pick.
+- The popup shows the name (editable) and an **A/C Code** list with the free codes of **all** types, e.g. `6007 · Supplier`, `17014 · Buyer`, `5006 · Broker`. Type a code or a type to search it. **The code you pick decides the party type.** Press **Add Party**.
 - **Broker box with `b.ali`**: the popup opens **B.Ali**, the brokerage account of the existing party Ali (code from 20001). Pressing Enter on `b.ali` does the same without the popup.
 - The new party is selected in the box straight away.
 
@@ -416,7 +416,7 @@ Sale → Sale Contract (Alt+Q). A promise to sell bags to a buyer. **No accounti
 | **Edit** (list) | Loads the contract. Bags cannot go below what is already issued. |
 | **Contract Ledger** list | Shows contract bags, **issued D.O.** bags, **remaining** bags and Open / Complete. |
 | Buyer box | Type a name or code. A new buyer? Click the **+** in the box (pick a code in the popup). |
-| Broker box | Type a broker name/code, or **`b.ali`** to use (or create) Ali's brokerage account. A new broker? Click **+** (code is automatic). |
+| Broker box | Type a broker name/code, or **`b.ali`** to use (or create) Ali's brokerage account. A new broker? Click **+** (pick a code in the popup). |
 | **Sale Voucher / D.O.** / **Saved list** (toolbar) | Sale Voucher page / go to the contract list. |
 
 ---
@@ -429,7 +429,7 @@ Sale → Sale Voucher / D.O. (Alt+W).
 
 - **Broker**: with a contract, the broker and brokerage rate come from the contract and are locked. Without a contract, pick the broker yourself (name, code or `b.ali`; **+** adds a new one) and type the brokerage per bag. A rate without a broker is refused.
 - **Tax %** is optional. Blank = no tax. With tax, Amount = bags × rate + tax; the tax goes to *Sales Tax Payable*, not to sales. A contract's tax % is filled in for you and can be changed.
-- **Invoice Name / Sold To** are parties: search any buyer or supplier by name or A/C code, or press **+** to add a new one. Both are optional. They are a reference only: the amount is always owed by the *Buyer*, and the invoice also appears under the Main Ledger of the party named here.
+- **Invoice Name / Sold To** are parties: search any party by name, A/C code or type, or press **+** to add a new one. Both are optional. They are a reference only: the amount is always owed by the *Buyer*, and the invoice also appears under the Main Ledger of the party named here.
 - **Remarks** print on the D.O. directly below the party's address.
 - **Choosing a contract** fills buyer, quality, SKU, rate and tax, and **locks** buyer and quality to the contract. Bags cannot exceed what remains on the contract.
 - **Contract bags**: *Qty* is filled with the bags still left to send, and a line below the fields shows *Contract 35 · Sent 5 · Left to send 30*, saved D.O.s that are not confirmed yet, and what will be left after this D.O. It turns red if you type more than what is left.
@@ -459,7 +459,7 @@ Purchase → Purchase Contract (Alt+8). An agreement with a supplier. **No accou
 | **New Contract** | Clears the form. |
 | **Delete Contract** / **Edit** (cards) | Removes / loads a contract. |
 | Supplier box | Type a name or code. A new supplier? Click the **+** in the box (pick a code in the popup). |
-| Broker box | Supports **`b.ali`** and the **+** (automatic code), like the Sale Contract. |
+| Broker box | Supports **`b.ali`** and the **+**, like the Sale Contract. |
 
 ---
 
@@ -504,7 +504,7 @@ The blue boxes show the automatic posting: Cash Payment = **Dr Party, Cr Cash/Ba
 | Button | What it does |
 |---|---|
 | **+ Add Payment / Receipt Method** | Adds a line (e.g. part Bank, part Cash). **×** removes a line. |
-| **+** in the Party box | Appears when no party matches; adds a new party on the spot. Cash Payment: pick a Supplier or Broker code (the code decides the type). Cash Receipt: pick a Buyer code. The code box is searchable. |
+| **+** in the Party box | Appears when no party matches; adds a new party on the spot. Pick any free Supplier, Broker or Buyer code (the code decides the type). The code box is searchable. |
 | **Save Voucher / Update Voucher** | Saves every line as one voucher. |
 | **New** | Clears the form. |
 | **Delete Voucher** / **Delete** (list) | Deletes the **whole voucher** (all lines). |
@@ -635,7 +635,7 @@ Choose **Period from / to** → **Show period**. Tabs: **Trading A/C** (sales �
 | D.O. work complete | Cost of Goods Sold | Inventory (average cost) | Mark work complete |
 | D.O. work complete (contract, or voucher without a contract, has a broker) | Brokerage Commission Expense | Broker / B.&lt;name&gt; account (bags × brokerage rate) | Mark work complete |
 | Cash Receipt | Cash in Hand / Cash at Bank | Buyer | Posted |
-| Cash Payment | Supplier or Broker | Cash in Hand / Cash at Bank | Posted |
+| Cash Payment | The party (any type) | Cash in Hand / Cash at Bank | Posted |
 | Journal Voucher | Chosen debit account | Chosen credit account | Posted |
 | Capital Tracking | Cash in Hand | Owner Capital | Posted |
 | Home Expenses | Home Expenses | Cash in Hand | Posted |
@@ -679,7 +679,8 @@ Contracts (sale and purchase) post nothing.
 | Searchable dropdowns (every `<select>`; opt out with `data-native-select`) | `public/js/searchable-select.js` |
 | Blue report links | `resources/views/components/ledger-link.blade.php`, `resources/views/components/record-link.blade.php` |
 | + quick-add party popup on entry pages | `resources/views/components/party-quick-add.blade.php` |
-| Page toolbar, print, CSV export | `resources/views/components/page-toolbar.blade.php`, `public/js/page-toolbar.js` |
+| Page toolbar, CSV export | `resources/views/components/page-toolbar.blade.php`, `public/js/page-toolbar.js` |
+| Print and PDF paper | `public/js/print-paper.js` |
 | Page list (titles, menu groups, shortcuts) | `config/business.php` |
 
 Run the tests:

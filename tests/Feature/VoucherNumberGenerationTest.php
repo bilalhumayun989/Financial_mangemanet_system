@@ -85,7 +85,7 @@ class VoucherNumberGenerationTest extends TestCase
         $response->assertSee('js/searchable-select.js', false);
         $response->assertSee('data-party-type="Supplier"', false);
         $response->assertSee('data-party-type="Broker"', false);
-        $response->assertDontSee('data-party-type="Buyer"', false);
+        $response->assertSee('data-party-type="Buyer"', false);
         $response->assertDontSee('<label for="cash-new-party-type">', false);
         $response->assertSee('name="type" id="cash-new-party-type"', false);
         $response->assertDontSee('name="preferred_account_code"', false);
@@ -130,19 +130,19 @@ class VoucherNumberGenerationTest extends TestCase
         $cashPayment->assertOk()
             ->assertSee('Eligible Selector Supplier')
             ->assertSee('Eligible Selector Broker')
-            ->assertDontSee('Eligible Selector Buyer')
+            ->assertSee('Eligible Selector Buyer')
             ->assertDontSee('Inactive Selector Supplier');
         $saleVoucher->assertOk()
             ->assertSee('Eligible Selector Buyer')
             ->assertDontSee('Out Of Range Selector Buyer')
-            // Suppliers are offered only as Invoice Name / Sold To, never as the buyer.
-            ->assertViewHas('buyers', fn ($buyers): bool => $buyers->pluck('name')->all() === ['Eligible Selector Buyer'])
-            ->assertViewHas('invoiceParties', fn ($parties): bool => $parties->pluck('name')->all() === ['Eligible Selector Buyer', 'Eligible Selector Supplier'])
+            // Every party is offered; the box's usual type comes first.
+            ->assertViewHas('buyers', fn ($buyers): bool => $buyers->pluck('name')->all() === ['Eligible Selector Buyer', 'Eligible Selector Broker', 'Eligible Selector Supplier'])
+            ->assertViewHas('invoiceParties', fn ($parties): bool => $parties->count() === 3)
             ->assertSee('Eligible Selector Broker');
         $purchaseVoucher->assertOk()
             ->assertSee('Eligible Selector Supplier')
             ->assertSee('Eligible Selector Broker')
-            ->assertViewHas('suppliers', fn ($suppliers): bool => $suppliers->pluck('name')->all() === ['Eligible Selector Supplier'])
+            ->assertViewHas('suppliers', fn ($suppliers): bool => $suppliers->pluck('name')->all() === ['Eligible Selector Supplier', 'Eligible Selector Broker', 'Eligible Selector Buyer'])
             ->assertDontSee('Inactive Selector Supplier');
     }
 
@@ -304,8 +304,8 @@ class VoucherNumberGenerationTest extends TestCase
         $response->assertSee('Searchable Contract Supplier');
         $response->assertSee('Searchable Contract Broker');
         $response->assertSee('id="quality_code" name="quality_code"', false);
-        $response->assertSee('"id":'.$supplier->id, false);
-        $response->assertSee('"id":'.$broker->id, false);
+        $response->assertViewHas('suppliers', fn ($suppliers): bool => $suppliers->contains('id', $supplier->id));
+        $response->assertViewHas('brokers', fn ($brokers): bool => $brokers->contains('id', $broker->id));
     }
 
     public function test_purchase_contract_number_is_generated_on_create_and_immutable_on_update(): void

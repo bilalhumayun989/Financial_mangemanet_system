@@ -63,7 +63,8 @@ class GlobalEntryPageActionsTest extends TestCase
             $response->assertOk();
             $response->assertSee('data-tool-action="pdf"', false);
             $response->assertSee('data-tool-action="csv"', false);
-            $response->assertSee('Print / PDF', false);
+            $response->assertSee('data-tool-action="print"', false);
+            $response->assertSee('Download PDF', false);
             $response->assertSee('Export CSV', false);
         }
     }
@@ -191,16 +192,16 @@ class GlobalEntryPageActionsTest extends TestCase
     public function test_each_page_toolbar_offers_only_the_actions_that_page_needs(): void
     {
         $edit = ['new', 'save', 'clear', 'cancel', 'delete', 'undo', 'redo'];
-        $entry = [...$edit, 'history', 'newer', 'edit', 'list'];
+        $entry = [...$edit, 'history', 'newer', 'edit', 'list', 'print', 'pdf', 'csv', 'help'];
         $report = ['go-back', 'refresh', 'run', 'reset-filters'];
-        $export = ['pdf', 'csv', 'help'];
+        $export = ['print', 'pdf', 'csv', 'help'];
         $pages = [
             [route('dashboard'), ['refresh', ...$export]],
-            [route('business.page', 'sale-voucher'), [...$entry, ...$export]],
-            [route('business.page', 'purchase-contract'), [...$entry, ...$export]],
-            [route('business.page', 'journal-voucher'), [...$entry, ...$export]],
-            [route('business.page', 'home-expenses'), [...$entry, ...$export]],
-            [route('business.page', 'cash-payment'), [...$edit, 'history', 'newer', 'edit', 'add-line', 'list', ...$export]],
+            [route('business.page', 'sale-voucher'), $entry],
+            [route('business.page', 'purchase-contract'), $entry],
+            [route('business.page', 'journal-voucher'), $entry],
+            [route('business.page', 'home-expenses'), $entry],
+            [route('business.page', 'cash-payment'), [...$edit, 'history', 'newer', 'edit', 'add-line', 'list', 'print', 'pdf', 'csv', 'help']],
             [route('parties.index'), [...$edit, 'history', 'newer', 'list', ...$export]],
             [route('yarn-qualities.index'), ['new', 'save', 'clear', 'undo', 'redo', 'list', ...$export]],
             [route('accounts.report', ['report' => 'day-book', 'preview' => 1]), [...$report, ...$export]],

@@ -130,12 +130,54 @@ class VoucherBrokerTaxAndReportsTest extends TestCase
         $this->assertSame([null, null, null, null], array_values($entry->fresh()->only(['invoice_name', 'invoice_party_id', 'sold_to', 'sold_to_party_id'])));
     }
 
-    public function test_invoice_party_must_be_a_buyer_or_supplier(): void
+    public function test_every_party_box_accepts_any_party_type(): void
     {
-        $broker = $this->party('Broker', 'Wrong Type');
+        [$buyer, $supplier, $broker] = [$this->party('Buyer', 'Any Buyer'), $this->party('Supplier', 'Any Supplier'), $this->party('Broker', 'Any Broker')];
+        foreach (['sale-voucher' => 'buyers', 'purchase-voucher' => 'suppliers', 'purchase-contract' => 'brokers', 'cash-payment' => 'parties', 'cash-receipt' => 'parties'] as $page => $list) {
+            $response = $this->get(route('business.page', $page))->assertOk();
+            $this->assertEqualsCanonicalizing(['Any Buyer', 'Any Supplier', 'Any Broker'], $response->viewData($list)->pluck('name')->all());
+            $this->assertEqualsCanonicalizing(['Buyer', 'Supplier', 'Broker'], array_keys($response->viewData('availablePartyCodes')));
+        }
 
-        $this->post(route('business.store', 'purchase-voucher'), ['entry_date' => '2026-12-05', 'yarn_type' => 'Direct 30s', 'quality_code' => '3030', 'quantity' => 1, 'unit_price' => 1, 'invoice_party_id' => $broker->id])
-            ->assertSessionHasErrors('invoice_party_id');
+        // Buy from the buyer, name the broker on the invoice, then sell to the supplier with the buyer as broker.
+        $this->post(route('business.store', 'purchase-voucher'), ['entry_date' => '2026-12-05', 'party_id' => $buyer->id, 'invoice_party_id' => $broker->id, 'yarn_type' => 'Direct 30s', 'quality_code' => '3030', 'quantity' => 20, 'unit_price' => 80])->assertSessionHasNoErrors();
+        $purchase = BusinessEntry::where('page', 'purchase-voucher')->sole();
+        $this->assertSame('Any Broker', $purchase->invoice_name);
+        $this->post(route('reports.day-book.toggle-posted', $purchase))->assertSessionHasNoErrors();
+        $this->assertSame([0.0, 1600.0], $this->journalLines($purchase)[$this->partyAccount($buyer)]);
+
+        $this->post(route('business.store', 'sale-voucher'), $this->sale($supplier, ['broker_id' => $buyer->id, 'brokerage' => 2]))->assertSessionHasNoErrors();
+        $sale = BusinessEntry::where('page', 'sale-voucher')->sole();
+        $this->completeSale($sale);
+        $this->assertSame([1000.0, 0.0], $this->journalLines($sale)[$this->partyAccount($supplier)]);
+        $this->assertSame([0.0, 20.0], $this->journalLines($sale)[$this->partyAccount($buyer)]);
+
+        $this->post(route('business.store', 'cash-payment'), ['entry_date' => '2026-12-06', 'party_id' => $buyer->id, 'lines' => [['payment_method' => 'Cash', 'amount' => 600]]])->assertSessionHasNoErrors();
+        $payment = BusinessEntry::where('page', 'cash-payment')->sole();
+        $this->post(route('reports.day-book.toggle-posted', $payment))->assertSessionHasNoErrors();
+        $this->assertSame([600.0, 0.0], $this->journalLines($payment)[$this->partyAccount($buyer)]);
+
+        // The report filters offer the parties really used there.
+        foreach (['purchase-paper' => ['parties', $buyer], 'daily-sale-paper' => ['parties', $supplier], 'cash-payment-report' => ['parties', $buyer], 'monthly-brokerage' => ['brokers', $buyer]] as $report => [$list, $party]) {
+            $this->get(route('accounts.report', ['report' => $report, 'from' => '2026-12-01', 'to' => '2026-12-31', 'preview' => 1]))
+                ->assertOk()->assertViewHas($list, fn ($parties): bool => $parties->contains('id', $party->id));
+        }
+    }
+
+    public function test_credit_limit_counts_what_we_owe_a_party_that_also_sells_to_us(): void
+    {
+        $party = $this->party('Buyer', 'Both Ways');
+        $party->update(['credit_limit' => 500]);
+        $this->stock(50);
+        $this->post(route('business.store', 'sale-voucher'), $this->sale($party))->assertSessionHasNoErrors();
+        $sale = BusinessEntry::where('page', 'sale-voucher')->sole();
+        $this->post(route('reports.day-book.toggle-posted', $sale))->assertSessionHasNoErrors();
+        $this->post(route('reports.day-book.confirm', $sale))->assertSessionHas('confirmation_warning');
+
+        $this->post(route('business.store', 'purchase-voucher'), ['entry_date' => '2026-12-05', 'party_id' => $party->id, 'yarn_type' => 'Direct 30s', 'quality_code' => '3030', 'quantity' => 6, 'unit_price' => 100])->assertSessionHasNoErrors();
+        $this->post(route('reports.day-book.toggle-posted', BusinessEntry::where('page', 'purchase-voucher')->latest('id')->first()))->assertSessionHasNoErrors();
+        $this->post(route('reports.day-book.confirm', $sale))->assertSessionHasNoErrors();
+        $this->assertNotNull($sale->fresh()->confirmed_at);
     }
 
     public function test_cheque_number_is_saved_for_bank_lines_only(): void

@@ -1,11 +1,11 @@
-@props(['fields', 'codes' => [], 'buyers' => collect(), 'suppliers' => collect(), 'brokers' => collect()])
+@props(['fields', 'codes' => [], 'parties' => collect()])
 
 {{--
   Adds a "+" button to party search boxes. It appears only when the typed text matches no saved
-  party of that box's type. The popup creates the party:
-    - Buyer / Supplier: the user picks a free A/C code from that type's range.
-    - A field with 'types' (Invoice Name, Sold To) also asks whether the party is a Buyer or Supplier.
-    - Broker: the code is assigned automatically; "b.ali" opens Ali's brokerage account (B.Ali).
+  party. The popup creates the party:
+    - The A/C code list holds the free codes of every type (Supplier, Broker, Buyer), the box's own
+      type first. The chosen code decides the party type.
+    - "b.ali" in a Broker box opens Ali's brokerage account (B.Ali) with an automatic code.
   The page receives the new party through input.addParty({id, code, name, type}) (or input.addBroker).
 --}}
 <style>
@@ -31,7 +31,6 @@
   <form method="dialog" id="pqa-form">
     <h2 id="pqa-title">Add Party</h2>
     <div><label for="pqa-name">Name *</label><input id="pqa-name" maxlength="150" required autocomplete="off"></div>
-    <div class="pqa-row" id="pqa-type-row" hidden><label for="pqa-type">Party Type *</label><select id="pqa-type"></select></div>
     <div class="pqa-row" id="pqa-code-row"><label for="pqa-code">A/C Code *</label><select id="pqa-code"></select></div>
     <div class="pqa-row pqa-auto" id="pqa-auto-row"></div>
     <p class="pqa-help" id="pqa-help"></p>
@@ -43,26 +42,21 @@
 (()=>{
   const fields=@json($fields);
   const codes=@json($codes);
-  const known={
-    Buyer:@json($buyers->map(fn ($party) => ['code' => $party->account_code, 'name' => $party->name])->values()),
-    Supplier:@json($suppliers->map(fn ($party) => ['code' => $party->account_code, 'name' => $party->name])->values()),
-    Broker:@json($brokers->map(fn ($party) => ['code' => $party->account_code, 'name' => $party->name])->values()),
-  };
+  const known={{ Illuminate\Support\Js::from($parties->map(fn ($party) => ['code' => data_get($party, 'account_code', data_get($party, 'code')), 'name' => data_get($party, 'name')])->values()) }};
   const routes={party:@json(route('parties.quick-store')),brokerage:@json(route('parties.brokerage-account'))};
   const token=@json(csrf_token());
   const dialog=document.getElementById('pqa-dialog'),form=document.getElementById('pqa-form');
   const nameInput=document.getElementById('pqa-name'),codeSelect=document.getElementById('pqa-code');
   const codeRow=document.getElementById('pqa-code-row'),autoRow=document.getElementById('pqa-auto-row');
-  const typeRow=document.getElementById('pqa-type-row'),typeSelect=document.getElementById('pqa-type');
   const help=document.getElementById('pqa-help'),error=document.getElementById('pqa-error'),title=document.getElementById('pqa-title'),saveButton=document.getElementById('pqa-save');
   const normalize=value=>String(value??'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
   const brokerageName=value=>{const match=/^\s*b\.\s*(\S.*)$/i.exec(value);return match?match[1].trim():null};
   let active=null;
 
-  function matchesSaved(type,text){
+  function matchesSaved(text){
     const query=normalize(text);
     if(!query)return true;
-    return (known[type]||[]).some(party=>normalize(party.name).includes(query)||normalize(party.code).startsWith(query)||normalize(`${party.code} ${party.name}`).includes(query));
+    return known.some(party=>normalize(party.name).includes(query)||normalize(party.code).startsWith(query)||normalize(`${party.code} ${party.name}`).includes(query));
   }
   function position(button,input){
     const parent=input.offsetParent;
@@ -71,17 +65,14 @@
     button.style.left=`${input.offsetLeft+input.offsetWidth-34}px`;
   }
   function showCodes(type){
-    const free=codes[type]||[];
-    codeSelect.innerHTML=free.length?free.map(code=>`<option value="${code}">${code}</option>`).join(''):'<option value="">No free codes in this range</option>';
-    help.textContent=`Pick the ${type.toLowerCase()}'s ledger code. Only free codes from the ${type} range are listed.`;
+    const types=[type,...Object.keys(codes).filter(other=>other!==type)];
+    // The next few free codes of every type first, then all the others.
+    const list=[[0,5],[5,undefined]].flatMap(([from,to])=>types.flatMap(name=>(codes[name]||[]).slice(from,to).map(code=>`<option value="${code}">${code} · ${name}</option>`)));
+    codeSelect.innerHTML=list.join('')||'<option value="">No free codes</option>';
+    help.textContent='All free codes are listed. Type a code or a type (supplier, broker, buyer) to search. The code you pick decides the party type.';
   }
   function openDialog(field){
     active=field;
-    typeRow.hidden=!field.types;
-    if(field.types){
-      typeSelect.innerHTML=field.types.map(type=>`<option value="${type}">${type}</option>`).join('');
-      typeSelect.value=field.type=field.defaultType;
-    }
     const typed=field.input.value.trim();
     const brokerage=field.type==='Broker'?brokerageName(typed):null;
     error.hidden=true;error.textContent='';
@@ -91,14 +82,8 @@
       codeRow.hidden=true;autoRow.hidden=false;
       autoRow.textContent='A/C code: assigned automatically from Brokery Khata.';
       help.textContent=`This opens the separate brokerage account of the existing party "${brokerage}". ${brokerage} keeps the normal account too.`;
-    }else if(field.type==='Broker'){
-      title.textContent='Add Broker';
-      nameInput.value=typed;nameInput.readOnly=false;
-      codeRow.hidden=true;autoRow.hidden=false;
-      autoRow.textContent='A/C code: assigned automatically (next free broker code).';
-      help.textContent='Tip: to use the brokerage account of an existing buyer or supplier, type b.<name> (for example b.ali) in the Broker box instead.';
     }else{
-      title.textContent=field.types?'Add Party':`Add ${field.type}`;
+      title.textContent='Add Party';
       nameInput.value=typed;nameInput.readOnly=false;
       codeRow.hidden=false;autoRow.hidden=true;
       showCodes(field.type);
@@ -114,15 +99,15 @@
     if(getComputedStyle(input.parentElement).position==='static')input.parentElement.style.position='relative';
     const button=document.createElement('button');
     button.type='button';button.className='pqa-add';button.textContent='+';button.hidden=true;
-    button.title=config.types?'Add this party':config.type==='Broker'?'Add this broker':`Add this ${config.type.toLowerCase()}`;
+    button.title='Add this party';
     button.setAttribute('aria-label',button.title);
     input.parentElement.append(button);
     input.style.paddingRight='40px';
-    const field={input,hidden,type:config.type,types:config.types,defaultType:config.type,button};
+    const field={input,hidden,type:config.type,button};
     const refresh=()=>{
       const typed=input.value.trim();
       const brokerage=config.type==='Broker'?brokerageName(typed):null;
-      const show=!input.readOnly&&typed!==''&&!(hidden&&hidden.value)&&(brokerage?!matchesSaved('Broker',`b.${brokerage}`):!(config.types||[config.type]).some(type=>matchesSaved(type,typed)));
+      const show=!input.readOnly&&typed!==''&&!(hidden&&hidden.value)&&!matchesSaved(brokerage?`b.${brokerage}`:typed);
       button.hidden=!show;
       if(show)position(button,input);
     };
@@ -135,8 +120,6 @@
   });
 
   document.getElementById('pqa-cancel').addEventListener('click',()=>dialog.close());
-  typeSelect.addEventListener('change',()=>{if(active){active.type=typeSelect.value;showCodes(active.type)}});
-  typeSelect.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();codeSelect.focus()}});
   codeSelect.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();form.requestSubmit()}});
   dialog.addEventListener('close',()=>active?.input.focus());
   form.addEventListener('submit',async event=>{
@@ -152,19 +135,16 @@
         body.append('name',`b.${brokerage}`);
       }else{
         body.append('name',nameInput.value.trim());
-        body.append('type',field.type);
-        if(field.type!=='Broker'){
-          if(!codeSelect.value)throw new Error('No free code is available. Extend this range in the Chart of Accounts.');
-          body.append('account_code',codeSelect.value);
-        }
+        if(!codeSelect.value)throw new Error('No free code is available. Extend a range in the Chart of Accounts.');
+        body.append('account_code',codeSelect.value);
       }
       const response=await fetch(brokerage?routes.brokerage:routes.party,{method:'POST',headers:{'Accept':'application/json','X-Requested-With':'XMLHttpRequest'},body});
       const result=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(Object.values(result.errors||{}).flat().join(' ')||result.message||'Unable to add this party.');
       const created=result.party;
       const party={id:created.id,code:created.account_code,name:created.name,type:created.type};
-      known[field.type]?.push(party);
-      if(field.type!=='Broker'&&codes[field.type])codes[field.type]=codes[field.type].filter(code=>code!==created.account_code);
+      known.push(party);
+      if(codes[party.type])codes[party.type]=codes[party.type].filter(code=>code!==party.code);
       (field.input.addParty||field.input.addBroker)?.(party);
       field.button.hidden=true;
       dialog.close();

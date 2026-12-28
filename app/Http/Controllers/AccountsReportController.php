@@ -96,7 +96,11 @@ class AccountsReportController extends Controller
                 ->get();
             $cashReceived = $cashEntries->filter(fn (BusinessEntry $cashEntry): bool => $cashEntry->page === 'cash-receipt'
                 || in_array(strtolower((string) $cashEntry->entry_type), ['cash in', 'receipt', 'deposit'], true))->sum('amount');
-            $balance = round((float) $party->opening_balance + (float) $confirmedSales - (float) $cashReceived, 2);
+            // A party can also sell to us: what we owe it lowers its balance, what we paid it raises it.
+            $purchased = BusinessEntry::query()->where('party_id', $party->id)->where('page', 'purchase-voucher')->where('posted', true)->sum('amount');
+            $cashPaid = BusinessEntry::query()->where('party_id', $party->id)->where('page', 'cash-payment')->where('posted', true)->sum('amount');
+            $opening = $party->type === 'Buyer' ? (float) $party->opening_balance : -(float) $party->opening_balance;
+            $balance = round($opening + (float) $confirmedSales - (float) $cashReceived - (float) $purchased + (float) $cashPaid, 2);
             $balanceAfterConfirmation = round($balance + (float) $lockedEntry->amount, 2);
             $creditLimit = (float) $party->credit_limit;
             $overLimit = $creditLimit > 0 && $balanceAfterConfirmation > $creditLimit;
@@ -347,7 +351,7 @@ class AccountsReportController extends Controller
                 });
             }
 
-            return view('reports.daily-sale-paper', ['title' => self::REPORTS[$report], 'partyType' => $partyType, 'parties' => $parties->where('type', $partyType)->values(), 'qualities' => $qualities, 'from' => $from, 'to' => $to, 'quality' => $quality, 'buyerId' => $buyerId, 'rate' => $rate, 'invoice' => $invoice, 'invoiceFirms' => BusinessEntry::invoiceFirms(), 'saleRows' => $saleRows, 'preview' => $request->boolean('preview'), 'isSalePaper' => $isSalePaper]);
+            return view('reports.daily-sale-paper', ['title' => self::REPORTS[$report], 'partyType' => $partyType, 'parties' => $this->partiesUsedOn($parties, [$partyType], $entryPage), 'qualities' => $qualities, 'from' => $from, 'to' => $to, 'quality' => $quality, 'buyerId' => $buyerId, 'rate' => $rate, 'invoice' => $invoice, 'invoiceFirms' => BusinessEntry::invoiceFirms(), 'saleRows' => $saleRows, 'preview' => $request->boolean('preview'), 'isSalePaper' => $isSalePaper]);
         }
         if (in_array($report, ['cash-payment-report', 'cash-receipt-report'], true)) {
             return $this->cashVoucherReport($request, $report, $from, $to, $parties);
@@ -383,7 +387,8 @@ class AccountsReportController extends Controller
             $to ??= now();
             $brokerId = $request->integer('broker_id') ?: null;
             $paidFilter = in_array($request->query('paid'), ['yes', 'no', 'all'], true) ? $request->query('paid') : 'no';
-            $brokers = $parties->where('type', 'Broker')->sortBy('name')->values();
+            $brokers = $this->partiesUsedOn($parties, ['Broker'], 'sale-contract', 'broker_id')
+                ->merge($this->partiesUsedOn($parties, [], 'sale-voucher', 'broker_id'))->unique('id')->sortBy('name')->values();
             $brokerageRows = $this->brokerageRows($from, $to, $brokerId, $paidFilter);
 
             return view('reports.monthly-brokerage', [
@@ -515,7 +520,7 @@ class AccountsReportController extends Controller
             'isPayment' => $isPayment,
             'from' => $from,
             'to' => $to,
-            'parties' => $parties->whereIn('type', $isPayment ? ['Supplier', 'Broker'] : ['Buyer'])->sortBy('name')->values(),
+            'parties' => $this->partiesUsedOn($parties, $isPayment ? ['Supplier', 'Broker'] : ['Buyer'], $isPayment ? 'cash-payment' : 'cash-receipt')->sortBy('name')->values(),
             'partyId' => $partyId,
             'methods' => array_keys($methods),
             'method' => $method,
@@ -529,6 +534,20 @@ class AccountsReportController extends Controller
             'total' => round((float) $rows->sum('amount'), 2),
             'preview' => $request->boolean('preview'),
         ]);
+    }
+
+    /**
+     * Parties for a report filter: the usual types, plus any other party already saved on that page.
+     *
+     * @param  Collection<int, Party>  $parties
+     * @param  list<string>  $types
+     * @return Collection<int, Party>
+     */
+    private function partiesUsedOn(Collection $parties, array $types, string $page, string $column = 'party_id'): Collection
+    {
+        $usedIds = BusinessEntry::query()->where('page', $page)->whereNotNull($column)->distinct()->pluck($column);
+
+        return $parties->filter(fn (Party $party): bool => in_array($party->type, $types, true) || $usedIds->contains($party->id))->values();
     }
 
     /**

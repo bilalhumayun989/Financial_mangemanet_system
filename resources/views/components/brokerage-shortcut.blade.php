@@ -48,7 +48,7 @@
         }
         const party=payload.party;
         known.add(String(party.name).toLowerCase());
-        input.addBroker?.({id:party.id,code:party.account_code,name:party.name});
+        input.addBroker?.({id:party.id,code:party.account_code,name:party.name,type:party.type});
         show(`${party.name} (A/C ${party.account_code}) is ready and selected.`);
       }catch{
         show('Network error while opening the brokerage account. Try again.',true);

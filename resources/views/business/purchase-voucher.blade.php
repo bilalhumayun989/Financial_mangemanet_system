@@ -140,7 +140,7 @@
   <x-yarn-quality-lookup :qualities="$yarnQualities" />
   <x-entry-history :entries="$entries" />
   <x-brokerage-shortcut :brokers="$brokers" />
-  <x-party-quick-add :fields="[['input'=>'supplier-search','hidden'=>'party_id','type'=>'Supplier'],['input'=>'broker-search','hidden'=>'broker_id','type'=>'Broker'],['input'=>'invoice_name','hidden'=>'invoice_party_id','type'=>'Supplier','types'=>['Buyer','Supplier']],['input'=>'sold_to','hidden'=>'sold_to_party_id','type'=>'Buyer','types'=>['Buyer','Supplier']]]" :codes="$availablePartyCodes" :buyers="$buyers" :suppliers="$suppliers" :brokers="$brokers" />
+  <x-party-quick-add :fields="[['input'=>'supplier-search','hidden'=>'party_id','type'=>'Supplier'],['input'=>'broker-search','hidden'=>'broker_id','type'=>'Broker'],['input'=>'invoice_name','hidden'=>'invoice_party_id','type'=>'Supplier'],['input'=>'sold_to','hidden'=>'sold_to_party_id','type'=>'Buyer']]" :codes="$availablePartyCodes" :parties="$invoiceParties" />
   <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
 </div>
 
@@ -206,13 +206,13 @@
   form.noValidate=true;
   const focusFields=[...document.querySelectorAll('.purchase-focus')],amount=document.getElementById('amount');
   const purchaseContracts=@json($purchaseContractOptions);
-  const suppliers=@json($suppliers->map(fn($supplier)=>['id'=>$supplier->id,'code'=>$supplier->account_code,'name'=>$supplier->name])->values());
-  const brokers=@json($brokers->map(fn($broker)=>['id'=>$broker->id,'code'=>$broker->account_code,'name'=>$broker->name])->values());
+  const suppliers={{ Illuminate\Support\Js::from($suppliers->map(fn($supplier)=>['id'=>$supplier->id,'code'=>$supplier->account_code,'name'=>$supplier->name,'type'=>$supplier->type])->values()) }};
+  const brokers={{ Illuminate\Support\Js::from($brokers->map(fn($broker)=>['id'=>$broker->id,'code'=>$broker->account_code,'name'=>$broker->name,'type'=>$broker->type])->values()) }};
   const invoiceParties=@json($invoiceParties);
   const contractSearch=document.getElementById('contract-search'),contractId=document.getElementById('contract_number'),contractOptions=document.getElementById('contract-options');
   const supplierSearch=document.getElementById('supplier-search'),supplierId=document.getElementById('party_id'),supplierOptions=document.getElementById('supplier-options');
   const brokerSearch=document.getElementById('broker-search'),brokerId=document.getElementById('broker_id'),brokerOptions=document.getElementById('broker-options');
-  let selected=null,printEntry=null,contractAutocomplete,supplierAutocomplete,brokerAutocomplete;
+  let selected=null,contractAutocomplete,supplierAutocomplete,brokerAutocomplete;
   function formPrintData(){
     const value=id=>document.getElementById(id)?.value??'';
     return{
@@ -239,8 +239,11 @@
     const values={...data,entry_date:dateText,quantity:number(data.quantity),unit_price:number(data.unit_price),amount:number(data.amount),bilty_amount:number(data.bilty_amount)};
     document.querySelectorAll('#purchase-print-sheet [data-print]').forEach(node=>{node.textContent=values[node.dataset.print]??''});
   }
-  window.addEventListener('beforeprint',()=>renderPrint(printEntry?entryPrintData(printEntry):selected?entryPrintData(selected):formPrintData()));
-  document.querySelectorAll('.purchase-print').forEach(button=>button.addEventListener('click',()=>{printEntry=JSON.parse(button.dataset.entry);window.print();printEntry=null}));
+  function purchasePaper(data){
+    renderPrint(data);
+    return window.fmPaper.fromSheet(document.getElementById('purchase-print-sheet'),`Godown Inward ${data.voucher_number||''}`.trim());
+  }
+  document.querySelectorAll('.purchase-print').forEach(button=>button.addEventListener('click',()=>window.fmPaper.print(purchasePaper(entryPrintData(JSON.parse(button.dataset.entry))))));
   form.addEventListener('submit',()=>{
     const typedContract=contractSearch.value.trim();
     const selectedContract=purchaseContracts.find(contract=>typedContract===contract.number||typedContract.startsWith(`${contract.number} · `));
@@ -268,7 +271,7 @@
     return 0;
   }
   const NONE={none:true};
-  function setupAutocomplete({input,optionsElement,items,getLabel,getSearchText,getDetail,onSelect,onClear,entity,noneLabel=null,noneDetail=''}){
+  function setupAutocomplete({input,optionsElement,items,getLabel,getSearchText,getDetail,onSelect,onClear,entity,firstType=null,noneLabel=null,noneDetail=''}){
     // `chosen` is true only while a real item is selected, so typing clears the dependent
     // fields only when it replaces an actual choice, never while the user is just searching.
     let matches=[],highlight=-1,chosen=false;
@@ -285,7 +288,7 @@
     function render(){
       if(input.readOnly)return;
       const query=normalize(input.value);
-      matches=items.map(item=>({item,score:matchScore(getSearchText(item),query)})).filter(result=>result.score>0).sort((a,b)=>b.score-a.score||getLabel(a.item).localeCompare(getLabel(b.item))).map(result=>result.item);
+      matches=items.map(item=>({item,score:matchScore(getSearchText(item),query)})).filter(result=>result.score>0).sort((a,b)=>b.score-a.score||(firstType?(b.item.type===firstType)-(a.item.type===firstType):0)||getLabel(a.item).localeCompare(getLabel(b.item))).map(result=>result.item);
       highlight=-1;
       optionsElement.innerHTML=matches.length
         ? matches.map((item,index)=>`<button type="button" class="pv-option" role="option" aria-selected="false" data-index="${index}"><strong>${esc(getLabel(item))}</strong><small>${esc(getDetail(item))}</small></button>`).join('')
@@ -353,26 +356,29 @@
     noneLabel:'No contract',
     noneDetail:'Enter supplier, quality and rate yourself',
   });
+  // Every party box finds any party by code, name or type.
+  const partyText=party=>`${party.code||''} ${party.name} ${party.type||''}`;
+  const rememberParty=party=>[suppliers,brokers,invoiceParties].forEach(list=>{if(!list.some(item=>String(item.id)===String(party.id)))list.push(party)});
   supplierAutocomplete=setupAutocomplete({
     input:supplierSearch,optionsElement:supplierOptions,items:suppliers,
-    getLabel:partyLabel,getSearchText:party=>`${party.code||''} ${party.name}`,getDetail:party=>party.code||'Supplier account',
+    getLabel:partyLabel,getSearchText:partyText,getDetail:party=>party.type,firstType:'Supplier',
     onSelect:supplier=>{supplierId.value=supplier.id},
     onClear:()=>{supplierId.value=''},
-    entity:'Supplier',
+    entity:'Party',
   });
   brokerAutocomplete=setupAutocomplete({
     input:brokerSearch,optionsElement:brokerOptions,items:brokers,
-    getLabel:partyLabel,getSearchText:party=>`${party.code||''} ${party.name}`,getDetail:party=>party.code||'Broker account',
+    getLabel:partyLabel,getSearchText:partyText,getDetail:party=>party.type,firstType:'Broker',
     onSelect:broker=>{brokerId.value=broker.id},
     onClear:()=>{brokerId.value=''},
-    entity:'Broker',
+    entity:'Party',
   });
-  brokerSearch.addBroker=brokerSearch.addParty=broker=>{if(!brokers.some(item=>String(item.id)===String(broker.id)))brokers.push(broker);brokerAutocomplete.setSelected(broker);form.dataset.dirty='true'};
+  brokerSearch.addBroker=brokerSearch.addParty=broker=>{rememberParty(broker);brokerAutocomplete.setSelected(broker);form.dataset.dirty='true'};
   const invoiceFields=[['invoice_name','invoice_party_id','invoice-name-options'],['sold_to','sold_to_party_id','sold-to-options']].map(([inputId,hiddenId,optionsId])=>{
     const input=document.getElementById(inputId),hidden=document.getElementById(hiddenId);
     const autocomplete=setupAutocomplete({
       input,optionsElement:document.getElementById(optionsId),items:invoiceParties,
-      getLabel:partyLabel,getSearchText:party=>`${party.code||''} ${party.name}`,getDetail:party=>party.type,
+      getLabel:partyLabel,getSearchText:partyText,getDetail:party=>party.type,
       onSelect:party=>{hidden.value=party.id},
       onClear:()=>{hidden.value=''},
       entity:'Party',
@@ -384,10 +390,10 @@
       load(id,name){autocomplete.setSelected(invoiceParties.find(party=>String(party.id)===String(id))||null);if(!hidden.value)input.value=name||''},
       check(){input.setCustomValidity(input.value.trim()&&!hidden.value&&input.value!==(selected?.[inputId]??null)?'Choose a party from the list, press + to add it, or clear the field.':'')},
     };
-    input.addParty=party=>{invoiceParties.push(party);if(party.type==='Supplier')suppliers.push(party);autocomplete.setSelected(party);form.dataset.dirty='true'};
+    input.addParty=party=>{rememberParty(party);autocomplete.setSelected(party);form.dataset.dirty='true'};
     return field;
   });
-  supplierSearch.addParty=supplier=>{suppliers.push(supplier);invoiceParties.push(supplier);supplierAutocomplete.setSelected(supplier);form.dataset.dirty='true'};
+  supplierSearch.addParty=supplier=>{rememberParty(supplier);supplierAutocomplete.setSelected(supplier);form.dataset.dirty='true'};
   const amountHelp=document.getElementById('amount-help'),amountHelpText=amountHelp.textContent;
   // Bags of the chosen contract already received, without the voucher that is open now.
   function contractBags(contract){
@@ -466,6 +472,7 @@
   }
   document.querySelectorAll('.purchase-edit').forEach(b=>b.addEventListener('click',()=>loadEntry(JSON.parse(b.dataset.entry))));
   window.entryPage={
+    paper:()=>purchasePaper(selected?entryPrintData(selected):formPrintData()),
     clear,
     load:loadEntry,
     refresh:()=>{contractAutocomplete.markChosen(contractId.value);supplierAutocomplete.markChosen(supplierId.value);brokerAutocomplete.markChosen(brokerId.value);invoiceFields.forEach(field=>field.autocomplete.markChosen(field.hidden.value));calc();syncContractFields()},

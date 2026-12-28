@@ -137,7 +137,7 @@
   <x-yarn-quality-lookup :qualities="$yarnQualities" />
   <x-entry-history :entries="$entries" />
   <x-brokerage-shortcut :brokers="$brokers" />
-  <x-party-quick-add :fields="[['input'=>'buyer-search','hidden'=>'party_id','type'=>'Buyer'],['input'=>'broker-search','hidden'=>'broker_id','type'=>'Broker']]" :codes="$availablePartyCodes" :buyers="$buyers" :brokers="$brokers" />
+  <x-party-quick-add :fields="[['input'=>'buyer-search','hidden'=>'party_id','type'=>'Buyer'],['input'=>'broker-search','hidden'=>'broker_id','type'=>'Broker']]" :codes="$availablePartyCodes" :parties="$buyers" />
   <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
 </div>
 
@@ -180,8 +180,8 @@
 (()=>{
   const form=document.getElementById('entry-form'),method=document.getElementById('method-field'),save=document.getElementById('save-button'),del=document.getElementById('delete-button'),deleteForm=document.getElementById('delete-form');
   const focusFields=[...document.querySelectorAll('.contract-focus')].filter(field=>!field.readOnly),calcFields=[...document.querySelectorAll('.contract-calc')];
-  const buyers=@json($buyers->map(fn($buyer)=>['id'=>$buyer->id,'code'=>$buyer->account_code,'name'=>$buyer->name])->values());
-  const brokers=@json($brokers->map(fn($broker)=>['id'=>$broker->id,'code'=>$broker->account_code,'name'=>$broker->name])->values());
+  const buyers={{ Illuminate\Support\Js::from($buyers->map(fn($buyer)=>['id'=>$buyer->id,'code'=>$buyer->account_code,'name'=>$buyer->name,'type'=>$buyer->type])->values()) }};
+  const brokers={{ Illuminate\Support\Js::from($brokers->map(fn($broker)=>['id'=>$broker->id,'code'=>$broker->account_code,'name'=>$broker->name,'type'=>$broker->type])->values()) }};
   const buyerSearch=document.getElementById('buyer-search'),buyerId=document.getElementById('party_id'),buyerOptions=document.getElementById('buyer-options');
   const brokerSearch=document.getElementById('broker-search'),brokerId=document.getElementById('broker_id'),brokerOptions=document.getElementById('broker-options');
   let selected=null;
@@ -195,7 +195,7 @@
   }
   function partyLabel(party){return party.code?`${party.code} · ${party.name}`:party.name}
   function partyScore(party,query){
-    const code=normalize(party.code),name=normalize(party.name),label=`${code} ${name}`.trim();
+    const code=normalize(party.code),name=normalize(party.name),label=`${code} ${name} ${normalize(party.type)}`.trim();
     if(!query)return 1;
     if(label===query||name===query||code===query)return 100;
     if(label.startsWith(query)||name.startsWith(query)||code.startsWith(query))return 90;
@@ -208,7 +208,9 @@
     }
     return 0;
   }
-  function setupPartyAutocomplete(input,hidden,options,items,partyType){
+  const rememberParty=party=>[buyers,brokers].forEach(list=>{if(!list.some(item=>String(item.id)===String(party.id)))list.push(party)});
+  // The box offers every party; the type it is usually for (listed first) wins a tie.
+  function setupPartyAutocomplete(input,hidden,options,items){
     let matches=[],highlight=-1;
     function close(){options.hidden=true;input.setAttribute('aria-expanded','false');highlight=-1}
     function setSelected(party){
@@ -219,14 +221,14 @@
     }
     function render(){
       const query=normalize(input.value);
-      matches=items.map(party=>({party,score:partyScore(party,query)}))
+      matches=items.map((party,index)=>({party,index,score:partyScore(party,query)}))
         .filter(result=>result.score>0)
-        .sort((a,b)=>b.score-a.score||a.party.name.localeCompare(b.party.name))
+        .sort((a,b)=>b.score-a.score||a.index-b.index)
         .map(result=>result.party);
       highlight=-1;
       options.innerHTML=matches.length
-        ? matches.map((party,index)=>`<button type="button" class="sc-party-option" role="option" aria-selected="false" data-index="${index}"><strong>${esc(party.name)}</strong><small>${esc(party.code||party.id)}</small></button>`).join('')
-        : `<div class="sc-party-empty">No matching ${partyType.toLowerCase()} found</div>`;
+        ? matches.map((party,index)=>`<button type="button" class="sc-party-option" role="option" aria-selected="false" data-index="${index}"><strong>${esc(party.name)}</strong><small>${esc([party.code||party.id,party.type].filter(Boolean).join(' · '))}</small></button>`).join('')
+        : `<div class="sc-party-empty">No matching party found</div>`;
       options.hidden=false;
       input.setAttribute('aria-expanded','true');
       options.querySelectorAll('.sc-party-option').forEach(option=>{
@@ -243,7 +245,7 @@
     }
     input.addEventListener('input',()=>{
       hidden.value='';
-      input.setCustomValidity(input.value.trim()?`Choose a ${partyType.toLowerCase()} from the list or clear the field.`:'');
+      input.setCustomValidity(input.value.trim()?'Choose a party from the list or clear the field.':'');
       render();
     });
     input.addEventListener('focus',render);
@@ -257,10 +259,10 @@
     });
     return {setSelected};
   }
-  const buyerAutocomplete=setupPartyAutocomplete(buyerSearch,buyerId,buyerOptions,buyers,'Buyer');
-  const brokerAutocomplete=setupPartyAutocomplete(brokerSearch,brokerId,brokerOptions,brokers,'Broker');
-  brokerSearch.addBroker=broker=>{brokers.push(broker);brokerAutocomplete.setSelected(broker);form.dataset.dirty='true'};
-  buyerSearch.addParty=buyer=>{buyers.push(buyer);buyerAutocomplete.setSelected(buyer);form.dataset.dirty='true'};
+  const buyerAutocomplete=setupPartyAutocomplete(buyerSearch,buyerId,buyerOptions,buyers);
+  const brokerAutocomplete=setupPartyAutocomplete(brokerSearch,brokerId,brokerOptions,brokers);
+  brokerSearch.addBroker=broker=>{rememberParty(broker);brokerAutocomplete.setSelected(broker);form.dataset.dirty='true'};
+  buyerSearch.addParty=buyer=>{rememberParty(buyer);buyerAutocomplete.setSelected(buyer);form.dataset.dirty='true'};
   function calc(){const q=document.getElementById('quantity').value,p=document.getElementById('unit_price').value;if(!q||!p){document.getElementById('amount').value='';document.getElementById('contract-total-text').textContent='—';return}const t=Number(document.getElementById('tax_percent').value)||0,total=(Number(q)||0)*(Number(p)||0)*(1+t/100);document.getElementById('amount').value=total.toFixed(2);document.getElementById('contract-total-text').textContent='Rs '+total.toFixed(2)}
   calcFields.forEach(f=>f.addEventListener('input',calc));
   function clear(){selected=null;form.action='{{ route('business.store',$pageKey) }}';method.value='POST';save.textContent='Save Contract';del.hidden=true;form.reset();document.getElementById('contract_number').value='{{ $suggestedVoucherNumber }}';document.getElementById('entry_date').value='{{ now()->toDateString() }}';document.getElementById('tax_percent').value='';buyerAutocomplete.setSelected(null);brokerAutocomplete.setSelected(null);calc();form.dataset.dirty='false';focusFields[0]?.focus()}
@@ -270,7 +272,7 @@
     const partyList=party.type==='Buyer'?buyers:party.type==='Broker'?brokers:null;
     const autocomplete=party.type==='Buyer'?buyerAutocomplete:party.type==='Broker'?brokerAutocomplete:null;
     if(!partyList||!autocomplete)return;
-    const updatedParty={id:party.id,code:party.account_code,name:party.name};
+    const updatedParty={id:party.id,code:party.account_code,name:party.name,type:party.type};
     const existing=partyList.findIndex(item=>String(item.id)===String(party.id));
     if(existing>=0)partyList[existing]=updatedParty;else partyList.push(updatedParty);
     autocomplete.setSelected(updatedParty);form.dataset.dirty='true';
