@@ -324,142 +324,6 @@ button{font:inherit}
     </div>
   </div>
 
-  {{-- â•â•â• METRIC CARDS ROW 1 â•â•â• --}}
-  <div class="metrics-row" role="region" aria-label="Financial summary">
-
-    {{-- Total Sales --}}
-    <a class="metric-card mc-blue" href="{{ route('business.page','sale-voucher') }}">
-      <div class="metric-icon">
-        <svg viewBox="0 0 20 20"><path d="M3 3h14l-2 9H5L3 3z"/><circle cx="8" cy="17" r="1"/><circle cx="13" cy="17" r="1"/><path d="M1 1h2l.5 2"/></svg>
-      </div>
-      <div class="metric-label">Total Sales</div>
-      <div class="metric-value">
-        @if($hasSale)<span class="metric-amt">{{ number_format((float)$sale,2) }} Rs</span>
-        @else<span class="metric-nodata">No data</span>@endif
-      </div>
-      <div class="metric-footer">
-        <span class="sub-label">{{ ucfirst($range) }} &middot; period</span>
-        <span class="metric-arrow"><svg viewBox="0 0 14 14"><path d="M2 7h10M8 3l4 4-4 4"/></svg></span>
-      </div>
-    </a>
-
-    {{-- Total Purchase --}}
-    <a class="metric-card mc-teal" href="{{ route('business.page','purchase-voucher') }}">
-      <div class="metric-icon">
-        <svg viewBox="0 0 20 20"><path d="M2 2h2.5l3 10h8l1.5-6H6"/><circle cx="8.5" cy="15.5" r="1.5"/><circle cx="13.5" cy="15.5" r="1.5"/></svg>
-      </div>
-      <div class="metric-label">Total Purchase</div>
-      <div class="metric-value">
-        @if($hasPurchase)<span class="metric-amt">{{ number_format((float)$purchase,2) }} Rs</span>
-        @else<span class="metric-nodata">No data</span>@endif
-      </div>
-      <div class="metric-footer">
-        <span class="sub-label">{{ ucfirst($range) }} &middot; period</span>
-        <span class="metric-arrow"><svg viewBox="0 0 14 14"><path d="M2 7h10M8 3l4 4-4 4"/></svg></span>
-      </div>
-    </a>
-
-    {{-- Net Profit --}}
-    <a class="metric-card {{ ($sale-$purchase) >= 0 ? 'mc-green' : 'mc-red' }}" href="{{ route('accounts.report','income-statement') }}">
-      <div class="metric-icon">
-        <svg viewBox="0 0 20 20"><path d="M3 15l4-5 4 2 6-7"/><path d="M15 5h3v3"/></svg>
-      </div>
-      <div class="metric-label">Net Profit / Loss</div>
-      <div class="metric-value">
-        @if($hasSale||$hasPurchase)
-          <span class="metric-amt {{ ($sale-$purchase)<0?'red-val':'' }}">{{ number_format(abs((float)($sale-$purchase)),2) }} Rs</span>
-        @else<span class="metric-nodata">No data</span>@endif
-      </div>
-      <div class="metric-footer">
-        <span class="sub-label">{{ ($sale-$purchase)>=0?'Profit':'Loss' }}</span>
-        <span class="metric-arrow"><svg viewBox="0 0 14 14"><path d="M2 7h10M8 3l4 4-4 4"/></svg></span>
-      </div>
-    </a>
-
-    {{-- Stock in Hand --}}
-    <a class="metric-card mc-purple" href="{{ route('accounts.report','stock-report') }}">
-      <div class="metric-icon">
-        <svg viewBox="0 0 20 20"><rect x="3" y="10" width="14" height="7" rx="1"/><path d="M5 10V7a5 5 0 0 1 10 0v3"/><path d="M8 14h4"/></svg>
-      </div>
-      <div class="metric-label">Stock in Hand</div>
-      <div class="metric-value">
-        @if($effective->isNotEmpty())<span class="metric-amt">{{ number_format((float)$stock,0) }} bags</span>
-        @else<span class="metric-nodata">No data</span>@endif
-      </div>
-      <div class="metric-footer">
-        <span class="sub-label">Inventory</span>
-        <span class="metric-arrow"><svg viewBox="0 0 14 14"><path d="M2 7h10M8 3l4 4-4 4"/></svg></span>
-      </div>
-    </a>
-  </div>
-
-  {{-- â•â•â• METRIC CARDS ROW 2 â•â•â• --}}
-  <div class="metrics-row-2">
-
-    {{-- Cash Balance --}}
-    <a class="metric-card mc-dark" href="{{ route('business.page','cash-detail') }}">
-      <div class="metric-icon">
-        <svg viewBox="0 0 20 20"><rect x="1" y="5" width="18" height="12" rx="2"/><path d="M5 9h2M13 9h2M10 9v6M7 12h6"/></svg>
-      </div>
-      <div class="metric-label">Cash Balance</div>
-      <div class="metric-value">
-        @if($cashEntries->isNotEmpty())<span class="metric-amt">{{ number_format((float)$cashBalance,2) }} Rs</span>
-        @else<span class="metric-nodata">No data</span>@endif
-      </div>
-      <div class="metric-footer">
-        <span class="sub-label">Cash &middot; ledger</span>
-        <span class="metric-arrow"><svg viewBox="0 0 14 14"><path d="M2 7h10M8 3l4 4-4 4"/></svg></span>
-      </div>
-    </a>
-
-    {{-- Receivable --}}
-    <a class="metric-card mc-green" href="{{ route('accounts.report','balance-sheet') }}">
-      <div class="metric-icon">
-        <svg viewBox="0 0 20 20"><path d="M2 10h16M10 2l8 8-8 8"/></svg>
-      </div>
-      <div class="metric-label">Receivable</div>
-      <div class="metric-value">
-        @if($hasReceivable)<span class="metric-amt">{{ number_format((float)$receivable,2) }} Rs</span>
-        @else<span class="metric-nodata">No data</span>@endif
-      </div>
-      <div class="metric-footer">
-        <span class="sub-label">From buyers</span>
-        <span class="metric-arrow"><svg viewBox="0 0 14 14"><path d="M2 7h10M8 3l4 4-4 4"/></svg></span>
-      </div>
-    </a>
-
-    {{-- Payable --}}
-    <a class="metric-card mc-red" href="{{ route('accounts.report','balance-sheet') }}">
-      <div class="metric-icon">
-        <svg viewBox="0 0 20 20"><path d="M18 10H2M10 18l-8-8 8-8"/></svg>
-      </div>
-      <div class="metric-label">Payable</div>
-      <div class="metric-value">
-        @if($hasPayable)<span class="metric-amt">{{ number_format((float)$payable,2) }} Rs</span>
-        @else<span class="metric-nodata">No data</span>@endif
-      </div>
-      <div class="metric-footer">
-        <span class="sub-label">To suppliers</span>
-        <span class="metric-arrow"><svg viewBox="0 0 14 14"><path d="M2 7h10M8 3l4 4-4 4"/></svg></span>
-      </div>
-    </a>
-
-    {{-- Pending DOs --}}
-    <a class="metric-card {{ $draftDos->isNotEmpty()?'mc-red':'mc-cyan' }}" href="{{ $draftDos->isNotEmpty() ? '#do-confirmations' : route('accounts.report',['report'=>'day-book','transaction'=>'sale-voucher','posted'=>'no']) }}">
-      <div class="metric-icon">
-        <svg viewBox="0 0 20 20"><path d="M2 4h16v2l-5 4v7l-6-2V10L2 6V4z"/></svg>
-      </div>
-      <div class="metric-label">D.O. to Confirm</div>
-      <div class="metric-value">
-        <span class="metric-amt {{ $draftDos->isNotEmpty()?'red-val':'' }}">{{ $draftDos->count() }} orders</span>
-      </div>
-      <div class="metric-footer">
-        <span class="sub-label">{{ $draftDos->isNotEmpty()?'Posted · confirm below':'Nothing to confirm' }}{{ $unpostedDoCount ? ' · '.$unpostedDoCount.' unposted in Day Book' : '' }}</span>
-        <span class="metric-arrow"><svg viewBox="0 0 14 14"><path d="M2 7h10M8 3l4 4-4 4"/></svg></span>
-      </div>
-    </a>
-  </div>
-
   {{-- Posted D.O.s awaiting confirmation --}}
   @if($draftDos->isNotEmpty())
   <div class="dos-card" id="do-confirmations" style="margin-bottom:22px">
@@ -644,6 +508,142 @@ button{font:inherit}
       @endif
 
     </div>
+  </div>
+
+  {{-- â•â•â• METRIC CARDS ROW 1 â•â•â• --}}
+  <div class="metrics-row" role="region" aria-label="Financial summary">
+
+    {{-- Total Sales --}}
+    <a class="metric-card mc-blue" href="{{ route('business.page','sale-voucher') }}">
+      <div class="metric-icon">
+        <svg viewBox="0 0 20 20"><path d="M3 3h14l-2 9H5L3 3z"/><circle cx="8" cy="17" r="1"/><circle cx="13" cy="17" r="1"/><path d="M1 1h2l.5 2"/></svg>
+      </div>
+      <div class="metric-label">Total Sales</div>
+      <div class="metric-value">
+        @if($hasSale)<span class="metric-amt">{{ number_format((float)$sale,2) }} Rs</span>
+        @else<span class="metric-nodata">No data</span>@endif
+      </div>
+      <div class="metric-footer">
+        <span class="sub-label">{{ ucfirst($range) }} &middot; period</span>
+        <span class="metric-arrow"><svg viewBox="0 0 14 14"><path d="M2 7h10M8 3l4 4-4 4"/></svg></span>
+      </div>
+    </a>
+
+    {{-- Total Purchase --}}
+    <a class="metric-card mc-teal" href="{{ route('business.page','purchase-voucher') }}">
+      <div class="metric-icon">
+        <svg viewBox="0 0 20 20"><path d="M2 2h2.5l3 10h8l1.5-6H6"/><circle cx="8.5" cy="15.5" r="1.5"/><circle cx="13.5" cy="15.5" r="1.5"/></svg>
+      </div>
+      <div class="metric-label">Total Purchase</div>
+      <div class="metric-value">
+        @if($hasPurchase)<span class="metric-amt">{{ number_format((float)$purchase,2) }} Rs</span>
+        @else<span class="metric-nodata">No data</span>@endif
+      </div>
+      <div class="metric-footer">
+        <span class="sub-label">{{ ucfirst($range) }} &middot; period</span>
+        <span class="metric-arrow"><svg viewBox="0 0 14 14"><path d="M2 7h10M8 3l4 4-4 4"/></svg></span>
+      </div>
+    </a>
+
+    {{-- Net Profit --}}
+    <a class="metric-card {{ ($sale-$purchase) >= 0 ? 'mc-green' : 'mc-red' }}" href="{{ route('accounts.report','income-statement') }}">
+      <div class="metric-icon">
+        <svg viewBox="0 0 20 20"><path d="M3 15l4-5 4 2 6-7"/><path d="M15 5h3v3"/></svg>
+      </div>
+      <div class="metric-label">Net Profit / Loss</div>
+      <div class="metric-value">
+        @if($hasSale||$hasPurchase)
+          <span class="metric-amt {{ ($sale-$purchase)<0?'red-val':'' }}">{{ number_format(abs((float)($sale-$purchase)),2) }} Rs</span>
+        @else<span class="metric-nodata">No data</span>@endif
+      </div>
+      <div class="metric-footer">
+        <span class="sub-label">{{ ($sale-$purchase)>=0?'Profit':'Loss' }}</span>
+        <span class="metric-arrow"><svg viewBox="0 0 14 14"><path d="M2 7h10M8 3l4 4-4 4"/></svg></span>
+      </div>
+    </a>
+
+    {{-- Stock in Hand --}}
+    <a class="metric-card mc-purple" href="{{ route('accounts.report','stock-report') }}">
+      <div class="metric-icon">
+        <svg viewBox="0 0 20 20"><rect x="3" y="10" width="14" height="7" rx="1"/><path d="M5 10V7a5 5 0 0 1 10 0v3"/><path d="M8 14h4"/></svg>
+      </div>
+      <div class="metric-label">Stock in Hand</div>
+      <div class="metric-value">
+        @if($effective->isNotEmpty())<span class="metric-amt">{{ number_format((float)$stock,0) }} bags</span>
+        @else<span class="metric-nodata">No data</span>@endif
+      </div>
+      <div class="metric-footer">
+        <span class="sub-label">Inventory</span>
+        <span class="metric-arrow"><svg viewBox="0 0 14 14"><path d="M2 7h10M8 3l4 4-4 4"/></svg></span>
+      </div>
+    </a>
+  </div>
+
+  {{-- â•â•â• METRIC CARDS ROW 2 â•â•â• --}}
+  <div class="metrics-row-2">
+
+    {{-- Cash Balance --}}
+    <a class="metric-card mc-dark" href="{{ route('business.page','cash-detail') }}">
+      <div class="metric-icon">
+        <svg viewBox="0 0 20 20"><rect x="1" y="5" width="18" height="12" rx="2"/><path d="M5 9h2M13 9h2M10 9v6M7 12h6"/></svg>
+      </div>
+      <div class="metric-label">Cash Balance</div>
+      <div class="metric-value">
+        @if($cashEntries->isNotEmpty())<span class="metric-amt">{{ number_format((float)$cashBalance,2) }} Rs</span>
+        @else<span class="metric-nodata">No data</span>@endif
+      </div>
+      <div class="metric-footer">
+        <span class="sub-label">Cash &middot; ledger</span>
+        <span class="metric-arrow"><svg viewBox="0 0 14 14"><path d="M2 7h10M8 3l4 4-4 4"/></svg></span>
+      </div>
+    </a>
+
+    {{-- Receivable --}}
+    <a class="metric-card mc-green" href="{{ route('accounts.report','balance-sheet') }}">
+      <div class="metric-icon">
+        <svg viewBox="0 0 20 20"><path d="M2 10h16M10 2l8 8-8 8"/></svg>
+      </div>
+      <div class="metric-label">Receivable</div>
+      <div class="metric-value">
+        @if($hasReceivable)<span class="metric-amt">{{ number_format((float)$receivable,2) }} Rs</span>
+        @else<span class="metric-nodata">No data</span>@endif
+      </div>
+      <div class="metric-footer">
+        <span class="sub-label">From buyers</span>
+        <span class="metric-arrow"><svg viewBox="0 0 14 14"><path d="M2 7h10M8 3l4 4-4 4"/></svg></span>
+      </div>
+    </a>
+
+    {{-- Payable --}}
+    <a class="metric-card mc-red" href="{{ route('accounts.report','balance-sheet') }}">
+      <div class="metric-icon">
+        <svg viewBox="0 0 20 20"><path d="M18 10H2M10 18l-8-8 8-8"/></svg>
+      </div>
+      <div class="metric-label">Payable</div>
+      <div class="metric-value">
+        @if($hasPayable)<span class="metric-amt">{{ number_format((float)$payable,2) }} Rs</span>
+        @else<span class="metric-nodata">No data</span>@endif
+      </div>
+      <div class="metric-footer">
+        <span class="sub-label">To suppliers</span>
+        <span class="metric-arrow"><svg viewBox="0 0 14 14"><path d="M2 7h10M8 3l4 4-4 4"/></svg></span>
+      </div>
+    </a>
+
+    {{-- Pending DOs --}}
+    <a class="metric-card {{ $draftDos->isNotEmpty()?'mc-red':'mc-cyan' }}" href="{{ $draftDos->isNotEmpty() ? '#do-confirmations' : route('accounts.report',['report'=>'day-book','transaction'=>'sale-voucher','posted'=>'no']) }}">
+      <div class="metric-icon">
+        <svg viewBox="0 0 20 20"><path d="M2 4h16v2l-5 4v7l-6-2V10L2 6V4z"/></svg>
+      </div>
+      <div class="metric-label">D.O. to Confirm</div>
+      <div class="metric-value">
+        <span class="metric-amt {{ $draftDos->isNotEmpty()?'red-val':'' }}">{{ $draftDos->count() }} orders</span>
+      </div>
+      <div class="metric-footer">
+        <span class="sub-label">{{ $draftDos->isNotEmpty()?'Posted · confirm above':'Nothing to confirm' }}{{ $unpostedDoCount ? ' · '.$unpostedDoCount.' unposted in Day Book' : '' }}</span>
+        <span class="metric-arrow"><svg viewBox="0 0 14 14"><path d="M2 7h10M8 3l4 4-4 4"/></svg></span>
+      </div>
+    </a>
   </div>
 
   {{-- â•â•â• BOTTOM ROW â•â•â• --}}

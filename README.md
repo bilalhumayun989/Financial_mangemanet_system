@@ -294,7 +294,7 @@ The footer line under each page repeats the shortcuts for that page.
 
 Opens at `/`. Choose **Today / This month / This year** to change the cards' period.
 
-**Cards**
+**Cards** (near the bottom of the page, just above Payments Due, At a Glance and Notes & Reminders)
 
 | Card | Shows | Click |
 |---|---|---|
@@ -308,7 +308,7 @@ Opens at `/`. Choose **Today / This month / This year** to change the cards' per
 
 **Sections**
 
-- **Posted D.O.s · Awaiting Confirmation** (full width, right under the cards; shown only while a posted D.O. is waiting): one row per posted D.O.
+- **Posted D.O.s · Awaiting Confirmation** (full width, at the top of the Dashboard; shown only while a posted D.O. is waiting): one row per posted D.O.
   - **D.O. number** link: opens that D.O. read-only on the Sale Voucher page.
   - **Confirm** button: runs the checks and books the sale. Success shows a green message at the top.
   - **Edit** button (beside Confirm): opens the D.O. on the Sale Voucher page ready to change. After saving, it stays posted and is still waiting on the Dashboard.
