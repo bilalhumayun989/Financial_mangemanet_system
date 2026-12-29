@@ -426,7 +426,7 @@ Sale → Sale Contract (Alt+Q). A promise to sell bags to a buyer. **No accounti
 
 Sale → Sale Voucher / D.O. (Alt+W).
 
-**Fields**: Voucher # and D.O. # (automatic), Invoice Name, Invoice Number, Invoice Sold To, Date\*, Buyer\*, Contract # (optional), Broker (optional), Brokerage Rs per bag (optional), Remarks, Yarn SKU, Yarn Quality, Qty (bags)\*, Rate\*, Tax % (optional), Amount (automatic).
+**Fields**: Voucher # and D.O. # (automatic), Date\*, Buyer\*, Contract # (optional), Broker (optional), Brokerage Rs per bag (optional), Invoice Name, Invoice Number, Invoice Sold To, Remarks, Yarn SKU, Yarn Quality, Qty (bags)\*, Rate\*, Tax % (optional), Amount (automatic).
 
 - **Broker**: with a contract, the broker and brokerage rate come from the contract and are locked. Without a contract, pick the broker yourself (name, code or `b.ali`; **+** adds a new one) and type the brokerage per bag. A rate without a broker is refused.
 - **Tax %** is optional. Blank = no tax. With tax, Amount = bags × rate + tax; the tax goes to *Sales Tax Payable*, not to sales. A contract's tax % is filled in for you and can be changed.
