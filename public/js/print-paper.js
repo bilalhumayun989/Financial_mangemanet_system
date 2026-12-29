@@ -8,6 +8,7 @@
 (()=>{
   const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 
+  // .page is centred, so it stays in the middle when the print window uses wider paper or a smaller scale.
   // The page margin is 0 (the white space is inside .page), so the browser has no room for its own date, title and address lines.
   function openPaper(paper){
     document.getElementById('print-frame')?.remove();
@@ -21,29 +22,16 @@
     frame.srcdoc=`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(paper.title)}</title><style>
       @page{size:A4 ${paper.landscape?'landscape':'portrait'};margin:0}
       *{box-sizing:border-box;margin:0;padding:0}html,body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-      .page{position:relative;width:${width}mm;height:${height-.3}mm;padding:${paper.padding};overflow:hidden;break-after:page;color:#111;font-family:Arial,Helvetica,sans-serif}.page:last-child{break-after:auto}
+      .page{position:relative;width:${width}mm;margin:0 auto;height:${height-.3}mm;padding:${paper.padding};overflow:hidden;break-after:page;color:#111;font-family:Arial,Helvetica,sans-serif}.page:last-child{break-after:auto}
       .page-number{position:absolute;right:10mm;bottom:6mm;font:8pt Arial,Helvetica,sans-serif;color:#555}
       ${paper.css}
       </style></head><body>${(paper.pages||[paper.flow]).map(html=>`<section class="page">${html}</section>`).join('')}</body></html>`;
     return new Promise(resolve=>{
       frame.addEventListener('load',()=>{
         if(paper.flow!==undefined)splitPages(frame.contentDocument);
-        centerPages(frame.contentDocument,paper.pages!==undefined);
         resolve(frame);
       },{once:true});
       document.body.append(frame);
-    });
-  }
-
-  /** Puts the content in the middle of the paper. A report of several pages starts at the top of each page, so its table reads on. */
-  function centerPages(doc,separateCopies){
-    const pages=[...doc.querySelectorAll('.page')];
-    if(pages.length>1&&!separateCopies)return;
-    pages.forEach(page=>{
-      const style=doc.defaultView.getComputedStyle(page),top=parseFloat(style.paddingTop);
-      const room=page.clientHeight-top-parseFloat(style.paddingBottom);
-      const used=Math.max(0,...[...page.children].map(block=>block.getBoundingClientRect().bottom))-page.getBoundingClientRect().top-top;
-      if(used<room)page.style.paddingTop=`${top+(room-used)/2}px`;
     });
   }
 
@@ -231,11 +219,20 @@
       .filter(rule=>rule instanceof CSSMediaRule&&rule.conditionText==='print').flatMap(rule=>[...rule.cssRules])
       .filter(rule=>/^\.(?:sv|pv)-print-/.test(rule.selectorText||'')).map(rule=>rule.cssText).join('\n');
     const copies=[...sheet.querySelectorAll('.sv-print-copy')];
-    return {title,css:`.page{color:#454545}${css}.page .sv-print-copy{min-height:0}`,padding:'12mm',pages:copies.length?copies.map(copy=>copy.outerHTML):[sheet.innerHTML]};
+    return {title,css:`.page{color:#454545}${css}`,padding:'12mm',pages:copies.length?copies.map(copy=>copy.outerHTML):[sheet.innerHTML]};
   }
 
   window.fmPaper={
-    print:paper=>openPaper(paper).then(frame=>{frame.contentWindow.focus();frame.contentWindow.print()}),
+    print:paper=>openPaper(paper).then(frame=>{
+      // Chrome names a saved PDF after the web page, so the page carries the paper's title while the print window is open.
+      const pageTitle=document.title;
+      document.title=paper.title;
+      window.setTimeout(()=>{ // Chrome needs a moment to notice a new title.
+        frame.contentWindow.focus();
+        frame.contentWindow.print();
+        window.setTimeout(()=>{document.title=pageTitle},1000);
+      },150);
+    }),
     download:paper=>openPaper(paper).then(frame=>{
       saveFile(buildPdf(frame.contentDocument,paper.landscape),paper.title,'pdf');
       frame.remove();

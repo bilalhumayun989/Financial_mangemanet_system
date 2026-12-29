@@ -269,7 +269,7 @@ One slim row of buttons on every page. Undo, Redo, Previous, Next and Help are i
 | **Saved list** | Goes to the list and its search box. |
 | **Back** / **Refresh** | Previous page / latest figures. |
 | **Reset filters** / **Change filters** | Removes all filters / returns to the filter form with your choices kept. |
-| **Print** (Ctrl+P) | Prints a clean A4 paper, not the website page, without the browser's own date and title lines. On a form: what you typed, or the saved record that is open (Sale Voucher: the D.O. with Party and Office copy; Purchase Voucher: the Godown Inward slip). On a report: title, dates and filters, totals and the table; wide reports turn to landscape and long ones get page numbers. The content sits in the middle of the paper; a report of several pages starts at the top of each page. |
+| **Print** (Ctrl+P) | Prints a clean A4 paper, not the website page, without the browser's own date and title lines. On a form: what you typed, or the saved record that is open (Sale Voucher: the D.O. with Party and Office copy; Purchase Voucher: the Godown Inward slip). On a report: title, dates and filters, totals and the table; wide reports turn to landscape and long ones get page numbers. The content starts at the top of the paper with equal space left and right. |
 | **Download PDF** | Saves exactly the same paper as a PDF file (e.g. `purchase-contract-pc-0001.pdf`), without opening the print window. |
 | **Export CSV** | Downloads the same data for Excel: title, dates, totals, then the table. Amounts are plain numbers, dates read like 28-Dec-2026, and a Dr/Cr balance gets its own Dr/Cr column. |
 
