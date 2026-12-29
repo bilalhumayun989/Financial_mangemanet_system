@@ -24,7 +24,7 @@
     input.addEventListener('input',()=>{
       const name=shortcutName(input.value);
       if(!name||known.has(`b.${name}`.toLowerCase())){show('');return}
-      show(`Press Enter to open the brokerage account B.${name} for party "${name}".`);
+      show(`Press Enter to open the brokerage account B.${name}.`);
     });
     input.addEventListener('keydown',async event=>{
       if(event.key!=='Enter'||input.readOnly)return;

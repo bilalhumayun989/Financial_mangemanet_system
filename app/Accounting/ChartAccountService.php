@@ -12,22 +12,28 @@ use Illuminate\Validation\ValidationException;
 class ChartAccountService
 {
     /**
-     * The control account type a party's ledger lives under. A broker account linked
-     * to a main party (its separate brokerage account) lives under Brokery Khata.
+     * The control account type a party's ledger lives under. A brokerage account ("B.Ali") lives
+     * under Brokery Khata, whether it is linked to a main party or was opened on its own.
      */
     public function ledgerTypeFor(Party $party): string
     {
-        return $party->type === 'Broker' && $party->main_party_id
-            ? ChartAccount::BROKERAGE_LEDGER
-            : $party->type;
+        return $party->isBrokerageAccount() ? ChartAccount::BROKERAGE_LEDGER : $party->type;
     }
 
-    public function ensurePartyAccount(Party $party, ?string $requestedCode = null): ChartAccount
+    /**
+     * Opens the ledger of a brokerage account that has no main party ("B.Ali" without a party Ali).
+     */
+    public function openBrokerageLedger(Party $party): ChartAccount
+    {
+        return $this->ensurePartyAccount($party, ledgerType: ChartAccount::BROKERAGE_LEDGER);
+    }
+
+    public function ensurePartyAccount(Party $party, ?string $requestedCode = null, ?string $ledgerType = null): ChartAccount
     {
         if (! in_array($party->type, ChartAccount::SELECTABLE_PARTY_TYPES, true)) {
             throw ValidationException::withMessages(['type' => 'This contact type cannot receive an account code.']);
         }
-        $ledgerType = $this->ledgerTypeFor($party);
+        $ledgerType ??= $this->ledgerTypeFor($party);
 
         return DB::transaction(function () use ($party, $requestedCode, $ledgerType): ChartAccount {
             $parent = ChartAccount::query()->where('party_type', $ledgerType)->lockForUpdate()->first();
@@ -170,8 +176,7 @@ class ChartAccountService
             ->where(function ($query): void {
                 $query->where(fn ($main) => $main->whereNull('parties.main_party_id')
                     ->whereColumn('party_controls.party_type', 'parties.type'))
-                    ->orWhere(fn ($brokerage) => $brokerage->whereNotNull('parties.main_party_id')
-                        ->where('parties.type', 'Broker')
+                    ->orWhere(fn ($brokerage) => $brokerage->where('parties.type', 'Broker')
                         ->where('party_controls.party_type', ChartAccount::BROKERAGE_LEDGER));
             })
             ->where(function ($query) use ($controls): void {

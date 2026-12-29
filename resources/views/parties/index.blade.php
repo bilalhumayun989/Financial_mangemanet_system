@@ -139,7 +139,7 @@
               <div class="pt-field full">
                 <label for="name">Name <span style="color:#dc2626">*</span></label>
                 <input class="pt-input" id="name" name="name" required maxlength="150" value="{{ old('name') }}" autocomplete="name">
-                <small id="brokerage-hint" style="font-size:11px;color:#64748b">Tip: type <strong>b.Ali</strong> to open Ali's separate brokerage account (B.Ali) under Brokery Khata.</small>
+                <small id="brokerage-hint" style="font-size:11px;color:#64748b">Tip: type <strong>b.Ali</strong> to open the brokerage account B.Ali under Brokery Khata, even if Ali has no other account.</small>
                 @error('name')<span class="pt-err">{{ $message }}</span>@enderror
               </div>
               <div class="pt-field">
@@ -251,7 +251,7 @@ function syncBrokerageShortcut(){
   const match=!selectedParty&&/^\s*b\.\s*(\S.*)$/i.exec(nameInput.value);
   accountCode.required=!match;
   accountCode.disabled=Boolean(match)||Boolean(selectedParty);
-  if(match){brokerageHint.textContent=`Saving opens the brokerage account B.${match[1].trim()} for party "${match[1].trim()}" — its code is assigned automatically from Brokery Khata.`;brokerageHint.style.color='#0f766e'}
+  if(match){brokerageHint.textContent=`Saving opens the brokerage account B.${match[1].trim()} — its code is assigned automatically from Brokery Khata.`;brokerageHint.style.color='#0f766e'}
   else{brokerageHint.innerHTML=brokerageHintText;brokerageHint.style.color='#64748b'}
 }
 nameInput.addEventListener('input',syncBrokerageShortcut);

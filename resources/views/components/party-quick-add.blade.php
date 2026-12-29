@@ -5,7 +5,7 @@
   party. The popup creates the party:
     - The A/C code list holds the free codes of every type (Supplier, Broker, Buyer), the box's own
       type first. The chosen code decides the party type.
-    - "b.ali" in a Broker box opens Ali's brokerage account (B.Ali) with an automatic code.
+    - "b.ali" in a Broker box opens the brokerage account B.Ali with an automatic code. A party Ali is not required.
   The page receives the new party through input.addParty({id, code, name, type}) (or input.addBroker).
 --}}
 <style>
@@ -81,7 +81,7 @@
       nameInput.value=`B.${brokerage}`;nameInput.readOnly=true;
       codeRow.hidden=true;autoRow.hidden=false;
       autoRow.textContent='A/C code: assigned automatically from Brokery Khata.';
-      help.textContent=`This opens the separate brokerage account of the existing party "${brokerage}". ${brokerage} keeps the normal account too.`;
+      help.textContent=`This opens a brokerage account for "${brokerage}". It works with or without a normal account of that name; if there is one, it stays as it is.`;
     }else{
       title.textContent='Add Party';
       nameInput.value=typed;nameInput.readOnly=false;

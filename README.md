@@ -342,10 +342,10 @@ One place for **Buyers, Suppliers and Brokers**. The account code you pick decid
 **Adding a party from any entry page (the + button)**: on Sale Contract, Sale Voucher, Purchase Contract, Purchase Voucher, Cash Payment and Cash Receipt, type a name in any party box (Buyer, Supplier, Broker, Party, Invoice Name, Sold To). **Every party box finds every party**: search by name, by A/C code, or by type (`supplier`, `broker`, `buyer`). The box's own type is listed first, but you can pick any, e.g. buy from a party saved as a Buyer; everything then goes to that party's one ledger. If no saved party matches, a **+** button appears inside the box. Click it:
 
 - The popup shows the name (editable) and an **A/C Code** list with the free codes of **all** types, e.g. `6007 · Supplier`, `17014 · Buyer`, `5006 · Broker`. Type a code or a type to search it. **The code you pick decides the party type.** Press **Add Party**.
-- **Broker box with `b.ali`**: the popup opens **B.Ali**, the brokerage account of the existing party Ali (code from 20001). Pressing Enter on `b.ali` does the same without the popup.
+- **Broker box with `b.ali`**: the popup opens the brokerage account **B.Ali** (code from 20001), whether or not a party Ali exists. Pressing Enter on `b.ali` does the same without the popup.
 - The new party is selected in the box straight away.
 
-**`b.` shortcut**: type **`b.ali`** in the Name field and press Enter/Save. This opens **B.Ali**, the brokerage account of the existing party *Ali*. No code needs choosing. If no party called Ali exists, or two parties share that name, you get a clear message and nothing is created.
+**`b.` shortcut**: type **`b.ali`** in the Name field and press Enter/Save. This opens the brokerage account **B.Ali**. No code needs choosing, and **a party called Ali is not required**: if there is one, B.Ali is linked to him; if there is none, B.Ali is opened on its own with the phone, city, opening balance etc. you typed. When Ali is added later, his new account takes over the existing B.Ali, so there are never two.
 
 ---
 

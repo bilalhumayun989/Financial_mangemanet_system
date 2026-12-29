@@ -188,7 +188,7 @@ class AccountsReportController extends Controller
                 $from = $to->copy()->startOfYear();
             }
         }
-        $parties = Party::with('brokerAccount')->orderBy('type')->orderBy('name')->get();
+        $parties = Party::with(['brokerAccount', 'chartAccount.parent'])->orderBy('type')->orderBy('name')->get();
         $startCode = max(1000, (int) $request->query('start_code', 1000));
         $lastCode = $report === 'chart-of-accounts' ? $blocks->nextBlock() - 1 : 99999;
         $endCode = min($lastCode, max($startCode, (int) $request->query('end_code', $lastCode)));
@@ -750,7 +750,7 @@ class AccountsReportController extends Controller
                 'ledger_effect' => $effect,
                 'ledger_account_id' => $account->id,
                 'ledger_account_label' => $account->party
-                    ? ($account->party->main_party_id ? 'Brokerage A/C ' : 'Main A/C ').$account->code
+                    ? ($account->parent?->party_type === ChartAccount::BROKERAGE_LEDGER ? 'Brokerage A/C ' : 'Main A/C ').$account->code
                     : $account->code.' · '.$account->name,
                 'source_page' => $line->source_page,
                 'source_entry_id' => $line->source_entry_id,

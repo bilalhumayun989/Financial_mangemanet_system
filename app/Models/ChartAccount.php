@@ -94,7 +94,7 @@ class ChartAccount extends Model
 
     /**
      * Control type for a party's separate brokerage account (e.g. "B.Ali" for party Ali).
-     * These are Broker parties linked to a main party and live under Brokery Khata.
+     * These are Broker parties under Brokery Khata, linked to their main party when there is one.
      */
     public const BROKERAGE_LEDGER = 'Brokerage';
 

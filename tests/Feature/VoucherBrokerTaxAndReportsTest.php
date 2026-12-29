@@ -43,6 +43,25 @@ class VoucherBrokerTaxAndReportsTest extends TestCase
             ->assertOk()->assertSee('party_id='.$broker->id.'&amp;', false)->assertSee('1,050.00');
     }
 
+    public function test_a_brokerage_account_without_a_main_party_earns_its_brokerage(): void
+    {
+        $brokerId = $this->postJson(route('parties.brokerage-account'), ['name' => 'b.kamran'])->assertCreated()->json('party.id');
+        $broker = Party::query()->findOrFail($brokerId);
+        $this->stock(20);
+
+        $this->post(route('business.store', 'sale-voucher'), $this->sale($this->party('Buyer', 'Direct Buyer'), [
+            'broker_id' => $broker->id, 'brokerage' => 3,
+        ]))->assertSessionHasNoErrors();
+        $sale = BusinessEntry::where('page', 'sale-voucher')->sole();
+        $this->completeSale($sale);
+
+        $this->assertSame([0.0, 30.0], $this->journalLines($sale)[$this->partyAccount($broker)]);
+        $this->assertSame('20001', $broker->fresh()->account_code);
+        $this->get(route('accounts.report', ['report' => 'monthly-brokerage', 'from' => '2026-12-01', 'to' => '2026-12-31', 'preview' => 1]))
+            ->assertOk()->assertSee('B.Kamran')->assertSee('30.00');
+        $this->get(route('accounts.report', ['report' => 'trial-balance', 'party_id' => $broker->id]))->assertOk()->assertSee('Rs 30.00 Cr');
+    }
+
     public function test_sale_without_tax_or_broker_still_works_and_a_rate_needs_a_broker(): void
     {
         $buyer = $this->party('Buyer', 'Plain Buyer');

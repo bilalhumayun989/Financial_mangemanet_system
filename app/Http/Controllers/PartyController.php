@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -39,11 +40,11 @@ class PartyController extends Controller
     {
         $mainPartyName = $this->brokerageShortcutName($request->input('name'));
         if ($mainPartyName !== null) {
-            $brokerage = $this->openBrokerageAccount($mainPartyName, $accounts);
+            $brokerage = $this->openBrokerageAccount($mainPartyName, $accounts, $request->validate($this->contactRules()));
 
             return redirect()->route('parties.index', ['type' => 'Broker'])
                 ->with('success', "{$brokerage->name} brokerage account is ready (A/C {$brokerage->account_code}).")
-                ->with('selected_party', $brokerage->main_party_id);
+                ->with('selected_party', $brokerage->main_party_id ?? $brokerage->id);
         }
 
         $data = $this->validated($request, true);
@@ -90,7 +91,7 @@ class PartyController extends Controller
     }
 
     /**
-     * Find or create a main party's separate brokerage account from "b.ali" / "B. Ali" / "ali".
+     * Find or create the brokerage account of "b.ali" / "B. Ali" / "ali". A party Ali is not required.
      */
     public function brokerageAccount(Request $request, ChartAccountService $accounts): JsonResponse
     {
@@ -125,32 +126,60 @@ class PartyController extends Controller
         return trim($matches[1]);
     }
 
-    private function openBrokerageAccount(string $mainPartyName, ChartAccountService $accounts): Party
+    /**
+     * Opens "B.<name>" under Brokery Khata. It is linked to the party of that name when exactly one
+     * exists; otherwise it is opened on its own, with the contact details that were typed.
+     *
+     * @param  array<string, mixed>  $details
+     */
+    private function openBrokerageAccount(string $mainPartyName, ChartAccountService $accounts, array $details = []): Party
     {
         $mainParties = Party::query()
             ->whereNull('main_party_id')
             ->where('type', '!=', 'Broker')
             ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim($mainPartyName))])
             ->get();
-        if ($mainParties->isEmpty()) {
+        if ($mainParties->count() === 1) {
+            $mainParty = $mainParties->first();
+
+            return DB::transaction(function () use ($mainParty, $accounts): Party {
+                $this->syncBrokerAccount($mainParty, true, $accounts);
+                $brokerage = $mainParty->brokerAccount()->firstOrFail();
+                $accounts->ensurePartyAccount($brokerage);
+
+                return $brokerage->fresh();
+            });
+        }
+
+        $existing = Party::query()->unlinkedBrokerageOf($mainPartyName)->get()
+            ->concat(Party::query()->where('type', 'Broker')->whereIn('main_party_id', $mainParties->modelKeys())->get());
+        if ($existing->count() > 1) {
             throw ValidationException::withMessages([
-                'name' => "No buyer or supplier named \"{$mainPartyName}\" was found. Save {$mainPartyName} first, then type b.{$mainPartyName} to open the brokerage account.",
+                'name' => "There is more than one brokerage account for \"{$mainPartyName}\" already: ".$existing->pluck('account_code')->implode(', ').'. Choose the right one by its code.',
             ]);
         }
-        if ($mainParties->count() > 1) {
-            throw ValidationException::withMessages([
-                'name' => "More than one party is named \"{$mainPartyName}\". Open the right party on the Parties page and tick \"Set as Broker\".",
-            ]);
+        if ($existing->isNotEmpty()) {
+            return $existing->first();
         }
 
-        $mainParty = $mainParties->first();
+        $name = 'B.'.Str::ucfirst($mainPartyName);
+        if (mb_strlen($name) > 150) {
+            throw ValidationException::withMessages(['name' => 'The name must not be longer than 148 characters.']);
+        }
 
-        return DB::transaction(function () use ($mainParty, $accounts): Party {
-            $this->syncBrokerAccount($mainParty, true, $accounts);
-            $brokerage = $mainParty->brokerAccount()->firstOrFail();
-            $accounts->ensurePartyAccount($brokerage);
+        return DB::transaction(function () use ($name, $details, $accounts): Party {
+            $brokerage = Party::create([
+                ...$details,
+                'type' => 'Broker',
+                'name' => $name,
+                'opening_balance' => $details['opening_balance'] ?? 0,
+                'credit_limit' => $details['credit_limit'] ?? 0,
+            ]);
+            $accounts->openBrokerageLedger($brokerage);
+            $brokerage = $brokerage->fresh();
+            $accounts->syncOpeningBalance($brokerage);
 
-            return $brokerage->fresh();
+            return $brokerage;
         });
     }
 
@@ -225,6 +254,8 @@ class PartyController extends Controller
 
         return DB::transaction(function () use ($data, $setAsBroker, $accounts, $accountCode): Party {
             $party = Party::create($data);
+            // B.Ali may have been opened before Ali himself: the new party takes over that account.
+            $setAsBroker = $setAsBroker || Party::query()->unlinkedBrokerageOf($party->name)->exists();
             $this->syncBrokerAccount($party, $setAsBroker, $accounts);
             $accounts->ensurePartyAccount($party, $accountCode);
             $accounts->syncOpeningBalance($party);
@@ -241,12 +272,7 @@ class PartyController extends Controller
         $rules = [
             'type' => $deriveTypeFromCode ? ['nullable', 'in:Buyer,Broker,Supplier'] : ['required', 'in:Buyer,Broker,Supplier'],
             'name' => ['required', 'string', 'max:150'],
-            'phone' => ['nullable', 'string', 'max:40'],
-            'address' => ['nullable', 'string', 'max:500'],
-            'city' => ['nullable', 'string', 'max:100'],
-            'opening_balance' => ['nullable', 'numeric', 'min:-999999999', 'max:999999999'],
-            'credit_limit' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
-            'notes' => ['nullable', 'string', 'max:2000'],
+            ...$this->contactRules(),
             'set_as_broker' => ['sometimes', 'boolean'],
         ];
         if ($deriveTypeFromCode) {
@@ -259,6 +285,21 @@ class PartyController extends Controller
         $data['credit_limit'] = $data['credit_limit'] ?? 0;
 
         return $data;
+    }
+
+    /**
+     * @return array<string, list<string>>
+     */
+    private function contactRules(): array
+    {
+        return [
+            'phone' => ['nullable', 'string', 'max:40'],
+            'address' => ['nullable', 'string', 'max:500'],
+            'city' => ['nullable', 'string', 'max:100'],
+            'opening_balance' => ['nullable', 'numeric', 'min:-999999999', 'max:999999999'],
+            'credit_limit' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+        ];
     }
 
     /**
@@ -279,6 +320,14 @@ class PartyController extends Controller
         if ($setAsBroker) {
             if ($brokerAccount) {
                 $brokerAccount->update(['name' => self::brokerageName($party)]);
+
+                return;
+            }
+
+            $unlinkedAccount = Party::query()->unlinkedBrokerageOf($party->name)->first();
+            if ($unlinkedAccount) {
+                $unlinkedAccount->name = self::brokerageName($party);
+                $unlinkedAccount->mainParty()->associate($party)->save();
 
                 return;
             }

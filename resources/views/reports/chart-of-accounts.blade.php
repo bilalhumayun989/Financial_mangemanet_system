@@ -104,7 +104,7 @@
             <tr class="{{ (int) $account->code === $block ? 'coa-ledger-group' : 'coa-ledger-row' }}">
               <td><x-ledger-link :account="$account->id" >{{ $account->code }}</x-ledger-link></td>
               <td><x-ledger-link :account="$account->id" >{{ $account->name }}</x-ledger-link></td>
-              <td>{{ $account->description ?: ($account->party ? $account->party->type.($account->party->main_party_id ? ' brokerage' : '') : ($account->profit_share_percentage !== null ? 'Partner, '.(float) $account->profit_share_percentage.'% share' : '')) }}@if(! $account->parent_id && ! $account->children_count && ! $account->journal_lines_count)<span class="coa-unused">not used yet</span>@endif</td>
+              <td>{{ $account->description ?: ($account->party ? $account->party->type.($account->parent?->party_type === \App\Models\ChartAccount::BROKERAGE_LEDGER ? ' brokerage' : '') : ($account->profit_share_percentage !== null ? 'Partner, '.(float) $account->profit_share_percentage.'% share' : '')) }}@if(! $account->parent_id && ! $account->children_count && ! $account->journal_lines_count)<span class="coa-unused">not used yet</span>@endif</td>
             </tr>
           @endforeach
         </tbody>

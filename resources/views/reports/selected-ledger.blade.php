@@ -80,7 +80,7 @@
           <option value="">Select account</option>
           @foreach($parties as $party)
           <option value="{{ $party->id }}" @selected($selectedParty?->id===$party->id)>
-            {{ $party->name }} · {{ $party->account_code ?: $party->id }}@if($party->main_party_id) · Brokerage A/C @elseif($party->brokerAccount) · with brokerage A/C @endif
+            {{ $party->name }} · {{ $party->account_code ?: $party->id }}@if($party->isBrokerageAccount()) · Brokerage A/C @elseif($party->brokerAccount) · with brokerage A/C @endif
           </option>
           @endforeach
         </select>
@@ -122,7 +122,7 @@
           <tr>
             <td>{{ $from->format('d/m/Y') }}</td>
             <td>Opening</td>
-            <td>{{ $selectedAccount ? '—' : ($selectedParty->brokerAccount ? 'Main + brokerage' : ($selectedParty->main_party_id ? 'Brokerage A/C' : 'Main A/C')) }}</td>
+            <td>{{ $selectedAccount ? '—' : ($selectedParty->brokerAccount ? 'Main + brokerage' : ($selectedParty->isBrokerageAccount() ? 'Brokerage A/C' : 'Main A/C')) }}</td>
             <td>Opening balance brought forward</td>
             <td class="num">—</td>
             <td class="num">—</td>

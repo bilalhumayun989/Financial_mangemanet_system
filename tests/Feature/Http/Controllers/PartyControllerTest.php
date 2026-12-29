@@ -358,18 +358,62 @@ class PartyControllerTest extends TestCase
             ->assertJsonPath('party.type', 'Broker')
             ->assertJsonPath('party.account_code', '20001');
 
-        $this->postJson(route('parties.brokerage-account'), ['name' => 'b.nobody'])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('name');
     }
 
-    public function test_b_dot_name_is_rejected_when_the_main_party_name_is_ambiguous(): void
+    public function test_a_brokerage_account_opens_without_a_main_party_and_is_reused(): void
+    {
+        $this->postJson(route('parties.brokerage-account'), ['name' => 'b.kamran'])
+            ->assertCreated()
+            ->assertJsonPath('party.name', 'B.Kamran')
+            ->assertJsonPath('party.type', 'Broker')
+            ->assertJsonPath('party.account_code', '20001')
+            ->assertJsonPath('party.main_party_id', null);
+        $this->postJson(route('parties.brokerage-account'), ['name' => 'B. KAMRAN'])->assertCreated()->assertJsonPath('party.account_code', '20001');
+        $this->postJson(route('parties.quick-store'), ['name' => 'b.kamran'])->assertCreated()->assertJsonPath('party.account_code', '20001');
+
+        $brokerage = Party::query()->sole();
+        $this->assertSame('20000', $brokerage->chartAccount->parent->code);
+        $this->assertTrue(app(ChartAccountService::class)->activePartyQuery()->whereKey($brokerage->id)->exists());
+        $this->get(route('business.page', 'sale-voucher'))->assertOk()->assertSee('B.Kamran');
+        $this->get(route('accounts.report', ['report' => 'selected-ledger', 'party_id' => $brokerage->id, 'preview' => 1]))->assertOk()->assertSee('Brokerage A/C');
+        $this->get(route('accounts.report', ['report' => 'chart-of-accounts', 'preview' => 1]))->assertOk()->assertSee('B.Kamran');
+    }
+
+    public function test_the_parties_page_keeps_the_details_of_a_brokerage_account_without_a_main_party(): void
+    {
+        $this->post(route('parties.store'), ['name' => 'b.kamran', 'phone' => '0300 1234567', 'opening_balance' => '750'])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('parties.index', ['type' => 'Broker']));
+
+        $brokerage = Party::query()->sole();
+        $this->assertSame('0300 1234567', $brokerage->phone);
+        $this->assertDatabaseHas('journal_lines', ['chart_account_id' => $brokerage->chartAccount->id, 'credit' => 750]);
+        $this->get(route('parties.index', ['type' => 'Broker']))->assertOk()->assertSee('B.Kamran');
+
+        $this->put(route('parties.update', $brokerage), ['type' => 'Broker', 'name' => 'B.Kamran', 'phone' => '0311'])->assertSessionHasNoErrors();
+        $this->assertSame('20001', $brokerage->fresh()->account_code);
+    }
+
+    public function test_a_party_added_later_takes_over_its_existing_brokerage_account(): void
+    {
+        $this->postJson(route('parties.brokerage-account'), ['name' => 'b.kamran'])->assertCreated();
+        $this->post(route('parties.store'), ['name' => 'Kamran', 'account_code' => '17001'])->assertSessionHasNoErrors();
+
+        $kamran = Party::query()->where('name', 'Kamran')->sole();
+        $this->assertSame('17001', $kamran->account_code);
+        $this->assertSame('20001', $kamran->brokerAccount->account_code);
+        $this->postJson(route('parties.brokerage-account'), ['name' => 'b.kamran'])->assertCreated()->assertJsonPath('party.account_code', '20001');
+        $this->assertDatabaseCount('parties', 2);
+    }
+
+    public function test_b_dot_name_opens_one_separate_account_when_two_parties_share_the_name(): void
     {
         $this->post(route('parties.store'), ['name' => 'Usman', 'account_code' => '17001'])->assertRedirect();
         $this->post(route('parties.store'), ['name' => 'Usman', 'account_code' => '6001'])->assertRedirect();
 
-        $this->post(route('parties.store'), ['name' => 'b.usman'])->assertSessionHasErrors('name');
-        $this->assertDatabaseMissing('parties', ['name' => 'B.Usman']);
+        $this->post(route('parties.store'), ['name' => 'b.usman'])->assertSessionHasNoErrors();
+        $this->post(route('parties.store'), ['name' => 'b.usman'])->assertSessionHasNoErrors();
+        $this->assertNull(Party::query()->where('name', 'B.Usman')->sole()->main_party_id);
     }
 
     public function test_opening_balance_is_posted_as_a_journal_and_kept_in_sync(): void

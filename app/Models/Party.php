@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -34,5 +35,26 @@ class Party extends Model
     public function chartAccount(): HasOne
     {
         return $this->hasOne(ChartAccount::class);
+    }
+
+    /**
+     * A "B.<name>" account under Brokery Khata, with or without a main party.
+     */
+    public function isBrokerageAccount(): bool
+    {
+        return $this->type === 'Broker'
+            && ($this->main_party_id !== null || $this->chartAccount?->parent?->party_type === ChartAccount::BROKERAGE_LEDGER);
+    }
+
+    /**
+     * Brokerage accounts opened before (or without) a main party of that name.
+     */
+    public function scopeUnlinkedBrokerageOf(Builder $query, string $mainPartyName): void
+    {
+        $query->where('type', 'Broker')
+            ->whereNull('main_party_id')
+            ->whereRaw('LOWER(TRIM(name)) = ?', ['b.'.mb_strtolower(trim($mainPartyName))])
+            ->whereHas('chartAccount', fn (Builder $account) => $account->where('is_active', true)
+                ->whereHas('parent', fn (Builder $parent) => $parent->where('party_type', ChartAccount::BROKERAGE_LEDGER)));
     }
 }
