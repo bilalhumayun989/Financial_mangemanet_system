@@ -284,7 +284,41 @@ class AccountsReportControllerTest extends TestCase
             ->assertSee('Showing Hassan only')
             ->assertSee('B.Hassan')
             ->assertSee('Rs 270.00 Dr')
-            ->assertDontSee('Cash in Hand');
+            ->assertViewHas('rows', fn ($rows): bool => $rows->where('is_header', false)->pluck('party.name')->sort()->values()->all() === ['B.Hassan', 'Hassan']);
+    }
+
+    public function test_trial_balance_lists_accounts_under_their_headers_and_filters_by_account_or_header(): void
+    {
+        $account = fn (string $name): ChartAccount => ChartAccount::where('name', $name)->sole();
+        foreach (['Rent and Utilities' => 300, 'Freight and Delivery' => 50] as $name => $amount) {
+            $this->post(route('business.store', 'cash-payment'), ['entry_date' => '2026-12-05', 'party_id' => 'account-'.$account($name)->id, 'lines' => [['payment_method' => 'Cash', 'amount' => $amount]]])->assertSessionHasNoErrors();
+        }
+        BusinessEntry::all()->each(fn (BusinessEntry $entry) => $this->post(route('reports.day-book.toggle-posted', $entry))->assertSessionHasNoErrors());
+        [$header, $rent] = [$account('Administrative Exp Office'), $account('Rent and Utilities')];
+        $rent->update(['name' => 'Rent Group']);
+        ChartAccount::create([...$rent->only(['category', 'normal_balance']), 'code' => '18950', 'name' => 'Shop Rent', 'parent_id' => $rent->id, 'is_active' => true]);
+        $trial = fn (?string $picked = null) => $this->get(route('accounts.report', array_filter(['report' => 'trial-balance', 'party_id' => $picked, 'to' => '2026-12-31'])))->assertOk();
+        $rows = fn ($response) => $response->viewData('rows');
+
+        // Every account comes after its own header, and a header inside a header is one step deeper.
+        $all = $rows($trial()->assertSee($header->code.' · Administrative Exp Office · Header')->assertSee('· under Administrative Exp Office'));
+        $seen = [];
+        foreach ($all as $row) {
+            $this->assertTrue($row->parent_id === null || isset($seen[$row->parent_id]), "{$row->name} has no header above it.");
+            $seen[$row->id] = true;
+        }
+        $this->assertSame([0, 1, 2], [$all->firstWhere('id', $header->id)->depth, $all->firstWhere('id', $rent->id)->depth, $all->firstWhere('name', 'Shop Rent')->depth]);
+
+        // A header shows itself and everything under it, with its own totals.
+        $group = $trial('account-'.$header->id)->assertSee('Showing '.$header->code)->assertSee('account_id='.$header->id, false);
+        $this->assertSame($header->id, $rows($group)->first()->id);
+        $this->assertTrue($rows($group)->contains('name', 'Shop Rent'));
+        $this->assertFalse($rows($group)->contains('name', 'Cash in Hand'));
+        $this->assertSame(50.0, $group->viewData('totals')['debit']);
+
+        // One account shows only itself under its header.
+        $cash = $trial('account-'.$account('Cash in Hand')->id)->assertSee('Rs 350.00 Cr');
+        $this->assertSame(['Cash & Bank', 'Cash in Hand'], $rows($cash)->pluck('name')->all());
     }
 
     public function test_brokerage_commission_reaches_the_brokerage_ledger_and_trial_balance(): void

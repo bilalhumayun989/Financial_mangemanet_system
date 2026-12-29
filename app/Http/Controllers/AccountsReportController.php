@@ -944,14 +944,21 @@ class AccountsReportController extends Controller
             });
 
         $trialBalanceParty = null;
+        $selectedAccount = null;
+        $accountOptions = collect();
         if ($report === 'trial-balance') {
+            $this->openAccountLedger($request);
+            $accountOptions = ChartAccount::query()->with(['parent', 'party'])->withCount('children')->orderByCode()->get();
             $trialBalanceParty = $request->filled('party_id')
                 ? Party::query()->with('brokerAccount')->find((int) $request->query('party_id'))
                 : null;
             $partyIds = $trialBalanceParty
                 ? collect([$trialBalanceParty->id, $trialBalanceParty->brokerAccount?->id])->filter()
                 : null;
+            $selectedAccount = $trialBalanceParty ? null : $accountOptions->firstWhere('id', (int) $request->query('account_id'));
+            $selectedIds = $selectedAccount ? $this->accountWithDescendants($selectedAccount)->pluck('id') : null;
             $rows = $accounts
+                ->when($selectedIds, fn ($rows) => $rows->whereIn('id', $selectedIds)->values())
                 ->when($partyIds, fn ($rows) => $rows->filter(fn (ChartAccount $account): bool => $partyIds->contains($account->party_id))->values())
                 ->map(function (ChartAccount $account): ChartAccount {
                     $net = (float) $account->report_net;
@@ -967,6 +974,7 @@ class AccountsReportController extends Controller
                 'credit' => $totalCredit,
                 'difference' => round($totalDebit - $totalCredit, 2),
             ];
+            $rows = $this->underTheirHeaders($rows, $accountOptions);
         } elseif ($report === 'income-statement') {
             $incomeCategories = ['revenue', 'other_income'];
             $expenseCategories = ['cost_of_goods_sold', 'operating_expenses', 'other_expenses'];
@@ -1037,6 +1045,42 @@ class AccountsReportController extends Controller
             'totals' => $totals,
             'categoryNames' => ChartAccount::CATEGORIES,
             'trialBalanceParty' => $trialBalanceParty,
+            'selectedAccount' => $selectedAccount,
+            'accountOptions' => $accountOptions,
         ]);
+    }
+
+    /**
+     * Lists the accounts under their header accounts, in chart order. A header inside another header
+     * is listed too, one step deeper.
+     *
+     * @param  Collection<int, ChartAccount>  $rows
+     * @param  Collection<int, ChartAccount>  $chart
+     * @return Collection<int, ChartAccount>
+     */
+    private function underTheirHeaders(Collection $rows, Collection $chart): Collection
+    {
+        $chart = $chart->keyBy('id');
+        $listed = $rows->keyBy('id');
+        foreach ($rows as $row) {
+            for ($header = $chart->get($row->parent_id); $header && ! $listed->has($header->id); $header = $chart->get($header->parent_id)) {
+                $listed->put($header->id, $header);
+            }
+        }
+
+        $children = $listed->sortBy(fn (ChartAccount $account): int => (int) $account->code)
+            ->groupBy(fn (ChartAccount $account): int => (int) $account->parent_id);
+        $ordered = collect();
+        $list = function (int $parentId, int $depth) use (&$list, $children, $ordered): void {
+            foreach ($children->get($parentId, []) as $account) {
+                $account->setAttribute('is_header', $account->parent_id === null || $children->has($account->id));
+                $account->setAttribute('depth', $depth);
+                $ordered->push($account);
+                $list($account->id, $depth + 1);
+            }
+        };
+        $list(0, 0);
+
+        return $ordered;
     }
 }

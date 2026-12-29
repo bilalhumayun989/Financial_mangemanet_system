@@ -23,6 +23,8 @@
     .fs-table th{text-align:left;padding:10px;background:#f8fafc;color:#64748b;font-size:10px;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #dbe3ec}
     .fs-table td{padding:9px 10px;border-bottom:1px solid #edf1f5}.fs-table .num{text-align:right;font-variant-numeric:tabular-nums}
     .fs-code{font-family:ui-monospace,Consolas,monospace;font-weight:700;color:#1d4ed8}.fs-account{font-weight:650;color:#243955}
+    .fs-field select{height:38px}.fs-field.wide{flex:0 1 420px}.fs-field.wide input{width:100%}
+    .fs-table .group td{background:#e6edf5;border-top:2px solid #b9c7d6;border-bottom-color:#b9c7d6;padding-top:15px;padding-bottom:15px;color:#000;font-size:14px;font-weight:600}.fs-table .group .fs-code,.fs-table .group .fs-account{font-size:19px;font-weight:600;color:#000}.fs-table .group .r-link{color:#000;text-decoration:none;border-bottom:0}.fs-table .group .r-link:hover{text-decoration:underline}
     .fs-note{margin:12px 0 0;color:#64748b;font-size:11px}.fs-empty{text-align:center;padding:30px;color:#64748b}
     .positive{color:#166534}.negative{color:#b91c1c}
     @media(max-width:600px){.fs-wrap{padding:16px 10px}.fs-head{align-items:flex-start;flex-direction:column}}
@@ -40,9 +42,19 @@
     <form class="fs-filter" method="get">
       <div class="fs-field"><label for="from">From date</label><input id="from" name="from" type="date" value="{{ $from?->toDateString() }}"></div>
       <div class="fs-field"><label for="to">To date / as of</label><input id="to" name="to" type="date" value="{{ $to->toDateString() }}"></div>
-      @if($trialBalanceParty ?? null)<input type="hidden" name="party_id" value="{{ $trialBalanceParty->id }}">@endif
+      @if($reportKey==='trial-balance')
+      <div class="fs-field wide"><label for="party_id">Account or header</label>
+        <select id="party_id" name="party_id" onchange="this.form.requestSubmit()">
+          <option value="">All accounts — type a code or name</option>
+          @foreach($accountOptions as $account)
+          <option value="{{ $account->party_id ?: 'account-'.$account->id }}" @selected($trialBalanceParty ? $trialBalanceParty->id===$account->party_id : $selectedAccount?->id===$account->id)>{{ $account->code }} · {{ $account->party?->name ?? $account->name }} · {{ $account->parent ? 'under '.$account->parent->name : 'Header' }}</option>
+          @endforeach
+        </select>
+      </div>
+      @endif
       <button class="fs-btn primary" type="submit">Run Report</button>
-      @if($trialBalanceParty ?? null)<a class="fs-btn" href="{{ route('accounts.report',['report'=>'trial-balance','from'=>$from?->toDateString(),'to'=>$to->toDateString()]) }}">Show all accounts</a>@endif
+      @if($trialBalanceParty || $selectedAccount)<a class="fs-btn" href="{{ route('accounts.report',array_filter(['report'=>'selected-ledger','party_id'=>$trialBalanceParty?->id,'account_id'=>$selectedAccount?->id,'from'=>$from?->toDateString(),'to'=>$to->toDateString(),'preview'=>1])) }}">See all entries</a>
+      <a class="fs-btn" href="{{ route('accounts.report',['report'=>'trial-balance','from'=>$from?->toDateString(),'to'=>$to->toDateString()]) }}">Show all accounts</a>@endif
     </form>
   </section>
 
@@ -50,11 +62,13 @@
     @if($reportKey==='trial-balance')
       @if($trialBalanceParty ?? null)
         <p class="fs-note" style="margin:0 0 12px">Showing {{ $trialBalanceParty->name }} only — main A/C {{ $trialBalanceParty->account_code }}@if($trialBalanceParty->brokerAccount) and brokerage A/C {{ $trialBalanceParty->brokerAccount->account_code }} ({{ $trialBalanceParty->brokerAccount->name }})@endif.</p>
+      @elseif($selectedAccount)
+        <p class="fs-note" style="margin:0 0 12px">Showing {{ $selectedAccount->code }} · {{ $selectedAccount->party?->name ?? $selectedAccount->name }} only{{ $selectedAccount->children_count ? ' — this header and every account under it' : '' }}.</p>
       @endif
       <div class="fs-summary">
         <div class="fs-stat"><span>Debit</span><strong>Rs {{ number_format($totals['debit'],2) }}</strong></div>
         <div class="fs-stat"><span>Credit</span><strong>Rs {{ number_format($totals['credit'],2) }}</strong></div>
-        @if($trialBalanceParty ?? null)
+        @if($trialBalanceParty || $selectedAccount)
         <div class="fs-stat"><span>Net balance</span><strong>Rs {{ number_format(abs($totals['difference']),2) }} {{ $totals['difference']<0?'Cr':'Dr' }}</strong></div>
         @else
         <div class="fs-stat"><span>Difference</span><strong class="{{ $totals['difference']===0.0?'positive':'negative' }}">Rs {{ number_format(abs($totals['difference']),2) }}</strong></div>
@@ -64,12 +78,13 @@
         <thead><tr><th>Code</th><th>Account</th><th>Category</th><th class="num">Debit (Rs)</th><th class="num">Credit (Rs)</th></tr></thead>
         <tbody>
         @forelse($rows as $row)
-          <tr>
+          @php($showsAmounts = ! $row->is_header || (float) $row->report_net !== 0.0)
+          <tr @class(['group' => $row->is_header])>
             <td class="fs-code"><x-ledger-link :account="$row->id ?? null" :from="$from" :to="$to">{{ $row->code }}</x-ledger-link></td>
-            <td class="fs-account"><x-ledger-link :account="$row->id ?? null" :from="$from" :to="$to">{{ isset($row->party) && $row->party ? $row->party->name : $row->name }}</x-ledger-link></td>
+            <td class="fs-account" style="padding-left:{{ 10 + $row->depth * 18 }}px"><x-ledger-link :account="$row->id ?? null" :from="$from" :to="$to">{{ isset($row->party) && $row->party ? $row->party->name : $row->name }}</x-ledger-link></td>
             <td>{{ $categoryNames[$row->category] ?? $row->category }}</td>
-            <td class="num">{{ number_format($row->balance_debit,2) }}</td>
-            <td class="num">{{ number_format($row->balance_credit,2) }}</td>
+            <td class="num">{{ $showsAmounts ? number_format($row->balance_debit,2) : '' }}</td>
+            <td class="num">{{ $showsAmounts ? number_format($row->balance_credit,2) : '' }}</td>
           </tr>
         @empty
           <tr><td class="fs-empty" colspan="5">No journal accounts are available.</td></tr>
