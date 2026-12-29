@@ -470,6 +470,24 @@ class YearEndProfitDistributionService
     }
 
     /**
+     * Every account that holds spending: business expenses (operating, brokerage, other) and home expenses.
+     *
+     * @return Collection<int, ChartAccount>
+     */
+    public function expenseAccounts(): Collection
+    {
+        $accounts = ChartAccount::query()->with(['parent', 'party'])->withCount('children')->orderByCode()->get()->keyBy('id');
+        $homeExpensesAccount = $accounts->firstWhere('posting_role', 'home_expenses');
+
+        return $accounts
+            ->filter(fn (ChartAccount $account): bool => $account->children_count === 0
+                && in_array($account->category, ['operating_expenses', 'other_expenses'], true))
+            ->concat($homeExpensesAccount ? $this->homeExpenseAccounts($accounts, $homeExpensesAccount) : [])
+            ->sortBy(fn (ChartAccount $account): int => (int) $account->code)
+            ->values();
+    }
+
+    /**
      * Home expense leaves: the role accounts plus any leaf added under the
      * dedicated Home Expense group (for example 13002 Home Electricity).
      *

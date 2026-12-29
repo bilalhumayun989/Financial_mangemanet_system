@@ -408,6 +408,42 @@ class AccountsReportControllerTest extends TestCase
             ->assertSee('No brokerage entries match these filters.');
     }
 
+    public function test_expense_ledger_lists_business_and_home_expenses_with_opening_and_totals(): void
+    {
+        $expense = fn (string $page, string $date, string $name, float $amount): BusinessEntry => BusinessEntry::create([
+            'page' => $page, 'entry_date' => $date, 'description' => $name, 'amount' => $amount,
+            'entry_type' => $page === 'cash-detail' ? 'Expense' : null,
+        ]);
+        $tea = $expense('cash-detail', '2026-12-05', 'Office tea', 120);
+        foreach ([$expense('cash-detail', '2026-11-20', 'November rent', 500), $tea, $expense('home-expenses', '2026-12-06', 'House electricity', 80)] as $entry) {
+            $this->post(route('reports.day-book.toggle-posted', $entry))->assertRedirect();
+        }
+        $expense('cash-detail', '2026-12-07', 'Not posted yet', 999);
+        $operating = ChartAccount::query()->where('posting_role', 'operating_expenses')->sole();
+        $ledger = fn (array $filters = []) => $this->get(route('accounts.report', ['report' => 'expense-ledger', 'from' => '2026-12-01', 'to' => '2026-12-31', 'preview' => 1, ...$filters]));
+
+        $ledger()
+            ->assertOk()
+            ->assertViewHas('openingBalance', 500.0)
+            ->assertViewHas('totalDebit', 200.0)
+            ->assertSeeInOrder(['Office tea', '620.00 Dr', 'House electricity', '700.00 Dr', 'Total of each expense'])
+            ->assertSee(route('business.page', ['page' => 'cash-detail', 'record' => $tea->id]), false)
+            ->assertDontSee('Not posted yet')
+            ->assertDontSee('November rent');
+        $ledger(['account_id' => $operating->id])
+            ->assertOk()
+            ->assertViewHas('totalDebit', 120.0)
+            ->assertSee('Office tea')
+            ->assertDontSee('House electricity')
+            ->assertDontSee('Total of each expense');
+
+        $choices = $this->get(route('accounts.report', 'expense-ledger'))->assertOk()->viewData('expenseAccounts');
+        $this->assertTrue($choices->contains('posting_role', 'home_expenses'));
+        $this->assertTrue($choices->contains('posting_role', 'brokerage_expense'));
+        $this->assertFalse($choices->contains('posting_role', 'cost_of_goods_sold'));
+        $this->get(route('dashboard'))->assertSee(route('accounts.report', 'expense-ledger'), false);
+    }
+
     public function test_report_names_and_vouchers_link_to_ledgers_and_saved_entries(): void
     {
         $buyer = Party::create(['type' => 'Buyer', 'name' => 'Linked Buyer']);

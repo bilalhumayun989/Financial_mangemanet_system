@@ -47,6 +47,7 @@ class GlobalEntryPageActionsTest extends TestCase
             'ledger-summary',
             'selected-ledger',
             'selected-ledger-cash-flow',
+            'expense-ledger',
             'day-book',
             'stock-report',
             'not-lifted-dos-setup',

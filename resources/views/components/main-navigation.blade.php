@@ -135,7 +135,7 @@ dialog:modal{position:fixed;inset:0;margin:auto!important;height:fit-content;max
       <span>Fin Manager</span>
     </a>
 
-    @php($reportSlugs = ['income-statement','balance-sheet','asset-management','chart-of-accounts','account-index','trial-balance','ledger-summary','selected-ledger','selected-ledger-cash-flow','day-book','stock-report','not-lifted-dos-setup','stock-not-lifted','daily-sale-paper','purchase-paper','cash-payment-report','cash-receipt-report','recovery-report','monthly-brokerage'])
+    @php($reportSlugs = ['income-statement','balance-sheet','asset-management','chart-of-accounts','account-index','trial-balance','ledger-summary','selected-ledger','selected-ledger-cash-flow','expense-ledger','day-book','stock-report','not-lifted-dos-setup','stock-not-lifted','daily-sale-paper','purchase-paper','cash-payment-report','cash-receipt-report','recovery-report','monthly-brokerage'])
 
     <div class="nav-menus" role="menubar">
 
@@ -202,6 +202,8 @@ dialog:modal{position:fixed;inset:0;margin:auto!important;height:fit-content;max
           <div class="nav-drop-heading">Enter Expense</div>
           <a class="nav-drop-item" role="menuitem" href="{{ route('business.page', ['page' => 'cash-detail', 'entry_type' => 'Expense']) }}"><span>Business Expense</span></a>
           <a class="nav-drop-item" role="menuitem" href="{{ route('business.page', 'home-expenses') }}" data-shortcut="4"><span>Home Expenses</span><span class="nav-drop-shortcut">Alt+4</span></a>
+          <hr class="nav-drop-divider">
+          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report', 'expense-ledger') }}"><span>Expense Ledger</span></a>
         </div>
       </div>
 

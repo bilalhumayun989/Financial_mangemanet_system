@@ -212,6 +212,7 @@ F7 / F8 work on: Sale Contract, Sale Voucher, Purchase Contract, Purchase Vouche
 | **Purchase** | Purchase Contract | Alt+8 | [12](#12-purchase-contract) |
 | | Purchase Voucher | Alt+9 | [13](#13-purchase-voucher) |
 | **Enter Expense** | Business Expense (Cash Detail, type Expense) / Home Expenses (Alt+4) | | [16](#16-other-entry-pages) |
+| | Expense Ledger | | [18](#18-reports) |
 | **ADD PARTY** | Parties page | Alt+1 | [7](#7-parties-add-party) |
 | **Sale** | Sale Contract | Alt+Q | [10](#10-sale-contract) |
 | | Sale Voucher / D.O. | Alt+W | [11](#11-sale-voucher--do) |
@@ -588,6 +589,7 @@ All money reports read the **posted journals**, so they always agree with each o
 |---|---|
 | **Main Ledger** (Alt+D) | Choose an account and dates → statement with Debit, Credit and running Balance (Dr/Cr). Choosing a party shows its **main account and its B.&lt;name&gt; brokerage account together**, with an *Account* column saying which one each line belongs to. Opening balance = everything before the start date. Below the ledger, *Invoices in the name of …* lists posted purchases and confirmed sales where this party is the Invoice Name or Sold To but another party owes the money; it never changes the balance. **Print / PDF** and **Change filters** are in the toolbar. |
 | **Main Ledger (Cash Flow)** (Alt+F) | Same, but only cash lines. |
+| **Expense Ledger** (Expense menu) | Every business and home expense line by line, with Debit, Credit and a running total. Choose **one expense account** or **All expenses**, and the dates (default: this year). *All expenses* also lists the total of each expense at the bottom. Click a voucher to open the saved entry, or an expense name to see only that one. New expense accounts from the Chart of Accounts appear by themselves. Only posted entries are counted. |
 | **Trial Balance** (Alt+A) | Every account's debit/credit balance; totals must match (*Difference 0*). Opened from a party's link it shows **only that party** (main + brokerage) with a **Net balance**; **Show all accounts** returns to the full report. |
 | **Ledger Summary** (Alt+S) | Per party: sales, purchases, cash in/out for the dates, and the balance. |
 | **Account Index** (Alt+P) | Party list with phone, city, opening and current balance. |

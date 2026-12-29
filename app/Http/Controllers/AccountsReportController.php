@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Accounting\AccountCodeBlocks;
 use App\Accounting\JournalPostingService;
+use App\Accounting\YearEndProfitDistributionService;
 use App\Models\BusinessEntry;
 use App\Models\ChartAccount;
 use App\Models\JournalLine;
@@ -29,6 +30,7 @@ class AccountsReportController extends Controller
         'ledger-summary' => 'Ledger Summary',
         'selected-ledger' => 'Main Ledger',
         'selected-ledger-cash-flow' => 'Main Ledger (Cash Flow Only)',
+        'expense-ledger' => 'Expense Ledger',
         'day-book' => 'Day Book',
         'stock-report' => 'Stock Report',
         'not-lifted-dos-setup' => 'Not Lifted D.O’s (Set)',
@@ -179,6 +181,10 @@ class AccountsReportController extends Controller
     public function show(Request $request, string $report, AccountCodeBlocks $blocks): View
     {
         abort_unless(isset(self::REPORTS[$report]), 404);
+        if ($report === 'expense-ledger') {
+            return $this->expenseLedger($request);
+        }
+
         $from = $request->date('from');
         $to = $request->date('to');
         if (in_array($report, ['selected-ledger', 'selected-ledger-cash-flow'], true)) {
@@ -760,6 +766,46 @@ class AccountsReportController extends Controller
         }
 
         return [round($openingBalance, 2), $rows];
+    }
+
+    /**
+     * The ledger of one expense account, or of all of them together with a total for each.
+     */
+    private function expenseLedger(Request $request): View
+    {
+        $to = $request->date('to') ?? now();
+        $from = $request->date('from') ?? $to->copy()->startOfYear();
+        if ($from->gt($to)) {
+            $from = $to->copy()->startOfYear();
+        }
+
+        $expenseAccounts = app(YearEndProfitDistributionService::class)->expenseAccounts();
+        $selectedAccount = $expenseAccounts->firstWhere('id', (int) $request->query('account_id'));
+        [$openingBalance, $ledgerEntries] = $this->journalLedger(
+            $selectedAccount ? collect([$selectedAccount]) : $expenseAccounts,
+            $from,
+            $to,
+            false,
+        );
+
+        return view('reports.expense-ledger', [
+            'title' => self::REPORTS['expense-ledger'],
+            'ledgerPreview' => $request->boolean('preview'),
+            'from' => $from,
+            'to' => $to,
+            'expenseAccounts' => $expenseAccounts,
+            'selectedAccount' => $selectedAccount,
+            'openingBalance' => $openingBalance,
+            'ledgerEntries' => $ledgerEntries,
+            'totalDebit' => round((float) $ledgerEntries->where('ledger_effect', '>', 0)->sum('ledger_effect'), 2),
+            'totalCredit' => round(abs((float) $ledgerEntries->where('ledger_effect', '<', 0)->sum('ledger_effect')), 2),
+            'accountTotals' => $ledgerEntries->groupBy('ledger_account_id')
+                ->map(fn (Collection $rows): array => [
+                    'label' => $rows->first()->ledger_account_label,
+                    'entries' => $rows->count(),
+                    'amount' => round((float) $rows->sum('ledger_effect'), 2),
+                ])->sortBy('label', SORT_NATURAL),
+        ]);
     }
 
     private function journalFinancialReport(Request $request, string $report): View
