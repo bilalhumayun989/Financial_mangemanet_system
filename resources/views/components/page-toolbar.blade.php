@@ -27,7 +27,7 @@
   // work (e.g. Delete until a saved record is open, Undo until something was typed).
   $toolbarPage = request()->routeIs('business.page') ? (string) request()->route('page') : null;
   $toolbarReport = request()->routeIs('accounts.report') ? (string) request()->route('report') : null;
-  $dayBookPages = ['cash-payment', 'cash-receipt', 'journal-voucher', 'cash-detail', 'capital-tracking', 'home-expenses', 'purchase-voucher', 'sale-voucher'];
+  $dayBookPages = ['cash-payment', 'cash-receipt', 'journal-voucher', 'cash-detail', 'capital-tracking', 'business-expenses', 'home-expenses', 'purchase-voucher', 'sale-voucher'];
 
   $hasPaymentLines = in_array($toolbarPage, ['cash-payment', 'cash-receipt'], true);
   $toolbarActions = match (true) {

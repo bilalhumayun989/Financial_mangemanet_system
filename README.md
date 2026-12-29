@@ -120,7 +120,7 @@ What each action changes, and every page or report where you will then see it.
 | **Post the Cash Receipt** | Day Book | Journal **Cash/Bank Dr / Buyer Cr** | Buyer's Main Ledger, Trial Balance, Main Ledger (Cash Flow) |
 | **Post a Cash Payment** | Day Book | Journal **Supplier/Broker Dr / Cash/Bank Cr** | Party's Main Ledger, Trial Balance. Paid to a broker: Monthly Brokerage *Paid / Due* (oldest brokerage first) |
 | **Post a Journal Voucher** | Day Book | Moves the amount from the credit account to the debit account | Both accounts' ledgers, Trial Balance, statements |
-| **Post Capital / Home Expense / Cash Detail** | Day Book | Their journals (see [section 20](#20-what-each-entry-posts-debit--credit)) | Ledgers, Trial Balance, Year-end Home Expense Statement |
+| **Post Capital / Business Expense / Home Expense / Cash Detail** | Day Book | Their journals (see [section 20](#20-what-each-entry-posts-debit--credit)) | Ledgers, Trial Balance, Year-end Home Expense Statement |
 | **Edit a posted entry** | Day Book → Edit, or the page's list | Its journal is re-written | Everywhere it appeared |
 | **Unpost** or **Delete** an entry | Day Book | Its journal is removed | Disappears from ledgers and reports (stock and drafts follow the saved entry) |
 | **Close the year** | Year-end Profit & Loss | Closing journal: profit or loss shared to partners and Retained Earnings. Period locked. | Partner accounts, Retained Earnings, Balance Sheet. No posting, edit or delete for dates in that period until it is reopened. |
@@ -211,7 +211,7 @@ F7 / F8 work on: Sale Contract, Sale Voucher, Purchase Contract, Purchase Vouche
 | | Year-end Statements (Trading, P&L, Business Expenses, Home Expense, Partners Distribution, Balance Sheet) | | [19](#19-year-end-profit--loss) |
 | **Purchase** | Purchase Contract | Alt+8 | [12](#12-purchase-contract) |
 | | Purchase Voucher | Alt+9 | [13](#13-purchase-voucher) |
-| **Enter Expense** | Business Expense (Cash Detail, type Expense) / Home Expenses (Alt+4) | | [16](#16-other-entry-pages) |
+| **Enter Expense** | Business Expense / Home Expenses (Alt+4) | | [16](#16-other-entry-pages) |
 | | Expense Ledger | | [18](#18-reports) |
 | **ADD PARTY** | Parties page | Alt+1 | [7](#7-parties-add-party) |
 | **Sale** | Sale Contract | Alt+Q | [10](#10-sale-contract) |
@@ -541,7 +541,7 @@ Accounts → Journal Voucher (Alt+7). For adjustments that are not cash, purchas
 | Page | Use | Posts as |
 |---|---|---|
 | **Cash Detail** (Alt+2) | Small cash movements. Entry Type decides the posting: Cash In / Receipt, Cash Out / Payment, Deposit (cash → bank), Withdrawal (bank → cash), Income, Expense, Home Expense, Asset. | See [section 20](#20-what-each-entry-posts-debit--credit) |
-| **Business Expense** (Enter Expense menu) | Opens Cash Detail with type *Expense* already chosen. | Dr Operating Expenses / Cr Cash |
+| **Business Expense** (Expense menu) | Shop and office spending paid from cash. Same fields as Home Expenses: Date, Expense Name, Amount, Note. | Dr Operating Expenses / Cr Cash |
 | **Capital Tracking** (Alt+3) | Owner puts money into the business. | Dr Cash / Cr Owner Capital |
 | **Home Expenses** (Alt+4) | Household spending paid from business cash. Fields: Date, Expense Name, Amount, Note. | Dr Home Expenses / Cr Cash. Deducted from profit before partner distribution. |
 
@@ -559,6 +559,20 @@ Each has **Save**, **New**, **Delete** and **Edit** in the list, the same as the
 Main Reports → Day Book (Alt+G). **The control room: nothing reaches the books until it is posted here.**
 
 **Parameters**: From / To date, Transaction type (or all), Voucher # from–to, Posted (N = not posted, Y = posted). Press **Preview Day Book**.
+
+Every saved entry comes here for approval: cash, journal vouchers, capital, business and home expenses, contracts and vouchers. The dates start at the **oldest waiting entry**, so nothing old is missed. If you choose other filters, a yellow line says how many entries are still waiting outside them, with **Show all waiting**.
+
+**Many entries at once**: tick the rows you want, or press **Select all**, then use the buttons above the table. They show how many ticked entries they will change.
+
+| Button | What it does |
+|---|---|
+| **Select all / Clear selection** | Ticks or unticks every row (the box in the table heading does the same). The count and total amount show beside it. |
+| **Post selected** | Approves them all. D.O.s then wait on the Dashboard for confirmation, as usual. |
+| **Unpost selected** | (Posted = Y) Takes them back out of the books. Asks first. |
+| **Mark work complete** | (Posted = Y) For confirmed D.O.s only. Asks first. |
+| **Delete selected** | Asks first. Cash vouchers are deleted whole. |
+
+If one entry cannot be changed, it is named in red and all the others still go through.
 
 **Posted column**
 
@@ -644,6 +658,7 @@ Choose **Period from / to** → **Show period**. Tabs: **Trading A/C** (sales �
 | Cash Payment | The party or account picked | Cash in Hand / Cash at Bank | Posted |
 | Journal Voucher | Chosen debit account | Chosen credit account | Posted |
 | Capital Tracking | Cash in Hand | Owner Capital | Posted |
+| Business Expense | Operating Expenses | Cash in Hand | Posted |
 | Home Expenses | Home Expenses | Cash in Hand | Posted |
 | Cash Detail – Expense / Income | Operating Expenses / Cash | Cash / Other Income | Posted |
 | Cash Detail – Deposit / Withdrawal | Bank / Cash | Cash / Bank | Posted |

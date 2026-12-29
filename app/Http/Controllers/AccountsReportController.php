@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Accounting\AccountCodeBlocks;
+use App\Accounting\BusinessEntryRemover;
 use App\Accounting\JournalPostingService;
 use App\Accounting\YearEndProfitDistributionService;
 use App\Models\BusinessEntry;
@@ -16,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class AccountsReportController extends Controller
@@ -43,19 +45,99 @@ class AccountsReportController extends Controller
         'monthly-brokerage' => 'Monthly Brokerage',
     ];
 
-    public function toggleDayBookPosted(BusinessEntry $entry, JournalPostingService $posting): RedirectResponse
+    /**
+     * Everything that can wait in the Day Book.
+     */
+    private const DAY_BOOK_PAGES = [
+        'cash-payment' => 'Cash Payment', 'cash-receipt' => 'Cash Receipt', 'cash-detail' => 'Cash Detail',
+        'purchase-contract' => 'Purchase Contract', 'purchase-voucher' => 'Purchase Voucher',
+        'sale-contract' => 'Sale Contract', 'sale-voucher' => 'Sale Voucher', 'delivery-order' => 'Delivery Order',
+        'capital-tracking' => 'Capital Tracking', 'business-expenses' => 'Business Expense', 'home-expenses' => 'Home Expenses',
+        'journal-voucher' => 'Journal Voucher',
+    ];
+
+    /**
+     * Post, unpost, complete or delete every ticked Day Book entry. Each entry stands alone: one that
+     * cannot be changed is reported and the others still go through.
+     */
+    public function updateSelectedDayBookEntries(Request $request, JournalPostingService $posting, BusinessEntryRemover $remover): RedirectResponse
     {
-        if ($this->isSaleDispatch($entry) && $entry->confirmed_at) {
-            return redirect()->back()->withErrors([
-                'posted' => 'A confirmed D.O. cannot be unposted.',
-            ]);
+        $data = $request->validate([
+            'action' => ['required', 'in:post,unpost,complete,delete'],
+            'entries' => ['required', 'string', 'regex:/^\d+(,\d+)*$/'],
+        ], ['entries.*' => 'Tick at least one entry first.']);
+        $entries = BusinessEntry::query()
+            ->whereIn('page', [...array_keys(self::DAY_BOOK_PAGES), 'drawings'])
+            ->whereIn('id', explode(',', $data['entries']))
+            ->orderBy('entry_date')->orderBy('id')->get();
+
+        $done = 0;
+        $waitingDos = 0;
+        $problems = [];
+        foreach ($entries as $entry) {
+            try {
+                DB::transaction(function () use ($entry, $data, $posting, $remover): void {
+                    $lockedEntry = BusinessEntry::query()->lockForUpdate()->find($entry->id);
+                    if (! $lockedEntry) {
+                        // Another line of the same cash voucher already deleted it.
+                        return;
+                    }
+
+                    match ($data['action']) {
+                        'post' => $this->setPosted($lockedEntry, true, $posting),
+                        'unpost' => $this->setPosted($lockedEntry, false, $posting),
+                        'complete' => $this->completeWork($lockedEntry, $posting),
+                        'delete' => $remover->remove($lockedEntry),
+                    };
+                });
+                $done++;
+                $waitingDos += $data['action'] === 'post' && $this->isSaleDispatch($entry) && ! $entry->confirmed_at ? 1 : 0;
+            } catch (ValidationException $exception) {
+                $label = $entry->voucher_number ?: $entry->delivery_order_number ?: $entry->reference ?: $entry->description;
+                $problems[] = $label.': '.collect($exception->errors())->flatten()->implode(' ');
+            }
         }
 
-        $isPosted = ! $entry->posted;
+        $response = redirect()->back();
+        if ($done > 0) {
+            $verb = ['post' => 'posted', 'unpost' => 'unposted', 'complete' => 'marked work complete', 'delete' => 'deleted'][$data['action']];
+            $response->with('success', $done.' '.str('entry')->plural($done)." {$verb}."
+                .($waitingDos ? " {$waitingDos} ".str('D.O.')->append($waitingDos > 1 ? 's' : '').' now '.($waitingDos > 1 ? 'wait' : 'waits').' on the Dashboard for confirmation.' : ''));
+        }
+
+        return $problems === [] ? $response : $response->withErrors($problems);
+    }
+
+    private function setPosted(BusinessEntry $entry, bool $isPosted, JournalPostingService $posting): void
+    {
+        if ($this->isSaleDispatch($entry) && $entry->confirmed_at) {
+            throw ValidationException::withMessages(['posted' => 'A confirmed D.O. cannot be unposted.']);
+        }
+
         DB::transaction(function () use ($entry, $isPosted, $posting): void {
             $entry->update(['posted' => $isPosted]);
             $posting->sync($entry->fresh());
         });
+    }
+
+    private function completeWork(BusinessEntry $entry, JournalPostingService $posting): void
+    {
+        if (! $this->isSaleDispatch($entry) || ! $entry->confirmed_at) {
+            throw ValidationException::withMessages(['lifted' => 'Confirm this D.O. on the Dashboard before marking its work complete.']);
+        }
+
+        DB::transaction(function () use ($entry, $posting): void {
+            if (! $entry->lifted) {
+                $entry->update(['lifted' => true]);
+            }
+            $posting->sync($entry->fresh());
+        });
+    }
+
+    public function toggleDayBookPosted(BusinessEntry $entry, JournalPostingService $posting): RedirectResponse
+    {
+        $isPosted = ! $entry->posted;
+        $this->setPosted($entry, $isPosted, $posting);
 
         if ($this->isSaleDispatch($entry)) {
             return redirect()->back()->with('success', $isPosted
@@ -164,16 +246,7 @@ class AccountsReportController extends Controller
     public function completeDayBookEntry(BusinessEntry $entry, JournalPostingService $posting): RedirectResponse
     {
         abort_unless($this->isSaleDispatch($entry), 404);
-        if (! $entry->confirmed_at) {
-            return redirect()->back()->withErrors(['lifted' => 'Confirm this D.O. on the Dashboard before marking its work complete.']);
-        }
-
-        DB::transaction(function () use ($entry, $posting): void {
-            if (! $entry->lifted) {
-                $entry->update(['lifted' => true]);
-            }
-            $posting->sync($entry->fresh());
-        });
+        $this->completeWork($entry, $posting);
 
         return redirect()->back()->with('success', 'D.O. work marked complete; the stock dispatch and brokerage reports can now include it.');
     }
@@ -246,27 +319,32 @@ class AccountsReportController extends Controller
             ->when($to, fn ($q) => $q->whereDate('entry_date', '<=', $to->toDateString()));
         $entries = $report === 'day-book' ? collect() : (clone $entriesQuery)->latest('entry_date')->latest()->get();
         if ($report === 'day-book') {
-            $from ??= now()->startOfDay();
-            $to ??= now()->endOfDay();
             $transaction = (string) $request->query('transaction', '*');
             $voucherFrom = max(0, (int) $request->query('voucher_from', 1));
             $voucherTo = max($voucherFrom, (int) $request->query('voucher_to', 99999));
             $posted = in_array($request->query('posted'), ['yes', 'no'], true) ? $request->query('posted') : 'no';
-            $transactionOptions = [
-                'cash-payment' => 'Cash Payment', 'cash-receipt' => 'Cash Receipt', 'cash-detail' => 'Cash Detail',
-                'purchase-contract' => 'Purchase Contract', 'purchase-voucher' => 'Purchase Voucher',
-                'sale-contract' => 'Sale Contract', 'sale-voucher' => 'Sale Voucher', 'delivery-order' => 'Delivery Order',
-                'capital-tracking' => 'Capital Tracking', 'home-expenses' => 'Home Expenses', 'journal-voucher' => 'Journal Voucher',
-            ];
-            $dayEntries = BusinessEntry::with(['party', 'broker'])
-                ->whereDate('entry_date', '>=', $from->toDateString())
-                ->whereDate('entry_date', '<=', $to->toDateString())
+            $transactionOptions = self::DAY_BOOK_PAGES;
+            $matching = BusinessEntry::query()
                 ->whereIn('page', [...array_keys($transactionOptions), 'drawings'])
                 ->when($transaction !== '*', fn ($q) => $transaction === 'home-expenses'
                     ? $q->whereIn('page', ['home-expenses', 'drawings'])
                     : $q->where('page', $transaction))
-                ->where('posted', $posted === 'yes')->orderBy('entry_date')->orderBy('id')->get()
-                ->filter(function ($entry) use ($voucherFrom, $voucherTo) {
+                ->where('posted', $posted === 'yes');
+            // Without chosen dates, cover every waiting entry so nothing old is missed.
+            $waitingDates = $posted === 'no' ? (clone $matching)->toBase()->selectRaw('MIN(entry_date) as first, MAX(entry_date) as last')->first() : null;
+            $firstWaiting = Carbon::parse($waitingDates?->first ?? now())->min(now())->startOfDay();
+            $lastWaiting = Carbon::parse($waitingDates?->last ?? now())->max(now())->endOfDay();
+            $from ??= $firstWaiting;
+            $to ??= $lastWaiting;
+            $usesVoucherRange = $voucherFrom > 1 || $voucherTo < 99999;
+            $dayEntries = (clone $matching)->with(['party', 'broker'])
+                ->whereDate('entry_date', '>=', $from->toDateString())
+                ->whereDate('entry_date', '<=', $to->toDateString())
+                ->orderBy('entry_date')->orderBy('id')->get()
+                ->filter(function ($entry) use ($voucherFrom, $voucherTo, $usesVoucherRange) {
+                    if (! $usesVoucherRange) {
+                        return true;
+                    }
                     $identifier = (string) ($entry->voucher_number ?: $entry->delivery_order_number ?: $entry->reference ?: '');
                     if (! preg_match('/(\\d+)\\s*$/', $identifier, $match)) {
                         return true;
@@ -276,7 +354,9 @@ class AccountsReportController extends Controller
                     return $number >= $voucherFrom && $number <= $voucherTo;
                 })->values();
 
-            return view('reports.day-book', ['title' => self::REPORTS[$report], 'from' => $from, 'to' => $to, 'transaction' => $transaction, 'transactionOptions' => $transactionOptions, 'voucherFrom' => $voucherFrom, 'voucherTo' => $voucherTo, 'posted' => $posted, 'dayEntries' => $dayEntries, 'preview' => $request->boolean('preview'), 'overridePinConfigured' => filled(config('app.sale_do_override_pin'))]);
+            $waitingOutside = $posted === 'no' ? (clone $matching)->count() - $dayEntries->count() : 0;
+
+            return view('reports.day-book', ['waitingOutside' => $waitingOutside, 'firstWaiting' => $firstWaiting, 'lastWaiting' => $lastWaiting, 'title' => self::REPORTS[$report], 'from' => $from, 'to' => $to, 'transaction' => $transaction, 'transactionOptions' => $transactionOptions, 'voucherFrom' => $voucherFrom, 'voucherTo' => $voucherTo, 'posted' => $posted, 'dayEntries' => $dayEntries, 'preview' => $request->boolean('preview'), 'overridePinConfigured' => filled(config('app.sale_do_override_pin'))]);
         }
         if (in_array($report, ['stock-report', 'not-lifted-dos-setup', 'stock-not-lifted'], true)) {
             $upTo = $to ?? $request->date('up_to') ?? now();
@@ -763,7 +843,7 @@ class AccountsReportController extends Controller
 
                 continue;
             }
-            if ($cashOnly && ! in_array($line->source_page, ['cash-detail', 'cash-payment', 'cash-receipt'], true)) {
+            if ($cashOnly && ! in_array($line->source_page, ['cash-detail', 'cash-payment', 'cash-receipt', 'business-expenses'], true)) {
                 continue;
             }
 

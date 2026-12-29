@@ -143,7 +143,7 @@ class GlobalEntryPageActionsTest extends TestCase
 
     public function test_cash_and_journal_vouchers_offer_f7_f8_and_drop_unused_fields(): void
     {
-        foreach (['cash-payment', 'cash-receipt', 'journal-voucher', 'cash-detail', 'capital-tracking', 'home-expenses'] as $page) {
+        foreach (['cash-payment', 'cash-receipt', 'journal-voucher', 'cash-detail', 'capital-tracking', 'business-expenses', 'home-expenses'] as $page) {
             $this->get(route('business.page', $page))
                 ->assertOk()
                 ->assertSee('window.entryHistoryEnabled=true', false)
@@ -229,7 +229,7 @@ class GlobalEntryPageActionsTest extends TestCase
     public function test_every_saved_list_can_be_searched_by_name_and_date_without_reloading(): void
     {
         $supplier = Party::create(['type' => 'Supplier', 'name' => 'Filter Supplier']);
-        foreach (['cash-payment', 'cash-receipt', 'purchase-voucher', 'purchase-contract', 'sale-contract', 'sale-voucher', 'journal-voucher', 'cash-detail', 'capital-tracking', 'home-expenses'] as $page) {
+        foreach (['cash-payment', 'cash-receipt', 'purchase-voucher', 'purchase-contract', 'sale-contract', 'sale-voucher', 'journal-voucher', 'cash-detail', 'capital-tracking', 'business-expenses', 'home-expenses'] as $page) {
             BusinessEntry::create([
                 'page' => $page, 'entry_date' => '2026-03-15', 'voucher_number' => 'F-'.$page, 'reference' => 'F-'.$page,
                 'party_id' => $supplier->id, 'description' => 'Filter row', 'quantity' => 2, 'amount' => 450,

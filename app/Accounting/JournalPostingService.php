@@ -80,6 +80,12 @@ class JournalPostingService
                 $amount,
                 $entry->description,
             ),
+            'business-expenses' => $this->pair(
+                $this->role('operating_expenses'),
+                $this->role('cash_in_hand'),
+                $amount,
+                $entry->description,
+            ),
             'drawings', 'home-expenses' => $this->pair(
                 $this->role('home_expenses'),
                 $this->role('cash_in_hand'),

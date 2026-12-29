@@ -150,7 +150,7 @@
 
   // Print, Download PDF and Export CSV all use the same data: the page's title, period, totals and tables, never the web page itself.
   const cleanText=value=>String(value??'').replace(/\s+/g,' ').trim();
-  const droppedColumn=/^(actions?|delete|update|edit|confirm|print)$/i;
+  const droppedColumn=/^(actions?|select|delete|update|edit|confirm|print)$/i;
   const isMoney=/^-?(?:Rs\s*)?-?[\d,]*\d(?:\.\d+)?(?:\s*(?:Dr|Cr))?$/i;
 
   /** The text of a cell as it is saved (not in the capitals of the screen style), without buttons, forms and hidden parts. */

@@ -20,6 +20,7 @@ Route::get('/accounts/yarn-skus', [YarnQualityController::class, 'index'])->name
 Route::post('/accounts/yarn-skus', [YarnQualityController::class, 'store'])->name('yarn-qualities.store');
 Route::put('/accounts/yarn-skus/{yarnQuality}', [YarnQualityController::class, 'update'])->name('yarn-qualities.update');
 Route::get('/reports/accounts/{report}', [AccountsReportController::class, 'show'])->where('report', '[a-z0-9-]+')->name('accounts.report');
+Route::post('/reports/day-book/selected', [AccountsReportController::class, 'updateSelectedDayBookEntries'])->name('reports.day-book.selected');
 Route::post('/reports/day-book/{entry}/toggle-posted', [AccountsReportController::class, 'toggleDayBookPosted'])->name('reports.day-book.toggle-posted');
 Route::post('/reports/day-book/{entry}/confirm', [AccountsReportController::class, 'confirmDayBookEntry'])->middleware('throttle:5,1')->name('reports.day-book.confirm');
 Route::post('/reports/day-book/{entry}/complete', [AccountsReportController::class, 'completeDayBookEntry'])->name('reports.day-book.complete');
