@@ -144,6 +144,26 @@ class ChartAccountService
         return $availableCodes;
     }
 
+    /**
+     * The headers a contact can be opened under (Suppliers, Brokers, Buyers and Brokery Khata), each
+     * with its next free code in "next_code".
+     *
+     * @return Collection<int, ChartAccount>
+     */
+    public function partyHeaders(): Collection
+    {
+        $usedCodes = $this->blocks()->usedCodes();
+
+        return ChartAccount::query()
+            ->whereIn('party_type', [...ChartAccount::SELECTABLE_PARTY_TYPES, ChartAccount::BROKERAGE_LEDGER])
+            ->where('is_active', true)
+            ->orderByCode()
+            ->get()
+            ->filter(fn (ChartAccount $header): bool => $this->blocks()->rangesOf($header) !== [])
+            ->each(fn (ChartAccount $header) => $header->setAttribute('next_code', $this->blocks()->peekNextCode($header, $usedCodes)))
+            ->values();
+    }
+
     public function partyTypeForCode(string $code): ?string
     {
         if (! preg_match('/^[1-9][0-9]{3,4}$/', $code)) {

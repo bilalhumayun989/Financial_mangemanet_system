@@ -123,6 +123,44 @@ class PartyControllerTest extends TestCase
             ->assertSee('<option value="6002" data-party-type="Supplier"', false);
     }
 
+    public function test_the_chosen_header_decides_the_party_type_and_gives_the_next_free_code(): void
+    {
+        $header = fn (string $type): ChartAccount => ChartAccount::query()->where('party_type', $type)->sole();
+        $this->get(route('parties.index'))->assertOk()
+            ->assertSee('6000 · Suppliers · Supplier')
+            ->assertSee('5000 · Brokers · Broker')
+            ->assertSee('data-next-code="6001"', false);
+
+        foreach (['Supplier' => ['6001', '6002'], 'Broker' => ['5001', '5002'], 'Buyer' => ['17001', '17002']] as $type => $codes) {
+            foreach ($codes as $code) {
+                $this->post(route('parties.store'), ['name' => "{$type} {$code}", 'account_header' => $header($type)->id])->assertSessionHasNoErrors();
+                $party = Party::query()->where('name', "{$type} {$code}")->sole();
+                $this->assertSame([$type, $code, $header($type)->id], [$party->type, $party->account_code, $party->chartAccount->parent_id]);
+            }
+        }
+    }
+
+    public function test_the_brokery_khata_header_opens_a_brokerage_account_without_typing_b_dot(): void
+    {
+        $khata = ChartAccount::query()->where('party_type', ChartAccount::BROKERAGE_LEDGER)->sole();
+
+        $this->post(route('parties.store'), ['name' => 'Ali', 'phone' => '0300', 'account_header' => $khata->id])->assertSessionHasNoErrors();
+
+        $brokerage = Party::query()->where('name', 'B.Ali')->sole();
+        $this->assertSame(['Broker', '20001', '0300', $khata->id], [$brokerage->type, $brokerage->account_code, $brokerage->phone, $brokerage->chartAccount->parent_id]);
+        $this->assertDatabaseCount('parties', 1);
+    }
+
+    public function test_a_code_of_another_header_or_an_unknown_header_is_refused(): void
+    {
+        $suppliers = ChartAccount::query()->where('party_type', 'Supplier')->sole();
+        $capital = ChartAccount::query()->where('code', '1000')->sole();
+
+        $this->post(route('parties.store'), ['name' => 'Wrong Code', 'account_header' => $suppliers->id, 'account_code' => '5001'])->assertSessionHasErrors('account_code');
+        $this->post(route('parties.store'), ['name' => 'Wrong Header', 'account_header' => $capital->id])->assertSessionHasErrors('account_header');
+        $this->assertDatabaseCount('parties', 0);
+    }
+
     public function test_contact_creation_rejects_an_account_code_that_is_already_used(): void
     {
         $existingParty = Party::create(['type' => 'Buyer', 'name' => 'Existing Buyer']);

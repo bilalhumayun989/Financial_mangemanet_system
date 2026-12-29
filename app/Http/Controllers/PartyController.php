@@ -34,12 +34,24 @@ class PartyController extends Controller
 
         $availablePartyCodes = $accounts->availablePartyCodes();
 
-        return view('parties.index', compact('parties', 'typeFilter', 'availablePartyCodes'));
+        $accountHeaders = $accounts->partyHeaders();
+
+        return view('parties.index', compact('parties', 'typeFilter', 'availablePartyCodes', 'accountHeaders'));
     }
 
     public function store(Request $request, ChartAccountService $accounts): RedirectResponse
     {
+        $header = $request->filled('account_header')
+            ? $accounts->partyHeaders()->firstWhere('id', (int) $request->input('account_header'))
+            : null;
+        if ($request->filled('account_header') && ! $header) {
+            throw ValidationException::withMessages(['account_header' => 'Choose a header from the list.']);
+        }
+
         $mainPartyName = $this->brokerageShortcutName($request->input('name'));
+        if ($mainPartyName === null && $header?->party_type === ChartAccount::BROKERAGE_LEDGER) {
+            $mainPartyName = trim($request->validate(['name' => ['required', 'string', 'max:148']])['name']);
+        }
         if ($mainPartyName !== null) {
             $brokerage = $this->openBrokerageAccount($mainPartyName, $accounts, $request->validate($this->contactRules()));
 
@@ -48,9 +60,17 @@ class PartyController extends Controller
                 ->with('selected_party', $brokerage->main_party_id ?? $brokerage->id);
         }
 
+        if ($header && ! $request->filled('account_code')) {
+            $request->merge(['account_code' => $header->next_code]);
+        }
         $data = $this->validated($request, true);
         $accountCode = $data['account_code'];
         $type = $accounts->partyTypeForCode($accountCode);
+        if ($header && $type && $type !== $header->party_type) {
+            throw ValidationException::withMessages([
+                'account_code' => "Code {$accountCode} does not belong to {$header->code} · {$header->name}. Choose a code of that header.",
+            ]);
+        }
         if (! $type) {
             throw ValidationException::withMessages([
                 'account_code' => 'Choose an available code from a configured active party range.',

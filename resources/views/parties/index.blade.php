@@ -143,6 +143,16 @@
                 @error('name')<span class="pt-err">{{ $message }}</span>@enderror
               </div>
               <div class="pt-field">
+                <label for="account_header">Under header <span style="color:#dc2626">*</span></label>
+                <select class="pt-input" id="account_header" name="account_header" required>
+                  <option value="">Type a header code or name</option>
+                  @foreach($accountHeaders as $header)
+                    <option value="{{ $header->id }}" data-party-type="{{ $header->party_type }}" data-next-code="{{ $header->next_code }}" @selected(old('account_header') !== null ? (int) old('account_header') === $header->id : $header->party_type === $typeFilter)>{{ $header->code }} · {{ $header->name }} · {{ $header->party_type === 'Brokerage' ? 'Brokerage account' : $header->party_type }}</option>
+                  @endforeach
+                </select>
+                @error('account_header')<span class="pt-err">{{ $message }}</span>@enderror
+              </div>
+              <div class="pt-field">
                 <label for="account_code">A/C Code</label>
                 <select class="pt-input" id="account_code" name="account_code" required>
                   <option value="">Select an available code</option>
@@ -239,19 +249,45 @@
 
 <script>
 const form=document.getElementById('party-form'),methodField=document.getElementById('method-field'),partyId=document.getElementById('party-id'),partyType=document.getElementById('party-type'),accountCode=document.getElementById('account_code'),brokerField=document.getElementById('broker-field'),brokerCheckbox=document.getElementById('set_as_broker'),saveButton=document.getElementById('save-button'),deleteButton=document.getElementById('delete-button'),deleteForm=document.getElementById('delete-form');
-const fields=['name','account_code','phone','city','address','opening_balance','credit_limit','notes'].map(id=>document.getElementById(id));
+const accountHeader=document.getElementById('account_header');
+const fields=['name','account_header','account_code','phone','city','address','opening_balance','credit_limit','notes'].map(id=>document.getElementById(id));
+let headerBeforeShortcut=null; // The header that was chosen before "b." was typed.
 let selectedParty=null,focusedField=null,suppressEscape=false;
 
-function syncPartyType(){const type=accountCode.selectedOptions[0]?.dataset.partyType||'';partyType.value=type;brokerField.hidden=!type||type==='Broker';if(type==='Broker')brokerCheckbox.checked=false}
-function clearParty(){selectedParty=null;form.action='{{ route('parties.store') }}';methodField.value='POST';partyId.value='';saveButton.textContent='Save Party';deleteButton.hidden=true;[...accountCode.options].filter(option=>option.dataset.existingCode).forEach(option=>option.remove());accountCode.disabled=false;fields.forEach(f=>f.value='');partyType.value='';brokerField.hidden=true;brokerCheckbox.checked=false;document.querySelectorAll('.pt-party').forEach(b=>b.classList.remove('selected'));fields[0].focus()}
-accountCode.addEventListener('change',syncPartyType);
+const defaultHeader=[...accountHeader.options].find(option=>option.dataset.partyType===@json($typeFilter))?.value||'';
+const headerType=()=>accountHeader.selectedOptions[0]?.dataset.partyType||'';
+const headerOfType=type=>[...accountHeader.options].find(option=>type&&option.dataset.partyType===type)?.value||'';
+function syncPartyType(){const type=headerType();partyType.value=type==='Brokerage'?'Broker':type;brokerField.hidden=!type||partyType.value==='Broker';if(partyType.value==='Broker')brokerCheckbox.checked=false}
+// The header decides what kind of party is opened, and gives its next free code. Only that header's codes stay in the code list.
+function syncHeader(){
+  if(selectedParty)return;
+  const type=headerType(),brokerage=type==='Brokerage';
+  [...accountCode.options].forEach(option=>{option.hidden=Boolean(type&&option.value&&option.dataset.partyType!==type&&!option.dataset.automatic)});
+  accountCode.querySelector('[data-automatic]')?.remove();
+  if(brokerage){
+    const option=new Option(`${accountHeader.selectedOptions[0].dataset.nextCode} (automatic)`,'automatic');
+    option.dataset.automatic='true';option.dataset.partyType=type;accountCode.add(option);accountCode.value='automatic';
+  }else if(type&&accountCode.selectedOptions[0]?.dataset.partyType!==type)accountCode.value=[...accountCode.options].find(option=>option.dataset.partyType===type)?.value||'';
+  else if(!type)accountCode.value='';
+  accountCode.disabled=brokerage;accountCode.required=!brokerage;
+  syncPartyType();
+}
+// Typing a code directly picks its header.
+function syncCode(){const type=accountCode.selectedOptions[0]?.dataset.partyType;if(type)accountHeader.value=headerOfType(type);syncHeader()}
+function showPartyHeader(p){const parent=String(p.chart_account?.parent_id??'');accountHeader.value=[...accountHeader.options].some(option=>option.value===parent)?parent:headerOfType(p.type);accountHeader.disabled=true}
+function clearParty(){selectedParty=null;form.action='{{ route('parties.store') }}';methodField.value='POST';partyId.value='';saveButton.textContent='Save Party';deleteButton.hidden=true;[...accountCode.options].filter(option=>option.dataset.existingCode).forEach(option=>option.remove());accountHeader.disabled=false;fields.forEach(f=>f.value='');brokerCheckbox.checked=false;accountHeader.value=defaultHeader;headerBeforeShortcut=null;syncHeader();document.querySelectorAll('.pt-party').forEach(b=>b.classList.remove('selected'));fields[0].focus()}
+accountCode.addEventListener('change',syncCode);
+accountHeader.addEventListener('change',()=>{headerBeforeShortcut=null;syncBrokerageShortcut()});
 const nameInput=document.getElementById('name'),brokerageHint=document.getElementById('brokerage-hint');
 const brokerageHintText=brokerageHint.innerHTML;
 function syncBrokerageShortcut(){
   const match=!selectedParty&&/^\s*b\.\s*(\S.*)$/i.exec(nameInput.value);
-  accountCode.required=!match;
-  accountCode.disabled=Boolean(match)||Boolean(selectedParty);
-  if(match){brokerageHint.textContent=`Saving opens the brokerage account B.${match[1].trim()} — its code is assigned automatically from Brokery Khata.`;brokerageHint.style.color='#0f766e'}
+  if(match&&headerType()!=='Brokerage'){headerBeforeShortcut=accountHeader.value;accountHeader.value=headerOfType('Brokerage')}
+  else if(!match&&headerBeforeShortcut!==null){accountHeader.value=headerBeforeShortcut;headerBeforeShortcut=null}
+  syncHeader();
+  if(selectedParty)accountCode.disabled=true;
+  const brokerageOf=match?match[1].trim():!selectedParty&&headerType()==='Brokerage'?nameInput.value.trim():'';
+  if(brokerageOf){brokerageHint.textContent=`Saving opens the brokerage account B.${brokerageOf} — its code is assigned automatically from Brokery Khata.`;brokerageHint.style.color='#0f766e'}
   else{brokerageHint.innerHTML=brokerageHintText;brokerageHint.style.color='#64748b'}
 }
 nameInput.addEventListener('input',syncBrokerageShortcut);
@@ -269,7 +305,7 @@ document.querySelectorAll('.pt-party').forEach(button=>button.addEventListener('
   saveButton.textContent='Update Party';deleteButton.hidden=false;
   addAssignedCode(p);
   for(const f of fields)f.value=['opening_balance','credit_limit'].includes(f.id)&&Number(p[f.id]||0)===0?'':(p[f.id]??'');
-  accountCode.value=p.account_code||'';accountCode.disabled=true;partyType.value=p.type;brokerField.hidden=p.type==='Broker';brokerCheckbox.checked=Boolean(p.broker_account);
+  accountCode.value=p.account_code||'';accountCode.disabled=true;showPartyHeader(p);partyType.value=p.type;brokerField.hidden=p.type==='Broker';brokerCheckbox.checked=Boolean(p.broker_account);
   fields[0].focus();
 }));
 
@@ -281,6 +317,7 @@ window.entryPage={
     selectedParty=party??null;
     document.querySelectorAll('.pt-party').forEach(b=>b.classList.toggle('selected',!!party&&JSON.parse(b.dataset.party).id===party.id));
     brokerField.hidden=!partyType.value||partyType.value==='Broker';
+    accountHeader.disabled=Boolean(party);headerBeforeShortcut=null;
     if(!party)syncBrokerageShortcut();
   },
 };
@@ -292,12 +329,12 @@ document.querySelectorAll('.pt-type-tab').forEach(button=>button.addEventListene
 }));
 deleteButton.addEventListener('click',()=>{if(selectedParty&&confirm(`Delete ${selectedParty.name}?`)){deleteForm.action=`{{ url('/parties') }}/${selectedParty.id}`;deleteForm.requestSubmit()}});
 
-fields.forEach((field,index)=>field.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();if(index<fields.length-1)fields[index+1].focus();else form.requestSubmit()}}));
+fields.forEach((field,index)=>field.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();const next=fields.slice(index+1).find(item=>!item.disabled);if(next)next.focus();else form.requestSubmit()}}));
 document.addEventListener('focusin',e=>{const el=e.target;if(el.matches('input:not([type=hidden]),textarea,select'))focusedField=el});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(suppressEscape){suppressEscape=false;return}if(focusedField&&document.activeElement===focusedField){e.preventDefault();focusedField.blur();suppressEscape=true;setTimeout(()=>suppressEscape=false,900);return}e.preventDefault();if(form.dataset.dirty==='true'&&!confirm('Discard unsaved changes?'))return;location.href='{{ route('dashboard') }}'});
 form.addEventListener('input',()=>form.dataset.dirty='true');form.addEventListener('change',()=>form.dataset.dirty='true');
 document.getElementById('party-search').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.target.blur();suppressEscape=true;setTimeout(()=>suppressEscape=false,900)}});
-if(accountCode.value)syncPartyType();
+if(accountCode.value)syncCode();else syncBrokerageShortcut();
 const selectedId={{ (int) session('selected_party', 0) }};
 if(selectedId){const sel=[...document.querySelectorAll('.pt-party')].find(b=>JSON.parse(b.dataset.party).id===selectedId);if(sel){sel.click();try{localStorage.setItem('fm-party-updated',JSON.stringify({...JSON.parse(sel.dataset.party),sentAt:Date.now()}))}catch{}}form.dataset.dirty='false'}else fields[0].focus();
 </script>

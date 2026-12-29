@@ -325,9 +325,18 @@ Opens at `/`. Choose **Today / This month / This year** to change the cards' per
 
 ## 7. Parties (Add Party)
 
-One place for **Buyers, Suppliers and Brokers**. The account code you pick decides the type (each type has its own code range in the Chart of Accounts).
+One place for **Buyers, Suppliers and Brokers**. Pick the **header** the account goes under and the system does the rest: it sets the type and fills the header's next free code.
 
-**Fields**: Name\*, A/C Code\* (only free codes are offered), Phone, City, Address, Opening Balance, Credit Limit (0 = no limit), Set as Broker, Notes.
+| Under header (type its code or name) | What is opened |
+|---|---|
+| **5000 Brokers** | A Broker, next code from 5001 |
+| **6000 Suppliers** | A Supplier, next code from 6001 |
+| **17000 Other Receivable** (type `buyer` too) | A Buyer, next code from 17001 |
+| **20000 Brokery Khata** | The brokerage account **B.&lt;name&gt;**, code given automatically from 20001 |
+
+You can also pick another free code of that header. Typing a code directly in **A/C Code** when no header is chosen picks its header for you. On the Supplier, Broker or Buyer tab the header is already chosen. The header and code of a saved party cannot be changed.
+
+**Fields**: Name\*, Under header\*, A/C Code\* (only free codes of that header are offered), Phone, City, Address, Opening Balance, Credit Limit (0 = no limit), Set as Broker, Notes.
 
 | Button / link | What it does |
 |---|---|
