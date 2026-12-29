@@ -24,6 +24,8 @@ class BusinessPageController extends Controller
      * Trade pages where bags are required (at least 1) and the rate has at most two decimals.
      * Bags are whole numbers on every page.
      */
+    private const CONTRACT_PAGES = ['purchase-contract', 'sale-contract'];
+
     private const WHOLE_BAG_PAGES = ['purchase-contract', 'sale-contract', 'sale-voucher', 'delivery-order', 'purchase-voucher'];
 
     public function show(Request $request, string $page, ChartAccountService $accounts): View|RedirectResponse
@@ -302,7 +304,8 @@ class BusinessPageController extends Controller
             'entry_date' => ['required', 'date'], 'reference' => $referenceRules,
             'party_id' => [$partyRequired ? 'required' : 'nullable', Rule::exists('parties', 'id')],
             'broker_id' => ['nullable', Rule::exists('parties', 'id')], 'entry_type' => ['nullable', 'string', 'max:60'],
-            'description' => [in_array($page, ['sale-voucher', 'purchase-voucher'], true) ? 'nullable' : 'required', 'string', 'max:200'], 'yarn_type' => ['nullable', 'string', 'max:100'],
+            'description' => [in_array($page, ['sale-voucher', 'purchase-voucher', ...self::CONTRACT_PAGES], true) ? 'nullable' : 'required', 'string', 'max:200'],
+            'yarn_type' => [in_array($page, self::CONTRACT_PAGES, true) ? 'required' : 'nullable', 'string', 'max:100'],
             'quantity' => $isTradePage
                 ? ['required', 'integer', 'min:1']
                 : [in_array($effect, ['goods_in', 'goods_out', 'bags_in', 'bags_out'], true) ? 'required' : 'nullable', 'integer', 'min:0'],
@@ -441,6 +444,9 @@ class BusinessPageController extends Controller
 
     private function prepareVoucher(array $data, string $page): array
     {
+        if (in_array($page, self::CONTRACT_PAGES, true)) {
+            $data['description'] = (string) ($data['description'] ?? '');
+        }
         if ($page === 'purchase-contract') {
             $data['entry_type'] = 'Contract';
             $data['amount'] = round((float) ($data['quantity'] ?? 0) * (float) ($data['unit_price'] ?? 0), 2);

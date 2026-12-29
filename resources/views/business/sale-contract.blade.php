@@ -107,9 +107,9 @@
 
     <div class="sc-body">
       <div class="sc-line-fields">
-        <div class="sc-field"><label>Yarn SKU</label><input class="contract-focus" id="quality_code" name="quality_code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" data-yarn-quality-sku value="{{ old('quality_code') }}"></div>
-        <div class="sc-field"><label>Description / Yarn Quality</label><input class="contract-focus" id="yarn_type" name="yarn_type" maxlength="100" data-yarn-quality-name value="{{ old('yarn_type') }}" placeholder="Yarn type / count"></div>
-        <div class="sc-field"><label>Qty Narration *</label><input class="contract-focus" id="description" name="description" maxlength="200" required value="{{ old('description') }}" placeholder="Contracted yarn details"></div>
+        <div class="sc-field"><label>Yarn SKU *</label><input class="contract-focus" id="quality_code" name="quality_code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" data-yarn-quality-sku required value="{{ old('quality_code') }}"></div>
+        <div class="sc-field"><label>Description / Yarn Quality *</label><input class="contract-focus" id="yarn_type" name="yarn_type" maxlength="100" data-yarn-quality-name required value="{{ old('yarn_type') }}" placeholder="Yarn type / count"></div>
+        <div class="sc-field"><label>Qty Narration</label><input class="contract-focus" id="description" name="description" maxlength="200" value="{{ old('description') }}" placeholder="Optional"></div>
         <div class="sc-field"><label>Qty (bags) *</label><input class="contract-focus contract-calc" id="quantity" name="quantity" type="number" min="1" step="1" inputmode="numeric" data-whole-number required value="{{ old('quantity') }}"></div>
         <div class="sc-field"><label>Ex-Rate *</label><input class="contract-focus contract-calc" id="unit_price" name="unit_price" type="number" min="0" step="0.01" inputmode="decimal" data-money required value="{{ old('unit_price') }}"></div>
         <div class="sc-field"><label>Tax %</label><input class="contract-focus contract-calc" id="tax_percent" name="tax_percent" type="number" min="0" max="100" step="0.01" inputmode="decimal" data-money value="{{ old('tax_percent') }}" placeholder="Optional"></div>

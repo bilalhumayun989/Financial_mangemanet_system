@@ -240,6 +240,7 @@ class VoucherNumberGenerationTest extends TestCase
             'party_id' => $buyer->id,
             'broker_id' => $broker->id,
             'description' => 'Cotton sale agreement',
+            'yarn_type' => 'Cotton 30s',
             'quantity' => 12,
             'unit_price' => 150,
         ];
@@ -1030,6 +1031,32 @@ class VoucherNumberGenerationTest extends TestCase
             'description' => 'Polyester 40s',
             'amount' => 150,
         ]);
+    }
+
+    public function test_contracts_need_a_yarn_quality_but_no_description(): void
+    {
+        $party = Party::create(['type' => 'Supplier', 'name' => 'Optional Description Party']);
+        $data = ['entry_date' => '2026-12-18', 'party_id' => $party->id, 'quantity' => 5, 'unit_price' => 100];
+
+        foreach (['purchase-contract', 'sale-contract'] as $page) {
+            $html = $this->get(route('business.page', $page))->assertOk()->getContent();
+            $this->assertMatchesRegularExpression('/<input[^>]*id="yarn_type"[^>]* required /', $html);
+            $this->assertMatchesRegularExpression('/<input[^>]*id="quality_code"[^>]* required /', $html);
+            $this->assertDoesNotMatchRegularExpression('/<input[^>]*id="description"[^>]* required /', $html);
+
+            $this->post(route('business.store', $page), $data)
+                ->assertSessionHasErrors('yarn_type')
+                ->assertSessionDoesntHaveErrors('description');
+            $this->assertDatabaseMissing('business_entries', ['page' => $page]);
+
+            $this->post(route('business.store', $page), [...$data, 'description' => '', 'yarn_type' => 'Cotton 30s'])->assertSessionHasNoErrors();
+            $contract = BusinessEntry::query()->where('page', $page)->sole();
+            $this->assertSame(['', 'Cotton 30s', '1000'], [$contract->description, $contract->yarn_type, $contract->quality_code]);
+
+            $this->put(route('business.update', ['page' => $page, 'entry' => $contract]), [...$data, 'yarn_type' => 'Cotton 30s', 'quality_code' => '1000', 'quantity' => 6])->assertSessionHasNoErrors();
+            $this->assertSame('6.000', $contract->fresh()->quantity);
+            $this->get(route('business.page', $page))->assertOk()->assertSee('Cotton 30s');
+        }
     }
 
     public function test_trade_pages_accept_whole_bags_and_two_decimal_money_only(): void

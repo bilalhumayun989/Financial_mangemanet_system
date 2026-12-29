@@ -19,6 +19,8 @@
   const byName=new Map(qualities.map(quality=>[nameKey(quality.name),quality]));
   const bySku=new Map(qualities.map(quality=>[skuKey(quality.sku),quality]));
   const limit=8;
+  // The first free SKU from 1000 up, the same one the server gives a new quality.
+  const nextSku=()=>{for(let sku=1000;sku<=9999;sku++)if(!bySku.has(String(sku)))return String(sku);return ''};
 
   const highlightText=(text,query)=>{
     const fragment=document.createDocumentFragment();
@@ -42,6 +44,7 @@
     document.body.append(menu);
 
     let linkedSku='';
+    let automaticSku='';
     let activeInput=null;
     let matches=[];
     let highlight=-1;
@@ -67,6 +70,11 @@
       }
       if(linkedSku&&skuKey(skuInput.value)===linkedSku){skuInput.value='';notify(skuInput)}
       linkedSku='';
+      // Where the SKU is required, a new quality gets its SKU while its name is typed.
+      if(!skuInput.required)return;
+      const isNew=clean(nameInput.value)!=='';
+      if(isNew&&!clean(skuInput.value)){automaticSku=nextSku();skuInput.value=automaticSku;notify(skuInput)}
+      else if(!isNew&&automaticSku&&skuInput.value===automaticSku){skuInput.value='';automaticSku='';notify(skuInput)}
     };
     const syncFromSku=()=>{
       const quality=bySku.get(skuKey(skuInput.value));
