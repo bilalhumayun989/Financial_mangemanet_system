@@ -247,7 +247,7 @@
       <x-yarn-quality-lookup :qualities="$yarnQualities" />
       <x-entry-history :entries="$entries" />
       <x-brokerage-shortcut :brokers="$brokers" />
-      <x-party-quick-add :fields="[['input'=>'supplier-search','hidden'=>'party_id','type'=>'Supplier'],['input'=>'broker-search','hidden'=>'broker_id','type'=>'Broker']]" :codes="$availablePartyCodes" :parties="$suppliers" />
+      <x-party-quick-add :fields="[['input'=>'supplier-search','hidden'=>'party_id','type'=>'Supplier'],['input'=>'broker-search','hidden'=>'broker_id','type'=>'Broker']]" :codes="$newAccountCodes" :parties="$suppliers" />
       <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
       <p class="bp-hint">Enter moves to the next field. Enter on the last field saves. Esc leaves the field, then returns to the dashboard.</p>
     </div>

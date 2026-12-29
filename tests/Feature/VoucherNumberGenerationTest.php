@@ -74,20 +74,8 @@ class VoucherNumberGenerationTest extends TestCase
         $response->assertSee('id="cash-party-search"', false);
         $response->assertSee('aria-autocomplete="list"', false);
         $response->assertSee('id="cash-party-options"', false);
-        $response->assertSee('id="cash-add-party"', false);
-        $response->assertSee('id="cash-party-dialog"', false);
-        $response->assertSee('id="cash-new-party-name"', false);
-        $response->assertSee('id="cash-new-party-account-code"', false);
-        $response->assertSee('<select id="cash-new-party-account-code" name="account_code" required>', false);
-        $response->assertSee('<option value="">Type or choose a code</option>', false);
-        $response->assertDontSee('<datalist id="cash-new-party-account-codes">', false);
-        $response->assertSee('partyCodeInput.addEventListener(\'change\',updatePartyType)', false);
+        $response->assertSee('id="pqa-dialog"', false);
         $response->assertSee('js/searchable-select.js', false);
-        $response->assertSee('data-party-type="Supplier"', false);
-        $response->assertSee('data-party-type="Broker"', false);
-        $response->assertSee('data-party-type="Buyer"', false);
-        $response->assertDontSee('<label for="cash-new-party-type">', false);
-        $response->assertSee('name="type" id="cash-new-party-type"', false);
         $response->assertDontSee('name="preferred_account_code"', false);
         $response->assertDontSee('list="cash-party-list"', false);
         $response->assertSee('name="party_id"', false);
@@ -136,13 +124,13 @@ class VoucherNumberGenerationTest extends TestCase
             ->assertSee('Eligible Selector Buyer')
             ->assertDontSee('Out Of Range Selector Buyer')
             // Every party is offered; the box's usual type comes first.
-            ->assertViewHas('buyers', fn ($buyers): bool => $buyers->pluck('name')->all() === ['Eligible Selector Buyer', 'Eligible Selector Broker', 'Eligible Selector Supplier'])
-            ->assertViewHas('invoiceParties', fn ($parties): bool => $parties->count() === 3)
+            ->assertViewHas('buyers', fn ($buyers): bool => $buyers->pluck('name')->take(3)->all() === ['Eligible Selector Buyer', 'Eligible Selector Broker', 'Eligible Selector Supplier'])
+            ->assertViewHas('invoiceParties', fn ($parties): bool => $parties->whereIn('type', ['Buyer', 'Supplier', 'Broker'])->count() === 3)
             ->assertSee('Eligible Selector Broker');
         $purchaseVoucher->assertOk()
             ->assertSee('Eligible Selector Supplier')
             ->assertSee('Eligible Selector Broker')
-            ->assertViewHas('suppliers', fn ($suppliers): bool => $suppliers->pluck('name')->all() === ['Eligible Selector Supplier', 'Eligible Selector Broker', 'Eligible Selector Buyer'])
+            ->assertViewHas('suppliers', fn ($suppliers): bool => $suppliers->pluck('name')->take(3)->all() === ['Eligible Selector Supplier', 'Eligible Selector Broker', 'Eligible Selector Buyer'])
             ->assertDontSee('Inactive Selector Supplier');
     }
 
@@ -154,7 +142,7 @@ class VoucherNumberGenerationTest extends TestCase
         $response->assertSee('id="cash-party-search"', false);
         $response->assertSee('aria-autocomplete="list"', false);
         $response->assertSee('name="party_id"', false);
-        $response->assertDontSee('id="cash-add-party"', false);
+        $response->assertSee('id="pqa-dialog"', false);
         $response->assertSee('Receipt Methods', false);
         $response->assertSee('Add Receipt Method', false);
         $response->assertDontSee('id="cash-id"', false);

@@ -2,11 +2,14 @@
 
 namespace App\Accounting;
 
+use App\Models\BusinessEntry;
 use App\Models\ChartAccount;
 use App\Models\JournalEntry;
 use App\Models\Party;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Fluent;
 use Illuminate\Validation\ValidationException;
 
 class ChartAccountService
@@ -198,6 +201,160 @@ class ChartAccountService
         return Party::query()->whereIn('id', $activeAccountPartyIds);
     }
 
+    /**
+     * Chart accounts that can be used in any party box: every active account that takes entries,
+     * except party ledgers (they are parties already) and the year-end closing accounts.
+     *
+     * @return Builder<ChartAccount>
+     */
+    public function choosableAccountQuery(): Builder
+    {
+        return ChartAccount::query()
+            ->with('parent')
+            ->where('is_active', true)
+            ->whereNull('party_id')
+            ->whereNull('party_type')
+            ->whereHas('parent', fn (Builder $parent) => $parent->whereNull('party_type'))
+            ->whereDoesntHave('children')
+            ->where(fn (Builder $role) => $role->whereNull('posting_role')
+                ->orWhereNotIn('posting_role', [...ChartAccount::SYSTEM_CONTROLLED_CLOSING_ROLES, 'partner_current_accounts']))
+            ->orderByCode();
+    }
+
+    /**
+     * The choosable accounts in the shape of a party. An account no voucher has used yet has the
+     * id "account-<id>"; accountPartyId() turns that into a party when the voucher is saved.
+     *
+     * @return Collection<int, Fluent>
+     */
+    public function accountPartyOptions(): Collection
+    {
+        return $this->choosableAccountQuery()->with('accountParty')->get()->toBase()
+            ->map(fn (ChartAccount $account): Fluent => new Fluent([
+                'id' => $account->accountParty->id ?? 'account-'.$account->id,
+                'account_code' => $account->code,
+                'name' => $account->name,
+                'type' => $account->kindLabel(),
+            ]));
+    }
+
+    /**
+     * Finds or creates the party record that stands for a chart account.
+     */
+    public function partyForAccount(int $chartAccountId, string $field = 'party_id'): Party
+    {
+        return DB::transaction(function () use ($chartAccountId, $field): Party {
+            $account = $this->choosableAccountQuery()->lockForUpdate()->find($chartAccountId);
+            if (! $account) {
+                throw ValidationException::withMessages([
+                    $field => 'That account is inactive or is a group. Choose another account from the list.',
+                ]);
+            }
+
+            $party = $account->accountParty ?? (new Party)->ledgerAccount()->associate($account);
+            $party->fill(['type' => ChartAccount::ACCOUNT_PARTY_TYPE, 'name' => $account->name, 'account_code' => $account->code])->save();
+
+            return $party;
+        });
+    }
+
+    /**
+     * Keeps the party record of a chart account in step after the account is renamed or renumbered.
+     */
+    public function syncAccountParty(ChartAccount $account): void
+    {
+        $party = $account->accountParty()->first();
+        if (! $party) {
+            return;
+        }
+
+        $party->update(['name' => $account->name, 'account_code' => $account->code]);
+        BusinessEntry::query()->where('invoice_party_id', $party->id)->update(['invoice_name' => $party->name]);
+        BusinessEntry::query()->where('sold_to_party_id', $party->id)->update(['sold_to' => $party->name]);
+    }
+
+    /**
+     * The next free codes of every chart group a new account can be opened in, by kind and group.
+     *
+     * @return array<string, list<string>>
+     */
+    public function availableAccountCodes(): array
+    {
+        $usedCodes = $this->blocks()->usedCodes();
+
+        return $this->openGroups()
+            ->mapWithKeys(fn (ChartAccount $group): array => [
+                $group->kindLabel() => array_slice($this->blocks()->freeCodes($group, $usedCodes), 0, 50),
+            ])
+            ->filter()
+            ->all();
+    }
+
+    /**
+     * Opens a new account in the chart group that owns this code. Returns null when no group does.
+     */
+    public function openAccountForCode(string $code, string $name): ?Party
+    {
+        return DB::transaction(function () use ($code, $name): ?Party {
+            $group = $this->openGroups()->first(fn (ChartAccount $group): bool => $this->blocks()->contains($group, $code));
+            if (! $group) {
+                return null;
+            }
+            if (ChartAccount::query()->where('code', $code)->lockForUpdate()->exists()) {
+                throw ValidationException::withMessages([
+                    'account_code' => 'That account code is no longer available. Choose another code.',
+                ]);
+            }
+
+            $account = ChartAccount::query()->create([
+                'code' => $code,
+                'name' => $name,
+                'category' => $group->category,
+                // A group can mix both sides (Drawings), so follow the accounts already in it.
+                'normal_balance' => $group->children()->orderByCode()->value('normal_balance') ?? $group->normal_balance,
+                'parent_id' => $group->id,
+                'is_active' => true,
+                'is_system' => false,
+                'sort_order' => (int) $code,
+            ]);
+
+            return $this->partyForAccount($account->id);
+        });
+    }
+
+    /**
+     * Stops a voucher from posting to the same account on both sides.
+     *
+     * @param  list<string>  $automaticRoles  the accounts this voucher posts to by itself
+     */
+    public function assertNotAutomaticSide(ChartAccount $account, array $automaticRoles, string $field = 'party_id'): void
+    {
+        if ($account->posting_role && in_array($account->posting_role, $automaticRoles, true)) {
+            throw ValidationException::withMessages([
+                $field => "{$account->code} · {$account->name} is already the other side of this entry. Choose a different account.",
+            ]);
+        }
+    }
+
+    /**
+     * Top-level groups that take ordinary accounts. Party groups have their own codes, and partner
+     * accounts need a profit share, so they are opened from the Chart of Accounts.
+     *
+     * @return Collection<int, ChartAccount>
+     */
+    private function openGroups(): Collection
+    {
+        return ChartAccount::query()
+            ->whereNull('parent_id')
+            ->whereNull('party_type')
+            ->whereNull('posting_role')
+            ->where('is_active', true)
+            ->whereDoesntHave('journalLines')
+            ->orderByCode()
+            ->get()
+            ->toBase();
+    }
+
     private function assertRangeConfigured(ChartAccount $parent): void
     {
         if ($this->blocks()->rangesOf($parent) === []) {
@@ -282,6 +439,13 @@ class ChartAccountService
 
     public function activePartyAccount(Party $party): ChartAccount
     {
+        if ($party->chart_account_id) {
+            return $this->choosableAccountQuery()->find($party->chart_account_id)
+                ?? throw ValidationException::withMessages([
+                    'party_id' => "The account {$party->account_code} · {$party->name} is inactive or is a group. Choose another account.",
+                ]);
+        }
+
         $account = $this->ensurePartyAccount($party)->loadCount('children');
         $parent = $account->parent;
         if (! $parent || $parent->party_type !== $this->ledgerTypeFor($party)) {

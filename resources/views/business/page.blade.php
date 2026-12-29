@@ -166,7 +166,7 @@
         <div class="bp-field"><label for="party_id">{{ $pageKey==='purchase-contract'?'Supplier':($pageKey==='delivery-order'?'Buyer':'Party') }}{{ in_array($pageKey,['purchase-contract','delivery-order'],true)?' *':'' }}</label>
           <select class="bp-select" id="party_id" name="party_id" @required(in_array($pageKey,['purchase-contract','delivery-order'],true))>
             <option value="">Choose {{ $pageKey==='purchase-contract'?'supplier':($pageKey==='delivery-order'?'buyer':'party') }}</option>
-            @foreach($pageKey==='purchase-contract'?$suppliers:($pageKey==='delivery-order'?$buyers:$parties) as $party)<option value="{{ $party->id }}" @selected(old('party_id')==$party->id)>{{ $party->name }}{{ $pageKey==='purchase-contract'?'': ' ('.$party->type.')' }}</option>@endforeach
+            @foreach($pageKey==='purchase-contract'?$suppliers:($pageKey==='delivery-order'?$buyers:$parties) as $party)<option value="{{ $party->id }}" @selected(old('party_id')==$party->id)>{{ $party->account_code ? $party->account_code.' · ' : '' }}{{ $party->name }}{{ $pageKey==='purchase-contract'?'': ' ('.$party->type.')' }}</option>@endforeach
           </select>
         </div>
         @if(in_array($pageKey,['purchase-contract','delivery-order'],true))
@@ -314,6 +314,9 @@
       </script>
     @endif
     <x-entry-history :entries="$entries" />
+    @if(in_array($pageKey,['cash-detail','capital-tracking'],true))
+      <x-party-quick-add :fields="[['input'=>'party_id','type'=>'Supplier']]" :codes="$newAccountCodes" :parties="$parties" />
+    @endif
     <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
     <p class="bp-hint">@if($pageKey==='home-expenses')Save the household expense name, amount, and optional note here.@elseif($pageKey==='journal-voucher')Enter moves to the next field; Enter on Notes saves. The amount is debited to the Debit Account and credited to the Credit Account.@else Enter moves to the next field; Enter on the last field saves. Esc leaves a field. Same reference links an order/contract/voucher movement.@endif</p>
   </div>

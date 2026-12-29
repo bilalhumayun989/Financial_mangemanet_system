@@ -17,9 +17,6 @@
 .cv-party-autocomplete{position:relative}
 .cv-party-input-row{display:flex;align-items:stretch;gap:6px}
 .cv-party-input-row input{min-width:0;flex:1}
-.cv-add-party-button{width:38px;height:38px;flex:0 0 38px;border:1px solid #00a99f;border-radius:7px;background:#effdfb;color:#087e78;font-size:23px;line-height:1;cursor:pointer}
-.cv-add-party-button:hover{background:#d9fbf5}
-.cv-add-party-button[hidden]{display:none}
 .cv-party-options{position:absolute;z-index:20;top:calc(100% + 4px);left:0;right:0;max-height:220px;overflow-y:auto;padding:5px;border:1px solid #d1d9e0;border-radius:8px;background:#fff;box-shadow:0 10px 28px rgba(15,23,42,.16)}
 .cv-party-options[hidden]{display:none}
 .cv-party-option{display:block;width:100%;padding:9px 10px;border:0;border-radius:6px;background:#fff;color:#0a0f1a;text-align:left;font-size:12.5px;cursor:pointer}
@@ -27,20 +24,6 @@
 .cv-party-option strong{display:block;font-size:12.5px}
 .cv-party-option small{display:block;margin-top:2px;color:#64748b;font-size:11px}
 .cv-party-empty{padding:10px;color:#94a3b8;font-size:12px;text-align:center}
-.cv-party-dialog{width:min(480px,calc(100vw - 32px));max-width:none;padding:0;border:1px solid #d1d9e0;border-radius:12px;background:#fff;color:#0a0f1a;box-shadow:0 20px 60px rgba(15,23,42,.25)}
-.cv-party-dialog[open]{position:fixed;inset:0;margin:auto;height:fit-content;max-height:calc(100vh - 32px);overflow:auto}
-.cv-party-dialog::backdrop{background:rgba(15,23,42,.48)}
-.cv-party-dialog form{padding:22px}
-.cv-party-dialog-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
-.cv-party-dialog-header h2{margin:0;font-size:18px;color:#0a0f1a}
-.cv-party-dialog-close{width:32px;height:32px;border:0;border-radius:6px;background:#f1f5f9;color:#475569;font-size:20px;cursor:pointer}
-.cv-party-dialog-fields{display:grid;gap:12px}
-.cv-party-dialog-help{margin:10px 0 0;color:#64748b;font-size:11.5px;line-height:1.5}
-.cv-party-dialog-error{margin:12px 0 0;padding:9px 11px;border:1px solid #fca5a5;border-radius:7px;background:#fef2f2;color:#991b1b;font-size:12px}
-.cv-party-dialog-error[hidden]{display:none}
-.cv-party-dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
-.cv-party-dialog-actions button{height:38px;padding:0 14px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#334155;font-size:12px;font-weight:650;cursor:pointer}
-.cv-party-dialog-actions .cv-party-save{border-color:#0a0f1a;background:#0a0f1a;color:#8DFFF9}
 
 .cv-lines{padding:18px 26px;background:#f8fafc}
 .cv-lines-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
@@ -110,9 +93,6 @@
           <label for="cash-party-search">Party *</label>
           <div class="cv-party-input-row">
             <input class="cash-focus" id="cash-party-search" role="combobox" aria-autocomplete="list" aria-controls="cash-party-options" aria-expanded="false" required value="{{ $oldParty?->account_code ? $oldParty->account_code.' · '.$oldParty->name : $oldParty?->name }}" placeholder="Type party name or account code" autocomplete="off">
-            @if($pageKey==='cash-payment')
-              <button type="button" class="cv-add-party-button" id="cash-add-party" aria-label="Add a new party" title="Add a new party" hidden>+</button>
-            @endif
           </div>
           <div class="cv-party-options" id="cash-party-options" role="listbox" hidden></div>
           <input type="hidden" id="cash-party-id" name="party_id" value="{{ old('party_id') }}">
@@ -154,49 +134,9 @@
     </div>
   </form>
   <x-entry-history :entries="$cashVouchers->map(fn ($voucher) => [...$voucher['header']->toArray(), 'lines' => $voucher['lines']->map(fn ($line) => $line->only(['id', 'payment_method', 'cheque_number', 'amount']))->values()])" form="cash-form" save-button="cash-save" delete-button="cash-delete" />
-  @if($pageKey==='cash-receipt')
-    <x-party-quick-add :fields="[['input'=>'cash-party-search','hidden'=>'cash-party-id','type'=>'Buyer']]" :codes="$availablePartyCodes" :parties="$parties" />
-  @endif
+  <x-party-quick-add :fields="[['input'=>'cash-party-search','hidden'=>'cash-party-id','type'=>$pageKey==='cash-payment'?'Supplier':'Buyer']]" :codes="$newAccountCodes" :parties="$parties" />
   <form id="cash-delete-form" method="post" hidden>@csrf @method('DELETE')</form>
 </div>
-
-@if($pageKey==='cash-payment')
-<dialog class="cv-party-dialog" id="cash-party-dialog" aria-labelledby="cash-party-dialog-title">
-  <form id="cash-party-create-form">
-    @csrf
-    <div class="cv-party-dialog-header">
-      <h2 id="cash-party-dialog-title">Add a Party</h2>
-      <button class="cv-party-dialog-close" type="button" id="cash-party-close" aria-label="Close dialog">×</button>
-    </div>
-    <div class="cv-party-dialog-fields">
-      <div class="cv-field">
-        <label for="cash-new-party-name">Party name *</label>
-        <input id="cash-new-party-name" name="name" maxlength="150" required autocomplete="organization">
-      </div>
-      <div class="cv-field">
-        <label for="cash-new-party-account-code">A/C Code *</label>
-        <select id="cash-new-party-account-code" name="account_code" required>
-          <option value="">Type or choose a code</option>
-          {{-- The next few free codes of every type first, then all the others. --}}
-          @foreach([[0, 5], [5, null]] as [$offset, $length])
-            @foreach($availablePartyCodes as $partyType => $codes)
-              @foreach(array_slice($codes, $offset, $length) as $code)
-                <option value="{{ $code }}" data-party-type="{{ $partyType }}">{{ $code }} · {{ $partyType }}</option>
-              @endforeach
-            @endforeach
-          @endforeach
-        </select>
-      </div>
-      <input type="hidden" name="type" id="cash-new-party-type">
-    </div>
-    <p class="cv-party-dialog-error" id="cash-party-create-error" role="alert" hidden></p>
-    <div class="cv-party-dialog-actions">
-      <button type="button" id="cash-party-cancel">Cancel</button>
-      <button class="cv-party-save" type="submit" id="cash-party-save">Add Party</button>
-    </div>
-  </form>
-</dialog>
-@endif
 
 <!-- Ledger -->
 <div class="cv-ledger" id="cash-ledger">
@@ -238,9 +178,6 @@
   const partySearch=document.getElementById('cash-party-search');
   const partyId=document.getElementById('cash-party-id');
   const partyOptions=document.getElementById('cash-party-options');
-  const addPartyButton=cashPaymentMode?document.getElementById('cash-add-party'):null;
-  const partyDialog=cashPaymentMode?document.getElementById('cash-party-dialog'):null;
-  const partyCreateForm=cashPaymentMode?document.getElementById('cash-party-create-form'):null;
   const methodWord=cashPaymentMode?'payment':'receipt';
   let selected=null,lineNumber=0;
   let partyMatches=[],partyHighlight=-1;
@@ -279,7 +216,6 @@
     partySearch.value=partyLabel(p);
     partyId.value=p.id;
     partySearch.setCustomValidity('');
-    if(addPartyButton)addPartyButton.hidden=true;
     closePartyOptions();
     calc();
   }
@@ -287,7 +223,6 @@
     if(partySearch.readOnly)return;
     partyMatches=matchingParties(partySearch.value);
     partyHighlight=-1;
-    if(addPartyButton)addPartyButton.hidden=!partySearch.value.trim()||partyMatches.length>0;
     partyOptions.innerHTML=partyMatches.length
       ? partyMatches.map((p,i)=>`<button type="button" class="cv-party-option" role="option" data-party-id="${esc(p.id)}" data-index="${i}"><strong>${esc(p.name)}</strong><small>${esc([p.code||p.id,p.type].filter(Boolean).join(' · '))}</small></button>`).join('')
       : '<div class="cv-party-empty">No matching party found</div>';
@@ -370,65 +305,6 @@
       if(p){chooseParty(p);focusNextAfter(partySearch)}
     }
   });
-  if(cashPaymentMode){
-    const partyNameInput=document.getElementById('cash-new-party-name');
-    const partyCodeInput=document.getElementById('cash-new-party-account-code');
-    const partyTypeInput=document.getElementById('cash-new-party-type');
-    const partyCodeTypes=Object.fromEntries([...partyCodeInput.options].filter(option=>option.value).map(option=>[option.value,option.dataset.partyType]));
-    const partyCreateError=document.getElementById('cash-party-create-error');
-    const partyCreateButton=document.getElementById('cash-party-save');
-    const openPartyDialog=()=>{
-      closePartyOptions();
-      partyCreateForm.reset();
-      partyCreateError.hidden=true;
-      partyCreateError.textContent='';
-      partyNameInput.value=partySearch.value.trim();
-      partyDialog.showModal();
-      if(partyNameInput.value)partyCodeInput.focus();else partyNameInput.focus();
-    };
-    const updatePartyType=()=>{partyTypeInput.value=partyCodeTypes[partyCodeInput.value]||''};
-    partyCodeInput.addEventListener('input',updatePartyType);
-    partyCodeInput.addEventListener('change',updatePartyType);
-    partyCodeInput.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();partyCreateForm.requestSubmit()}});
-    addPartyButton.addEventListener('click',openPartyDialog);
-    document.getElementById('cash-party-close').addEventListener('click',()=>partyDialog.close());
-    document.getElementById('cash-party-cancel').addEventListener('click',()=>partyDialog.close());
-    partyDialog.addEventListener('close',()=>partySearch.focus());
-    partyCreateForm.addEventListener('submit',async event=>{
-      event.preventDefault();
-      partyCreateError.hidden=true;
-      partyCreateError.textContent='';
-      partyCreateButton.disabled=true;
-      try{
-        const response=await fetch(@json(route('parties.quick-store')),{
-          method:'POST',
-          headers:{'Accept':'application/json','X-Requested-With':'XMLHttpRequest'},
-          body:new FormData(partyCreateForm)
-        });
-        let result;
-        try{result=await response.json()}catch{throw new Error('The server returned an invalid response. Please try again.')}
-        if(!response.ok){
-          const messages=Object.values(result.errors||{}).flat();
-          throw new Error(messages.join(' ')||result.message||'Unable to add this party.');
-        }
-        const created=result.party;
-        if(!created||!created.id||!created.account_code){
-          throw new Error('The party was saved, but its account details were not returned. Reload this page before continuing.');
-        }
-        const party={id:created.id,code:created.account_code,name:created.name,type:created.type};
-        parties.push(party);
-        chooseParty(party);
-        form.dataset.dirty='true';
-        partyDialog.close();
-      }catch(error){
-        partyCreateError.textContent=error instanceof Error?error.message:'Unable to add this party. Please try again.';
-        partyCreateError.hidden=false;
-      }finally{
-        partyCreateButton.disabled=false;
-      }
-    });
-  }
-
   function deleteVoucher(id){if(confirm('Delete this complete voucher?')){deleteForm.action=`{{ url('/business/'.$pageKey) }}/${id}`;deleteForm.requestSubmit()}}
   document.querySelectorAll('.cash-remove').forEach(b=>b.addEventListener('click',()=>deleteVoucher(b.dataset.id)));
   removeButton.addEventListener('click',()=>selected&&deleteVoucher(selected.id));
@@ -457,7 +333,7 @@
   form.addEventListener('submit',e=>{if(!partyId.value){e.preventDefault();partySearch.setCustomValidity('Choose a party from the list');partySearch.reportValidity()}});
   form.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target.tagName==='BUTTON'||e.target.tagName==='TEXTAREA')return;e.preventDefault();focusNextAfter(e.target)});
   form.addEventListener('input',()=>form.dataset.dirty='true');form.addEventListener('change',()=>form.dataset.dirty='true');
-  document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(partyDialog?.open)return;if(form.contains(document.activeElement)&&document.activeElement.matches('input,select,textarea')){e.preventDefault();document.activeElement.blur();return}if(form.dataset.dirty==='true'&&!confirm('Discard unsaved voucher changes?'))return;location.href='{{ route('dashboard') }}'});
+  document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(document.querySelector('dialog[open]'))return;if(form.contains(document.activeElement)&&document.activeElement.matches('input,select,textarea')){e.preventDefault();document.activeElement.blur();return}if(form.dataset.dirty==='true'&&!confirm('Discard unsaved voucher changes?'))return;location.href='{{ route('dashboard') }}'});
   if(partyId.value)setParty(parties.find(p=>String(p.id)===partyId.value)||null);
   addLine();calc();focusables()[0]?.focus();
 })();

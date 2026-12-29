@@ -38,6 +38,23 @@ class Party extends Model
     }
 
     /**
+     * The chart account this record stands for, when a voucher uses an account such as a loan,
+     * capital or expense in a party box. Empty for normal buyers, suppliers and brokers.
+     */
+    public function ledgerAccount(): BelongsTo
+    {
+        return $this->belongsTo(ChartAccount::class, 'chart_account_id');
+    }
+
+    /**
+     * Real buyers, suppliers and brokers, without the records that stand for a chart account.
+     */
+    public function scopeContacts(Builder $query): void
+    {
+        $query->whereNull('chart_account_id');
+    }
+
+    /**
      * A "B.<name>" account under Brokery Khata, with or without a main party.
      */
     public function isBrokerageAccount(): bool

@@ -188,13 +188,15 @@ class AccountsReportController extends Controller
         $from = $request->date('from');
         $to = $request->date('to');
         if (in_array($report, ['selected-ledger', 'selected-ledger-cash-flow'], true)) {
+            $this->openAccountLedger($request);
             $from ??= now()->subYear()->endOfYear();
             $to ??= now();
             if ($from->gt($to)) {
                 $from = $to->copy()->startOfYear();
             }
         }
-        $parties = Party::with(['brokerAccount', 'chartAccount.parent'])->orderBy('type')->orderBy('name')->get();
+        $allParties = Party::with(['brokerAccount', 'chartAccount.parent'])->orderBy('type')->orderBy('name')->get();
+        $parties = $allParties->whereNull('chart_account_id')->values();
         $startCode = max(1000, (int) $request->query('start_code', 1000));
         $lastCode = $report === 'chart-of-accounts' ? $blocks->nextBlock() - 1 : 99999;
         $endCode = min($lastCode, max($startCode, (int) $request->query('end_code', $lastCode)));
@@ -357,10 +359,10 @@ class AccountsReportController extends Controller
                 });
             }
 
-            return view('reports.daily-sale-paper', ['title' => self::REPORTS[$report], 'partyType' => $partyType, 'parties' => $this->partiesUsedOn($parties, [$partyType], $entryPage), 'qualities' => $qualities, 'from' => $from, 'to' => $to, 'quality' => $quality, 'buyerId' => $buyerId, 'rate' => $rate, 'invoice' => $invoice, 'invoiceFirms' => BusinessEntry::invoiceFirms(), 'saleRows' => $saleRows, 'preview' => $request->boolean('preview'), 'isSalePaper' => $isSalePaper]);
+            return view('reports.daily-sale-paper', ['title' => self::REPORTS[$report], 'partyType' => $partyType, 'parties' => $this->partiesUsedOn($allParties, [$partyType], $entryPage), 'qualities' => $qualities, 'from' => $from, 'to' => $to, 'quality' => $quality, 'buyerId' => $buyerId, 'rate' => $rate, 'invoice' => $invoice, 'invoiceFirms' => BusinessEntry::invoiceFirms(), 'saleRows' => $saleRows, 'preview' => $request->boolean('preview'), 'isSalePaper' => $isSalePaper]);
         }
         if (in_array($report, ['cash-payment-report', 'cash-receipt-report'], true)) {
-            return $this->cashVoucherReport($request, $report, $from, $to, $parties);
+            return $this->cashVoucherReport($request, $report, $from, $to, $allParties);
         }
         if ($report === 'recovery-report') {
             $asOf = $request->date('as_of') ?? now();
@@ -393,8 +395,8 @@ class AccountsReportController extends Controller
             $to ??= now();
             $brokerId = $request->integer('broker_id') ?: null;
             $paidFilter = in_array($request->query('paid'), ['yes', 'no', 'all'], true) ? $request->query('paid') : 'no';
-            $brokers = $this->partiesUsedOn($parties, ['Broker'], 'sale-contract', 'broker_id')
-                ->merge($this->partiesUsedOn($parties, [], 'sale-voucher', 'broker_id'))->unique('id')->sortBy('name')->values();
+            $brokers = $this->partiesUsedOn($allParties, ['Broker'], 'sale-contract', 'broker_id')
+                ->merge($this->partiesUsedOn($allParties, [], 'sale-voucher', 'broker_id'))->unique('id')->sortBy('name')->values();
             $brokerageRows = $this->brokerageRows($from, $to, $brokerId, $paidFilter);
 
             return view('reports.monthly-brokerage', [
@@ -440,7 +442,7 @@ class AccountsReportController extends Controller
         }
         $selectedParty = $request->filled('party_id') ? $parties->firstWhere('id', (int) $request->party_id) : null;
         $selectedAccount = ! $selectedParty && $request->filled('account_id')
-            ? ChartAccount::query()->with('party')->withCount('children')->find((int) $request->query('account_id'))
+            ? ChartAccount::query()->with(['party', 'accountParty', 'parent'])->withCount('children')->find((int) $request->query('account_id'))
             : null;
 
         if (in_array($report, ['selected-ledger', 'selected-ledger-cash-flow'], true)) {
@@ -452,13 +454,17 @@ class AccountsReportController extends Controller
             };
             [$openingBalance, $ledgerEntries] = $this->journalLedger($ledgerAccounts, $from, $to, $report === 'selected-ledger-cash-flow');
 
-            $invoicePartyId = $selectedParty?->id ?? $selectedAccount?->party_id;
-            $invoiceEntries = $invoicePartyId && $report === 'selected-ledger'
-                ? $this->invoicesNamingParty($invoicePartyId, $from, $to)
+            $invoiceParty = $selectedParty ?? $selectedAccount?->party ?? $selectedAccount?->accountParty;
+            $invoiceEntries = $invoiceParty && $report === 'selected-ledger'
+                ? $this->invoicesNamingParty($invoiceParty->id, $from, $to)
                 : collect();
 
             return view('reports.selected-ledger', [
                 'invoiceEntries' => $invoiceEntries,
+                'invoiceParty' => $invoiceParty,
+                'accountOptions' => ChartAccount::query()->with(['parent', 'party'])->withCount('children')
+                    ->where(fn ($query) => $query->whereNull('party_id')->when($selectedAccount, fn ($or) => $or->orWhere('id', $selectedAccount->id)))
+                    ->orderByCode()->get(),
                 'reportKey' => $report, 'title' => self::REPORTS[$report], 'parties' => $parties,
                 'selectedParty' => $selectedParty, 'from' => $from, 'to' => $to, 'ledgerEntries' => $ledgerEntries,
                 'selectedAccount' => $selectedAccount,
@@ -491,6 +497,21 @@ class AccountsReportController extends Controller
             'entries' => $entries, 'ledgerEntries' => collect(), 'selectedParty' => $selectedParty, 'from' => $from, 'to' => $to, 'totals' => $totals,
             'startCode' => $startCode, 'endCode' => $endCode, 'chartPreview' => $chartPreview, 'trialBalanceParty' => $trialBalanceParty,
         ]);
+    }
+
+    /**
+     * The ledger picker lists parties and accounts together. An account ("account-<id>"), or a party
+     * that only stands for an account, opens that account's own ledger.
+     */
+    private function openAccountLedger(Request $request): void
+    {
+        $picked = (string) $request->query('party_id');
+        $accountId = preg_match('/^account-(\d+)$/', $picked, $matches)
+            ? (int) $matches[1]
+            : (ctype_digit($picked) ? Party::query()->whereKey($picked)->value('chart_account_id') : null);
+        if ($accountId) {
+            $request->merge(['party_id' => null, 'account_id' => $accountId]);
+        }
     }
 
     /**

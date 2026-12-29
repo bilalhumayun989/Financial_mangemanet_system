@@ -66,14 +66,6 @@
     <h2>Ledger Report</h2>
     <p>Enter values for the parameters</p>
     <div class="sl-fields">
-      @if($selectedAccount)
-      <div class="sl-field full">
-        <label for="account_name">Account</label>
-        <input id="account_name" readonly value="{{ $selectedAccount->code }} · {{ $selectedAccount->name }}">
-        <input type="hidden" name="account_id" value="{{ $selectedAccount->id }}">
-        <a class="r-link" style="font-size:12px" href="{{ route('accounts.report',$reportKey) }}">Choose a party instead</a>
-      </div>
-      @else
       <div class="sl-field full">
         <label for="party_id">Account / Start Code</label>
         <select id="party_id" name="party_id" required autofocus>
@@ -83,9 +75,13 @@
             {{ $party->name }} · {{ $party->account_code ?: $party->id }}@if($party->isBrokerageAccount()) · Brokerage A/C @elseif($party->brokerAccount) · with brokerage A/C @endif
           </option>
           @endforeach
+          @foreach($accountOptions as $account)
+          <option value="account-{{ $account->id }}" @selected($selectedAccount?->id===$account->id)>
+            {{ $account->name }} · {{ $account->code }} · {{ $account->party_type ?: $account->party?->type ?: ($account->parent_id ? $account->kindLabel() : $account->kindWord()) }}@if($account->children_count) · whole group @endif
+          </option>
+          @endforeach
         </select>
       </div>
-      @endif
       <div class="sl-field"><label for="from">Start Date</label><input id="from" name="from" type="date" value="{{ $from->toDateString() }}" required></div>
       <div class="sl-field"><label for="to">End Date</label><input id="to" name="to" type="date" value="{{ $to->toDateString() }}" required></div>
     </div>
@@ -155,7 +151,6 @@
     </div>
     <p class="sl-hint">{{ $selectedParty ? 'Debit = amount owed by party · Credit = amount owed to party · ' : '' }}Dr/Cr indicates the closing position. Click a voucher to open the saved entry. Shows posted entries only (posted or confirmed in the Day Book), so it always matches the Trial Balance.</p>
     @if($invoiceEntries->isNotEmpty())
-    @php($invoiceParty = $selectedParty ?? $selectedAccount->party)
     <div style="margin-top:22px">
       <h3 style="margin:0 0 4px;font-size:15px;color:#0a0f1a">Invoices in the name of {{ $invoiceParty->name }}</h3>
       <p class="sl-hint" style="margin:0 0 10px">For information only. The amount belongs to the supplier or buyer shown on each line, so it does not change the balance above.</p>

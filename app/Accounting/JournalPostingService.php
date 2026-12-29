@@ -76,7 +76,7 @@ class JournalPostingService
             'cash-detail' => $this->cashDetailLines($entry, $amount),
             'capital-tracking' => $this->pair(
                 $this->role('cash_in_hand'),
-                $this->role('owner_capital'),
+                $this->chosenAccount($entry) ?? $this->role('owner_capital'),
                 $amount,
                 $entry->description,
             ),
@@ -136,7 +136,7 @@ class JournalPostingService
             );
         }
         if (in_array($type, ['cash out', 'payment'], true)) {
-            if ($party && ! in_array($party->type, ['Supplier', 'Broker'], true)) {
+            if ($party && ! $party->chart_account_id && ! in_array($party->type, ['Supplier', 'Broker'], true)) {
                 throw ValidationException::withMessages([
                     'party_id' => 'Cash out entries must select a supplier or broker account.',
                 ]);
@@ -149,17 +149,18 @@ class JournalPostingService
                 $entry->description,
             );
         }
+        $chosenAccount = $this->chosenAccount($entry);
         if ($type === 'income') {
-            return $this->pair($this->role('cash_in_hand'), $this->role('other_income'), $amount, $entry->description);
+            return $this->pair($this->role('cash_in_hand'), $chosenAccount ?? $this->role('other_income'), $amount, $entry->description);
         }
         if ($type === 'expense') {
-            return $this->pair($this->role('operating_expenses'), $this->role('cash_in_hand'), $amount, $entry->description);
+            return $this->pair($chosenAccount ?? $this->role('operating_expenses'), $this->role('cash_in_hand'), $amount, $entry->description);
         }
         if ($type === 'home expense') {
-            return $this->pair($this->role('home_expenses'), $this->role('cash_in_hand'), $amount, $entry->description);
+            return $this->pair($chosenAccount ?? $this->role('home_expenses'), $this->role('cash_in_hand'), $amount, $entry->description);
         }
         if ($type === 'asset') {
-            return $this->pair($this->role('inventory'), $this->role('cash_in_hand'), $amount, $entry->description);
+            return $this->pair($chosenAccount ?? $this->role('inventory'), $this->role('cash_in_hand'), $amount, $entry->description);
         }
         if ($type === 'liability') {
             return $this->manualJournalLines($entry, $amount);
@@ -170,6 +171,17 @@ class JournalPostingService
         ]);
     }
 
+    /**
+     * The chart account picked in the party box (e.g. Rent), which then replaces the page's usual
+     * account. Null when the box is empty or holds a buyer, supplier or broker.
+     */
+    private function chosenAccount(BusinessEntry $entry): ?ChartAccount
+    {
+        $party = $entry->party_id ? Party::query()->findOrFail($entry->party_id) : null;
+
+        return $party?->chart_account_id ? $this->accounts->activePartyAccount($party) : null;
+    }
+
     private function purchaseLines(BusinessEntry $entry, float $amount): array
     {
         $party = $entry->party_id ? Party::query()->findOrFail($entry->party_id) : null;
@@ -177,6 +189,8 @@ class JournalPostingService
         if ($base < 0) {
             throw ValidationException::withMessages(['sales_tax' => 'Tax cannot exceed the purchase amount.']);
         }
+        $payable = $party ? $this->accounts->activePartyAccount($party) : $this->role('unassigned_purchase_payable');
+        $this->accounts->assertNotAutomaticSide($payable, ['inventory', 'input_tax']);
 
         $lines = [[
             'chart_account_id' => $this->role('inventory')->id,
@@ -193,9 +207,7 @@ class JournalPostingService
             ];
         }
         $lines[] = [
-            'chart_account_id' => $party
-                ? $this->accounts->activePartyAccount($party)->id
-                : $this->role('unassigned_purchase_payable')->id,
+            'chart_account_id' => $payable->id,
             'description' => $entry->description,
             'debit' => 0,
             'credit' => $amount,
@@ -259,7 +271,8 @@ class JournalPostingService
             return;
         }
 
-        $broker = Party::query()->findOrFail($source->broker_id);
+        $brokerAccount = $this->accounts->activePartyAccount(Party::query()->findOrFail($source->broker_id));
+        $this->accounts->assertNotAutomaticSide($brokerAccount, ['brokerage_expense'], 'broker_id');
         $lines[] = [
             'chart_account_id' => $this->role('brokerage_expense')->id,
             'description' => 'Brokerage commission',
@@ -267,7 +280,7 @@ class JournalPostingService
             'credit' => 0,
         ];
         $lines[] = [
-            'chart_account_id' => $this->accounts->activePartyAccount($broker)->id,
+            'chart_account_id' => $brokerAccount->id,
             'description' => 'Brokerage commission payable',
             'debit' => 0,
             'credit' => $commission,
@@ -382,6 +395,12 @@ class JournalPostingService
      */
     private function pair(ChartAccount $debitAccount, ChartAccount $creditAccount, float $amount, string $description): array
     {
+        if ($debitAccount->is($creditAccount)) {
+            throw ValidationException::withMessages([
+                'party_id' => "{$debitAccount->code} · {$debitAccount->name} is already the other side of this entry. Choose a different account.",
+            ]);
+        }
+
         foreach ([$debitAccount, $creditAccount] as $account) {
             $account->loadCount('children');
             if (! $account->is_active || $account->children_count > 0) {

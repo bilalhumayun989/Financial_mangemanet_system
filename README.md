@@ -157,7 +157,7 @@ What each action changes, and every page or report where you will then see it.
 | **Stock Report** | Toolbar of Sale Voucher, Purchase Voucher, Yarn Quality | Stock Report |
 | **Change filters** | Toolbar of a report you are viewing | The same report's filter form, with your choices kept |
 | **Sale Voucher / D.O.** / **Purchase Voucher** | Toolbar of Sale Contract / Purchase Contract | The voucher page for that contract type |
-| **+** inside a party box | Entry pages | Add Party popup; the new party is selected in that box |
+| **+** inside a party box | Entry pages | Add Party / Account popup; the new one is selected in that box |
 | **F8** / **↑** / **↓** | Every entry page | Previous saved records on the same page (read-only) |
 
 ---
@@ -340,11 +340,15 @@ One place for **Buyers, Suppliers and Brokers**. The account code you pick decid
 | **Trial Balance** link | Trial balance filtered to this party's accounts. |
 | Type tabs / search | Filter the list by Buyer, Supplier, Broker or text. |
 
-**Adding a party from any entry page (the + button)**: on Sale Contract, Sale Voucher, Purchase Contract, Purchase Voucher, Cash Payment and Cash Receipt, type a name in any party box (Buyer, Supplier, Broker, Party, Invoice Name, Sold To). **Every party box finds every party**: search by name, by A/C code, or by type (`supplier`, `broker`, `buyer`). The box's own type is listed first, but you can pick any, e.g. buy from a party saved as a Buyer; everything then goes to that party's one ledger. If no saved party matches, a **+** button appears inside the box. Click it:
+**Adding a party from any entry page (the + button)**: on Sale Contract, Sale Voucher, Purchase Contract, Purchase Voucher, Cash Payment, Cash Receipt, Cash Detail and Capital Tracking, type a name or A/C code in any party box (Buyer, Supplier, Broker, Party, Invoice Name, Sold To). **Every party box finds every party**: search by name, by A/C code, or by type (`supplier`, `broker`, `buyer`). The box's own type is listed first, but you can pick any, e.g. buy from a party saved as a Buyer; everything then goes to that party's one ledger.
 
-- The popup shows the name (editable) and an **A/C Code** list with the free codes of **all** types, e.g. `6007 · Supplier`, `17014 · Buyer`, `5006 · Broker`. Type a code or a type to search it. **The code you pick decides the party type.** Press **Add Party**.
+**Party boxes find every account too, not only parties.** Type `loan`, `capital`, `expense`, `asset`, `rent` or a code like `18003`, and pick e.g. *Long-Term Loans* or *Rent and Utilities*. The entry then posts straight to that account and shows in its ledger. Group headings, the year-end accounts (Trading, Profit & Loss, Retained Earnings…) and inactive accounts are not offered, and the same account cannot be on both sides (e.g. cash paid to *Cash in Hand*). Such accounts are not contacts, so they do not appear on the Parties page.
+
+**To add something new**, just type its name. A **+** button appears inside the box unless that exact name is already saved (so `mill` can be added even when *Pak Fiber Mills* exists). Click it:
+
+- The popup shows the name (editable) and an **A/C Code** list with free codes of **every kind**: `6007 · Supplier`, `17014 · Buyer`, `5006 · Broker`, and also `2002 · Loan / Liability`, `1006 · Capital`, `18006 · Expense`, assets, income… Type a code or a kind (`loan`, `expense`) to search it. **The code you pick decides what kind of account it is.** Press **Add**. (Partner accounts need a profit share, so add those in the Chart of Accounts.)
 - **Broker box with `b.ali`**: the popup opens the brokerage account **B.Ali** (code from 20001), whether or not a party Ali exists. Pressing Enter on `b.ali` does the same without the popup.
-- The new party is selected in the box straight away.
+- The new party or account is selected in the box straight away.
 
 **`b.` shortcut**: type **`b.ali`** in the Name field and press Enter/Save. This opens the brokerage account **B.Ali**. No code needs choosing, and **a party called Ali is not required**: if there is one, B.Ali is linked to him; if there is none, B.Ali is opened on its own with the phone, city, opening balance etc. you typed. When Ali is added later, his new account takes over the existing B.Ali, so there are never two.
 
@@ -505,7 +509,7 @@ The blue boxes show the automatic posting: Cash Payment = **Dr Party, Cr Cash/Ba
 | Button | What it does |
 |---|---|
 | **+ Add Payment / Receipt Method** | Adds a line (e.g. part Bank, part Cash). **×** removes a line. |
-| **+** in the Party box | Appears when no party matches; adds a new party on the spot. Pick any free Supplier, Broker or Buyer code (the code decides the type). The code box is searchable. |
+| **+** in the Party box | Adds a new party or account (loan, capital, expense…) on the spot; the code you pick decides the kind. See [section 7](#7-parties-add-party). |
 | **Save Voucher / Update Voucher** | Saves every line as one voucher. |
 | **New** | Clears the form. |
 | **Delete Voucher** / **Delete** (list) | Deletes the **whole voucher** (all lines). |
@@ -587,7 +591,7 @@ All money reports read the **posted journals**, so they always agree with each o
 
 | Report | What it shows / buttons |
 |---|---|
-| **Main Ledger** (Alt+D) | Choose an account and dates → statement with Debit, Credit and running Balance (Dr/Cr). Choosing a party shows its **main account and its B.&lt;name&gt; brokerage account together**, with an *Account* column saying which one each line belongs to. Opening balance = everything before the start date. Below the ledger, *Invoices in the name of …* lists posted purchases and confirmed sales where this party is the Invoice Name or Sold To but another party owes the money; it never changes the balance. **Print / PDF** and **Change filters** are in the toolbar. |
+| **Main Ledger** (Alt+D) | Choose an account and dates → statement with Debit, Credit and running Balance (Dr/Cr). The box lists **every party and every chart account**: type `expense`, `loan`, `capital`, a name or a code. A *whole group* line (e.g. *Administrative Exp Office*) shows all accounts under it together. Choosing a party shows its **main account and its B.&lt;name&gt; brokerage account together**, with an *Account* column saying which one each line belongs to. Opening balance = everything before the start date. Below the ledger, *Invoices in the name of …* lists posted purchases and confirmed sales where this party is the Invoice Name or Sold To but another party owes the money; it never changes the balance. **Print / PDF** and **Change filters** are in the toolbar. |
 | **Main Ledger (Cash Flow)** (Alt+F) | Same, but only cash lines. |
 | **Expense Ledger** (Expense menu) | Every business and home expense line by line, with Debit, Credit and a running total. Choose **one expense account** or **All expenses**, and the dates (default: this year). *All expenses* also lists the total of each expense at the bottom. Click a voucher to open the saved entry, or an expense name to see only that one. New expense accounts from the Chart of Accounts appear by themselves. Only posted entries are counted. |
 | **Trial Balance** (Alt+A) | Every account's debit/credit balance; totals must match (*Difference 0*). Opened from a party's link it shows **only that party** (main + brokerage) with a **Net balance**; **Show all accounts** returns to the full report. |
@@ -637,12 +641,13 @@ Choose **Period from / to** → **Show period**. Tabs: **Trading A/C** (sales �
 | D.O. work complete | Cost of Goods Sold | Inventory (average cost) | Mark work complete |
 | D.O. work complete (contract, or voucher without a contract, has a broker) | Brokerage Commission Expense | Broker / B.&lt;name&gt; account (bags × brokerage rate) | Mark work complete |
 | Cash Receipt | Cash in Hand / Cash at Bank | Buyer | Posted |
-| Cash Payment | The party (any type) | Cash in Hand / Cash at Bank | Posted |
+| Cash Payment | The party or account picked | Cash in Hand / Cash at Bank | Posted |
 | Journal Voucher | Chosen debit account | Chosen credit account | Posted |
 | Capital Tracking | Cash in Hand | Owner Capital | Posted |
 | Home Expenses | Home Expenses | Cash in Hand | Posted |
 | Cash Detail – Expense / Income | Operating Expenses / Cash | Cash / Other Income | Posted |
 | Cash Detail – Deposit / Withdrawal | Bank / Cash | Cash / Bank | Posted |
+| Cash Detail / Capital Tracking with an **account** picked in Party (e.g. Rent, a loan) | That account replaces the usual one above | Cash in Hand is the other side | Posted |
 | Party opening balance | Party (Buyer) or Owner Capital | Owner Capital or Party (Supplier/Broker) | When the party is saved |
 
 Contracts (sale and purchase) post nothing.

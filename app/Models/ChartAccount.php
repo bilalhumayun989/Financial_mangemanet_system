@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class ChartAccount extends Model
 {
@@ -99,6 +100,26 @@ class ChartAccount extends Model
     public const BROKERAGE_LEDGER = 'Brokerage';
 
     /**
+     * The everyday word for each category, so typing "expense", "loan" or "capital" finds the accounts.
+     */
+    public const CATEGORY_WORDS = [
+        'assets' => 'Asset',
+        'liabilities' => 'Loan / Liability',
+        'equity' => 'Capital',
+        'revenue' => 'Income',
+        'cost_of_goods_sold' => 'Cost of Goods Sold',
+        'operating_expenses' => 'Expense',
+        'other_income' => 'Income',
+        'other_expenses' => 'Expense',
+        'taxes_statutory' => 'Tax',
+    ];
+
+    /**
+     * The type shown for parties that stand for a chart account.
+     */
+    public const ACCOUNT_PARTY_TYPE = 'Account';
+
+    /**
      * Party types a user can pick a ledger code for directly.
      */
     public const SELECTABLE_PARTY_TYPES = ['Buyer', 'Supplier', 'Broker'];
@@ -144,6 +165,19 @@ class ChartAccount extends Model
         $query->orderByRaw('chart_accounts.code + 0');
     }
 
+    /**
+     * What kind of account this is and the group it sits in, e.g. "Expense · Administrative Exp Office".
+     */
+    public function kindLabel(): string
+    {
+        return $this->kindWord().' · '.($this->parent ?? $this)->name;
+    }
+
+    public function kindWord(): string
+    {
+        return ($this->parent ?? $this)->posting_role === 'partner_current_accounts' ? 'Partner' : self::CATEGORY_WORDS[$this->category];
+    }
+
     public function parent(): BelongsTo
     {
         return $this->belongsTo(self::class, 'parent_id');
@@ -157,6 +191,14 @@ class ChartAccount extends Model
     public function party(): BelongsTo
     {
         return $this->belongsTo(Party::class);
+    }
+
+    /**
+     * The party record that stands for this account in party boxes, once a voucher has used it.
+     */
+    public function accountParty(): HasOne
+    {
+        return $this->hasOne(Party::class);
     }
 
     public function journalLines(): HasMany

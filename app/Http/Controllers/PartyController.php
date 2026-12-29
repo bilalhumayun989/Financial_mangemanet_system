@@ -20,6 +20,7 @@ class PartyController extends Controller
     {
         $typeFilter = in_array($request->query('type'), ['Buyer', 'Supplier', 'Broker'], true) ? $request->query('type') : null;
         $parties = Party::query()
+            ->contacts()
             ->with(['brokerAccount', 'chartAccount'])
             ->whereNull('main_party_id')
             ->when($typeFilter === 'Broker', function ($query) {
@@ -74,6 +75,10 @@ class PartyController extends Controller
             $data = $this->validated($request, true);
             $accountCode = $data['account_code'];
             $type = $accounts->partyTypeForCode($accountCode);
+            $party = $type ? null : $accounts->openAccountForCode($accountCode, trim($data['name']));
+            if ($party) {
+                return $this->partyJson($party);
+            }
             if (! $type) {
                 throw ValidationException::withMessages([
                     'account_code' => 'Choose an available code from a configured active party range.',
@@ -107,7 +112,7 @@ class PartyController extends Controller
             'party' => [
                 'id' => $party->id,
                 'name' => $party->name,
-                'type' => $party->type,
+                'type' => $party->ledgerAccount?->kindLabel() ?? $party->type,
                 'account_code' => $party->account_code,
                 'main_party_id' => $party->main_party_id,
             ],
@@ -135,6 +140,7 @@ class PartyController extends Controller
     private function openBrokerageAccount(string $mainPartyName, ChartAccountService $accounts, array $details = []): Party
     {
         $mainParties = Party::query()
+            ->contacts()
             ->whereNull('main_party_id')
             ->where('type', '!=', 'Broker')
             ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim($mainPartyName))])
@@ -185,6 +191,7 @@ class PartyController extends Controller
 
     public function update(Request $request, Party $party, ChartAccountService $accounts): RedirectResponse
     {
+        abort_if($party->chart_account_id !== null, 404);
         $data = $this->validated($request);
         if ($data['type'] !== $party->type) {
             throw ValidationException::withMessages([
@@ -214,6 +221,7 @@ class PartyController extends Controller
 
     public function destroy(Party $party): RedirectResponse
     {
+        abort_if($party->chart_account_id !== null, 404);
         $name = $party->name;
         $hasActivity = DB::transaction(function () use ($party): bool {
             $party = Party::query()->lockForUpdate()->findOrFail($party->id);

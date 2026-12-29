@@ -13,6 +13,7 @@ use App\Models\YarnQuality;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Fluent;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -61,22 +62,25 @@ class BusinessPageController extends Controller
                 ->value('total'),
         ];
         if ($page === 'balance-sheet') {
-            $totals['party_balances'] = Party::query()->withSum(['businessEntries as activity_balance' => fn ($query) => $query
+            $totals['party_balances'] = Party::query()->contacts()->withSum(['businessEntries as activity_balance' => fn ($query) => $query
                 ->whereIn('page', ['cash-detail', 'purchase-voucher', 'sale-voucher'])
                 ->where(fn ($sale) => $sale->where('page', '!=', 'sale-voucher')->orWhereNotNull('confirmed_at'))], 'amount')->get();
         }
 
         $availableParties = $accounts->activePartyQuery()->orderBy('name')->get();
-        // Every party box offers every party; the types the box is usually for come first.
-        $partiesFirst = fn (array $types) => $availableParties->sortBy(fn (Party $party): int => in_array($party->type, $types, true) ? 0 : 1)->values();
+        $accountOptions = $accounts->accountPartyOptions();
+        // Every party box offers every party and every other account; the types the box is usually for come first.
+        $partiesFirst = fn (array $types) => $availableParties->sortBy(fn (Party $party): int => in_array($party->type, $types, true) ? 0 : 1)
+            ->values()->toBase()->concat($accountOptions);
         $parties = match ($page) {
             'cash-payment' => $partiesFirst(['Supplier', 'Broker']),
             'cash-receipt' => $partiesFirst(['Buyer']),
-            default => $availableParties,
+            default => $partiesFirst([]),
         };
-        $availablePartyCodes = in_array($page, ['cash-payment', 'cash-receipt', 'sale-contract', 'sale-voucher', 'purchase-contract', 'purchase-voucher'], true)
+        $availablePartyCodes = in_array($page, ['cash-payment', 'cash-receipt', 'cash-detail', 'capital-tracking', 'sale-contract', 'sale-voucher', 'purchase-contract', 'purchase-voucher'], true)
             ? $accounts->availablePartyCodes(['Supplier', 'Broker', 'Buyer'])
             : [];
+        $newAccountCodes = $availablePartyCodes === [] ? [] : [...$availablePartyCodes, ...$accounts->availableAccountCodes()];
         $saleContracts = BusinessEntry::where('page', 'sale-contract')->with(['party', 'broker'])->orderByDesc('entry_date')->get();
         $saleContracts->each(function ($contract) {
             $dispatches = BusinessEntry::whereIn('page', ['sale-voucher', 'delivery-order'])
@@ -148,7 +152,7 @@ class BusinessPageController extends Controller
             : null;
         $yarnQualities = YarnQuality::query()->where('is_active', true)->orderBy('name')->get(['sku', 'name']);
         $invoiceParties = in_array($page, ['purchase-voucher', 'sale-voucher'], true)
-            ? $availableParties->map(fn (Party $party) => ['id' => $party->id, 'code' => $party->account_code, 'name' => $party->name, 'type' => $party->type])->values()
+            ? $partiesFirst([])->map(fn (Party|Fluent $party) => ['id' => $party->id, 'code' => $party->account_code, 'name' => $party->name, 'type' => $party->type])->values()
             : collect();
 
         $postingAccounts = $page === 'journal-voucher'
@@ -157,13 +161,14 @@ class BusinessPageController extends Controller
                 ->orderByCode()->get()
             : collect();
 
-        return view('business.page', ['pageKey' => $page, 'title' => $config[0], 'group' => $config[1], 'effect' => $config[3], 'shortcut' => $config[2], 'entries' => $entries, 'parties' => $parties, 'brokers' => $partiesFirst(['Broker']), 'buyers' => $partiesFirst(['Buyer']), 'suppliers' => $partiesFirst(['Supplier']), 'availablePartyCodes' => $availablePartyCodes, 'saleContracts' => $saleContracts, 'saleContractOptions' => $saleContractOptions, 'purchaseContracts' => $purchaseContracts, 'purchaseContractOptions' => $purchaseContractOptions, 'cashVouchers' => $cashVouchers, 'totals' => $totals, 'suggestedVoucherNumber' => $suggestedVoucherNumber, 'suggestedDeliveryOrderNumber' => $suggestedDeliveryOrderNumber, 'postingAccounts' => $postingAccounts, 'yarnQualities' => $yarnQualities, 'invoiceParties' => $invoiceParties]);
+        return view('business.page', ['pageKey' => $page, 'title' => $config[0], 'group' => $config[1], 'effect' => $config[3], 'shortcut' => $config[2], 'entries' => $entries, 'parties' => $parties, 'brokers' => $partiesFirst(['Broker']), 'buyers' => $partiesFirst(['Buyer']), 'suppliers' => $partiesFirst(['Supplier']), 'availablePartyCodes' => $availablePartyCodes, 'newAccountCodes' => $newAccountCodes, 'saleContracts' => $saleContracts, 'saleContractOptions' => $saleContractOptions, 'purchaseContracts' => $purchaseContracts, 'purchaseContractOptions' => $purchaseContractOptions, 'cashVouchers' => $cashVouchers, 'totals' => $totals, 'suggestedVoucherNumber' => $suggestedVoucherNumber, 'suggestedDeliveryOrderNumber' => $suggestedDeliveryOrderNumber, 'postingAccounts' => $postingAccounts, 'yarnQualities' => $yarnQualities, 'invoiceParties' => $invoiceParties]);
     }
 
     public function store(Request $request, string $page, JournalPostingService $posting, ChartAccountService $accounts, YarnQualityCatalog $qualities): RedirectResponse
     {
         $config = config("business.pages.{$page}");
         abort_unless($config, 404);
+        $this->useAccountsAsParties($request, $accounts);
         if (in_array($page, ['cash-payment', 'cash-receipt'], true)) {
             return $this->saveCashVoucher($request, $page, null, $posting, $accounts);
         }
@@ -201,6 +206,7 @@ class BusinessPageController extends Controller
         $legacyHomeExpense = $page === 'home-expenses' && $entry->page === 'drawings';
         abort_unless(config("business.pages.{$page}") && ($entry->page === $page || $legacyDeliveryOrder || $legacyHomeExpense), 404);
         abort_if($entry->confirmed_at, 403, 'Confirmed D.O.s are locked and cannot be edited.');
+        $this->useAccountsAsParties($request, $accounts);
         if (in_array($page, ['cash-payment', 'cash-receipt'], true)) {
             return $this->saveCashVoucher($request, $page, $entry, $posting, $accounts);
         }
@@ -363,6 +369,20 @@ class BusinessPageController extends Controller
     }
 
     /**
+     * A party box can hold a chart account (loan, capital, expense…), sent as "account-<id>".
+     * It becomes the party that stands for that account, so the rest of the voucher works as usual.
+     */
+    private function useAccountsAsParties(Request $request, ChartAccountService $accounts): void
+    {
+        foreach (['party_id', 'broker_id', 'invoice_party_id', 'sold_to_party_id'] as $field) {
+            $value = $request->input($field);
+            if (is_string($value) && preg_match('/^account-(\d+)$/', $value, $matches)) {
+                $request->merge([$field => $accounts->partyForAccount((int) $matches[1], $field)->id]);
+            }
+        }
+    }
+
+    /**
      * Invoice Name and Sold To on a voucher are parties. A chosen party gives its saved name; a name
      * sent alone is linked when exactly one party has it, and otherwise stays as text.
      */
@@ -381,7 +401,7 @@ class BusinessPageController extends Controller
             } else {
                 $name = $request->input($nameField);
                 $matches = is_string($name) && trim($name) !== ''
-                    ? $parties->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim($name))])->limit(2)->get()
+                    ? $parties->contacts()->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim($name))])->limit(2)->get()
                     : collect();
                 $party = $matches->count() === 1 ? $matches->first() : null;
             }
@@ -420,11 +440,21 @@ class BusinessPageController extends Controller
     private function validatePartyLedgers(array $data, string $page, ChartAccountService $accounts): void
     {
         if (in_array($page, self::WHOLE_BAG_PAGES, true) && ! empty($data['party_id'])) {
-            $accounts->activePartyAccount(Party::query()->findOrFail($data['party_id']));
+            $accounts->assertNotAutomaticSide(
+                $accounts->activePartyAccount(Party::query()->findOrFail($data['party_id'])),
+                in_array($page, ['purchase-contract', 'purchase-voucher'], true) ? ['inventory', 'input_tax'] : ['sales_revenue', 'output_tax'],
+            );
+        }
+        if (in_array($page, ['cash-detail', 'capital-tracking'], true) && ! empty($data['party_id'])) {
+            $accounts->assertNotAutomaticSide($accounts->activePartyAccount(Party::query()->findOrFail($data['party_id'])), ['cash_in_hand']);
         }
 
         if (! empty($data['broker_id'])) {
-            $accounts->activePartyAccount(Party::query()->findOrFail($data['broker_id']));
+            $accounts->assertNotAutomaticSide(
+                $accounts->activePartyAccount(Party::query()->findOrFail($data['broker_id'])),
+                ['brokerage_expense'],
+                'broker_id',
+            );
         }
     }
 
@@ -588,8 +618,9 @@ class BusinessPageController extends Controller
                 BusinessEntry::where('page', $page)->where('voucher_number', $editing->voucher_number)->delete();
             }
             $party = Party::findOrFail($data['party_id']);
-            $accounts->activePartyAccount($party);
+            $partyAccount = $accounts->activePartyAccount($party);
             foreach ($data['lines'] as $line) {
+                $accounts->assertNotAutomaticSide($partyAccount, [$line['payment_method'] === 'Bank' ? 'cash_at_bank' : 'cash_in_hand']);
                 $chequeNumber = $line['payment_method'] === 'Cash' ? null : ($line['cheque_number'] ?? null);
                 $entry = BusinessEntry::create([
                     'page' => $page, 'voucher_number' => $data['voucher_number'], 'entry_date' => $data['entry_date'],

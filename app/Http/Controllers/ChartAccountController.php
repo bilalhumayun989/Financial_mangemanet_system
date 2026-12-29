@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Accounting\AccountCodeBlocks;
+use App\Accounting\ChartAccountService;
 use App\Models\ChartAccount;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,9 +37,9 @@ class ChartAccountController extends Controller
         return redirect()->route('accounts.report', 'chart-of-accounts')->with('success', 'Account created.');
     }
 
-    public function update(Request $request, ChartAccount $chartAccount, AccountCodeBlocks $blocks): RedirectResponse
+    public function update(Request $request, ChartAccount $chartAccount, AccountCodeBlocks $blocks, ChartAccountService $accounts): RedirectResponse
     {
-        DB::transaction(function () use ($request, $chartAccount, $blocks): void {
+        DB::transaction(function () use ($request, $chartAccount, $blocks, $accounts): void {
             ChartAccount::query()->whereNotNull('party_type')->lockForUpdate()->get();
             $chartAccount = ChartAccount::query()->lockForUpdate()->findOrFail($chartAccount->id);
             $this->fillBlankCode($request, $blocks, $chartAccount);
@@ -92,6 +93,7 @@ class ChartAccountController extends Controller
             if ($chartAccount->party) {
                 $chartAccount->party->updateQuietly(['account_code' => $chartAccount->code]);
             }
+            $accounts->syncAccountParty($chartAccount);
         });
 
         return redirect()->route('accounts.report', 'chart-of-accounts')->with('success', 'Account updated.');
