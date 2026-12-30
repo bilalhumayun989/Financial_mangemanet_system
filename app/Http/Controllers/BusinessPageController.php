@@ -107,6 +107,15 @@ class BusinessPageController extends Controller
                 $entry->setAttribute('remaining_quantity', $contract?->remaining_quantity);
             });
         }
+        if ($page === 'purchase-contract') {
+            $receivedBags = BusinessEntry::query()->where('page', 'purchase-voucher')->whereNotNull('contract_number')
+                ->groupBy('contract_number')->selectRaw('contract_number, SUM(quantity) as bags')->pluck('bags', 'contract_number');
+            $entries->each(function (BusinessEntry $entry) use ($receivedBags): void {
+                $received = (float) ($receivedBags[$entry->reference] ?? 0);
+                $entry->setAttribute('received_quantity', $received);
+                $entry->setAttribute('remaining_quantity', max(0, (float) $entry->quantity - $received));
+            });
+        }
         $receivedByContract = $page === 'purchase-voucher'
             ? $entries->whereNotNull('contract_number')->groupBy('contract_number')->map(fn ($vouchers): float => (float) $vouchers->sum('quantity'))
             : collect();

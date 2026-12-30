@@ -305,6 +305,8 @@ class VoucherBrokerTaxAndReportsTest extends TestCase
 
         $this->post(route('business.store', 'purchase-voucher'), ['entry_date' => '2026-12-05', 'contract_number' => 'PC-0001', 'quantity' => 12, 'unit_price' => 100])->assertSessionHasNoErrors();
         $this->assertEquals(['quantity' => 35, 'done' => 12], $bags('purchase-voucher', 'purchaseContractOptions'));
+        $contractRow = $this->get(route('business.page', 'purchase-contract'))->assertOk()->assertSee('Open')->viewData('entries')->sole();
+        $this->assertEquals([12, 23], [$contractRow->received_quantity, $contractRow->remaining_quantity]);
     }
 
     public function test_recovery_report_shows_late_days_as_a_whole_number(): void

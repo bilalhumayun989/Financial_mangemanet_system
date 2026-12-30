@@ -49,25 +49,7 @@
   .bp-rowbtn{border:0;background:transparent;color:#00C9C0;font-size:12px;font-weight:600;cursor:pointer;text-decoration:underline;padding:0}
   .bp-rowbtn.danger{color:#dc2626}
   .bp-hint{font-size:11.5px;color:#94a3b8;margin-top:12px;padding:10px 14px;background:#f8fafc;border-radius:7px}
-  /* Purchase contract workspace */
-  .purchase-contract-page .bp-header{margin-bottom:24px}
-  .purchase-contract-page .bp-form-card,.purchase-contract-page .bp-table-card{border-radius:16px;box-shadow:0 8px 28px rgba(15,23,42,.06)}
-  .purchase-contract-page .bp-form-card{padding:28px 30px;margin-bottom:24px}
-  .purchase-contract-page .bp-form-card .accent-stripe{margin:-28px -30px 24px;height:4px;background:linear-gradient(90deg,#0f766e,#14b8a6 45%,#dbeafe)}
-  .purchase-contract-page .bp-actions{padding-top:18px;border-top:1px solid #eef2f7}
-  .purchase-contract-page .bp-table-header{min-height:70px;padding:16px 26px}
-  .purchase-contract-page .bp-table-title{font-size:16px}
-  .purchase-contract-page .bp-table{font-size:14px}
-  .purchase-contract-page .bp-table th{padding:13px 17px;background:#f7f9fc;color:#8a9ab1;font-size:11px}
-  .purchase-contract-page .bp-table td{padding:14px 17px;color:#334155;border-bottom-color:#edf1f6}
-  .purchase-contract-page .bp-table tbody tr:last-child td{border-bottom:0}
-  .purchase-contract-page .bp-table tbody tr:hover{background:#f8fbff}
-  .purchase-contract-page .bp-table th:nth-child(1),.purchase-contract-page .bp-table td:nth-child(1){width:125px}
-  .purchase-contract-page .bp-table th:nth-child(2),.purchase-contract-page .bp-table td:nth-child(2){min-width:250px}
-  .purchase-contract-page .bp-table th:nth-child(4),.purchase-contract-page .bp-table td:nth-child(4){min-width:245px}
-  .purchase-contract-page .bp-table th:nth-last-child(1),.purchase-contract-page .bp-table td:nth-last-child(1){text-align:right}
   @media(max-width:900px){.bp-wrap{padding:18px 14px 36px}}
-  @media(max-width:900px){.purchase-contract-page .bp-form-card{padding:22px 20px}.purchase-contract-page .bp-form-card .accent-stripe{margin:-22px -20px 20px}}
   @media(max-width:520px){.bp-header{align-items:flex-start;flex-direction:column}}
   @media print{
     @page{size:A4 portrait;margin:8mm}
@@ -77,24 +59,20 @@
     .bp-wrap[data-page-key]>.bp-stats,.bp-wrap[data-page-key]>.bp-form-card,
     .bp-wrap[data-page-key]>.cv-panel,.bp-wrap[data-page-key]>.pv-panel,
     .bp-wrap[data-page-key]>.sv-panel,
-    .bp-wrap[data-page-key]>.sc-stock-bar,.bp-wrap[data-page-key]>.sc-panel,.bp-wrap[data-page-key] .pc-overview,
-    .bp-wrap[data-page-key] .pc-entry{display:none!important}
+    .bp-wrap[data-page-key]>.sc-stock-bar,.bp-wrap[data-page-key]>.sc-panel{display:none!important}
     .bp-wrap[data-page-key]>.bp-table-card,.bp-wrap[data-page-key]>.cv-ledger,.bp-wrap[data-page-key]>.pv-ledger,
-    .bp-wrap[data-page-key]>.sv-ledger,.bp-wrap[data-page-key]>.sc-ledger,.bp-wrap[data-page-key] .pc-list{
+    .bp-wrap[data-page-key]>.sv-ledger,.bp-wrap[data-page-key]>.sc-ledger{
       display:block!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important
     }
     .bp-wrap[data-page-key] .bp-table-header form,.bp-wrap[data-page-key] .cv-ledger-header form,
     .bp-wrap[data-page-key] .pv-ledger-header form,.bp-wrap[data-page-key] .sv-ledger-header form,
-    .bp-wrap[data-page-key] .sc-ledger-header form,.bp-wrap[data-page-key] .pc-search,
-    .bp-wrap[data-page-key] .pc-card-bottom{display:none!important}
+    .bp-wrap[data-page-key] .sc-ledger-header form{display:none!important}
     .bp-wrap[data-page-key] .bp-table-scroll,.bp-wrap[data-page-key] .cv-table-scroll,
     .bp-wrap[data-page-key] .pv-table-scroll,.bp-wrap[data-page-key] .sv-table-scroll,
     .bp-wrap[data-page-key] .sc-table-scroll{overflow:visible!important}
     .bp-wrap[data-page-key] table{width:100%!important;min-width:0!important;white-space:normal!important;font-size:8pt!important}
     .bp-wrap[data-page-key] th,.bp-wrap[data-page-key] td{padding:4px!important}
     .bp-wrap[data-page-key] th:last-child,.bp-wrap[data-page-key] td:last-child{display:none!important}
-    .bp-wrap[data-page-key] .pc-contract-grid{display:block!important}
-    .bp-wrap[data-page-key] .pc-contract-card{break-inside:avoid;box-shadow:none!important}
     .bp-wrap[data-page-key]>.bp-header{display:flex!important;margin-bottom:8px}
     .bp-wrap[data-page-key]>.bp-header p{display:none!important}
   }
@@ -103,7 +81,7 @@
 <body>
 @include('components.main-navigation')
 
-<main data-page-key="{{ $pageKey }}" @class(['bp-wrap', 'purchase-contract-page' => $pageKey==='purchase-contract'])>
+<main data-page-key="{{ $pageKey }}" class="bp-wrap">
   <header class="bp-header">
     <div class="bp-header-left">
       <h1>{{ $title }}</h1>
@@ -416,7 +394,7 @@ fields.forEach(field=>field.addEventListener('keydown',event=>window.fmEnterMove
 const contractSelect=document.getElementById('contract_number');
 const contractQty=document.getElementById('quantity'),contractRate=document.getElementById('unit_price'),contractAmount=document.getElementById('amount');
 // Only contract pages calculate the amount; on other pages it is typed by the user and must be left alone.
-const updateContractAmount=()=>{if(!['purchase-contract','delivery-order'].includes('{{ $pageKey }}')||!contractAmount||!contractQty||!contractRate)return;const quantity=contractQty.value.trim(),rate=contractRate.value.trim();if(!quantity||!rate){contractAmount.value='';return}contractAmount.value=((Number(quantity)||0)*(Number(rate)||0)).toFixed(2)};
+const updateContractAmount=()=>{if(!['purchase-contract','delivery-order'].includes('{{ $pageKey }}')||!contractAmount||!contractQty||!contractRate)return;const quantity=contractQty.value.trim(),rate=contractRate.value.trim();contractAmount.value=quantity&&rate?((Number(quantity)||0)*(Number(rate)||0)).toFixed(2):'';const total=document.getElementById('contract-total-text');if(total)total.textContent=contractAmount.value?`Rs ${contractAmount.value}`:'—'};
 if(['purchase-contract','delivery-order'].includes('{{ $pageKey }}')){contractQty?.addEventListener('input',updateContractAmount);contractRate?.addEventListener('input',updateContractAmount);updateContractAmount()}
 window.addEventListener('storage',event=>{
   if(event.key!=='fm-party-updated'||!event.newValue)return;

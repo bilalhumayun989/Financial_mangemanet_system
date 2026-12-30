@@ -473,13 +473,16 @@ Sale → Sale Voucher / D.O. (Alt+U).
 
 Purchase → Purchase Contract (Alt+0). An agreement with a supplier. **No accounting entry.**
 
-**Fields**: Contract Date\*, Contract Number (automatic, PC-0001…), Supplier\*, Broker, Contract Description (optional), Yarn Quality\*, Yarn SKU\*, Contract Bags\*, Rate per Bag\*, Contract Amount (automatic), Notes / Terms.
+The page looks and works like the Sale Contract.
+
+**Fields**: Contract # (automatic, PC-0001…), Date\*, Supplier\*, Broker, Yarn SKU\*, Yarn Quality\*, Contract Description (optional), Qty (bags)\*, Rate / Bag\*, Notes / Terms, Contract Amount (automatic).
 
 | Button | What it does |
 |---|---|
 | **Save / Update Contract** | Saves. |
-| **New Contract** | Clears the form. |
-| **Delete Contract** / **Edit** (cards) | Removes / loads a contract. |
+| **New** | Clears the form. |
+| **Delete Contract** / **Edit** (list) | Removes / loads a contract. |
+| **Contract Ledger** list | Shows contract bags, bags **received** on its Purchase Vouchers, **remaining** bags and Open / Complete. |
 | Supplier box | Type a name or code. A new supplier? Click the **+** in the box (pick a code in the popup). |
 | Broker box | Supports **`b.ali`** and the **+**, like the Sale Contract. |
 

@@ -4,7 +4,7 @@
   const recordPrintSources=new WeakMap();
 
   const entryForm=()=>document.querySelector('#entry-form,#cash-form');
-  const savedList=()=>document.querySelector('#cash-ledger,#purchase-ledger,#sv-ledger,#contract-ledger,.pc-list,.bp-table-card,.pt-list-card,.yq-table-panel');
+  const savedList=()=>document.querySelector('#cash-ledger,#purchase-ledger,#sv-ledger,#contract-ledger,.bp-table-card,.pt-list-card,.yq-table-panel');
   const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const formatMoney=value=>{
     const amount=Number(value);
@@ -231,20 +231,6 @@
     return {title:'',headers:['A/C Code','Name','Type','Phone','City','Address','Opening Balance (Rs)'].map((text,index)=>({text,numeric:index===6})),rows,emptyText:''};
   }
 
-  /** Saved purchase contracts are shown as cards, not as a table. */
-  function readContracts(main){
-    const cards=[...main.querySelectorAll('.pc-contract-card[data-list-row]:not([hidden])')];
-    if(!cards.length)return null;
-    const rows=cards.map(card=>{
-      const entry=JSON.parse(card.querySelector('[data-entry]').dataset.entry);
-      const [supplier,broker]=[...card.querySelectorAll('.pc-party-item strong')].map(textOf);
-      const [bags,rate,value]=[...card.querySelectorAll('.pc-card-metric strong')].map(textOf);
-      return {kind:'normal',cells:[formatDate(card.dataset.listDate),textOf(card.querySelector('.pc-card-id')),supplier,broker,entry.yarn_type,entry.quality_code,entry.description,bags,rate,value]
-        .map(text=>({text:cleanText(text),span:1}))};
-    });
-    return {title:'',headers:['Date','Contract No.','Supplier','Broker','Yarn Quality','SKU','Description','Bags','Rate (Rs)','Amount (Rs)'].map((text,index)=>({text,numeric:index>6})),rows,emptyText:''};
-  }
-
   /** The dates and filters the shown figures were made with. */
   function reportPeriod(main){
     const parts=[];
@@ -299,7 +285,7 @@
 
   function collectReport(){
     const main=document.querySelector('main')||document.body;
-    const sections=[...reportTables(main).map(readTable),main.matches('.pt-wrap')?readParties(main):null,readContracts(main)].filter(Boolean);
+    const sections=[...reportTables(main).map(readTable),main.matches('.pt-wrap')?readParties(main):null].filter(Boolean);
     const title=reportTitle(main);
     return {
       title,
@@ -362,7 +348,7 @@
   function hasExportData(){
     const main=document.querySelector('main')||document.body;
     return reportTables(main).some(table=>table.querySelector('thead')&&[...table.querySelectorAll('tbody tr:not(.empty-row):not(.empty)')].some(row=>!row.hidden&&row.cells.length>1))
-      ||!!main.querySelector('.rp-stat,[data-list-row]:not([hidden]) .pt-party,.pc-contract-card[data-list-row]:not([hidden])');
+      ||!!main.querySelector('.rp-stat,[data-list-row]:not([hidden]) .pt-party');
   }
 
   function downloadCsv(){

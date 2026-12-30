@@ -47,7 +47,7 @@
   /* The "Clear form / Previous record" row and the yellow banner line up with the fields. */
   body main :is(.sv-panel,.pv-panel,.sc-panel,.cv-panel)>form>.eh-hint{margin:0;padding:12px 26px;border-top:1px solid #e2e8f0;background:#fff}
   body main :is(.sv-panel,.pv-panel,.sc-panel,.cv-panel)>form>.eh-banner{margin:16px 26px}
-  body main .bp-form-card>form>.eh-hint,body main .pc-entry-body>form>.eh-hint{margin-top:16px}
+  body main .bp-form-card>form>.eh-hint{margin-top:16px}
   body main .eh-btn{min-height:32px;padding:0 12px;border-radius:7px;font-size:12px}
 
   /* Saved lists */
