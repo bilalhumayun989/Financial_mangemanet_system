@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Accounting\SoldStock;
 use App\Models\BusinessEntry;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -9,7 +10,7 @@ use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request): View
+    public function __invoke(Request $request, SoldStock $soldStock): View
     {
         $range = in_array($request->query('range'), ['today', 'month', 'year'], true) ? $request->query('range') : 'month';
         $now = now();
@@ -66,9 +67,10 @@ class DashboardController extends Controller
         $recent = $filtered()->where(fn ($query) => $query->where('page', 'purchase-voucher')->orWhere(fn ($sale) => $sale->where('page', 'sale-voucher')->whereNotNull('confirmed_at')))->with('party')->latest('entry_date')->latest()->limit(8)->get();
         $duePayments = $filtered()->where(fn ($query) => $query->where('page', 'purchase-voucher')->orWhere(fn ($sale) => $sale->where('page', 'sale-voucher')->whereNotNull('confirmed_at')))->whereNotNull('party_id')->with('party')->latest('entry_date')->limit(8)->get();
 
+        $oversoldStock = $soldStock->byQuality()->where('oversold', '>', 0)->sortByDesc('oversold')->values();
         $hasReceivable = $filtered()->where('page', 'sale-voucher')->whereNotNull('confirmed_at')->exists();
         $hasPayable = $filtered()->where('page', 'purchase-voucher')->exists();
 
-        return view('dashboard', compact('range', 'sale', 'purchase', 'cashBalance', 'stock', 'stockTypes', 'draftDos', 'unpostedDoCount', 'overridePinConfigured', 'pendingDos', 'pendingAmount', 'receivable', 'payable', 'months', 'monthlySale', 'monthlyPurchase', 'monthlyProfit', 'topBuyers', 'recent', 'duePayments', 'yearEntries', 'hasSale', 'hasPurchase', 'cashEntries', 'hasReceivable', 'hasPayable', 'effective'));
+        return view('dashboard', compact('range', 'sale', 'purchase', 'cashBalance', 'stock', 'stockTypes', 'draftDos', 'unpostedDoCount', 'overridePinConfigured', 'pendingDos', 'pendingAmount', 'receivable', 'payable', 'months', 'monthlySale', 'monthlyPurchase', 'monthlyProfit', 'topBuyers', 'recent', 'duePayments', 'yearEntries', 'hasSale', 'hasPurchase', 'cashEntries', 'hasReceivable', 'hasPayable', 'effective', 'oversoldStock'));
     }
 }

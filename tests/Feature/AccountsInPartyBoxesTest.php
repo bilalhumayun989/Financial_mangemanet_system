@@ -124,7 +124,7 @@ class AccountsInPartyBoxesTest extends TestCase
             'bank received from bank' => ['cash-receipt', 'party_id', 'cash_at_bank', ['lines' => [['payment_method' => 'Bank', 'amount' => 5]]]],
             'stock bought from stock' => ['purchase-voucher', 'party_id', 'inventory', $goods],
             'sale sold to sales' => ['sale-contract', 'party_id', 'sales_revenue', $goods],
-            'brokerage earned by brokerage' => ['purchase-voucher', 'broker_id', 'brokerage_expense', $goods],
+            'brokerage earned by brokerage' => ['sale-voucher', 'broker_id', 'brokerage_expense', $goods],
         ];
     }
 
@@ -134,7 +134,9 @@ class AccountsInPartyBoxesTest extends TestCase
     #[DataProvider('sameAccountTwice')]
     public function test_the_same_account_cannot_be_on_both_sides(string $page, string $field, string $role, array $data): void
     {
-        $this->post(route('business.store', $page), ['entry_date' => '2026-12-05', ...$data, $field => 'account-'.$this->role($role)])
+        $party = Party::create(['type' => 'Buyer', 'name' => 'Other Side']);
+        app(ChartAccountService::class)->ensurePartyAccount($party);
+        $this->post(route('business.store', $page), ['entry_date' => '2026-12-05', 'party_id' => $party->id, ...$data, $field => 'account-'.$this->role($role)])
             ->assertSessionHasErrors($field);
         $this->assertSame(0, BusinessEntry::count());
     }

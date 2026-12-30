@@ -88,7 +88,7 @@
         <div class="cv-field cv-party-autocomplete w4">
           <label for="cash-party-search">Party *</label>
           <div class="cv-party-input-row">
-            <input class="cash-focus" id="cash-party-search" role="combobox" aria-autocomplete="list" aria-controls="cash-party-options" aria-expanded="false" required value="{{ $oldParty?->account_code ? $oldParty->account_code.' · '.$oldParty->name : $oldParty?->name }}" placeholder="Type party name or account code" autocomplete="off">
+            <input class="cash-focus" id="cash-party-search" role="combobox" aria-autocomplete="list" aria-controls="cash-party-options" aria-expanded="false" required value="{{ $pageKey==='cash-payment' && $oldParty?->account_code ? $oldParty->account_code.' · '.$oldParty->name : $oldParty?->name }}" placeholder="{{ $pageKey==='cash-receipt' ? 'Type party name' : 'Type party name or account code' }}" autocomplete="off">
           </div>
           <div class="cv-party-options" id="cash-party-options" role="listbox" hidden></div>
           <input type="hidden" id="cash-party-id" name="party_id" value="{{ old('party_id') }}">
@@ -178,7 +178,8 @@
   let partyMatches=[],partyHighlight=-1;
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-  function partyLabel(p){return p.code?`${p.code} · ${p.name}`:p.name}
+  // A cash receipt shows the party name only; its account code still finds it.
+  function partyLabel(p){return cashPaymentMode&&p.code?`${p.code} · ${p.name}`:p.name}
   function findParty(value){const normalized=String(value??'').trim().toLowerCase();return parties.find(p=>partyLabel(p).toLowerCase()===normalized||p.name.toLowerCase()===normalized)}
   function normalize(value){return String(value??'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
   function editDistance(a,b){
@@ -219,7 +220,7 @@
     partyMatches=matchingParties(partySearch.value);
     partyHighlight=-1;
     partyOptions.innerHTML=partyMatches.length
-      ? partyMatches.map((p,i)=>`<button type="button" class="cv-party-option" role="option" data-party-id="${esc(p.id)}" data-index="${i}"><strong>${esc(p.name)}</strong><small>${esc([p.code||p.id,p.type].filter(Boolean).join(' · '))}</small></button>`).join('')
+      ? partyMatches.map((p,i)=>`<button type="button" class="cv-party-option" role="option" data-party-id="${esc(p.id)}" data-index="${i}"><strong>${esc(p.name)}</strong><small>${esc([cashPaymentMode?p.code||p.id:'',p.type].filter(Boolean).join(' · '))}</small></button>`).join('')
       : '<div class="cv-party-empty">No matching party found</div>';
     partyOptions.hidden=false;
     partySearch.setAttribute('aria-expanded','true');

@@ -166,7 +166,7 @@ a.fm-closed-link{color:inherit!important;text-decoration:none!important;cursor:d
       <span>Fin Manager</span>
     </a>
 
-    @php($reportSlugs = ['income-statement','balance-sheet','asset-management','chart-of-accounts','account-index','trial-balance','ledger-summary','selected-ledger','selected-ledger-cash-flow','expense-ledger','day-book','stock-report','not-lifted-dos-setup','stock-not-lifted','daily-sale-paper','purchase-paper','cash-payment-report','cash-receipt-report','recovery-report','monthly-brokerage'])
+    @php($reportSlugs = ['income-statement','balance-sheet','asset-management','chart-of-accounts','account-index','trial-balance','ledger-summary','selected-ledger','selected-ledger-cash-flow','expense-ledger','day-book','stock-report','not-lifted-dos-setup','stock-not-lifted','daily-sale-paper','purchase-paper','cash-payment-report','cash-receipt-report','recovery-report','total-receivable','total-payable','monthly-brokerage'])
 
     <div class="nav-menus" role="menubar">
 
@@ -292,6 +292,8 @@ a.fm-closed-link{color:inherit!important;text-decoration:none!important;cursor:d
 
           <div class="nav-sub-heading">Recovery</div>
           <x-nav-item :href="route('accounts.report','recovery-report')" shortcut="recovery-report">Recovery Report</x-nav-item>
+          <x-nav-item :href="route('accounts.report','total-receivable')" shortcut="total-receivable">Total Receivable</x-nav-item>
+          <x-nav-item :href="route('accounts.report','total-payable')" shortcut="total-payable">Total Payable</x-nav-item>
 
           <div class="nav-sub-heading">Brokerage</div>
           <x-nav-item :href="route('accounts.report','monthly-brokerage')" shortcut="monthly-brokerage">Monthly Brokerage</x-nav-item>
@@ -455,7 +457,7 @@ if(!CSS.supports('field-sizing','content')){
     if(e.code?.startsWith('Numpad'))return e.code.slice(6);
     // Physical letter key: on a Mac, Option+W types "∑", so e.key cannot be used.
     if(/^Key[A-Z]$/.test(e.code||''))return e.code.slice(3);
-    const sign={Comma:',',Period:'.',Slash:'/',Semicolon:';'}[e.code];
+    const sign={Comma:',',Period:'.',Slash:'/',Semicolon:';',BracketLeft:'[',BracketRight:']'}[e.code];
     if(sign)return sign;
     return e.key.length===1?e.key.toUpperCase():'';
   };

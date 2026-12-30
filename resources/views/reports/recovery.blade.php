@@ -39,6 +39,7 @@
   .rp-table td{padding:10px 12px;border-bottom:1px solid #f1f5f9;color:#374151}
   .rp-table .num{text-align:right;font-variant-numeric:tabular-nums}
   .rp-table .group-row td{background:#f0fdfc;font-weight:700;color:#0a0f1a;border-left:3px solid #8DFFF9}
+  .rp-table .total-row td{font-weight:700;background:#f8fafc;color:#0a0f1a}
   .rp-table .amount{font-weight:700;color:#dc2626}
   .rp-table tfoot td{font-weight:700;background:#f1f5f9;border-top:2px solid #e2e8f0}
   .rp-table .empty-row td{text-align:center;padding:32px;color:#94a3b8;font-style:italic}
@@ -67,8 +68,8 @@
   <div class="rp-stats">
     <div class="rp-stat"><span>Open Invoices</span><strong>{{ $recoveryRows->count() }}</strong></div>
     <div class="rp-stat"><span>Total to Recover</span><strong>Rs {{ number_format($recoveryTotal,2) }}</strong></div>
-    <div class="rp-stat"><span>Total Receivable</span><strong>Rs {{ number_format($totalReceivable,2) }}</strong></div>
-    <div class="rp-stat"><span>Total Payable</span><strong>Rs {{ number_format($totalPayable,2) }}</strong></div>
+    <div class="rp-stat"><span>Total Receivable</span><strong>@if(auth()->user()->hasAccess('total-receivable'))<a class="r-link" title="See who makes up this total" href="{{ route('accounts.report',['report'=>'total-receivable','as_of'=>$asOf->toDateString()]) }}">Rs {{ number_format($totalReceivable,2) }}</a>@else Rs {{ number_format($totalReceivable,2) }}@endif</strong></div>
+    <div class="rp-stat"><span>Total Payable</span><strong>@if(auth()->user()->hasAccess('total-payable'))<a class="r-link" title="See who makes up this total" href="{{ route('accounts.report',['report'=>'total-payable','as_of'=>$asOf->toDateString()]) }}">Rs {{ number_format($totalPayable,2) }}</a>@else Rs {{ number_format($totalPayable,2) }}@endif</strong></div>
   </div>
   <div class="rp-paper">
     <div class="rp-paper-head">
@@ -95,12 +96,16 @@
           <td class="num">{{ $entry->recovery_overdue_days }}</td>
           <td class="num amount">{{ number_format($entry->recovery_outstanding,2) }}</td>
         </tr>
+        @if($loop->last || $recoveryRows[$loop->index + 1]->party_id !== $entry->party_id)
+        @php($buyerRows = $recoveryRows->where('party_id', $entry->party_id))
+        <tr class="total-row"><td colspan="5">Total · {{ $entry->party?->name ?: 'Buyer' }}</td><td class="num">{{ number_format((float)$buyerRows->sum('quantity'),3) }}</td><td></td><td class="num">{{ number_format((float)$buyerRows->sum('amount'),2) }}</td><td></td><td class="num amount">{{ number_format((float)$buyerRows->sum('recovery_outstanding'),2) }}</td></tr>
+        @endif
         @empty
         <tr class="empty-row"><td colspan="10">No outstanding invoices for these parameters.</td></tr>
         @endforelse
       </tbody>
       @if($recoveryRows->isNotEmpty())
-      <tfoot><tr><td colspan="9">TOTAL TO RECOVER</td><td class="num">{{ number_format($recoveryTotal,2) }}</td></tr></tfoot>
+      <tfoot><tr><td colspan="5">GRAND TOTAL</td><td class="num">{{ number_format((float)$recoveryRows->sum('quantity'),3) }}</td><td></td><td class="num">{{ number_format((float)$recoveryRows->sum('amount'),2) }}</td><td></td><td class="num">{{ number_format($recoveryTotal,2) }}</td></tr></tfoot>
       @endif
     </table></div>
     <p class="rp-hint">Recorded cash receipts are applied to each buyer's oldest invoices first when calculating estimated amounts due. Total Receivable (parties who owe us) and Total Payable (parties we owe) are the balances of all party ledgers on this date, the same as in the Ledger Summary.</p>

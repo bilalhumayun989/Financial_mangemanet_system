@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\BusinessEntry;
+use App\Models\Party;
 use App\Models\YarnQuality;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -114,9 +115,10 @@ class YarnQualityCatalogTest extends TestCase
         $this->assertDatabaseHas('yarn_qualities', ['name' => '20/1 Polyester', 'sku' => '1002']);
         $this->assertDatabaseHas('business_entries', ['yarn_type' => '20/1 Polyester', 'quality_code' => '1002']);
 
+        $supplier = Party::create(['type' => 'Supplier', 'name' => 'Yarn Supplier']);
         foreach (['Typed Yarn' => ['2500', '2500'], 'Next Yarn' => [null, '1004']] as $name => [$typedSku, $savedSku]) {
             $this->post(route('business.store', 'purchase-voucher'), [
-                'entry_date' => '2026-12-23', 'yarn_type' => $name, 'quality_code' => $typedSku, 'quantity' => 5, 'unit_price' => 100,
+                'entry_date' => '2026-12-23', 'party_id' => $supplier->id, 'yarn_type' => $name, 'quality_code' => $typedSku, 'quantity' => 5, 'unit_price' => 100,
             ])->assertSessionHasNoErrors();
             $this->assertDatabaseHas('business_entries', ['page' => 'purchase-voucher', 'yarn_type' => $name, 'quality_code' => $savedSku]);
         }

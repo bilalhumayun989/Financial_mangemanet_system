@@ -525,8 +525,11 @@ class AccountsReportControllerTest extends TestCase
 
         $this->get(route('accounts.report', ['report' => 'stock-report', 'quality' => 'History 30s', 'preview' => 1]))
             ->assertOk()
-            ->assertSeeInOrder(['STOCK HISTORY', 'PV-HIST', '10', 'DO-LIFTED', '4', '6'])
-            ->assertDontSee('DO-WAITING');
+            ->assertSeeInOrder(['STOCK HISTORY', 'PV-HIST', '10', 'DO-LIFTED', '4', '6', 'DO-WAITING', '3', '6']);
+        $this->get(route('accounts.report', ['report' => 'stock-report', 'quality' => 'History 30s', 'lifted' => 'yes', 'preview' => 1]))
+            ->assertOk()->assertSee('DO-LIFTED')->assertDontSee('DO-WAITING')->assertDontSee('PV-HIST');
+        $this->get(route('accounts.report', ['report' => 'stock-report', 'quality' => 'History 30s', 'lifted' => 'no', 'preview' => 1]))
+            ->assertOk()->assertSee('DO-WAITING')->assertDontSee('DO-LIFTED')->assertDontSee('PV-HIST');
         $this->get(route('accounts.report', 'stock-not-lifted'))
             ->assertOk()
             ->assertSee('DO-WAITING')

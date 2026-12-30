@@ -333,12 +333,13 @@ button{font:inherit}
     </div>
     <div class="dos-scroll">
       <table class="rt">
-        <thead><tr><th>Date</th><th>D.O.</th><th>Buyer</th><th>Amount</th><th>{{ auth()->user()->hasAccess('dashboard', 'edit') ? 'Confirm' : '' }}</th></tr></thead>
+        <thead><tr><th>Date</th><th>D.O.</th><th>Due Date</th><th>Buyer</th><th>Amount</th><th>{{ auth()->user()->hasAccess('dashboard', 'edit') ? 'Confirm' : '' }}</th></tr></thead>
         <tbody>
           @foreach($draftDos as $entry)
           <tr>
             <td>{{ $entry->entry_date->format('d M') }}</td>
             <td><a href="{{ route('business.page',['page'=>'sale-voucher','record'=>$entry->id]) }}" title="View this D.O.">{{ $entry->delivery_order_number ?: $entry->reference ?: '—' }}</a></td>
+            <td>{{ $entry->due_date?->format('d M Y') ?: '—' }}</td>
             <td style="max-width:260px;overflow:hidden;text-overflow:ellipsis"><x-ledger-link :party="$entry->party_id">{{ $entry->party?->name ?? '—' }}</x-ledger-link></td>
             <td>{{ number_format((float)$entry->amount,2) }}</td>
             <td>
@@ -352,7 +353,7 @@ button{font:inherit}
                   <button class="do-confirm-btn" type="submit">Override &amp; confirm</button>
                 </form>
                 @else
-                  <span style="font-size:11px;color:#b45309">Over credit limit; no override PIN set.</span>
+                  <span style="font-size:11px;color:#b45309">Over the credit limit: receive a payment or raise the limit in Add Party.</span>
                 @endif
               @else
                 <form method="post" action="{{ route('reports.day-book.confirm',$entry) }}" class="do-confirm-form">
@@ -378,6 +379,32 @@ button{font:inherit}
   @endif
 
   {{-- â•â•â• MAIN BODY â•â•â• --}}
+  {{-- Bags sold above the purchased bags --}}
+  @if($oversoldStock->isNotEmpty())
+  <div class="dos-card" id="oversold-stock" style="margin-bottom:22px">
+    <div class="dos-head">
+      <h3>Oversold Stock</h3>
+      <span class="dos-count">{{ number_format($oversoldStock->sum('oversold')) }} bags oversold</span>
+    </div>
+    <div class="dos-scroll">
+      <table class="rt">
+        <thead><tr><th>Yarn Quality</th><th>Purchased</th><th>Total Sold</th><th>Sold from Stock</th><th>Oversold</th></tr></thead>
+        <tbody>
+          @foreach($oversoldStock as $row)
+          <tr>
+            <td><x-quality-link :quality="$row['type']">{{ ($row['code'] ? $row['code'].' · ' : '').$row['type'] }}</x-quality-link></td>
+            <td>{{ number_format($row['purchased']) }}</td>
+            <td>{{ number_format($row['sold']) }}</td>
+            <td>{{ number_format($row['from_stock']) }}</td>
+            <td style="font-weight:700;color:#dc2626">{{ number_format($row['oversold']) }}</td>
+          </tr>
+          @endforeach
+        </tbody>
+      </table>
+    </div>
+  </div>
+  @endif
+
   <div class="dash-body">
 
     {{-- LEFT: Charts --}}
@@ -578,7 +605,7 @@ button{font:inherit}
         @else<span class="metric-nodata">No data</span>@endif
       </div>
       <div class="metric-footer">
-        <span class="sub-label">Inventory</span>
+        <span class="sub-label">{{ $oversoldStock->isNotEmpty() ? 'Oversold '.number_format($oversoldStock->sum('oversold')).' bags' : 'Inventory' }}</span>
         <span class="metric-arrow"><svg viewBox="0 0 14 14"><path d="M2 7h10M8 3l4 4-4 4"/></svg></span>
       </div>
     </a>
@@ -662,17 +689,18 @@ button{font:inherit}
       </div>
       <div style="overflow:auto;max-height:200px">
         <table class="rt">
-          <thead><tr><th>Date</th><th>Party</th><th>Type</th><th>Amount (Rs)</th></tr></thead>
+          <thead><tr><th>Date</th><th>Due Date</th><th>Party</th><th>Type</th><th>Amount (Rs)</th></tr></thead>
           <tbody>
             @forelse($duePayments as $entry)
             <tr>
               <td>{{ $entry->entry_date->format('d M Y') }}</td>
+              <td>{{ $entry->due_date?->format('d M Y') ?: '—' }}</td>
               <td><x-ledger-link :party="$entry->party_id">{{ $entry->party?->name ?? '—' }}</x-ledger-link></td>
               <td><span class="type-pill {{ $entry->page==='sale-voucher'?'type-sale':'type-purchase' }}">{{ $entry->page==='sale-voucher'?'Recv':'Payable' }}</span></td>
               <td style="font-weight:700"><x-record-link :page="$entry->page" :id="$entry->id">{{ number_format((float)$entry->amount,2) }}</x-record-link></td>
             </tr>
             @empty
-            <tr class="empty"><td colspan="4">No payments due</td></tr>
+            <tr class="empty"><td colspan="5">No payments due</td></tr>
             @endforelse
           </tbody>
         </table>

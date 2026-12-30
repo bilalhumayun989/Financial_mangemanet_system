@@ -55,7 +55,7 @@ Optional `.env` setting:
 
 | Setting | What it does |
 |---|---|
-| `SALE_DO_OVERRIDE_PIN=1234` | PIN that lets you confirm a D.O. even when the buyer is over their credit limit. Leave empty to never allow overrides. |
+| `SALE_DO_OVERRIDE_PIN=1234` | PIN that lets you confirm a D.O. even when the buyer is over their credit limit. Leave empty to never allow overrides: then receive a payment or raise the credit limit to confirm. |
 
 > **After pulling the latest code, run `php artisan migrate`.** The newest one renumbers the Chart of Accounts into thousands (section 8); the chart page needs it.
 
@@ -112,12 +112,12 @@ What each action changes, and every page or report where you will then see it.
 | **Add / rename a yarn quality** | Yarn Quality / SKU page, or by typing a new quality in any entry page | One SKU per quality. Renaming updates every saved entry with that SKU. | Yarn boxes everywhere, Stock Report, Daily Sale / Purchase Paper filters |
 | **Save a Sale Contract** | Sale Contract | Contract with *remaining bags*, the broker and the brokerage rate | Sale Voucher → Contract box, Contract Ledger (issued / remaining), Monthly Brokerage (rate and broker come from here) |
 | **Save a Purchase Contract** | Purchase Contract | Contract with agreed terms and broker | Purchase Voucher → Purchase Contract box |
-| **Save a Sale Voucher / D.O.** | Sale Voucher | Draft. Its bags are reserved: a later D.O. sees less stock available. | Day Book (Posted = N, **Post** button), Dashboard card "… unposted in Day Book", Sale Voucher list |
+| **Save a Sale Voucher / D.O.** | Sale Voucher | Draft. Its bags count as sold. More bags than you purchased are allowed: they show as **oversold**. | Day Book (Posted = N, **Post** button), Dashboard card "… unposted in Day Book", Dashboard *Oversold Stock* (if oversold), Sale Voucher list |
 | **Post the D.O.** | Day Book | Status *Posted*. No journal yet. | Dashboard → *Posted D.O.s · Awaiting Confirmation*. Year-end close is blocked until it is confirmed or unposted. |
 | **Confirm the D.O.** | Dashboard | Journal **Buyer Dr / Sales Cr**. D.O. locked. Contract's issued bags go up. | Main Ledger, Trial Balance, Income Statement, Balance Sheet, Daily Sale Paper, Recovery Report, Dashboard sales / receivable cards, Contract Ledger (issued / remaining), *Pending DOs* list, Day Book (Posted = Y, **Mark work complete**) |
 | **Mark work complete** | Day Book | Goods leave the godown. Journal adds **COGS Dr / Inventory Cr** and, if the contract has a broker, **Brokerage Expense Dr / Broker Cr** | Stock Report and *Stock in Hand* card (bags out), Not Lifted lists (removed), Monthly Brokerage (new row), broker's Main Ledger (commission credit), Income Statement |
 | **Save a Purchase Voucher** | Purchase Voucher | Saved, not posted. Its bags count in stock immediately. | Day Book (Post), Stock Report, Purchase Paper, Dashboard purchase / payable cards |
-| **Post the Purchase Voucher** | Day Book | Journal **Inventory Dr / Supplier Cr** (or Unassigned Purchase Payable) | Supplier's Main Ledger, Trial Balance, Balance Sheet; its cost is used for COGS on later D.O.s |
+| **Post the Purchase Voucher** | Day Book | Journal **Inventory Dr / Supplier Cr** | Supplier's Main Ledger, Trial Balance, Balance Sheet; its cost is used for COGS on later D.O.s |
 | **Save a Cash Receipt** | Cash Receipt | Saved (counts at once in the buyer's credit check and in the Recovery Report) | Day Book, Recovery Report, D.O. credit-limit check |
 | **Post the Cash Receipt** | Day Book | Journal **Cash/Bank Dr / Buyer Cr** | Buyer's Main Ledger, Trial Balance, Main Ledger (Cash Flow) |
 | **Post a Cash Payment** | Day Book | Journal **Supplier/Broker Dr / Cash/Bank Cr** | Party's Main Ledger, Trial Balance. Paid to a broker: Monthly Brokerage *Paid / Due* (oldest brokerage first) |
@@ -234,6 +234,7 @@ F7 / F8 work on: Sale Contract, Sale Voucher, Purchase Contract, Purchase Vouche
 | | Year-end Profit & Loss | Alt+5 | [19](#19-year-end-profit--loss) |
 | | Cash Payment Report / Cash Receipt Report | Alt+Z / Alt+X | |
 | | Recovery Report | Alt+C | [18](#18-reports) |
+| | Total Receivable / Total Payable | Alt+[ / Alt+] | [18](#18-reports) |
 | | Monthly Brokerage | Alt+V | |
 | | Daily Sale Paper | Alt+B | |
 | | Purchase Paper | Alt+N | |
@@ -320,6 +321,7 @@ Opens at `/`. Choose **Today / This month / This year** to change the cards' per
   - **Delete** button (beside Edit): asks first, then deletes the D.O. and returns to the Dashboard; its reserved bags are free again. After Confirm the D.O. is locked, so Edit and Delete are gone.
   - Only Sale Vouchers / D.O.s come here. A Purchase Voucher is only posted in the Day Book; it needs no confirmation.
   - **Override PIN box** (appears only when the buyer would go over their credit limit): enter the `SALE_DO_OVERRIDE_PIN` and press **Override & confirm**. A wrong PIN is refused; the D.O. stays posted.
+- **Oversold Stock** (shown only when it happens): every quality sold above its purchased bags, with Purchased, Total Sold, **Sold from Stock** and **Oversold**. For example 50 purchased and 60 sold shows 50 from stock and 10 oversold. It counts all saved D.O.s and purchases of all dates and goes away when you purchase the missing bags. The *Stock in Hand* card shows the oversold bags too.
 - **Pending DOs**: confirmed D.O.s whose work is not yet complete.
 - **Quick actions**: Add Party, Purchase Voucher, Sale Voucher, Cash Payment, Cash Receipt, Day Book, Search Entries.
 - Charts (Sale vs Purchase, Monthly Profit, Stock by Type), Top 5 Buyers, Recent Transactions, Payments Due.
@@ -447,15 +449,18 @@ Sale → Sale Contract (Alt+Y). A promise to sell bags to a buyer. **No accounti
 
 Sale → Sale Voucher / D.O. (Alt+U).
 
-**Fields**: Voucher # and D.O. # (automatic), Date\*, Buyer\*, Contract # (optional), Broker (optional), Brokerage Rs per bag (optional), Invoice Name, Invoice Number, Invoice Sold To, Remarks, Yarn SKU, Yarn Quality, Qty (bags)\*, Rate\*, Tax % (optional), Amount (automatic).
+**Fields**: Voucher # and D.O. # (automatic), Date\*, Buyer\*, Contract # (optional), Broker (optional), Brokerage Rs per bag (optional), Invoice Name, Invoice Number, Invoice Sold To, Due Date (optional), Remarks, Yarn SKU, Yarn Quality, Qty (bags)\*, Rate\*, Tax % (optional), Amount (automatic).
 
 - **Broker**: with a contract, the broker and brokerage rate come from the contract and are locked. Without a contract, pick the broker yourself (name, code or `b.ali`; **+** adds a new one) and type the brokerage per bag. A rate without a broker is refused.
 - **Tax %** is optional. Blank = no tax. With tax, Amount = bags × rate + tax; the tax goes to *Sales Tax Payable*, not to sales. A contract's tax % is filled in for you and can be changed.
 - **Invoice Name / Sold To** are parties: search any party by name, A/C code or type, or press **+** to add a new one. Both are optional. They are a reference only: the amount is always owed by the *Buyer*, and the invoice also appears under the Main Ledger of the party named here, with its quality, bags, rate, amount and the total purchases and sales in that name.
+- **Due Date** (optional) is the date the buyer should pay. It shows in the saved list, Dashboard, Day Book, Main Ledger, Daily Sale Paper and Recovery Report, but it is **not printed** on the D.O. Without it, the invoice is due on its own date.
+- **Credit limit**: for a buyer with a limit, a line shows the limit, the balance now, the balance with this voucher and what is left. It turns red above the limit. The D.O. can still be saved, but the Dashboard will not confirm it until the buyer pays, the limit is raised in Add Party, or the override PIN is entered. The balance is the buyer's whole ledger balance, less cash receipts not posted yet.
 - **Remarks** print on the D.O. directly below the party's address.
 - **Choosing a contract** fills buyer, quality, SKU, rate and tax, and **locks** buyer and quality to the contract. Bags cannot exceed what remains on the contract.
 - **Contract bags**: *Qty* is filled with the bags still left to send, and a line below the fields shows *Contract 35 · Sent 5 · Left to send 30*, saved D.O.s that are not confirmed yet, and what will be left after this D.O. It turns red if you type more than what is left.
-- **Without a contract** (the contract is optional): leave the box empty and press Enter to skip it, or pick **No contract** at the top of its list. Then type buyer, quality, bags and rate yourself. Typing in the contract box never clears what you already entered. Picking **No contract** after a contract was chosen clears and unlocks the contract's fields. Bags cannot exceed stock in hand.
+- **Without a contract** (the contract is optional): leave the box empty and press Enter to skip it, or pick **No contract** at the top of its list. Then type buyer, quality, bags and rate yourself. Typing in the contract box never clears what you already entered. Picking **No contract** after a contract was chosen clears and unlocks the contract's fields.
+- **More bags than in stock** can be sold. After saving, a yellow message tells you how many bags are oversold, and the Dashboard lists them under *Oversold Stock*.
 
 | Button | What it does |
 |---|---|
@@ -492,12 +497,12 @@ The page looks and works like the Sale Contract.
 
 Purchase → Purchase Voucher (Alt+Q). Goods received from a supplier.
 
-**Fields**: Voucher # (automatic), Invoice Date\*, Purchase Contract (optional), Contract Date / Qty / Amount (read-only, from contract), Supplier (optional), Broker (optional), Invoice Number, Invoice Name, Invoice Sold To, Yarn SKU, Yarn Quality, Received Quantity\*, Rate per Unit\*, Tax % (optional), Amount (automatic), Contract Notes / Terms.
+**Fields**: Voucher # (automatic), Invoice Date\*, Supplier\*, Purchase Contract (optional), Contract Date / Qty / Amount (read-only, from contract), Broker (optional), Invoice Number, Invoice Name, Invoice Sold To, Yarn SKU, Yarn Quality, Received Quantity\*, Rate per Unit\*, Tax % (optional), Amount (automatic), Contract Notes / Terms.
 
 - **Choosing a contract** fills supplier, quality, rate and terms and locks them; the contract's broker and description are carried automatically.
 - **Contract bags**: *Received Quantity* is filled with the bags still left to receive, and a line below the fields shows *Contract · Received · Left to receive* and what will be left after this voucher. It turns red if you go over the contract; this is a warning, it does not stop the save.
 - **Without a contract** (the contract is optional): leave the box empty and press Enter to skip it, or pick **No contract** at the top of its list, then enter supplier, quality, bags and rate yourself. Typing in the contract box never clears what you already entered.
-- **No supplier?** The purchase posts to *Unassigned Purchase Payable* until you correct it.
+- **Supplier** is required. A contract fills it for you.
 - The description is taken automatically from the yarn quality.
 - **Broker**: with a contract it comes from the contract and is locked; without one, pick it yourself (or leave it blank). It is shown in the Purchase Paper; purchases do not post brokerage.
 - **Tax %** is optional. With tax, Amount = quantity × rate + tax, and the tax goes to *Tax Receivables*, not to stock cost.
@@ -518,7 +523,7 @@ Purchase → Purchase Voucher (Alt+Q). Goods received from a supplier.
 Accounts → Cash Payment (Alt+1) / Cash Receipt (Alt+2).
 
 - **Cash Payment**: money you **pay** to a **supplier or broker**.
-- **Cash Receipt**: money you **receive** from a **buyer**.
+- **Cash Receipt**: money you **receive** from a **buyer**. The party is shown by name only, without its A/C code; typing the code still finds it.
 
 **Fields**: Voucher No (automatic, CP-/CR-…), Date\*, Party\*, Remarks, and one or more lines of **Payment Method** (Bank / Cash) + **Cheque No.** + **Amount**.
 
@@ -634,11 +639,12 @@ All money reports read the **posted journals**, so they always agree with each o
 | **Income Statement** (Alt+O) | Income vs expenses → net profit for the dates. |
 | **Balance Sheet** (Alt+P) | Assets, liabilities, equity (including accumulated profit) and the balance difference. |
 | **Asset Management** (Alt+A) | Asset accounts. |
-| **Stock Report** (Alt+I) | Per quality/SKU for a **From – To** range: **Opening, Bags In, Bags Out, In Stock**, bags not lifted, and optional average rate (without tax). Filters: From, To, Yarn Quality (one quality shows its full in/out history), Lifted, Show Rate. |
+| **Stock Report** (Alt+I) | Per quality/SKU for a **From – To** range: **Opening, Bags In, Bags Out, In Stock**, bags not lifted, and optional average rate (without tax). Filters: From, To, Yarn Quality (one quality shows its full in/out history), Lifted, Show Rate. On the report itself, the **All / Lifted / Not Lifted** buttons switch between everything, qualities with bags that left the godown, and qualities with D.O.s still to be lifted. |
 | **Not Lifted D.O.'s (Set)** (Alt+M) / **Stock Not Lifted** (Alt+,) | D.O.s whose goods have not left the godown yet. |
 | **Daily Sale Paper** (Alt+B) / **Purchase Paper** (Alt+N) | Confirmed sales / purchases for dates, filterable by quality, buyer/supplier, rate and **invoice** (name, number or sold to). Shows tax, broker, Invoice Name, Invoice # and Sold To. |
 | **Cash Payment Report** / **Cash Receipt Report** | Every payment / receipt line for the dates, with party, method, cheque no., remarks and status, a total per method and a grand total. Filters: From, To, party, method, posted, and a search on voucher, cheque no. or remarks. |
-| **Recovery Report** (Alt+C) | Buyers' unpaid confirmed sales as on a date (receipts applied oldest first). Filter: overdue only / all outstanding. The boxes on top also show **Total Receivable** (all parties who owe us) and **Total Payable** (all parties we owe) on that date, taken from the party ledgers, so they match the Ledger Summary. |
+| **Recovery Report** (Alt+C) | Buyers' unpaid confirmed sales as on a date (receipts applied oldest first). Filter: overdue only / all outstanding. The boxes on top also show **Total Receivable** (all parties who owe us) and **Total Payable** (all parties we owe) on that date, taken from the party ledgers, so they match the Ledger Summary. Every buyer has a total row, and the last row totals all bags, invoices and amounts to recover. |
+| **Total Receivable** (Alt+[) / **Total Payable** (Alt+]) | Every party that owes us / every party we owe on a date, with A/C code, phone, city and balance, and the grand total. Click a party to open its ledger. |
 | **Monthly Brokerage** (Alt+V) | See below. |
 
 **Monthly Brokerage**
@@ -670,9 +676,9 @@ Choose **Period from / to** → **Show period**. Tabs: **Trading A/C** (sales �
 
 | Entry | Debit | Credit | When |
 |---|---|---|---|
-| Purchase Voucher | Inventory (+ Tax Receivable if taxed) | Supplier (or Unassigned Purchase Payable) | Posted in Day Book |
+| Purchase Voucher | Inventory (+ Tax Receivable if taxed) | Supplier | Posted in Day Book |
 | Sale Voucher / D.O. | Buyer | Sales Revenue (+ Sales Tax Payable if taxed) | **Confirmed** on Dashboard |
-| D.O. work complete | Cost of Goods Sold | Inventory (average cost) | Mark work complete |
+| D.O. work complete | Cost of Goods Sold | Inventory (average cost, also for oversold bags; no cost if the quality was never purchased) | Mark work complete |
 | D.O. work complete (contract, or voucher without a contract, has a broker) | Brokerage Commission Expense | Broker / B.&lt;name&gt; account (bags × brokerage rate) | Mark work complete |
 | Cash Receipt | Cash in Hand / Cash at Bank | Buyer | Posted |
 | Cash Payment | The party or account picked | Cash in Hand / Cash at Bank | Posted |
@@ -693,8 +699,9 @@ Contracts (sale and purchase) post nothing.
 
 - Voucher, D.O. and contract numbers are generated by the server; you cannot type them.
 - A D.O. cannot exceed the contract's remaining bags, checked when saving **and again when confirming**.
-- A D.O. without a contract cannot exceed stock in hand.
-- A buyer over their **credit limit** needs the override PIN to confirm.
+- A D.O. may exceed the stock in hand; the extra bags are shown as oversold.
+- A Purchase Voucher needs a supplier (or a contract that has one).
+- A buyer over their **credit limit** cannot be confirmed without the override PIN.
 - Confirmed D.O.s are locked: no edit, delete or unpost.
 - Dates inside a **closed year-end period** cannot be posted, edited or deleted until the period is reopened.
 - Only active, bottom-level accounts can receive postings; inactive parties cannot be posted to.

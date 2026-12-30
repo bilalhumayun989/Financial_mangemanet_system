@@ -64,7 +64,7 @@
   body main :is(.sv-table,.pv-table,.sc-table,.cv-ledger-table,.bp-table) tr:not(.empty-row)>:last-child:not(:only-child){position:sticky;right:0;background:#fff;box-shadow:-1px 0 0 #e9eef4}
   body main :is(.sv-table,.pv-table,.sc-table,.cv-ledger-table,.bp-table) thead tr:not(.empty-row)>:last-child:not(:only-child){background:#f8fafc}
   /* Names, yarn and status may take two lines, so the amount stays in view beside the buttons. */
-  body main :is(.sv-table :is(td:nth-child(3),td:nth-child(5),td:nth-child(8)),.pv-table :is(td:nth-child(3),td:nth-child(6)),.sc-table :is(td:nth-child(3),td:nth-child(4),td:nth-child(5)),.cv-ledger-table :is(td:nth-child(3),td:nth-child(4),td:nth-child(5)),.bp-table :is(td:nth-child(2),td:nth-child(3),td:nth-child(4),td:nth-child(5))):not(:last-child){min-width:110px;white-space:normal}
+  body main :is(.sv-table :is(td:nth-child(4),td:nth-child(6),td:nth-child(9)),.pv-table :is(td:nth-child(3),td:nth-child(6)),.sc-table :is(td:nth-child(3),td:nth-child(4),td:nth-child(5)),.cv-ledger-table :is(td:nth-child(3),td:nth-child(4),td:nth-child(5)),.bp-table :is(td:nth-child(2),td:nth-child(3),td:nth-child(4),td:nth-child(5))):not(:last-child){min-width:110px;white-space:normal}
   body main :is(.sv-rowbtn,.pv-rowbtn,.sc-rowbtn,.cv-rowbtn,.bp-rowbtn){display:inline-flex;align-items:center;justify-content:center;height:30px;margin:0 4px 0 0;padding:0 10px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#087e78;font-size:12px;font-weight:600;text-decoration:none}
   body main :is(.sv-rowbtn,.pv-rowbtn,.sc-rowbtn,.cv-rowbtn,.bp-rowbtn):hover{border-color:#00C9C0;background:#f0fdfc}
   body main :is(.sv-rowbtn,.pv-rowbtn,.sc-rowbtn,.cv-rowbtn,.bp-rowbtn):is(.del,.danger){border-color:#fecaca;color:#dc2626}

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Accounting\AccountCodeBlocks;
 use App\Accounting\BusinessEntryRemover;
 use App\Accounting\JournalPostingService;
+use App\Accounting\PartyBalances;
 use App\Accounting\YearEndProfitDistributionService;
 use App\Models\BusinessEntry;
 use App\Models\ChartAccount;
@@ -42,6 +43,8 @@ class AccountsReportController extends Controller
         'cash-payment-report' => 'Cash Payment Report',
         'cash-receipt-report' => 'Cash Receipt Report',
         'recovery-report' => 'Recovery Report',
+        'total-receivable' => 'Total Receivable',
+        'total-payable' => 'Total Payable',
         'monthly-brokerage' => 'Monthly Brokerage',
     ];
 
@@ -148,14 +151,14 @@ class AccountsReportController extends Controller
         return redirect()->back()->with('success', $isPosted ? 'Entry marked as posted.' : 'Entry marked as unposted.');
     }
 
-    public function confirmDayBookEntry(Request $request, BusinessEntry $entry, JournalPostingService $posting): RedirectResponse
+    public function confirmDayBookEntry(Request $request, BusinessEntry $entry, JournalPostingService $posting, PartyBalances $balances): RedirectResponse
     {
         abort_unless($this->isSaleDispatch($entry), 404);
         $validated = $request->validate([
             'override_pin' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $result = DB::transaction(function () use ($entry, $validated, $posting): array {
+        $result = DB::transaction(function () use ($entry, $validated, $posting, $balances): array {
             $lockedEntry = BusinessEntry::query()->lockForUpdate()->findOrFail($entry->id);
             if ($lockedEntry->confirmed_at) {
                 return ['already_confirmed' => true];
@@ -169,22 +172,7 @@ class AccountsReportController extends Controller
             }
 
             $party = Party::query()->lockForUpdate()->findOrFail($lockedEntry->party_id);
-            $confirmedSales = BusinessEntry::query()
-                ->where('party_id', $party->id)
-                ->where('page', 'sale-voucher')
-                ->whereNotNull('confirmed_at')
-                ->sum('amount');
-            $cashEntries = BusinessEntry::query()
-                ->where('party_id', $party->id)
-                ->whereIn('page', ['cash-detail', 'cash-receipt'])
-                ->get();
-            $cashReceived = $cashEntries->filter(fn (BusinessEntry $cashEntry): bool => $cashEntry->page === 'cash-receipt'
-                || in_array(strtolower((string) $cashEntry->entry_type), ['cash in', 'receipt', 'deposit'], true))->sum('amount');
-            // A party can also sell to us: what we owe it lowers its balance, what we paid it raises it.
-            $purchased = BusinessEntry::query()->where('party_id', $party->id)->where('page', 'purchase-voucher')->where('posted', true)->sum('amount');
-            $cashPaid = BusinessEntry::query()->where('party_id', $party->id)->where('page', 'cash-payment')->where('posted', true)->sum('amount');
-            $opening = $party->type === 'Buyer' ? (float) $party->opening_balance : -(float) $party->opening_balance;
-            $balance = round($opening + (float) $confirmedSales - (float) $cashReceived - (float) $purchased + (float) $cashPaid, 2);
+            $balance = $balances->creditUsed($party);
             $balanceAfterConfirmation = round($balance + (float) $lockedEntry->amount, 2);
             $creditLimit = (float) $party->credit_limit;
             $overLimit = $creditLimit > 0 && $balanceAfterConfirmation > $creditLimit;
@@ -197,7 +185,7 @@ class AccountsReportController extends Controller
                     .' and this D.O. would raise it to Rs '.number_format($balanceAfterConfirmation, 2)
                     .', above the Rs '.number_format($creditLimit, 2).' credit limit.';
                 if ($configuredPin === '') {
-                    $warning .= ' An authorized override PIN has not been configured.';
+                    $warning .= ' Receive a payment or raise the credit limit in Add Party, then confirm again.';
                 } elseif ($providedPin !== '') {
                     $warning .= ' The override PIN was not accepted.';
                 } else {
@@ -251,7 +239,7 @@ class AccountsReportController extends Controller
         return redirect()->back()->with('success', 'D.O. work marked complete; the stock dispatch and brokerage reports can now include it.');
     }
 
-    public function show(Request $request, string $report, AccountCodeBlocks $blocks): View
+    public function show(Request $request, string $report, AccountCodeBlocks $blocks, PartyBalances $balances): View
     {
         abort_unless(isset(self::REPORTS[$report]), 404);
         if ($report === 'expense-ledger') {
@@ -395,16 +383,29 @@ class AccountsReportController extends Controller
                 $notLifted = (float) $pendingDos->filter(fn ($entry) => ! $entry->lifted && ($entry->yarn_type ?: $entry->description ?: 'Unspecified') === $type)->sum('quantity');
 
                 return ['type' => $type, 'code' => $rows->first(fn ($row) => $row->quality_code)?->quality_code ?: '—', 'opening' => (float) $earlierRows->sum($signedBags), 'bags_in' => (float) $periodRows->where('stock_direction', 'IN')->sum('quantity'), 'bags_out' => (float) $periodRows->where('stock_direction', 'OUT')->sum('quantity'), 'in_stock' => $inStock, 'not_lifted' => $notLifted, 'godown' => $inStock, 'avg_rate' => $avgRate, 'estimated_value' => $inStock * $avgRate];
-            })->sortBy('type')->values();
+            });
+            // A quality whose bags never moved yet can still have D.O.s waiting to be lifted.
+            $stockSummary = $stockSummary->concat($pendingDos->groupBy(fn ($entry) => $entry->yarn_type ?: $entry->description ?: 'Unspecified')
+                ->reject(fn ($rows, $type): bool => $stockSummary->has($type))
+                ->map(fn ($rows, $type): array => ['type' => $type, 'code' => $rows->first(fn ($row) => $row->quality_code)?->quality_code ?: '—', 'opening' => 0.0, 'bags_in' => 0.0, 'bags_out' => 0.0, 'in_stock' => 0.0, 'not_lifted' => (float) $rows->sum('quantity'), 'godown' => 0.0, 'avg_rate' => 0, 'estimated_value' => 0])->values())
+                ->sortBy('type')->values();
             $stockQualities = $stockSummary->map(fn (array $row): array => ['type' => $row['type'], 'code' => $row['code']]);
             if ($report === 'stock-report' && $lifted !== 'all') {
-                $stockSummary = $stockSummary->filter(fn (array $row): bool => $lifted === 'no' ? $row['not_lifted'] > 0 : $row['not_lifted'] <= 0)->values();
+                $stockSummary = $stockSummary->filter(fn (array $row): bool => $lifted === 'no' ? $row['not_lifted'] > 0 : $row['bags_out'] > 0)->values();
             }
             $qualityRows = $quality === '' ? collect() : $stockRows
                 ->filter(fn ($entry) => mb_strtolower($entry->yarn_type ?: $entry->description ?: 'Unspecified') === mb_strtolower($quality))
                 ->sortBy(fn ($entry) => [$entry->entry_date->format('Y-m-d'), $entry->id])->values();
             [$earlierQualityRows, $qualityRows] = $qualityRows->partition($beforePeriod);
             $qualityOpening = (float) $earlierQualityRows->sum(fn ($entry) => ($entry->stock_direction === 'IN' ? 1 : -1) * (float) $entry->quantity);
+
+            // D.O.s not lifted yet are listed in the history too, but their bags are still in stock.
+            $qualityPendingDos = $quality === '' || $lifted === 'yes' ? collect() : $pendingDos
+                ->filter(fn ($entry) => mb_strtolower($entry->yarn_type ?: $entry->description ?: 'Unspecified') === mb_strtolower($quality))
+                ->each(fn ($entry) => $entry->setAttribute('stock_direction', 'PENDING'));
+            $qualityRows = ($lifted === 'no' ? collect() : $qualityRows->when($lifted === 'yes', fn ($rows) => $rows->where('stock_direction', 'OUT')))
+                ->concat($qualityPendingDos)
+                ->sortBy(fn ($entry) => [$entry->entry_date->format('Y-m-d'), $entry->id]);
 
             return view('reports.stock', ['quality' => $quality, 'qualityRows' => $qualityRows->values(), 'qualityOpening' => $qualityOpening, 'stockFrom' => $stockFrom, 'stockQualities' => $stockQualities, 'saleContractIds' => BusinessEntry::where('page', 'sale-contract')->whereIn('contract_number', $pendingDos->pluck('contract_number')->filter())->pluck('id', 'contract_number'), 'reportKey' => $report, 'title' => self::REPORTS[$report], 'stockRows' => $stockRows, 'pendingDos' => $pendingDos, 'stockSummary' => $stockSummary, 'upTo' => $upTo, 'liftedFilter' => $lifted, 'showRate' => $showRate, 'stockPreview' => $request->boolean('preview')]);
         }
@@ -468,9 +469,27 @@ class AccountsReportController extends Controller
                 })->filter(fn ($invoice) => $invoice->recovery_outstanding > 0 && ($status === 'all' || $invoice->recovery_due_date->lte($asOf)));
             })->sortBy(fn ($invoice) => [$invoice->party?->name, $invoice->recovery_due_date->format('Y-m-d')])->values();
 
-            $partyBalances = $this->partyJournalBalances($asOf);
+            $partyBalances = $balances->upTo($asOf);
 
             return view('reports.recovery', ['title' => self::REPORTS[$report], 'asOf' => $asOf, 'ledgerFrom' => $ledgerFrom, 'status' => $status, 'recoveryRows' => $recoveryRows, 'buyers' => $buyers, 'recoveryTotal' => (float) $recoveryRows->sum('recovery_outstanding'), 'totalReceivable' => (float) $partyBalances->filter(fn (float $balance): bool => $balance > 0)->sum(), 'totalPayable' => abs((float) $partyBalances->filter(fn (float $balance): bool => $balance < 0)->sum()), 'preview' => $request->boolean('preview')]);
+        }
+        if (in_array($report, ['total-receivable', 'total-payable'], true)) {
+            $asOf = $request->date('as_of') ?? now();
+            $sign = $report === 'total-receivable' ? 1 : -1;
+            $rows = $balances->upTo($asOf)
+                ->map(fn (float $balance): float => $sign * $balance)
+                ->filter(fn (float $amount): bool => $amount > 0)
+                ->map(fn (float $amount, int $partyId): array => ['party' => $allParties->firstWhere('id', $partyId), 'amount' => $amount])
+                ->sortBy(fn (array $row): string => mb_strtolower((string) $row['party']?->name))->values();
+
+            return view('reports.party-balances', [
+                'title' => self::REPORTS[$report],
+                'isReceivable' => $sign === 1,
+                'asOf' => $asOf,
+                'ledgerFrom' => $asOf->copy()->subYear()->endOfYear(),
+                'rows' => $rows,
+                'total' => round((float) $rows->sum('amount'), 2),
+            ]);
         }
         if ($report === 'monthly-brokerage') {
             $from ??= now()->startOfYear();
@@ -497,7 +516,7 @@ class AccountsReportController extends Controller
                 'preview' => $request->boolean('preview'),
             ]);
         }
-        $partyJournalBalances = $this->partyJournalBalances($to);
+        $partyJournalBalances = $balances->upTo($to);
         $partyRows = $parties->map(function (Party $party) use ($entries, $partyJournalBalances) {
             $partyEntries = $entries->where('party_id', $party->id);
             $sales = (float) $partyEntries->where('page', 'sale-voucher')->sum('amount');
@@ -776,25 +795,6 @@ class AccountsReportController extends Controller
     }
 
     /**
-     * Balance of every party's account from posted journals up to a date: above zero the party owes
-     * us (receivable), below zero we owe the party (payable).
-     *
-     * @return Collection<int, float>
-     */
-    private function partyJournalBalances(?CarbonInterface $to): Collection
-    {
-        return JournalLine::query()
-            ->join('chart_accounts', 'chart_accounts.id', '=', 'journal_lines.chart_account_id')
-            ->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
-            ->whereNotNull('chart_accounts.party_id')
-            ->when($to, fn ($query) => $query->whereDate('journal_entries.entry_date', '<=', $to->toDateString()))
-            ->groupBy('chart_accounts.party_id')
-            ->selectRaw('chart_accounts.party_id as party_id, SUM(journal_lines.debit) - SUM(journal_lines.credit) as net_debit')
-            ->pluck('net_debit', 'party_id')
-            ->map(fn ($balance): float => round((float) $balance, 2));
-    }
-
-    /**
      * Posted purchases and confirmed sales whose Invoice Name or Sold To is this party while another
      * party owes the amount. Shown under the ledger for reference; they never change its balance.
      *
@@ -845,6 +845,7 @@ class AccountsReportController extends Controller
                 'entry_parties.id as entry_party_id',
                 'entry_parties.name as entry_party_name',
                 'business_entries.voucher_number as source_voucher_number',
+                'business_entries.due_date as source_due_date',
             ]);
 
         $openingBalance = 0.0;
@@ -873,6 +874,7 @@ class AccountsReportController extends Controller
                 'ledger_account_label' => $account->party
                     ? ($account->parent?->party_type === ChartAccount::BROKERAGE_LEDGER ? 'Brokerage A/C ' : 'Main A/C ').$account->code
                     : $account->code.' · '.$account->name,
+                'due_date' => $line->source_due_date ? Carbon::parse($line->source_due_date) : null,
                 'source_page' => $line->source_page,
                 'source_entry_id' => $line->source_entry_id,
                 'entry_party_id' => $line->entry_party_id,

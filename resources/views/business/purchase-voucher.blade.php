@@ -82,16 +82,16 @@
       <div class="fm-grid">
         <div class="pv-field"><label>Voucher #</label><input id="voucher_number" name="voucher_number" maxlength="60" readonly value="{{ old('voucher_number', $suggestedVoucherNumber) }}"><small class="pv-help">Given automatically.</small></div>
         <div class="pv-field"><label>Invoice Date *</label><input class="purchase-focus" id="entry_date" name="entry_date" type="date" required value="{{ old('entry_date',now()->toDateString()) }}"><small class="pv-help">Date shown on the supplier's invoice.</small></div>
+        <div class="pv-field pv-autocomplete"><label for="supplier-search">Supplier *</label>
+          <input class="purchase-focus" id="supplier-search" role="combobox" aria-autocomplete="list" aria-controls="supplier-options" aria-expanded="false" required value="{{ $oldSupplier?->account_code ? $oldSupplier->account_code.' · '.$oldSupplier->name : $oldSupplier?->name }}" placeholder="Supplier name or A/C code" autocomplete="off">
+          <div class="pv-options" id="supplier-options" role="listbox" hidden></div>
+          <input type="hidden" id="party_id" name="party_id" value="{{ old('party_id') }}">
+          <small class="pv-help">A contract fills its own supplier.</small>
+        </div>
         <div class="pv-field pv-autocomplete"><label for="contract-search">Purchase Contract (optional)</label><input class="purchase-focus" id="contract-search" role="combobox" aria-autocomplete="list" aria-controls="contract-options" aria-expanded="false" value="{{ $oldPurchaseContract ? $oldPurchaseContract->reference.' · '.$oldPurchaseContract->party?->name : '' }}" placeholder="Contract # or supplier" autocomplete="off"><div class="pv-options" id="contract-options" role="listbox" hidden></div><input type="hidden" id="contract_number" name="contract_number" value="{{ old('contract_number') }}"><small class="pv-help">Fills the supplier and agreed terms.</small></div>
         <div class="pv-field pv-contract-only" @unless($oldPurchaseContract) hidden @endunless><label>Contract Date</label><input id="contract-date" readonly placeholder="From contract"><small class="pv-help">Original agreement date.</small></div>
         <div class="pv-field pv-contract-only" @unless($oldPurchaseContract) hidden @endunless><label>Contract Qty</label><input id="contract-quantity" readonly placeholder="From contract"><small class="pv-help">Total bags agreed.</small></div>
         <div class="pv-field pv-contract-only" @unless($oldPurchaseContract) hidden @endunless><label>Contract Amount</label><input id="contract-amount" readonly placeholder="From contract"><small class="pv-help">Value of the whole contract.</small></div>
-        <div class="pv-field pv-autocomplete"><label for="supplier-search">Supplier (optional)</label>
-          <input class="purchase-focus" id="supplier-search" role="combobox" aria-autocomplete="list" aria-controls="supplier-options" aria-expanded="false" value="{{ $oldSupplier?->account_code ? $oldSupplier->account_code.' · '.$oldSupplier->name : $oldSupplier?->name }}" placeholder="Supplier name or A/C code" autocomplete="off">
-          <div class="pv-options" id="supplier-options" role="listbox" hidden></div>
-          <input type="hidden" id="party_id" name="party_id" value="{{ old('party_id') }}">
-          <small class="pv-help">Blank posts to Unassigned Purchase Payable.</small>
-        </div>
         @php($oldBroker=$brokers->firstWhere('id',(int) old('broker_id')))
         <div class="pv-field pv-autocomplete"><label for="broker-search">Broker (optional)</label>
           <input class="purchase-focus" id="broker-search" role="combobox" aria-autocomplete="list" aria-controls="broker-options" aria-expanded="false" data-brokerage-shortcut data-brokerage-target="broker_id" value="{{ $oldBroker?->account_code ? $oldBroker->account_code.' · '.$oldBroker->name : $oldBroker?->name }}" placeholder="Broker name, code, or b.Ali" autocomplete="off">
@@ -476,7 +476,7 @@
   form.addEventListener('input',()=>form.dataset.dirty='true');form.addEventListener('change',()=>form.dataset.dirty='true');
   form.addEventListener('submit',event=>{
     contractSearch.setCustomValidity(contractSearch.value.trim()&&!contractId.value?'Choose a purchase contract from the list.':'');
-    supplierSearch.setCustomValidity(supplierSearch.value.trim()&&!supplierId.value?'Choose a supplier from the list or clear the field.':'');
+    supplierSearch.setCustomValidity(supplierId.value?'':(contractId.value?'This contract has no supplier. Add it in the Purchase Contract first.':'Choose the supplier from the list.'));
     brokerSearch.setCustomValidity(!contractId.value&&brokerSearch.value.trim()&&!brokerId.value?'Choose a broker from the list or clear the field.':'');
     invoiceFields.forEach(field=>field.check());
     const invalid=[contractSearch,supplierSearch,brokerSearch,...invoiceFields.map(field=>field.input)].find(input=>!input.checkValidity());

@@ -60,29 +60,37 @@
         <div class="rp-p-field"><label for="stock-from">From Date</label><input id="stock-from" type="date" name="from" value="{{ ($stockFrom ?? now()->startOfYear())->toDateString() }}" autofocus></div>
         <div class="rp-p-field"><label for="stock-to">To Date</label><input id="stock-to" type="date" name="to" value="{{ $upTo->toDateString() }}" required></div>
         <div class="rp-p-field"><label for="stock-quality">Yarn Quality</label><select id="stock-quality" name="quality"><option value="">All qualities</option>@foreach($stockQualities as $option)<option value="{{ $option['type'] }}" @selected($quality===$option['type'])>{{ $option['code'] }} · {{ $option['type'] }}</option>@endforeach</select></div>
-        <div class="rp-p-field"><label>Lifted</label><select name="lifted"><option value="all" @selected($liftedFilter==='all')>All</option><option value="yes" @selected($liftedFilter==='yes')>Everything lifted</option><option value="no" @selected($liftedFilter==='no')>With D.O.s not lifted</option></select></div>
+        <div class="rp-p-field"><label>Lifted</label><select name="lifted"><option value="all" @selected($liftedFilter==='all')>All</option><option value="yes" @selected($liftedFilter==='yes')>Lifted</option><option value="no" @selected($liftedFilter==='no')>Not lifted</option></select></div>
         <div class="rp-p-field"><label>Show Rate</label><select name="show_rate"><option value="no" @selected(!$showRate)>No</option><option value="yes" @selected($showRate)>Yes</option></select></div>
       </div>
       <div class="rp-params-submit"><button class="rp-btn primary" type="submit">Preview Stock Report</button></div>
     </form>
-    @elseif($quality !== '')
-    <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:14px">
-      <a class="rp-btn" href="{{ route('accounts.report',['report'=>'stock-report',...request()->except('quality'),'preview'=>1]) }}">All Qualities</a>
+    @else
+    <div class="rp-actions" style="margin-bottom:14px" role="group" aria-label="Lifted">
+      @foreach(['all' => 'All', 'yes' => 'Lifted', 'no' => 'Not Lifted'] as $liftedKey => $liftedLabel)
+      <a class="rp-btn {{ $liftedFilter===$liftedKey ? 'primary' : '' }}" @if($liftedFilter===$liftedKey) aria-current="true" @endif href="{{ route('accounts.report',['report'=>'stock-report',...request()->query(),'lifted'=>$liftedKey,'preview'=>1]) }}">{{ $liftedLabel }}</a>
+      @endforeach
+      @if($quality !== '')
+      <a class="rp-btn" style="margin-left:auto" href="{{ route('accounts.report',['report'=>'stock-report',...request()->except('quality'),'preview'=>1]) }}">All Qualities</a>
+      @endif
     </div>
+    @if($quality !== '')
+    @php($showsBalance = $liftedFilter === 'all')
     <div class="rp-paper">
       <div class="rp-paper-head">
         <h2>STOCK HISTORY</h2>
-        <p>{{ $quality }} · {{ $period }}</p>
+        <p>{{ $quality }} · {{ $period }}@if(!$showsBalance) · {{ $liftedFilter==='no' ? 'Not lifted' : 'Lifted' }}@endif</p>
       </div>
       <div class="rp-divider"></div>
       <div class="rp-scroll"><table class="rp-table">
-        <thead><tr><th>Date</th><th>Voucher / D.O.</th><th>Party</th><th>Type</th><th class="num">Rate</th><th class="num">Bags In</th><th class="num">Bags Out</th><th class="num">Balance</th></tr></thead>
+        <thead><tr><th>Date</th><th>Voucher / D.O.</th><th>Party</th><th>Type</th><th class="num">Rate</th><th class="num">Bags In</th><th class="num">Bags Out</th><th class="num">Not Lifted</th>@if($showsBalance)<th class="num">Balance</th>@endif</tr></thead>
         <tbody>
           @php($stockBalance = $qualityOpening)
-          @if($stockFrom)<tr><td>{{ $stockFrom->format('d/m/Y') }}</td><td colspan="6"><strong>Opening stock</strong></td><td class="num"><strong>{{ $bags($qualityOpening) }}</strong></td></tr>@endif
+          @if($stockFrom && $showsBalance)<tr><td>{{ $stockFrom->format('d/m/Y') }}</td><td colspan="7"><strong>Opening stock</strong></td><td class="num"><strong>{{ $bags($qualityOpening) }}</strong></td></tr>@endif
           @forelse($qualityRows as $entry)
           @php($isIn = $entry->stock_direction === 'IN')
-          @php($stockBalance += ($isIn ? 1 : -1) * (float) $entry->quantity)
+          @php($isPending = $entry->stock_direction === 'PENDING')
+          @php($stockBalance += $isPending ? 0 : ($isIn ? 1 : -1) * (float) $entry->quantity)
           <tr>
             <td>{{ $entry->entry_date->format('d/m/Y') }}</td>
             <td><x-record-link :page="$entry->page" :id="$entry->id">{{ $entry->voucher_number ?: $entry->delivery_order_number ?: $entry->reference ?: 'Open entry' }}</x-record-link></td>
@@ -90,15 +98,16 @@
             <td>{{ $isIn ? 'Purchase' : 'Sale' }}</td>
             <td class="num">{{ number_format((float)$entry->unit_price,2) }}</td>
             <td class="num">{{ $isIn ? rtrim(rtrim(number_format((float)$entry->quantity,3),'0'),'.') : '—' }}</td>
-            <td class="num">{{ $isIn ? '—' : rtrim(rtrim(number_format((float)$entry->quantity,3),'0'),'.') }}</td>
-            <td class="num">{{ rtrim(rtrim(number_format($stockBalance,3),'0'),'.') }}</td>
+            <td class="num">{{ $isIn || $isPending ? '—' : $bags($entry->quantity) }}</td>
+            <td class="num">{{ $isPending ? $bags($entry->quantity) : '—' }}</td>
+            @if($showsBalance)<td class="num">{{ $bags($stockBalance) }}</td>@endif
           </tr>
           @empty
-          <tr class="empty-row"><td colspan="8">No bags of this quality moved in or out in these dates.</td></tr>
+          <tr class="empty-row"><td colspan="9">No bags of this quality match these filters.</td></tr>
           @endforelse
         </tbody>
         @if($qualityRows->isNotEmpty())
-        <tfoot><tr><th colspan="5">Total</th><th class="num">{{ $bags($qualityRows->where('stock_direction','IN')->sum('quantity')) }}</th><th class="num">{{ $bags($qualityRows->where('stock_direction','OUT')->sum('quantity')) }}</th><th class="num">{{ $bags($stockBalance) }}</th></tr></tfoot>
+        <tfoot><tr><th colspan="5">Total</th><th class="num">{{ $bags($qualityRows->where('stock_direction','IN')->sum('quantity')) }}</th><th class="num">{{ $bags($qualityRows->where('stock_direction','OUT')->sum('quantity')) }}</th><th class="num">{{ $bags($qualityRows->where('stock_direction','PENDING')->sum('quantity')) }}</th>@if($showsBalance)<th class="num">{{ $bags($stockBalance) }}</th>@endif</tr></tfoot>
         @endif
       </table></div>
     </div>
@@ -106,7 +115,7 @@
     <div class="rp-paper">
       <div class="rp-paper-head">
         <h2>STOCK REPORT</h2>
-        <p>{{ $period }}@if($liftedFilter!=='all') · {{ $liftedFilter==='no' ? 'With D.O.s not lifted' : 'Everything lifted' }}@endif</p>
+        <p>{{ $period }}@if($liftedFilter!=='all') · {{ $liftedFilter==='no' ? 'Not lifted' : 'Lifted' }}@endif</p>
       </div>
       <div class="rp-divider"></div>
       <div class="rp-scroll"><table class="rp-table">
@@ -123,6 +132,7 @@
         @endif
       </table></div>
     </div>
+    @endif
     @endif
   @else
   <div class="rp-paper">

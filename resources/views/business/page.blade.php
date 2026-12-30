@@ -90,6 +90,7 @@
   </header>
 
   @if(session('success'))<div class="bp-flash" role="status">{{ session('success') }}</div>@endif
+  @if(session('warning'))<div class="bp-flash" role="alert" style="background:#fffbeb;color:#92400e;border-color:#fcd34d">{{ session('warning') }}</div>@endif
   @if($errors->any())<div class="bp-error" role="alert">{{ $errors->first() }}</div>@endif
 
   @php($isExpensePage = in_array($pageKey, ['business-expenses','home-expenses'], true))

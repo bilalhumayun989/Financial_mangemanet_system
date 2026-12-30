@@ -200,7 +200,7 @@ class UserAccessTest extends TestCase
     public function test_the_owner_makes_a_role_and_a_person_logs_in_with_it(): void
     {
         $this->actingAs(User::factory()->owner()->create());
-        $this->get(route('users.index', ['tab' => 'roles']))->assertOk()->assertSee('Tick everything');
+        $this->get(route('users.index', ['tab' => 'roles']))->assertOk()->assertSee('Tick all');
         $this->post(route('roles.store'), ['name' => 'Cashier', 'permissions' => [
             'cash-payment' => ['add', 'print'], 'day-book' => ['see', 'delete'], 'not-a-page' => ['see'],
         ]])->assertRedirect()->assertSessionHasNoErrors();

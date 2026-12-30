@@ -77,7 +77,7 @@
     <div class="rp-divider"></div>
     <div class="rp-scroll"><table class="rp-table">
       <thead><tr>
-        <th>Date</th><th>V #</th><th>{{ $partyType }}</th><th>LGR</th>
+        <th>Date</th>@if($isSalePaper)<th>Due Date</th>@endif<th>V #</th><th>{{ $partyType }}</th><th>LGR</th>
         @if($isSalePaper)<th class="num">Rate</th><th class="num">Qty</th><th class="num">Tax</th><th class="num">Amount</th><th>Yarn Quality / SKU</th><th>LGR (Broker)</th><th>Broker</th>
         @else<th>Yarn Quality / SKU</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Tax</th><th class="num">Amount</th><th>LGR (Broker)</th><th>Broker</th>@endif
         <th>Invoice Name</th><th>Invoice #</th><th>Sold To</th>
@@ -86,6 +86,7 @@
         @forelse($saleRows as $entry)
         <tr>
           <td>{{ $entry->entry_date->format('d/m/Y') }}</td>
+          @if($isSalePaper)<td>{{ $entry->due_date?->format('d/m/Y') ?: '—' }}</td>@endif
           <td><x-record-link :page="$entry->page" :id="$entry->id">{{ $entry->voucher_number ?: $entry->delivery_order_number ?: $entry->reference ?: '—' }}</x-record-link></td>
           <td><x-ledger-link :party="$entry->party_id" :from="$from" :to="$to">{{ $entry->party?->name ?: '—' }}</x-ledger-link></td>
           <td><x-ledger-link :party="$entry->party_id" :from="$from" :to="$to">{{ $entry->party?->account_code ?: $entry->party_id ?: '—' }}</x-ledger-link></td>
@@ -111,10 +112,10 @@
           @endforeach
         </tr>
         @empty
-        <tr class="empty-row"><td colspan="14">No {{ strtolower($isSalePaper?'sales':'purchases') }} match these parameters.</td></tr>
+        <tr class="empty-row"><td colspan="{{ $isSalePaper ? 15 : 14 }}">No {{ strtolower($isSalePaper?'sales':'purchases') }} match these parameters.</td></tr>
         @endforelse
       </tbody>
-      <tfoot><tr><td colspan="5">TOTAL</td><td class="num">{{ number_format((float)$saleRows->sum('quantity'),3) }}</td>@unless($isSalePaper)<td></td>@endunless<td class="num">{{ number_format((float)$saleRows->sum('sales_tax'),2) }}</td><td class="num">{{ number_format((float)$saleRows->sum('amount'),2) }}</td><td colspan="{{ $isSalePaper ? 6 : 5 }}"></td></tr></tfoot>
+      <tfoot><tr><td colspan="{{ $isSalePaper ? 6 : 5 }}">TOTAL</td><td class="num">{{ number_format((float)$saleRows->sum('quantity'),3) }}</td>@unless($isSalePaper)<td></td>@endunless<td class="num">{{ number_format((float)$saleRows->sum('sales_tax'),2) }}</td><td class="num">{{ number_format((float)$saleRows->sum('amount'),2) }}</td><td colspan="{{ $isSalePaper ? 6 : 5 }}"></td></tr></tfoot>
     </table></div>
   </div>
   @endif

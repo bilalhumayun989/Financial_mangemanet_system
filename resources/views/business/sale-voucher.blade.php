@@ -71,7 +71,7 @@
   .sv-print-item span{white-space:pre-line;flex:1;min-width:15mm;min-height:7mm;padding:0 3px 2px;border-bottom:1px solid #d1d5db;overflow-wrap:anywhere}
   .sv-print-item span span{padding:0;border:0}
   .sv-print-do{grid-column:1/3}.sv-print-date{grid-column:4/7}.sv-print-party,.sv-print-address,.sv-print-quality,.sv-print-remarks{grid-column:1/7}
-  .sv-print-quantity{grid-column:1/4}.sv-print-half{grid-column:4/7}.sv-print-due{grid-column:1/4}.sv-print-by{grid-column:4/7}
+  .sv-print-quantity{grid-column:1/4}.sv-print-half{grid-column:4/7}.sv-print-by{grid-column:1/4}
   .sv-print-words{grid-column:1/7;margin-top:-4mm;padding-left:38mm;font-size:10pt;letter-spacing:.35px}
   .sv-print-rate{grid-column:1/3}.sv-print-amount{grid-column:3/6}
   .sv-print-signatures{margin-top:14mm;display:flex;justify-content:space-around;font-size:10pt}
@@ -103,8 +103,10 @@
         <div class="sv-field sv-autocomplete"><label for="invoice_name">Invoice Name (party)</label><input class="voucher-focus" id="invoice_name" name="invoice_name" role="combobox" aria-autocomplete="list" aria-controls="invoice-name-options" aria-expanded="false" value="{{ old('invoice_name') }}" placeholder="Party name or A/C code" autocomplete="off"><div class="sv-options" id="invoice-name-options" role="listbox" hidden></div><input type="hidden" id="invoice_party_id" name="invoice_party_id" value="{{ old('invoice_party_id') }}"></div>
         <div class="sv-field"><label for="inventory_number">Invoice Number</label><input class="voucher-focus" id="inventory_number" name="inventory_number" maxlength="60" value="{{ old('inventory_number') }}"></div>
         <div class="sv-field sv-autocomplete"><label for="sold_to">Invoice Sold To (party)</label><input class="voucher-focus" id="sold_to" name="sold_to" role="combobox" aria-autocomplete="list" aria-controls="sold-to-options" aria-expanded="false" value="{{ old('sold_to') }}" placeholder="Party name or A/C code" autocomplete="off"><div class="sv-options" id="sold-to-options" role="listbox" hidden></div><input type="hidden" id="sold_to_party_id" name="sold_to_party_id" value="{{ old('sold_to_party_id') }}"></div>
-        <div class="sv-field w4"><label for="remarks">Remarks</label><textarea class="voucher-focus fm-grow" id="remarks" name="remarks" maxlength="2000" rows="1" placeholder="Printed on the D.O. below the address">{{ old('remarks') }}</textarea></div>
+        <div class="sv-field"><label for="due_date">Due Date (optional)</label><input class="voucher-focus" id="due_date" name="due_date" type="date" value="{{ old('due_date') }}"></div>
+        <div class="sv-field"><label for="remarks">Remarks</label><textarea class="voucher-focus fm-grow" id="remarks" name="remarks" maxlength="2000" rows="1" placeholder="Printed on the D.O. below the address">{{ old('remarks') }}</textarea></div>
       </div>
+      <div class="sv-contract-bags" id="credit-limit" role="status" hidden></div>
     </div>
 
     <div class="sv-body">
@@ -154,7 +156,6 @@
       <div class="sv-print-item sv-print-quantity"><b>QUANTITY</b><span>** <span data-sale-print="quantity"></span> **</span></div>
       <div class="sv-print-item sv-print-half"><b>HALF</b><span>** <span data-sale-print="half_quantity"></span> **</span></div>
       <div class="sv-print-words" data-sale-print="quantity_words"></div>
-      <div class="sv-print-item sv-print-due"><b>DUE DATE</b><span data-sale-print="due_date"></span></div>
       <div class="sv-print-item sv-print-by"><b>BY HAND</b><span data-sale-print="by_hand"></span></div>
     </div>
     <div class="sv-print-signatures"><span>BUYER SIGN __________________</span><span>SELLER SIGN __________________</span></div>
@@ -173,7 +174,6 @@
       <div class="sv-print-words" data-sale-print="quantity_words"></div>
       <div class="sv-print-item sv-print-rate"><b>RATE</b><span data-sale-print="unit_price"></span></div>
       <div class="sv-print-item sv-print-amount"><b>AMOUNT</b><span data-sale-print="amount"></span></div>
-      <div class="sv-print-item sv-print-due"><b>DUE DATE</b><span data-sale-print="due_date"></span></div>
       <div class="sv-print-item sv-print-by"><b>BY HAND</b><span data-sale-print="by_hand"></span></div>
     </div>
     <div class="sv-print-signatures"><span>BUYER SIGN __________________</span><span>SELLER SIGN __________________</span></div>
@@ -188,12 +188,13 @@
   </div>
   <div class="sv-table-scroll">
     <table class="sv-table">
-      <thead><tr><th>Voucher #</th><th>Date</th><th>Buyer</th><th>DO #</th><th>Yarn / Quality</th><th>Qty</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
+      <thead><tr><th>Voucher #</th><th>Date</th><th>Due Date</th><th>Buyer</th><th>DO #</th><th>Yarn / Quality</th><th>Qty</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
       <tbody>
         @forelse($entries as $entry)
         <tr data-list-row data-list-text="{{ $entry->invoice_name }} {{ $entry->inventory_number }} {{ $entry->sold_to }} {{ $entry->broker?->name }}" data-list-date="{{ $entry->entry_date->toDateString() }}" data-list-amount="{{ (float) $entry->amount }}">
           <td>{{ $entry->voucher_number ?: $entry->reference ?: '—' }}</td>
           <td>{{ $entry->entry_date->format('d/m/Y') }}</td>
+          <td>{{ $entry->due_date?->format('d/m/Y') ?: '—' }}</td>
           <td>{{ $entry->party?->name ?: '—' }}</td>
           <td>{{ $entry->delivery_order_number ?: '—' }}</td>
           <td>{{ $entry->yarn_type ?: $entry->description }} · {{ $entry->quality_code ?: 'No SKU' }}</td>
@@ -211,7 +212,7 @@
           </td>
         </tr>
         @empty
-        <tr class="empty-row"><td colspan="9">No data yet</td></tr>
+        <tr class="empty-row"><td colspan="10">No data yet</td></tr>
         @endforelse
       </tbody>
     </table>
@@ -342,6 +343,18 @@ function showContractBags(){
   note.innerHTML=`Contract <b>${total}</b> bags · Sent <b>${done}</b>${waiting?` · Saved, not confirmed <b>${waiting}</b>`:''} · Left to send <b>${Math.max(0,left)}</b>`
     +(typed?`<br>${after<0?`This D.O. is ${-after} bags more than what is left`:`After this D.O. (${typed}): <b>${after}</b> left`}`:left<=0?'<br>No bags left on this contract':'');
 }
+// A buyer with a credit limit: what it owes now and what it would owe with this voucher.
+const creditPositions={{ Illuminate\Support\Js::from($creditPositions) }};
+function showCreditLimit(){
+  const note=document.getElementById('credit-limit'),credit=creditPositions[partyId.value];
+  note.hidden=!credit||Boolean(selected?.confirmed_at);
+  if(note.hidden)return;
+  const rs=value=>`Rs ${Number(value).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+  const after=credit.balance+(Number(amountInput.value)||0),left=credit.limit-after;
+  note.classList.toggle('over',left<-0.004);
+  note.innerHTML=`Credit limit <b>${rs(credit.limit)}</b> · Balance now <b>${rs(credit.balance)}</b> · With this voucher <b>${rs(after)}</b> · `
+    +(left<-0.004?`Over the limit by <b>${rs(-left)}</b>`:`Left <b>${rs(left)}</b>`);
+}
 function contractLabel(contract){return `${contract.number} · ${contract.party_name||'No buyer'}`}
 function buyerLabel(buyer){return buyer.code?`${buyer.code} · ${buyer.name}`:buyer.name}
 const contractLockedFields=()=>[buyerSearch,brokerSearch,brokerage,document.getElementById('quality_code'),document.getElementById('yarn_type')];
@@ -399,8 +412,8 @@ buyerAutocomplete=setupAutocomplete({
   items:buyers,
   getLabel:buyerLabel,
   getSearchText:partyText,getDetail:party=>party.type,firstType:'Buyer',
-  onSelect:buyer=>{partyId.value=buyer.id},
-  onClear:()=>{partyId.value=''}
+  onSelect:buyer=>{partyId.value=buyer.id;showCreditLimit()},
+  onClear:()=>{partyId.value='';showCreditLimit()}
 });
 
 brokerAutocomplete=setupAutocomplete({
@@ -441,13 +454,14 @@ function calc(){
         priceValue=document.getElementById('unit_price').value;
   const taxText=document.getElementById('tax-text');
   taxText.hidden=true;
-  if(!qtyValue||!priceValue){amountInput.value='';document.getElementById('total-text').textContent='—';return}
+  if(!qtyValue||!priceValue){amountInput.value='';document.getElementById('total-text').textContent='—';showCreditLimit();return}
   const qty=Number(qtyValue)||0,
         price=Number(priceValue)||0,
         base=Math.round(qty*price*100)/100,
         tax=Math.round(base*(Number(taxPercent.value)||0))/100,
         total=base+tax;
   amountInput.value=total.toFixed(2);
+  showCreditLimit();
   document.getElementById('total-text').textContent='Rs '+total.toFixed(2);
   if(tax>0){taxText.textContent=`Rs ${base.toFixed(2)} + tax Rs ${tax.toFixed(2)}`;taxText.hidden=false}
 }
@@ -473,7 +487,7 @@ function salePrintData(entry){
     entry_date:entry.entry_date||'',party_name:entry.party?.name||buyer?.name||'',
     address:entry.party?.address||buyer?.address||'',quality:[entry.quality_code,entry.yarn_type].filter(Boolean).join(' '),
     quantity,half_quantity:quantity/2,unit_price:rate,amount:Number(entry.amount)||quantity*rate,tax_percent:Number(entry.tax_percent)||0,
-    due_date:entry.due_date||'',by_hand:entry.payment_method==='Cash'?'Cash':'',remarks:entry.remarks||entry.notes||'',
+    by_hand:entry.payment_method==='Cash'?'Cash':'',remarks:entry.remarks||entry.notes||'',
   };
 }
 function renderSalePrint(entry){
@@ -499,7 +513,7 @@ function renderSalePrint(entry){
   };
   const date=value=>{const raw=String(value||'').slice(0,10);if(!raw)return '';const parsed=new Date(`${raw}T00:00:00`);return Number.isNaN(parsed.valueOf())?'':`${String(parsed.getDate()).padStart(2,'0')}/${String(parsed.getMonth()+1).padStart(2,'0')}/${String(parsed.getFullYear()).slice(-2)}`};
   const number=value=>value!==null&&value!==undefined&&value!==''?new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(Number(value)||0):'';
-  const values={...data,entry_date:date(data.entry_date),due_date:date(data.due_date),quantity:number(data.quantity),quantity_words:inWords(data.quantity),half_quantity:number(data.half_quantity),unit_price:number(data.unit_price),amount:number(data.amount)+(data.tax_percent>0?` (with ${number(data.tax_percent)}% tax)`:'')};
+  const values={...data,entry_date:date(data.entry_date),quantity:number(data.quantity),quantity_words:inWords(data.quantity),half_quantity:number(data.half_quantity),unit_price:number(data.unit_price),amount:number(data.amount)+(data.tax_percent>0?` (with ${number(data.tax_percent)}% tax)`:'')};
   document.querySelectorAll('#sale-print-sheet [data-sale-print]').forEach(node=>{node.textContent=values[node.dataset.salePrint]??''});
 }
 document.querySelectorAll('.print-entry').forEach(button=>button.addEventListener('click',()=>{
@@ -515,7 +529,7 @@ function formSalePaper(){
     delivery_order_number:document.getElementById('delivery_order_number').value,entry_date:document.getElementById('entry_date').value,
     party_id:partyId.value,party:buyer?{name:buyer.name}:null,
     quality_code:document.getElementById('quality_code').value,yarn_type:document.getElementById('yarn_type').value,
-    quantity,unit_price:rate,amount:amountInput.value,tax_percent:taxPercent.value,due_date:'',payment_method:'',remarks:document.getElementById('remarks').value,
+    quantity,unit_price:rate,amount:amountInput.value,tax_percent:taxPercent.value,payment_method:'',remarks:document.getElementById('remarks').value,
     contract_number:contractNumber,
   });
   return salePaper();
@@ -544,6 +558,7 @@ function loadEntry(entry){
   document.getElementById('remarks').value=entry.remarks||entry.notes||'';
   document.getElementById('description').value=entry.description||'';
   document.getElementById('entry_date').value=entry.entry_date?.slice(0,10)||'';
+  document.getElementById('due_date').value=entry.due_date?.slice(0,10)||'';
   document.getElementById('delivery_order_number').value=entry.delivery_order_number||entry.reference||'';
   document.getElementById('unit_price').value=entry.unit_price||'';
   calc();form.dataset.dirty='false';focusFields[0]?.focus();

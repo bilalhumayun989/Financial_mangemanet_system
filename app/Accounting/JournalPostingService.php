@@ -313,21 +313,8 @@ class JournalPostingService
             return;
         }
 
-        $soldQuantity = (float) BusinessEntry::query()
-            ->whereIn('page', ['sale-voucher', 'delivery-order', 'bags-sale'])
-            ->where('id', '!=', $entry->id)
-            ->where('posted', true)
-            ->whereNotNull('confirmed_at')
-            ->where('lifted', true)
-            ->where('yarn_type', $entry->yarn_type)
-            ->whereDate('entry_date', '<=', $entry->entry_date->toDateString())
-            ->sum('quantity');
-        $availableQuantity = $purchasedQuantity - $soldQuantity;
+        // Bags sold above the purchased stock cost the same average rate, so profit is not overstated.
         $quantity = (float) $entry->quantity;
-        if ($quantity > $availableQuantity) {
-            return;
-        }
-
         $cost = round($quantity * ((float) $purchases->total_cost / $purchasedQuantity), 2);
         if ($cost <= 0) {
             return;

@@ -130,7 +130,7 @@
               <td>@if($entry->source_entry_id)<a class="r-link" title="Open the Day Book for this date" href="{{ route('accounts.report',['report'=>'day-book','from'=>$entry->entry_date->toDateString(),'to'=>$entry->entry_date->toDateString(),'posted'=>'yes','preview'=>1]) }}">{{ $entry->entry_date->format('d/m/Y') }}</a>@else{{ $entry->entry_date->format('d/m/Y') }}@endif</td>
               <td><x-record-link :page="$entry->source_page" :id="$entry->source_entry_id">{{ $entry->voucher_number ?: $entry->reference ?: ($entry->source_entry_id ? 'Open entry' : '—') }}</x-record-link></td>
               <td>@if($showEntryParty)<x-ledger-link :party="$entry->entry_party_id" :from="$from" :to="$to">{{ $entry->entry_party_name ?: '—' }}</x-ledger-link>@else <x-ledger-link :account="$entry->ledger_account_id" :from="$from" :to="$to">{{ $entry->ledger_account_label }}</x-ledger-link>@endif</td>
-              <td>{{ $entry->line_narration ?: $entry->description }}</td>
+              <td>{{ $entry->line_narration ?: $entry->description }}@if($entry->due_date) · Due {{ $entry->due_date->format('d/m/Y') }}@endif</td>
               <td class="num">{{ $entry->ledger_effect>0?number_format((float)$entry->ledger_effect,2):'—' }}</td>
               <td class="num">{{ $entry->ledger_effect<0?number_format(abs((float)$entry->ledger_effect),2):'—' }}</td>
               <td class="num {{ $balance<0?'negative':'positive' }}">{{ number_format(abs($balance),2) }} {{ $balance<0?'Cr':'Dr' }}</td>

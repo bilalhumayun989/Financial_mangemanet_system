@@ -76,6 +76,8 @@ return [
             'cash-payment-report' => ['Cash Payment Report', 'accounts.report', ['report' => 'cash-payment-report'], $report],
             'cash-receipt-report' => ['Cash Receipt Report', 'accounts.report', ['report' => 'cash-receipt-report'], $report],
             'recovery-report' => ['Recovery Report', 'accounts.report', ['report' => 'recovery-report'], $report],
+            'total-receivable' => ['Total Receivable', 'accounts.report', ['report' => 'total-receivable'], $report],
+            'total-payable' => ['Total Payable', 'accounts.report', ['report' => 'total-payable'], $report],
             'monthly-brokerage' => ['Monthly Brokerage', 'accounts.report', ['report' => 'monthly-brokerage'], $report],
             'daily-sale-paper' => ['Daily Sale Paper', 'accounts.report', ['report' => 'daily-sale-paper'], $report],
             'purchase-paper' => ['Purchase Paper', 'accounts.report', ['report' => 'purchase-paper'], $report],

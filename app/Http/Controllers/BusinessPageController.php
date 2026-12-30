@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Accounting\BusinessEntryRemover;
 use App\Accounting\ChartAccountService;
 use App\Accounting\JournalPostingService;
+use App\Accounting\PartyBalances;
+use App\Accounting\SoldStock;
 use App\Accounting\YarnQualityCatalog;
 use App\Models\BusinessEntry;
 use App\Models\ChartAccount;
@@ -163,6 +165,7 @@ class BusinessPageController extends Controller
         $suggestedDeliveryOrderNumber = $page === 'sale-voucher'
             ? $this->nextDeliveryOrderNumber()
             : null;
+        $creditPositions = $page === 'sale-voucher' ? app(PartyBalances::class)->creditPositions() : collect();
         $yarnQualities = YarnQuality::query()->where('is_active', true)->orderBy('name')->get(['sku', 'name']);
         $invoiceParties = in_array($page, ['purchase-voucher', 'sale-voucher'], true)
             ? $partiesFirst([])->map(fn (Party|Fluent $party) => ['id' => $party->id, 'code' => $party->account_code, 'name' => $party->name, 'type' => $party->type])->values()
@@ -174,7 +177,7 @@ class BusinessPageController extends Controller
                 ->orderByCode()->get()
             : collect();
 
-        return view('business.page', ['pageKey' => $page, 'title' => $config[0], 'group' => $config[1], 'effect' => $config[3], 'shortcut' => config('business.shortcuts')[$page] ?? null, 'entries' => $entries, 'parties' => $parties, 'brokers' => $partiesFirst(['Broker']), 'buyers' => $partiesFirst(['Buyer']), 'suppliers' => $partiesFirst(['Supplier']), 'availablePartyCodes' => $availablePartyCodes, 'newAccountCodes' => $newAccountCodes, 'saleContracts' => $saleContracts, 'saleContractOptions' => $saleContractOptions, 'purchaseContracts' => $purchaseContracts, 'purchaseContractOptions' => $purchaseContractOptions, 'cashVouchers' => $cashVouchers, 'totals' => $totals, 'suggestedVoucherNumber' => $suggestedVoucherNumber, 'suggestedDeliveryOrderNumber' => $suggestedDeliveryOrderNumber, 'postingAccounts' => $postingAccounts, 'yarnQualities' => $yarnQualities, 'invoiceParties' => $invoiceParties]);
+        return view('business.page', ['pageKey' => $page, 'title' => $config[0], 'group' => $config[1], 'effect' => $config[3], 'shortcut' => config('business.shortcuts')[$page] ?? null, 'entries' => $entries, 'parties' => $parties, 'brokers' => $partiesFirst(['Broker']), 'buyers' => $partiesFirst(['Buyer']), 'suppliers' => $partiesFirst(['Supplier']), 'availablePartyCodes' => $availablePartyCodes, 'newAccountCodes' => $newAccountCodes, 'saleContracts' => $saleContracts, 'saleContractOptions' => $saleContractOptions, 'purchaseContracts' => $purchaseContracts, 'purchaseContractOptions' => $purchaseContractOptions, 'cashVouchers' => $cashVouchers, 'totals' => $totals, 'suggestedVoucherNumber' => $suggestedVoucherNumber, 'suggestedDeliveryOrderNumber' => $suggestedDeliveryOrderNumber, 'postingAccounts' => $postingAccounts, 'yarnQualities' => $yarnQualities, 'invoiceParties' => $invoiceParties, 'creditPositions' => $creditPositions]);
     }
 
     public function store(Request $request, string $page, JournalPostingService $posting, ChartAccountService $accounts, YarnQualityCatalog $qualities): RedirectResponse
@@ -204,13 +207,15 @@ class BusinessPageController extends Controller
         $data = $qualities->resolve($data, false);
         $this->ensureSaleDispatchAvailable($data, $page);
         $data['page'] = $page;
-        DB::transaction(function () use ($data, $posting, $qualities): void {
+        $entry = DB::transaction(function () use ($data, $posting, $qualities): BusinessEntry {
             $data = $qualities->resolve($data);
             $entry = BusinessEntry::query()->create($data);
             $posting->sync($entry);
+
+            return $entry;
         });
 
-        return redirect()->route('business.page', $page)->with('success', 'Entry saved.');
+        return redirect()->route('business.page', $page)->with('success', 'Entry saved.')->with('warning', $this->saleWarnings($entry));
     }
 
     public function update(Request $request, string $page, BusinessEntry $entry, JournalPostingService $posting, ChartAccountService $accounts, YarnQualityCatalog $qualities): RedirectResponse
@@ -269,7 +274,7 @@ class BusinessPageController extends Controller
             $posting->sync($entry->fresh());
         });
 
-        return redirect()->route('business.page', $page)->with('success', 'Entry updated.')->with('selected_entry', $entry->id);
+        return redirect()->route('business.page', $page)->with('success', 'Entry updated.')->with('selected_entry', $entry->id)->with('warning', $this->saleWarnings($entry->fresh()));
     }
 
     public function destroy(Request $request, string $page, BusinessEntry $entry, BusinessEntryRemover $remover): RedirectResponse
@@ -305,7 +310,8 @@ class BusinessPageController extends Controller
         }
 
         $page = $request->route('page');
-        $partyRequired = in_array($page, ['sale-voucher', 'delivery-order', 'purchase-contract', 'sale-contract'], true);
+        $partyRequired = in_array($page, ['sale-voucher', 'delivery-order', 'purchase-contract', 'sale-contract'], true)
+            || ($page === 'purchase-voucher' && ! $request->filled('contract_number'));
         $isTradePage = in_array($page, self::WHOLE_BAG_PAGES, true);
         if (preg_match('/^\s*(\d+)(?:\.0*)?\s*$/', (string) $request->input('quantity'), $wholeBags)) {
             $request->merge(['quantity' => $wholeBags[1]]);
@@ -326,7 +332,7 @@ class BusinessPageController extends Controller
             'debit_account_id' => [Rule::requiredIf($request->route('page') === 'journal-voucher'), 'nullable', 'integer', Rule::exists('chart_accounts', 'id')->where('is_active', true)],
             'credit_account_id' => [Rule::requiredIf($request->route('page') === 'journal-voucher'), 'nullable', 'integer', Rule::exists('chart_accounts', 'id')->where('is_active', true)],
             'voucher_number' => ['nullable', 'string', 'max:60'], 'contract_number' => ['nullable', 'string', 'max:60'], 'delivery_order_number' => [in_array($request->route('page'), ['sale-voucher', 'delivery-order'], true) ? 'required' : 'nullable', 'string', 'max:60', $deliveryOrderUnique],
-            'due_date' => ['nullable', 'date'], 'booking_ref' => ['nullable', 'string', 'max:60'], 'inventory_number' => ['nullable', 'string', 'max:60'],
+            'due_date' => ['nullable', 'date', ...($page === 'sale-voucher' ? ['after_or_equal:entry_date'] : [])], 'booking_ref' => ['nullable', 'string', 'max:60'], 'inventory_number' => ['nullable', 'string', 'max:60'],
             'quality_code' => ['nullable', 'regex:/^\d{4}$/'], 'line_narration' => ['nullable', 'string', 'max:200'],
             'tax_percent' => ['nullable', 'numeric', 'min:0', 'max:100', 'decimal:0,2'], 'tax_rate' => ['nullable', 'numeric', 'min:0'], 'sales_tax' => ['nullable', 'numeric', 'min:0'],
             'commission_account' => ['nullable', 'string', 'max:100'], 'commission_pb' => ['nullable', 'string', 'max:100'], 'invoice_name' => ['nullable', 'string', 'max:150'], 'sold_to' => ['nullable', 'string', 'max:150'],
@@ -343,6 +349,9 @@ class BusinessPageController extends Controller
                     : ($request->route('page') === 'purchase-voucher'
                         ? ['nullable', 'string', 'max:60', Rule::exists('business_entries', 'reference')->where('page', 'purchase-contract')]
                         : ['nullable', 'string', 'max:60'])),
+        ], [
+            'due_date.after_or_equal' => 'The due date cannot be before the voucher date.',
+            ...($page === 'purchase-voucher' ? ['party_id.required' => 'Choose the supplier first.'] : []),
         ]);
 
         if ($request->route('page') === 'journal-voucher') {
@@ -417,6 +426,9 @@ class BusinessPageController extends Controller
         $contract = BusinessEntry::where('page', 'purchase-contract')
             ->where('reference', $data['contract_number'])
             ->firstOrFail();
+        if (! $contract->party_id) {
+            throw ValidationException::withMessages(['party_id' => 'This contract has no supplier. Add the supplier in the Purchase Contract first.']);
+        }
 
         $data['party_id'] = $contract->party_id;
         $data['broker_id'] = $contract->broker_id;
@@ -530,10 +542,6 @@ class BusinessPageController extends Controller
             if (empty($data['party_id'])) {
                 throw ValidationException::withMessages(['party_id' => 'Choose a buyer for a delivery order without a contract.']);
             }
-            $available = $this->inventoryBalance($data['yarn_type'] ?? null) + ($editing ? (float) $editing->quantity : 0);
-            if ((float) ($data['quantity'] ?? 0) > $available) {
-                throw ValidationException::withMessages(['quantity' => 'Only '.number_format(max(0, $available), 3).' bags of this quality are currently in stock.']);
-            }
 
             return;
         }
@@ -580,13 +588,6 @@ class BusinessPageController extends Controller
                 ? "This contract has {$available} bags remaining, but this D.O. requests {$data['quantity']} bags."
                 : 'No bags remain on this contract. Its confirmed D.O.s have already issued '.number_format($issued, 3).' of '.number_format((float) $contract->quantity, 3).' contracted bags.'.($issued > (float) $contract->quantity ? ' The contract is over-issued by '.number_format($issued - (float) $contract->quantity, 3).' bags; review the confirmed D.O.s before adding another one.' : '');
             throw ValidationException::withMessages(['quantity' => $message]);
-        }
-
-        if ($sameDispatch->isEmpty()) {
-            $available = $this->inventoryBalance($contract->yarn_type) + ($editing ? (float) $editing->quantity : 0);
-            if ((float) ($data['quantity'] ?? 0) > $available) {
-                throw ValidationException::withMessages(['quantity' => 'Only '.number_format(max(0, $available), 3).' bags of '.$contract->yarn_type.' are currently in stock.']);
-            }
         }
     }
 
@@ -694,18 +695,34 @@ class BusinessPageController extends Controller
         return $deliveryOrderNumber;
     }
 
-    private function inventoryBalance(?string $yarnType = null): float
+    /**
+     * Warnings after a D.O. is saved: bags sold above the purchased stock, and a buyer above the
+     * credit limit. The D.O. stays saved; the credit limit is enforced when it is confirmed.
+     */
+    private function saleWarnings(BusinessEntry $entry): ?string
     {
-        $movements = BusinessEntry::whereIn('page', ['purchase-voucher', 'sale-voucher', 'delivery-order'])
-            ->when($yarnType, fn ($query) => $query->where('yarn_type', $yarnType))
-            ->where(fn ($query) => $query->where('page', '!=', 'delivery-order')->orWhereNotNull('contract_number'))
-            ->orderBy('id')
-            ->get();
+        if ($entry->page !== 'sale-voucher') {
+            return null;
+        }
 
-        return (float) $movements->groupBy(fn ($entry) => $entry->reference ? 'ref:'.$entry->reference : 'entry:'.$entry->id)->sum(function ($group) {
-            $entry = $group->first(fn ($row) => $row->page === 'delivery-order') ?? $group->first();
+        $warnings = [];
+        $stock = $entry->yarn_type ? app(SoldStock::class)->byQuality($entry->yarn_type)->first() : null;
+        if ($stock && $stock['oversold'] > 0) {
+            $warnings[] = "Oversold: {$stock['type']} is sold ".number_format($stock['sold']).' bags but only '
+                .number_format($stock['purchased']).' are purchased, so '.number_format($stock['oversold']).' bags are oversold.';
+        }
 
-            return $entry->page === 'purchase-voucher' ? (float) $entry->quantity : -(float) $entry->quantity;
-        });
+        $limit = (float) $entry->party?->credit_limit;
+        if ($limit > 0 && ! $entry->confirmed_at) {
+            $balance = app(PartyBalances::class)->creditUsed($entry->party);
+            $after = round($balance + (float) $entry->amount, 2);
+            if ($after > $limit) {
+                $warnings[] = "Credit limit: {$entry->party->name} has a balance of Rs ".number_format($balance, 2)
+                    .' and this D.O. would raise it to Rs '.number_format($after, 2)
+                    .', above the Rs '.number_format($limit, 2).' limit. It cannot be confirmed on the Dashboard until this is solved.';
+            }
+        }
+
+        return $warnings === [] ? null : implode(' ', $warnings);
     }
 }

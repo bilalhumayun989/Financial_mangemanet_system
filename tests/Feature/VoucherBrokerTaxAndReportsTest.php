@@ -264,6 +264,107 @@ class VoucherBrokerTaxAndReportsTest extends TestCase
             ->assertSee('name="from"', false)->assertSee('name="to"', false)->assertSee('3030 · Direct 30s');
     }
 
+    public function test_more_bags_than_the_stock_can_be_sold_and_the_dashboard_shows_the_oversold_bags(): void
+    {
+        $buyer = $this->party('Buyer', 'Big Buyer');
+        $this->stock(50);
+        $this->get(route('dashboard'))->assertOk()->assertDontSee('Oversold');
+
+        $this->post(route('business.store', 'sale-voucher'), $this->sale($buyer, ['quantity' => 60]))
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('warning', 'Oversold: Direct 30s is sold 60 bags but only 50 are purchased, so 10 bags are oversold.');
+        $this->get(route('dashboard'))->assertOk()->assertSee('10 bags oversold')
+            ->assertViewHas('oversoldStock', fn ($rows): bool => [50.0, 60.0, 50.0, 10.0] === [$rows->sole()['purchased'], $rows->sole()['sold'], $rows->sole()['from_stock'], $rows->sole()['oversold']]);
+
+        $sale = BusinessEntry::where('page', 'sale-voucher')->sole();
+        $this->completeSale($sale);
+        $this->assertSame([4800.0, 0.0], $this->journalLines($sale)[$this->roleAccount('cost_of_goods_sold')]);
+    }
+
+    public function test_optional_due_date_is_shown_in_the_software_but_not_on_the_printed_do(): void
+    {
+        $this->travelTo('2026-12-20');
+        $buyer = $this->party('Buyer', 'Later Buyer');
+        $this->stock(50);
+        $this->post(route('business.store', 'sale-voucher'), $this->sale($buyer, ['due_date' => '2026-12-01']))->assertSessionHasErrors('due_date');
+        $this->post(route('business.store', 'sale-voucher'), $this->sale($buyer, ['due_date' => '2027-01-15']))->assertSessionHasNoErrors();
+        $this->post(route('business.store', 'sale-voucher'), $this->sale($buyer))->assertSessionHasNoErrors();
+        [$sale, $withoutDueDate] = BusinessEntry::where('page', 'sale-voucher')->orderBy('id')->get()->all();
+        $this->assertSame(['2027-01-15', null], [$sale->due_date->toDateString(), $withoutDueDate->due_date]);
+
+        $period = ['from' => '2026-12-01', 'to' => '2026-12-31', 'preview' => 1];
+        $this->get(route('business.page', 'sale-voucher'))->assertOk()->assertSee('id="due_date"', false)->assertSee('15/01/2027')
+            ->assertDontSee('data-sale-print="due_date"', false);
+        $this->get(route('accounts.report', ['report' => 'day-book', ...$period]))->assertOk()->assertSee('Due 15/01/2027');
+        $this->post(route('reports.day-book.toggle-posted', $sale))->assertSessionHasNoErrors();
+        $this->get(route('dashboard'))->assertOk()->assertSee('15 Jan 2027');
+        $this->post(route('reports.day-book.confirm', $sale))->assertSessionHasNoErrors();
+        $this->get(route('accounts.report', ['report' => 'daily-sale-paper', ...$period]))->assertOk()->assertSee('15/01/2027');
+        $this->get(route('accounts.report', ['report' => 'selected-ledger', 'party_id' => $buyer->id, ...$period]))->assertOk()->assertSee('Due 15/01/2027');
+        $this->get(route('accounts.report', ['report' => 'recovery-report', 'as_of' => '2027-01-14', 'preview' => 1]))->assertOk()->assertViewHas('recoveryTotal', 0.0);
+        $this->get(route('accounts.report', ['report' => 'recovery-report', 'as_of' => '2027-01-16', 'preview' => 1]))->assertOk()->assertViewHas('recoveryTotal', 1000.0);
+    }
+
+    public function test_credit_limit_warns_on_save_and_uses_the_whole_ledger_balance(): void
+    {
+        config(['app.sale_do_override_pin' => null]);
+        $buyer = $this->party('Buyer', 'Limited Buyer');
+        $buyer->update(['credit_limit' => 1500, 'opening_balance' => 600]);
+        app(ChartAccountService::class)->syncOpeningBalance($buyer);
+        $this->stock(50);
+
+        $this->get(route('business.page', 'sale-voucher'))->assertOk()
+            ->assertViewHas('creditPositions', fn ($positions): bool => $positions->all() === [$buyer->id => ['limit' => 1500.0, 'balance' => 600.0]]);
+        $this->post(route('business.store', 'sale-voucher'), $this->sale($buyer))->assertSessionHasNoErrors()
+            ->assertSessionHas('warning', fn (string $warning): bool => str_contains($warning, 'would raise it to Rs 1,600.00, above the Rs 1,500.00 limit'));
+        $sale = BusinessEntry::where('page', 'sale-voucher')->sole();
+        $this->post(route('reports.day-book.toggle-posted', $sale))->assertSessionHasNoErrors();
+        $this->post(route('reports.day-book.confirm', $sale))
+            ->assertSessionHas('confirmation_warning', fn (string $warning): bool => str_contains($warning, 'raise the credit limit in Add Party'));
+        $this->assertNull($sale->fresh()->confirmed_at);
+
+        $this->post(route('business.store', 'cash-receipt'), ['entry_date' => '2026-12-06', 'party_id' => $buyer->id, 'lines' => [['payment_method' => 'Cash', 'amount' => 100]]])->assertSessionHasNoErrors();
+        $this->post(route('reports.day-book.confirm', $sale))->assertSessionMissing('confirmation_warning');
+        $this->assertNotNull($sale->fresh()->confirmed_at);
+    }
+
+    public function test_receivable_and_payable_reports_list_every_party_with_the_total(): void
+    {
+        [$buyer, $second, $supplier] = [$this->party('Buyer', 'Owes Us'), $this->party('Buyer', 'Also Owes'), $this->party('Supplier', 'We Owe')];
+        foreach ([[$buyer, 700], [$second, 300], [$supplier, 450]] as [$party, $amount]) {
+            $party->update(['opening_balance' => $amount]);
+            app(ChartAccountService::class)->syncOpeningBalance($party);
+        }
+
+        $this->get(route('accounts.report', 'total-receivable'))->assertOk()->assertViewHas('total', 1000.0)
+            ->assertSeeInOrder(['Also Owes', '300.00', 'Owes Us', '700.00', 'TOTAL RECEIVABLE', '1,000.00'])->assertDontSee('We Owe');
+        $this->get(route('accounts.report', 'total-payable'))->assertOk()->assertViewHas('total', 450.0)
+            ->assertSee('We Owe')->assertDontSee('Owes Us');
+        $this->get(route('accounts.report', ['report' => 'total-payable', 'as_of' => now()->subYears(2)->toDateString()]))
+            ->assertOk()->assertSee('We owe no party on this date.');
+    }
+
+    public function test_recovery_report_totals_each_buyer_and_everything(): void
+    {
+        foreach ([['First Buyer', 4, 400], ['First Buyer 2', 6, 900]] as [$name, $bags, $amount]) {
+            $buyer = $this->party('Buyer', $name);
+            foreach ([1, 2] as $day) {
+                BusinessEntry::create(['page' => 'sale-voucher', 'entry_date' => "2026-12-0{$day}", 'party_id' => $buyer->id, 'description' => 'Sold', 'quantity' => $bags, 'unit_price' => 100, 'amount' => $amount, 'posted' => true, 'confirmed_at' => now()]);
+            }
+        }
+        $this->get(route('accounts.report', ['report' => 'recovery-report', 'as_of' => '2026-12-31', 'preview' => 1]))->assertOk()
+            ->assertSeeInOrder(['Total · First Buyer', '8.000', '800.00', '800.00', 'Total · First Buyer 2', '12.000', '1,800.00', '1,800.00', 'GRAND TOTAL', '20.000', '2,600.00', '2,600.00']);
+    }
+
+    public function test_cash_receipt_does_not_write_the_party_code(): void
+    {
+        $buyer = $this->party('Buyer', 'Named Buyer');
+        $code = $buyer->fresh()->account_code;
+        $old = ['_old_input' => ['party_id' => $buyer->id]];
+        $this->withSession($old)->get(route('business.page', 'cash-receipt'))->assertOk()->assertSee('value="Named Buyer"', false)->assertSee('placeholder="Type party name"', false);
+        $this->withSession($old)->get(route('business.page', 'cash-payment'))->assertOk()->assertSee("value=\"{$code} · Named Buyer\"", false);
+    }
+
     private function party(string $type, string $name): Party
     {
         $party = Party::create(['type' => $type, 'name' => $name]);

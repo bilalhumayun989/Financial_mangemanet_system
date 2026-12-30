@@ -372,22 +372,20 @@ class VoucherNumberGenerationTest extends TestCase
         ]);
     }
 
-    public function test_purchase_voucher_can_be_saved_without_a_supplier_contact(): void
+    public function test_purchase_voucher_needs_a_supplier_unless_a_contract_gives_it(): void
     {
-        $response = $this->post(route('business.store', 'purchase-voucher'), [
-            'entry_date' => '2026-12-18',
-            'description' => 'Direct cotton purchase',
-            'quantity' => 10,
-            'unit_price' => 100,
-        ]);
+        $purchase = ['entry_date' => '2026-12-18', 'yarn_type' => 'Cotton 30s', 'quantity' => 10, 'unit_price' => 100];
+        $this->post(route('business.store', 'purchase-voucher'), $purchase)
+            ->assertSessionHasErrors(['party_id' => 'Choose the supplier first.']);
+        $this->assertDatabaseCount('business_entries', 0);
 
-        $response->assertRedirect(route('business.page', 'purchase-voucher'));
-        $this->assertDatabaseHas('business_entries', [
-            'page' => 'purchase-voucher',
-            'voucher_number' => 'PV-0001',
-            'party_id' => null,
-            'description' => 'Direct cotton purchase',
-        ]);
+        $supplier = Party::create(['type' => 'Supplier', 'name' => 'Contract Supplier']);
+        BusinessEntry::create(['page' => 'purchase-contract', 'reference' => 'PC-0001', 'party_id' => $supplier->id, 'description' => 'Contract', ...$purchase]);
+        $this->post(route('business.store', 'purchase-voucher'), [...$purchase, 'contract_number' => 'PC-0001'])->assertSessionHasNoErrors();
+        $this->assertSame($supplier->id, BusinessEntry::where('page', 'purchase-voucher')->sole()->party_id);
+
+        $this->get(route('business.page', 'purchase-voucher'))->assertOk()
+            ->assertSeeInOrder(['Supplier *', 'Purchase Contract (optional)', 'Broker (optional)']);
     }
 
     public function test_purchase_voucher_form_loads_contract_details_and_exposes_invoice_fields(): void

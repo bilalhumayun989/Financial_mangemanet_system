@@ -57,6 +57,8 @@ class GlobalEntryPageActionsTest extends TestCase
             'cash-payment-report',
             'cash-receipt-report',
             'recovery-report',
+            'total-receivable',
+            'total-payable',
             'monthly-brokerage',
         ] as $report) {
             $response = $this->get(route('accounts.report', $report));
@@ -291,7 +293,7 @@ class GlobalEntryPageActionsTest extends TestCase
             $keys[] = $match[1];
             $pages[$match[1]][] = $url;
         }
-        $this->assertSame('1234567890QWERTYUIOPASDFGHJKLZXCVBNM,', implode('', array_unique($keys)));
+        $this->assertSame('1234567890QWERTYUIOPASDFGHJKLZXC[]VBNM,', implode('', array_unique($keys)));
         // One key opens one page. The year-end P&L is listed in two menus.
         $this->assertSame([route('year-end.index', ['statement' => 'profit-loss']), route('year-end.index')], $pages['5']);
         unset($pages['5']);
@@ -301,6 +303,6 @@ class GlobalEntryPageActionsTest extends TestCase
 
         $this->get(route('dashboard'))->assertSee('<kbd>Alt+T</kbd>', false)->assertSee('<kbd>Alt+1</kbd>', false);
         $this->get(route('business.page', 'purchase-contract'))->assertSee('Alt+0');
-        $this->assertCount(40, array_unique(config('business.shortcuts')));
+        $this->assertCount(42, array_unique(config('business.shortcuts')));
     }
 }

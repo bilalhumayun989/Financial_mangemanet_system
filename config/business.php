@@ -74,6 +74,8 @@ return [
         'cash-payment-report' => 'Z',
         'cash-receipt-report' => 'X',
         'recovery-report' => 'C',
+        'total-receivable' => '[',
+        'total-payable' => ']',
         'monthly-brokerage' => 'V',
         'daily-sale-paper' => 'B',
         'purchase-paper' => 'N',
