@@ -430,13 +430,17 @@
     present=formState.capture();
   }
 
+  // What the user's role allows here. A new entry needs Add; changing a saved one needs Edit.
+  const access=window.fmAccess;
+  const maySave=()=>editingSaved()?access.edit:access.add;
+
   // When each action can really do something on this page, at this moment.
   const available={
-    new:()=>!!saveForm(),
-    save:()=>!!saveForm()&&!viewing(),
+    new:()=>!!saveForm()&&access.add,
+    save:()=>!!saveForm()&&!viewing()&&maySave(),
     clear:()=>saveForm()?.dataset.dirty==='true'&&!viewing()&&!editingSaved(),
     cancel:()=>viewing()||editingSaved(),
-    delete:editingSaved,
+    delete:()=>editingSaved()&&access.delete,
     undo:()=>!viewing()&&undoStack.length>0,
     redo:()=>!viewing()&&redoStack.length>0,
     history:()=>history()?history().count>0:partyCards().length>0&&openCard()!==0,
@@ -448,17 +452,34 @@
     'reset-filters':()=>[...new URLSearchParams(location.search).keys()].some(key=>key!=='statement'),
     'go-back':()=>window.history.length>1,
     refresh:()=>true,
-    print:()=>entryForm()?viewing()||editingSaved()||entryForm().dataset.dirty==='true':hasExportData()||!!document.querySelector('main .rp-paper,main .rp-card table,main .fs-table,main .ye-table,main .db-paper,main .sl-paper,main.dash'),
+    print:()=>access.print&&(entryForm()?viewing()||editingSaved()||entryForm().dataset.dirty==='true':hasExportData()||!!document.querySelector('main .rp-paper,main .rp-card table,main .fs-table,main .ye-table,main .db-paper,main .sl-paper,main.dash')),
     pdf:()=>available.print(),
-    csv:hasExportData,
+    csv:()=>access.print&&hasExportData(),
     help:()=>true,
   };
   function refresh(){
+    applyRights();
     toolbar.querySelectorAll('[data-tool-action]').forEach(button=>{
       const action=button.dataset.toolAction;
       button.disabled=!available[action]?.();
       if(action==='save')button.querySelector('span').textContent=editingSaved()?'Update':'Save';
     });
+  }
+  // Without Add, the empty entry form is of no use: it only shows while a saved record is open in it.
+  let accessNote=null;
+  function applyRights(){
+    const form=saveForm();
+    if(!form||(access.add&&access.edit))return;
+    const saveButton=document.querySelector('#save-button,#cash-save');
+    if(saveButton)saveButton.style.display=maySave()?'':'none';
+    if(newButton())newButton().style.display=access.add?'':'none';
+    const hideForm=!access.add&&!viewing()&&!editingSaved();
+    document.body.classList.toggle('fm-no-form',hideForm);
+    if(!accessNote&&!access.add){
+      accessNote=Object.assign(document.createElement('p'),{className:'fm-access-note',textContent:'Your role cannot add new entries here. Open a saved one from the list below.'});
+      form.before(accessNote);
+    }
+    if(accessNote)accessNote.hidden=!hideForm;
   }
   let refreshQueued=false;
   function queueRefresh(){
@@ -533,7 +554,9 @@
   });
   // Ctrl+P gives the same clean paper as the Print button.
   document.addEventListener('keydown',event=>{
-    if(event.altKey||event.shiftKey||!(event.ctrlKey||event.metaKey)||event.key.toLowerCase()!=='p'||!available.print())return;
+    if(event.altKey||event.shiftKey||!(event.ctrlKey||event.metaKey)||event.key.toLowerCase()!=='p')return;
+    if(!access.print){event.preventDefault();return}
+    if(!available.print())return;
     event.preventDefault();
     act('print');
   });
@@ -552,6 +575,11 @@
     addRecordPrintButtons();
     const form=saveForm();
     if(form){
+      form.addEventListener('submit',event=>{
+        if(viewing()||maySave())return;
+        event.preventDefault();event.stopImmediatePropagation();
+        window.alert(editingSaved()?'Your role cannot edit saved entries here.':'Your role cannot add new entries here.');
+      },true);
       form.addEventListener('input',()=>{form.dataset.dirty='true'});
       formState=window.fmFormState(form,document.querySelector('#save-button,#cash-save'),deleteButton());
       // Wait for the page to finish preparing its fields, then remember the starting point.
@@ -559,6 +587,8 @@
       ['input','change','click','keyup'].forEach(type=>document.addEventListener(type,queueRecord));
     }
     refresh();
+    // At once, so the form is on screen before the viewer scrolls to it.
+    document.addEventListener('entry-history',applyRights);
     ['click','input','change','keyup','entry-history'].forEach(type=>document.addEventListener(type,queueRefresh));
     const removeButton=deleteButton();
     if(removeButton)new MutationObserver(queueRefresh).observe(removeButton,{attributes:true,attributeFilter:['hidden']});

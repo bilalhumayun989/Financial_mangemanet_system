@@ -40,6 +40,8 @@ class BusinessPageController extends Controller
         abort_unless($config, 404);
 
         $searchablePages = ['cash-payment', 'cash-receipt', 'journal-voucher', 'cash-detail', 'capital-tracking', 'business-expenses', 'home-expenses', 'drawings', 'purchase-contract', 'purchase-voucher', 'sale-contract', 'sale-voucher', 'delivery-order'];
+        // Search finds only entries of pages this user may see.
+        $searchablePages = array_values(array_filter($searchablePages, fn (string $searchable): bool => $request->user()->hasAccess(['drawings' => 'home-expenses', 'delivery-order' => 'sale-voucher'][$searchable] ?? $searchable)));
         $entries = BusinessEntry::when(! in_array($page, ['searching-program', 'sale-voucher', 'home-expenses'], true), fn ($q) => $q->where('page', $page))
             ->when($page === 'home-expenses', fn ($q) => $q->whereIn('page', ['home-expenses', 'drawings']))
             ->when($page === 'sale-voucher', fn ($q) => $q->whereIn('page', ['sale-voucher', 'delivery-order']))

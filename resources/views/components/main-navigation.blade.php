@@ -100,6 +100,9 @@
   margin-top:2px;
 }
 
+/* A menu, heading or line with nothing left under it (the role may not open those pages) is not shown. */
+.nav-menu:not(:has(.nav-drop-item)),.nav-sub-heading:not(:has(+ .nav-drop-item)),.nav-drop-divider:last-child{display:none}
+
 /* Nav right */
 .nav-right{display:flex;align-items:center;gap:8px;margin-left:auto;padding-left:12px;flex-shrink:0}
 .nav-dashboard-link{
@@ -109,8 +112,13 @@
   transition:all .12s;
 }
 .nav-dashboard-link:hover{background:#EEF2F8;border-color:#c7d4e8;color:#0a0f1a}
+.nav-user{max-width:130px;overflow:hidden;color:#475569;font-size:12px;font-weight:600;text-overflow:ellipsis;white-space:nowrap}
+.nav-right form{margin:0}
+.nav-right button.nav-dashboard-link{background:#fff;font-family:inherit;cursor:pointer;white-space:nowrap}
+.nav-right .nav-dashboard-link{white-space:nowrap}
 .nav-drop-item.active{background:#EEF2F8;color:#0a0f1a;font-weight:600}
 
+@media(max-width:1240px){.nav-user,.nav-brand span{display:none}}
 @media(max-width:900px){
   .nav-brand span{display:none}
   .nav-menu-btn{padding:0 8px;font-size:11.5px}
@@ -128,6 +136,23 @@ dialog:modal{position:fixed;inset:0;margin:auto!important;height:fit-content;max
 @media print{.r-link{color:inherit;font-weight:inherit;text-decoration:none}}
 </style>
 
+@php
+  $navUser = auth()->user();
+  $accessPage = request()->attributes->get('access_page');
+  $pageRights = collect(config('access.actions'))->map(fn ($label, $action) => $navUser->is_owner || ($accessPage && $navUser->hasAccess($accessPage, $action)));
+  $closedPages = $navUser->is_owner ? collect() : collect(config('access.groups'))->collapse()->keys()->reject(fn ($page) => $navUser->hasAccess($page))->values();
+@endphp
+{{-- What this user may do on this page. The server checks it again on every request (CheckPageAccess). --}}
+<script>window.fmAccess=Object.freeze({{ Js::from([...$pageRights, 'closedPages' => $closedPages]) }});</script>
+<style>
+@unless($pageRights['delete'])#delete-button,#cash-delete,.delete-entry,.purchase-delete,.contract-delete,.cash-remove{display:none!important}@endunless
+@unless($pageRights['print']).print-entry,.purchase-print,[data-print-record]{display:none!important}
+@media print{body{display:none!important}}@endunless
+.fm-no-form #entry-form,.fm-no-form #cash-form,.fm-no-form #party-form{display:none!important}
+.fm-access-note{margin:0;padding:14px 18px;color:#475569;font-size:13px}
+.fm-access-note[hidden]{display:none}
+a.fm-closed-link{color:inherit!important;text-decoration:none!important;cursor:default}
+</style>
 <nav class="app-nav" aria-label="Main navigation">
   <div class="app-nav-inner">
     <a class="nav-brand" href="{{ route('dashboard') }}" aria-label="Home">
@@ -197,7 +222,9 @@ dialog:modal{position:fixed;inset:0;margin:auto!important;height:fit-content;max
         </div>
       </div>
 
+      @if($navUser->hasAccess('parties'))
       <a class="nav-menu-btn nav-direct" role="menuitem" href="{{ route('parties.index') }}" data-shortcut="{{ config('business.shortcuts')['parties'] }}">ADD PARTY <span class="nav-drop-shortcut">Alt+{{ config('business.shortcuts')['parties'] }}</span></a>
+      @endif
 
       {{-- SALE --}}
       <div class="nav-menu" role="none">
@@ -278,22 +305,28 @@ dialog:modal{position:fixed;inset:0;margin:auto!important;height:fit-content;max
 
       {{-- Not listed in a menu, but their shortcuts still open them. --}}
       @foreach(['cash-detail'=>'Cash Detail','capital-tracking'=>'Capital Tracking','searching-program'=>'Search Entries'] as $slug => $item)
-      <a hidden href="{{ route('business.page',$slug) }}" data-shortcut="{{ config('business.shortcuts')[$slug] }}">{{ $item }}</a>
+      @if($navUser->hasAccess($slug))<a hidden href="{{ route('business.page',$slug) }}" data-shortcut="{{ config('business.shortcuts')[$slug] }}">{{ $item }}</a>@endif
       @endforeach
     </div>{{-- end nav-menus --}}
 
     <div class="nav-right">
-      @unless(request()->routeIs('dashboard'))
+      @unless(request()->routeIs('dashboard') || ! $navUser->hasAccess('dashboard'))
         <a class="nav-dashboard-link" href="{{ route('dashboard') }}">
           <svg width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="2" width="7" height="7" rx="1"/><rect x="11" y="2" width="7" height="7" rx="1"/><rect x="2" y="11" width="7" height="7" rx="1"/><rect x="11" y="11" width="7" height="7" rx="1"/></svg>
           Dashboard
         </a>
       @endunless
+      @if($navUser->is_owner && ! request()->routeIs('users.index'))
+        <a class="nav-dashboard-link" href="{{ route('users.index') }}">Users &amp; Roles</a>
+      @endif
+      <span class="nav-user" title="{{ $navUser->name }} · {{ $navUser->email }} · {{ $navUser->is_owner ? 'Owner' : $navUser->role?->name }}">{{ $navUser->name }}</span>
+      <form method="post" action="{{ route('logout') }}">@csrf<button class="nav-dashboard-link" type="submit">Log out</button></form>
     </div>
   </div>
 </nav>
 
 @include('components.page-toolbar')
+<script src="{{ asset('js/page-access.js') }}?v={{ filemtime(public_path('js/page-access.js')) }}" defer></script>
 <script src="{{ asset('js/searchable-select.js') }}?v={{ filemtime(public_path('js/searchable-select.js')) }}"></script>
 
 <script>

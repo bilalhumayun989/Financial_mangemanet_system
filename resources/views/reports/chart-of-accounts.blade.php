@@ -65,12 +65,14 @@
   </style>
 </head>
 <body>
+@php($mayAdd = auth()->user()->hasAccess('chart-of-accounts', 'add'))
+@php($mayEdit = auth()->user()->hasAccess('chart-of-accounts', 'edit'))
 @include('components.main-navigation')
 <main class="coa-wrap">
   <header class="coa-head">
     <div><h1>Chart of A/C</h1><p>Every group has its own thousand, low to high. A full group continues in the next free thousand ({{ $nextGroupCode }}).</p></div>
     <div class="coa-head-actions">
-      <a class="coa-btn" href="#coa-management" onclick="document.getElementById('coa-management').open = true">Add / Edit Accounts</a>
+      @if($mayAdd || $mayEdit)<a class="coa-btn" href="#coa-management" onclick="document.getElementById('coa-management').open = true">{{ $mayAdd && $mayEdit ? 'Add / Edit Accounts' : ($mayAdd ? 'Add Accounts' : 'Edit Accounts') }}</a>@endif
       <details class="coa-range">
         <summary class="coa-btn">Change range</summary>
         <form class="coa-range-form" method="get" action="{{ route('accounts.report','chart-of-accounts') }}">
@@ -114,9 +116,11 @@
     </table>
   </section>
 
+  @if($mayAdd || $mayEdit)
   <details id="coa-management" class="coa-management">
     <summary>Manage Chart Accounts · Add, edit, and configure posting accounts</summary>
     <div class="coa-admin-content">
+      @if($mayAdd)
       <h2>Add Account</h2>
       <form method="post" action="{{ route('chart-accounts.store') }}">
       @csrf
@@ -140,6 +144,7 @@
       <div class="coa-submit"><button class="coa-btn primary" type="submit">Add Account</button></div>
       </form>
       <p class="coa-help">Leave the code empty and the next free number of the chosen parent is used. Parent accounts group balances but cannot receive postings. Add each partner or owner as an active leaf account and set either a profit-sharing percentage or a fixed amount. Percentages may total less than 100%; the owner keeps the remainder in Retained Earnings.</p>
+      @endif
       <h2 style="margin-top:26px">Accounts ({{ $accounts->count() }})</h2>
       <div class="coa-admin-table-wrap">
       <table class="coa-admin-table">
@@ -162,6 +167,7 @@
             <td class="num">{{ number_format($debit, 2) }}</td>
             <td class="num">{{ number_format($credit, 2) }}</td>
             <td>
+              @if($mayEdit)
               <details>
                 <summary>Edit</summary>
                 <form class="coa-edit" method="post" action="{{ route('chart-accounts.update',$account) }}">
@@ -203,6 +209,7 @@
                   <div class="coa-actions"><button class="coa-btn primary" type="submit">Save Account</button></div>
                 </form>
               </details>
+              @endif
             </td>
           </tr>
         @empty
@@ -213,10 +220,12 @@
       </div>
     </div>
   </details>
+  @endif
 </main>
 <script>
 (()=>{
   const parent=document.getElementById('new-parent'),code=document.getElementById('new-code'),category=document.getElementById('new-category'),normal=document.getElementById('new-normal-balance');
+  if(!parent)return;
   const showNextCode=()=>{code.placeholder=`Automatic: ${parent.selectedOptions[0]?.dataset.next||code.dataset.nextGroup}`};
   parent.addEventListener('change',()=>{
     const group=parent.selectedOptions[0]?.dataset;

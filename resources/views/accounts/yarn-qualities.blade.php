@@ -20,6 +20,7 @@
   @if(session('success'))<div class="yq-alert" role="status">{{ session('success') }}</div>@endif
   @if($errors->any())<div class="yq-errors" role="alert">{{ $errors->first() }}</div>@endif
 
+  @if(auth()->user()->hasAccess('yarn-qualities', 'add'))
   <section class="yq-panel yq-create" aria-labelledby="yq-add-title">
     <div class="yq-create-head"><h2 id="yq-add-title">Add Yarn Quality</h2><p>Enter the name and SKU together. Duplicate names and SKUs are blocked.</p></div>
     <form method="post" action="{{ route('yarn-qualities.store') }}">
@@ -31,19 +32,21 @@
       </div>
     </form>
   </section>
+  @endif
 
   <section class="yq-panel yq-table-panel" aria-labelledby="yq-list-title">
     <div class="yq-table-head"><h2 id="yq-list-title">Saved Yarn Qualities</h2><span class="yq-count">{{ $qualities->count() }} total</span><x-list-filter list=".yq-table-panel" :dates="false" placeholder="Yarn name or SKU" /></div>
     <div class="yq-scroll"><table class="yq-table">
       <thead><tr><th>Yarn Quality</th><th>Yarn SKU</th><th>Saved Entries</th><th>Update</th></tr></thead>
       <tbody>
+        @php($mayEdit = auth()->user()->hasAccess('yarn-qualities', 'edit'))
         @forelse($qualities as $quality)
         @php($formId = 'quality-edit-'.$quality->id)
         <tr data-list-row data-list-text="{{ $quality->name }} {{ $quality->sku }}">
-          <td><input form="{{ $formId }}" aria-label="Yarn quality name" name="name" maxlength="100" value="{{ $quality->name }}" required></td>
-          <td><input form="{{ $formId }}" class="yq-code" aria-label="Yarn SKU" name="sku" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" value="{{ $quality->sku }}" required></td>
+          <td><input form="{{ $formId }}" aria-label="Yarn quality name" name="name" maxlength="100" value="{{ $quality->name }}" required @readonly(! $mayEdit)></td>
+          <td><input form="{{ $formId }}" class="yq-code" aria-label="Yarn SKU" name="sku" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" value="{{ $quality->sku }}" required @readonly(! $mayEdit)></td>
           <td class="yq-uses">{{ $quality->business_entries_count }}</td>
-          <td><form id="{{ $formId }}" method="post" action="{{ route('yarn-qualities.update',$quality) }}">@csrf @method('PUT')<button class="yq-btn" type="submit">Save changes</button></form></td>
+          <td><form id="{{ $formId }}" method="post" action="{{ route('yarn-qualities.update',$quality) }}">@csrf @method('PUT')@if($mayEdit)<button class="yq-btn" type="submit">Save changes</button>@endif</form></td>
         </tr>
         @empty
         <tr><td class="yq-empty" colspan="4">No yarn qualities yet. Add the first quality above.</td></tr>

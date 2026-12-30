@@ -44,16 +44,16 @@
   };
 
   $toolbarLinks = [];
-  if (in_array($toolbarPage, $dayBookPages, true)) {
+  if (in_array($toolbarPage, $dayBookPages, true) && $navUser->hasAccess('day-book')) {
       $toolbarLinks['Day Book'] = [route('accounts.report', ['report' => 'day-book', 'from' => now()->subYear()->startOfYear()->toDateString(), 'to' => now()->toDateString(), 'transaction' => $toolbarPage, 'posted' => 'no', 'preview' => 1]), 'Post in Day Book: see and post the unposted entries of this page', 'M4 3h10a2 2 0 0 1 2 2v12H6a2 2 0 0 1-2-2zM4 15a2 2 0 0 1 2-2h10M8 7h5'];
   }
-  if ($toolbarPage === 'sale-contract') {
+  if ($toolbarPage === 'sale-contract' && $navUser->hasAccess('sale-voucher')) {
       $toolbarLinks['Sale Voucher / D.O.'] = [route('business.page', 'sale-voucher'), 'Open Sale Voucher / D.O.', 'M2 5h9v9H2zM11 8h4l3 3v3h-7M5.500 16.500h.010M14.500 16.500h.010'];
   }
-  if ($toolbarPage === 'purchase-contract') {
+  if ($toolbarPage === 'purchase-contract' && $navUser->hasAccess('purchase-voucher')) {
       $toolbarLinks['Purchase Voucher'] = [route('business.page', 'purchase-voucher'), 'Open Purchase Voucher', 'M3 7l7-4 7 4v7l-7 4-7-4zM3 7l7 4 7-4M10 11v7'];
   }
-  if (in_array($toolbarPage, ['sale-voucher', 'purchase-voucher'], true) || request()->routeIs('yarn-qualities.index')) {
+  if ((in_array($toolbarPage, ['sale-voucher', 'purchase-voucher'], true) || request()->routeIs('yarn-qualities.index')) && $navUser->hasAccess('stock-report')) {
       $toolbarLinks['Stock Report'] = [route('accounts.report', ['report' => 'stock-report', 'preview' => 1]), 'Open Stock Report', 'M3 17V9M8 17V3M13 17v-6M18 17H2'];
   }
   if (in_array($toolbarReport, ['day-book', 'selected-ledger', 'selected-ledger-cash-flow', 'expense-ledger', 'daily-sale-paper', 'purchase-paper', 'recovery-report', 'stock-report'], true) && request()->boolean('preview')) {
@@ -82,6 +82,13 @@
       'csv' => ['Export CSV', 'Download the list or report on this page for Excel', '<path d="M10 3v10M6 9l4 4 4-4M3 17h14"/>'],
       'help' => ['Help', 'Keyboard and button help', '<circle cx="10" cy="10" r="8"/><path d="M7.800 7.500a2.300 2.300 0 1 1 3.800 1.700c-1 .800-1.600 1.100-1.600 2.300M10 14.700h.010"/>'],
   ];
+  // Only what this user's role allows on this page.
+  $mayWrite = $pageRights['add'] || $pageRights['edit'];
+  $toolbarRights = [
+      'new' => $pageRights['add'], 'save' => $mayWrite, 'clear' => $mayWrite, 'undo' => $mayWrite, 'redo' => $mayWrite, 'add-line' => $mayWrite,
+      'edit' => $pageRights['edit'], 'delete' => $pageRights['delete'],
+      'print' => $pageRights['print'], 'pdf' => $pageRights['print'], 'csv' => $pageRights['print'],
+  ];
   $toolbarStartDisabled = ['clear', 'cancel', 'delete', 'undo', 'redo', 'newer', 'edit'];
 @endphp
 <div class="page-toolbar" role="toolbar" aria-label="Page actions">
@@ -96,6 +103,7 @@
       @else
       <div @class(['ptb-group', 'end' => $loop->last])>
         @foreach($toolbarGroup as $toolbarAction)
+        @continue(! ($toolbarRights[$toolbarAction] ?? true))
         <button type="button" @class(['ptb-btn', 'primary' => in_array($toolbarAction, ['save', 'run'], true), 'danger' => $toolbarAction === 'delete', 'icon' => in_array($toolbarAction, ['undo', 'redo', 'history', 'newer', 'help'], true)]) data-tool-action="{{ $toolbarAction }}" title="{{ $toolbarButtons[$toolbarAction][1] }}" @disabled(in_array($toolbarAction, $toolbarStartDisabled, true))><svg viewBox="0 0 20 20" aria-hidden="true">{!! $toolbarButtons[$toolbarAction][2] !!}</svg><span>{{ $toolbarButtons[$toolbarAction][0] }}</span></button>
         @endforeach
       </div>

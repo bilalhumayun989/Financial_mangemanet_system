@@ -37,6 +37,7 @@
 
   <nav class="ye-statement-nav" aria-label="Year-end statements">
     @foreach($statementLabels as $statementKey => $statementLabel)
+      @continue(! auth()->user()->hasAccess('year-end:'.$statementKey))
       <a class="ye-statement-link" href="{{ route('year-end.index',['from'=>$from->toDateString(),'to'=>$to->toDateString(),'statement'=>$statementKey]) }}" @if($statement===$statementKey) aria-current="page" @endif>{{ $statementLabel }}</a>
     @endforeach
   </nav>
@@ -60,7 +61,8 @@
           @if($latestPeriod?->closed_at)<p>Closed {{ $latestPeriod->closed_at->format('d M Y H:i') }} · Journal {{ $latestPeriod->close_journal_entry_id }}</p>@endif
           @if($latestPeriod?->reopened_at)<p>Reopened {{ $latestPeriod->reopened_at->format('d M Y H:i') }} · Reversal journal {{ $latestPeriod->reversal_journal_entry_id }} · Reason: {{ $latestPeriod->reopen_reason }}</p>@endif
         </div>
-        @if($latestPeriod?->status==='closed')
+        @if(! auth()->user()->hasAccess('year-end:profit-loss', 'edit'))
+        @elseif($latestPeriod?->status==='closed')
           <form method="post" action="{{ route('year-end.reopen',$latestPeriod) }}" class="ye-filter">
             @csrf
             <input type="hidden" name="statement" value="{{ $statement }}">

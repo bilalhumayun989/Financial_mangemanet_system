@@ -134,7 +134,7 @@
     </div>
   </form>
   <x-entry-history :entries="$cashVouchers->map(fn ($voucher) => [...$voucher['header']->toArray(), 'lines' => $voucher['lines']->map(fn ($line) => $line->only(['id', 'payment_method', 'cheque_number', 'amount']))->values()])" form="cash-form" save-button="cash-save" delete-button="cash-delete" />
-  <x-party-quick-add :fields="[['input'=>'cash-party-search','hidden'=>'cash-party-id','type'=>$pageKey==='cash-payment'?'Supplier':'Buyer']]" :codes="$newAccountCodes" :parties="$parties" />
+  @if(auth()->user()->hasAccess('parties', 'add'))<x-party-quick-add :fields="[['input'=>'cash-party-search','hidden'=>'cash-party-id','type'=>$pageKey==='cash-payment'?'Supplier':'Buyer']]" :codes="$newAccountCodes" :parties="$parties" />@endif
   <form id="cash-delete-form" method="post" hidden>@csrf @method('DELETE')</form>
 </div>
 

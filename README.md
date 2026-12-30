@@ -31,7 +31,8 @@ Every money screen follows one rule: **you save an entry → it waits in the Day
 19. [Year-end Profit & Loss](#19-year-end-profit--loss)
 20. [What each entry posts (debit / credit)](#20-what-each-entry-posts-debit--credit)
 21. [Rules the system enforces](#21-rules-the-system-enforces)
-22. [For developers](#22-for-developers)
+22. [Logins, users and roles](#22-logins-users-and-roles)
+23. [For developers](#23-for-developers)
 
 ---
 
@@ -45,6 +46,7 @@ npm install
 cp .env.example .env        # then set DB_DATABASE, DB_USERNAME, DB_PASSWORD
 php artisan key:generate
 php artisan migrate         # also run this after every update
+php artisan app:make-owner you@example.com   # the first login; asks for a password
 npm run build               # or: composer run dev   (runs server + Vite together)
 php artisan serve
 ```
@@ -697,7 +699,38 @@ Contracts (sale and purchase) post nothing.
 
 ---
 
-## 22. For developers
+## 22. Logins, users and roles
+
+Nobody can open any page without logging in. **Log out** is on the right of the top menu. Five wrong passwords block that email for a minute.
+
+**The owner** can do everything, and is the only one who sees **Users & Roles** (right of the top menu).
+
+1. **Roles tab:** type a role name and tick what it may do on each page.
+   - **See, Add, Edit, Delete, Print** are separate for every page. Ticking any of them also ticks See; removing See removes the rest.
+   - Quick buttons: *Tick everything*, *See only*, *Everything but Delete*, *Clear all*.
+   - Some pages have no typing, so Edit means something else there: Dashboard = **Confirm D.O.**, Day Book = **Post / Unpost** (and Mark work complete), Year-end Profit & Loss = **Close / Reopen year**.
+2. **Users tab:** type the person's name, email and password, and choose a role. They log in with that email and password.
+
+How it behaves:
+
+- Pages a role cannot see disappear from the menu, the Dashboard buttons and the Alt keys; links to them become plain text. Opening the address by hand is refused.
+- Without **Add** the empty form is hidden. Without **Edit** the Edit button of a saved entry becomes **View**.
+- Without **Print** there is no Print, PDF or CSV.
+- Editing or deleting from the Day Book or Dashboard needs that right on the entry's own page.
+- The **+** button for a new party on entry pages needs Add on *Add Party*.
+- Search Entries finds only entries of pages the person may see. Reports show all figures of that report.
+- A changed role works from the next page the person opens. Switching off **Can log in**, or changing the password, logs them out.
+- The last owner cannot be deleted, switched off or given another role.
+
+Lost the owner password? Run this on the computer that hosts the app; it asks for a new one:
+
+```bash
+php artisan app:make-owner you@example.com
+```
+
+---
+
+## 23. For developers
 
 | Area | Where |
 |---|---|
@@ -718,6 +751,10 @@ Contracts (sale and purchase) post nothing.
 | Page toolbar, CSV export | `resources/views/components/page-toolbar.blade.php`, `public/js/page-toolbar.js` |
 | Print and PDF paper | `public/js/print-paper.js` |
 | Page list (titles, menu groups, shortcuts) | `config/business.php` |
+| Pages and actions a role can have (a new page must be added here) | `config/access.php` |
+| Access check on every request (a new route must be added here, or only the owner can use it) | `app/Http/Middleware/CheckPageAccess.php` |
+| Login, users, roles | `LoginController`, `UserController`, `RoleController` in `app/Http/Controllers/`, views in `resources/views/auth/` and `resources/views/users/` |
+| Hiding buttons and links a role cannot use | `resources/views/components/main-navigation.blade.php`, `public/js/page-access.js`, `public/js/page-toolbar.js` |
 
 Run the tests:
 

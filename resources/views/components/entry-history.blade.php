@@ -61,7 +61,7 @@
     banner.hidden=viewing<0;
     if(viewing<0){form.classList.remove('eh-viewing');return}
     const record=records[viewing];
-    const editable=page().canEdit?page().canEdit(record):true;
+    const editable=window.fmAccess.edit&&(page().canEdit?page().canEdit(record):true);
     banner.replaceChildren();
     const info=document.createElement('span');
     const title=document.createElement('strong');
@@ -102,6 +102,7 @@
   }
   function editRecord(){
     const record=records[viewing];
+    if(!window.fmAccess.edit){message='Your role can see this record but not edit it.';renderBanner();return}
     if(page().canEdit&&!page().canEdit(record)){message='This D.O. is confirmed and locked. It cannot be edited or deleted.';renderBanner();return}
     if(ownForm?.dirty==='true'&&!window.confirm('Discard the entry you were typing and edit this saved record?'))return;
     const snapshot=loadedForm;
@@ -138,11 +139,13 @@
     edit:editRecord,
     back:backToOwnForm,
   };
+  const positionOf=id=>records.findIndex(record=>String(record.id)===String(id)||(record.lines||[]).some(line=>String(line.id)===String(id)));
   window.entryHistory={
     ...actions,
+    open:id=>show(Math.max(0,positionOf(id))),
     count:records.length,
     isViewing:()=>viewing>=0,
-    canEdit:()=>viewing>=0&&(page().canEdit?page().canEdit(records[viewing]):true),
+    canEdit:()=>viewing>=0&&window.fmAccess.edit&&(page().canEdit?page().canEdit(records[viewing]):true),
   };
   // Keep the cursor in the user's field, so Back returns to exactly where they were typing.
   form.addEventListener('mousedown',event=>{if(event.target.closest?.('[data-eh-action]'))event.preventDefault()});
@@ -181,7 +184,7 @@
   const wantedRecord=linkParams.get('record');
   if(wantedRecord){
     document.addEventListener('DOMContentLoaded',()=>{
-      const index=records.findIndex(record=>String(record.id)===wantedRecord||(record.lines||[]).some(line=>String(line.id)===wantedRecord));
+      const index=positionOf(wantedRecord);
       if(index<0){flash('That saved record was not found on this page.');return}
       show(index);
       if(linkParams.get('edit')==='1')editRecord();

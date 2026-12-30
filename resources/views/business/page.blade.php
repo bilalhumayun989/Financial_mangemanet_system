@@ -172,7 +172,7 @@
         </div>
         @if(in_array($pageKey,['purchase-contract','delivery-order'],true))
           <div class="bp-field"><label for="broker_id">Broker</label><select class="bp-select" id="broker_id" name="broker_id"><option value="">Select broker</option>@foreach($brokers as $broker)<option value="{{ $broker->id }}" @selected(old('broker_id')==$broker->id)>{{ $broker->name }}</option>@endforeach</select></div>
-          <div class="bp-field"><label>Party records</label><a class="bp-btn" href="{{ route('parties.index',['type'=>$pageKey==='purchase-contract'?'Supplier':'Buyer']) }}" target="_blank" rel="noopener">Add / View {{ $pageKey==='purchase-contract'?'Suppliers':'Buyers' }}</a></div>
+          @if(auth()->user()->hasAccess('parties'))<div class="bp-field"><label>Party records</label><a class="bp-btn" href="{{ route('parties.index',['type'=>$pageKey==='purchase-contract'?'Supplier':'Buyer']) }}" target="_blank" rel="noopener">Add / View {{ $pageKey==='purchase-contract'?'Suppliers':'Buyers' }}</a></div>@endif
         @endif
         @if($pageKey==='delivery-order')
           <div class="bp-field"><label for="contract_number">Sale Contract # *</label><select class="bp-select" id="contract_number" name="contract_number" required><option value="">Select contract</option>@foreach($saleContracts as $contract)<option value="{{ $contract->contract_number }}" data-buyer="{{ $contract->party_id }}" data-broker="{{ $contract->broker_id }}" data-yarn="{{ $contract->yarn_type }}" data-rate="{{ $contract->unit_price }}" data-remaining="{{ $contract->remaining_quantity }}" @selected(old('contract_number')===$contract->contract_number)>{{ $contract->contract_number }} · {{ $contract->party?->name }} · {{ number_format((float)$contract->remaining_quantity,3) }} bags remaining</option>@endforeach</select></div>
@@ -316,7 +316,7 @@
     @endif
     <x-entry-history :entries="$entries" />
     @if(in_array($pageKey,['cash-detail','capital-tracking'],true))
-      <x-party-quick-add :fields="[['input'=>'party_id','type'=>'Supplier']]" :codes="$newAccountCodes" :parties="$parties" />
+      @if(auth()->user()->hasAccess('parties', 'add'))<x-party-quick-add :fields="[['input'=>'party_id','type'=>'Supplier']]" :codes="$newAccountCodes" :parties="$parties" />@endif
     @endif
     <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
     <p class="bp-hint">@if($isExpensePage)Save the {{ $pageKey==='home-expenses'?'household':'business' }} expense name, amount, and optional note here. Then post it in the Day Book.@elseif($pageKey==='journal-voucher')Enter moves to the next field; Enter on Notes saves. The amount is debited to the Debit Account and credited to the Credit Account.@else Enter moves to the next field; Enter on the last field saves. Esc leaves a field. Same reference links an order/contract/voucher movement.@endif</p>

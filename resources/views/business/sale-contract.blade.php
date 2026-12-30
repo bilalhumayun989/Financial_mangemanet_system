@@ -89,7 +89,7 @@
             <div class="sc-party-options" id="buyer-options" role="listbox" hidden></div>
             <input type="hidden" id="party_id" name="party_id" value="{{ old('party_id') }}">
           </div>
-          <a href="{{ route('parties.index',['type'=>'Buyer']) }}" target="_blank" rel="noopener" style="font-size:11px;color:#2563eb">Add or view buyers</a>
+          @if(auth()->user()->hasAccess('parties'))<a href="{{ route('parties.index',['type'=>'Buyer']) }}" target="_blank" rel="noopener" style="font-size:11px;color:#2563eb">Add or view buyers</a>@endif
         </div>
         @php($oldBroker = $brokers->firstWhere('id',(int) old('broker_id')))
         <div class="sc-field sc-party-autocomplete">
@@ -136,8 +136,8 @@
   </form>
   <x-yarn-quality-lookup :qualities="$yarnQualities" />
   <x-entry-history :entries="$entries" />
-  <x-brokerage-shortcut :brokers="$brokers" />
-  <x-party-quick-add :fields="[['input'=>'buyer-search','hidden'=>'party_id','type'=>'Buyer'],['input'=>'broker-search','hidden'=>'broker_id','type'=>'Broker']]" :codes="$newAccountCodes" :parties="$buyers" />
+  @if(auth()->user()->hasAccess('parties', 'add'))<x-brokerage-shortcut :brokers="$brokers" />@endif
+  @if(auth()->user()->hasAccess('parties', 'add'))<x-party-quick-add :fields="[['input'=>'buyer-search','hidden'=>'party_id','type'=>'Buyer'],['input'=>'broker-search','hidden'=>'broker_id','type'=>'Broker']]" :codes="$newAccountCodes" :parties="$buyers" />@endif
   <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
 </div>
 

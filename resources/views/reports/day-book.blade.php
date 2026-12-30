@@ -132,19 +132,29 @@
     @if($waitingOutside > 0)
     <div class="db-waiting">{{ $waitingOutside }} more {{ str('entry')->plural($waitingOutside) }} {{ $waitingOutside === 1 ? 'is' : 'are' }} waiting outside these filters. <a href="{{ route('accounts.report',['report'=>'day-book','from'=>$firstWaiting->toDateString(),'to'=>$lastWaiting->toDateString(),'transaction'=>$transaction,'posted'=>'no','preview'=>1]) }}">Show all waiting</a></div>
     @endif
+    @php($mayPost = auth()->user()->hasAccess('day-book', 'edit'))
+    @php($entryKey = fn (string $page): string => ['drawings' => 'home-expenses', 'delivery-order' => 'sale-voucher'][$page] ?? $page)
+    @php($mayDelete = fn (string $page): bool => auth()->user()->hasAccess($entryKey($page), 'delete'))
+    <style>
+      @if(! $mayPost && ! $dayEntries->contains(fn ($entry) => $mayDelete($entry->page))).db-bulk,.db-select-col{display:none}@endif
+      @if($dayEntries->every(fn ($entry) => ! $mayDelete($entry->page) && ! auth()->user()->hasAccess($entryKey($entry->page), 'edit'))).db-actions-col{display:none}@endif
+    </style>
     @if($dayEntries->isNotEmpty())
     <form class="db-bulk" id="db-bulk" method="post" action="{{ route('reports.day-book.selected') }}">
       @csrf
       <input type="hidden" name="entries" id="db-bulk-entries">
       <button class="db-btn" type="button" id="db-select-all">Select all</button>
       <span class="db-bulk-count" id="db-bulk-count" aria-live="polite"></span>
-      @if($posted === 'no')
+      @if(! $mayPost)
+      @elseif($posted === 'no')
       <button class="db-btn primary" name="action" value="post" data-label="Post selected" disabled>Post selected</button>
       @else
       <button class="db-btn primary" name="action" value="complete" data-label="Mark work complete" disabled>Mark work complete</button>
       <button class="db-btn" name="action" value="unpost" data-label="Unpost selected" disabled>Unpost selected</button>
       @endif
+      @if($dayEntries->contains(fn ($entry) => $mayDelete($entry->page)))
       <button class="db-btn danger" name="action" value="delete" data-label="Delete selected" disabled>Delete selected</button>
+      @endif
     </form>
     @endif
     <div class="db-scroll">
@@ -157,6 +167,7 @@
             @php($isDebit=in_array($entry->page,['cash-payment','purchase-voucher','business-expenses','home-expenses','drawings'],true) || ($entry->page==='cash-detail' && in_array(strtolower((string) $entry->entry_type),['cash out','payment','expense','home expense','asset','withdrawal'],true)))
             @php($isDispatch=in_array($entry->page,['sale-voucher','delivery-order'],true))
             @php($bulkActions=$isDispatch && $entry->confirmed_at ? ($entry->lifted ? [] : ['complete']) : [$entry->posted ? 'unpost' : 'post','delete'])
+            @php($bulkActions=array_values(array_filter($bulkActions, fn ($bulkAction) => $bulkAction === 'delete' ? $mayDelete($entry->page) : $mayPost)))
             @php($debitAmount=$isDebit?(float)$entry->amount:0.0)
             @php($creditAmount=$isDebit?0.0:(float)$entry->amount)
             @php($debitTotal+=$debitAmount)
@@ -174,7 +185,8 @@
                 @if(in_array($entry->page,['sale-voucher','delivery-order'],true))
                   @if($entry->confirmed_at)
                     <span class="db-post-status"><span class="db-posted-y">Confirmed</span></span>
-                    @if(!$entry->lifted)
+                    @if(!$entry->lifted && ! $mayPost)
+                    @elseif(!$entry->lifted)
                       <form method="post" action="{{ route('reports.day-book.complete',$entry) }}" style="display:inline">
                         @csrf
                         <button class="db-post-btn" type="submit">Mark work complete</button>
@@ -186,27 +198,33 @@
                     <span class="db-post-status">
                       <span class="db-posted-y">Y</span>
                       <a class="db-link" href="{{ route('dashboard') }}#do-confirmations">Confirm on Dashboard</a>
+                      @if($mayPost)
                       <form method="post" action="{{ route('reports.day-book.toggle-posted',$entry) }}" style="display:inline">
                         @csrf
                         <button class="db-post-btn" type="submit">Unpost</button>
                       </form>
+                      @endif
                     </span>
                   @else
                     <span class="db-post-status">
                       <span class="db-posted-n">Draft</span>
+                      @if($mayPost)
                       <form method="post" action="{{ route('reports.day-book.toggle-posted',$entry) }}" style="display:inline">
                         @csrf
                         <button class="db-post-btn" type="submit">Post</button>
                       </form>
+                      @endif
                     </span>
                   @endif
                 @else
                   <span class="db-post-status">
                     <span class="{{ $entry->posted?'db-posted-y':'db-posted-n' }}">{{ $entry->posted?'Y':'N' }}</span>
+                    @if($mayPost)
                     <form method="post" action="{{ route('reports.day-book.toggle-posted',$entry) }}" style="display:inline">
                       @csrf
                       <button class="db-post-btn" type="submit">{{ $entry->posted?'Unpost':'Post' }}</button>
                     </form>
+                    @endif
                   </span>
                 @endif
               </td>
@@ -217,12 +235,14 @@
                   @if($locked)
                     <span class="db-locked" title="Confirmed D.O.s are locked">Locked</span>
                   @else
-                    <a class="db-action" href="{{ route('business.page',['page'=>$entryPage,'record'=>$entry->id,'edit'=>1]) }}">Edit</a>
+                    @if(auth()->user()->hasAccess($entryPage, 'edit'))<a class="db-action" href="{{ route('business.page',['page'=>$entryPage,'record'=>$entry->id,'edit'=>1]) }}">Edit</a>@endif
+                    @if(auth()->user()->hasAccess($entryPage, 'delete'))
                     <form method="post" action="{{ route('business.destroy',['page'=>$entryPage,'entry'=>$entry]) }}" style="display:inline" onsubmit="return confirm(@js(in_array($entry->page,['cash-payment','cash-receipt'],true) ? 'Delete the whole voucher '.$entry->voucher_number.' (all its lines)?' : 'Delete '.($entry->voucher_number ?: $entry->delivery_order_number ?: $entry->reference ?: 'this entry').'?'))">
                       @csrf @method('DELETE')
                       <input type="hidden" name="return" value="back">
                       <button class="db-action danger" type="submit">Delete</button>
                     </form>
+                    @endif
                   @endif
                 </span>
               </td>

@@ -333,7 +333,7 @@ button{font:inherit}
     </div>
     <div class="dos-scroll">
       <table class="rt">
-        <thead><tr><th>Date</th><th>D.O.</th><th>Buyer</th><th>Amount</th><th>Confirm</th></tr></thead>
+        <thead><tr><th>Date</th><th>D.O.</th><th>Buyer</th><th>Amount</th><th>{{ auth()->user()->hasAccess('dashboard', 'edit') ? 'Confirm' : '' }}</th></tr></thead>
         <tbody>
           @foreach($draftDos as $entry)
           <tr>
@@ -342,7 +342,8 @@ button{font:inherit}
             <td style="max-width:260px;overflow:hidden;text-overflow:ellipsis"><x-ledger-link :party="$entry->party_id">{{ $entry->party?->name ?? '—' }}</x-ledger-link></td>
             <td>{{ number_format((float)$entry->amount,2) }}</td>
             <td>
-              @if(session('confirmation_warning_entry') == $entry->id)
+              @if(! auth()->user()->hasAccess('dashboard', 'edit'))
+              @elseif(session('confirmation_warning_entry') == $entry->id)
                 @if($overridePinConfigured)
                 <form method="post" action="{{ route('reports.day-book.confirm',$entry) }}" class="do-confirm-form">
                   @csrf
@@ -359,12 +360,14 @@ button{font:inherit}
                   <button class="do-confirm-btn" type="submit">Confirm</button>
                 </form>
               @endif
-              <a class="do-row-btn" href="{{ route('business.page',['page'=>'sale-voucher','record'=>$entry->id,'edit'=>1]) }}">Edit</a>
+              @if(auth()->user()->hasAccess('sale-voucher', 'edit'))<a class="do-row-btn" href="{{ route('business.page',['page'=>'sale-voucher','record'=>$entry->id,'edit'=>1]) }}">Edit</a>@endif
+              @if(auth()->user()->hasAccess('sale-voucher', 'delete'))
               <form method="post" action="{{ route('business.destroy',['page'=>'sale-voucher','entry'=>$entry]) }}" class="do-confirm-form" onsubmit="return confirm(@js('Delete '.($entry->delivery_order_number ?: $entry->voucher_number ?: $entry->reference ?: 'this D.O.').'?'))">
                 @csrf @method('DELETE')
                 <input type="hidden" name="return" value="back">
                 <button class="do-row-btn danger" type="submit">Delete</button>
               </form>
+              @endif
             </td>
           </tr>
           @endforeach
@@ -450,6 +453,7 @@ button{font:inherit}
             ['Day Book','day-book','report'],
             ['Search Entries','searching-program','business'],
           ] as [$label,$slug,$kind])
+          @continue(! auth()->user()->hasAccess($slug))
           @php($key = config('business.shortcuts')[$slug])
           <a class="qa-btn" href="{{ $kind==='party'?route('parties.index'):($kind==='report'?route('accounts.report',$slug):route('business.page',$slug)) }}" data-shortcut="{{ $key }}">
             <span>{{ $label }}</span>
