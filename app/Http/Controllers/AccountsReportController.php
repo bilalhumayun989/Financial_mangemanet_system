@@ -468,7 +468,9 @@ class AccountsReportController extends Controller
                 })->filter(fn ($invoice) => $invoice->recovery_outstanding > 0 && ($status === 'all' || $invoice->recovery_due_date->lte($asOf)));
             })->sortBy(fn ($invoice) => [$invoice->party?->name, $invoice->recovery_due_date->format('Y-m-d')])->values();
 
-            return view('reports.recovery', ['title' => self::REPORTS[$report], 'asOf' => $asOf, 'ledgerFrom' => $ledgerFrom, 'status' => $status, 'recoveryRows' => $recoveryRows, 'buyers' => $buyers, 'recoveryTotal' => (float) $recoveryRows->sum('recovery_outstanding'), 'preview' => $request->boolean('preview')]);
+            $partyBalances = $this->partyJournalBalances($asOf);
+
+            return view('reports.recovery', ['title' => self::REPORTS[$report], 'asOf' => $asOf, 'ledgerFrom' => $ledgerFrom, 'status' => $status, 'recoveryRows' => $recoveryRows, 'buyers' => $buyers, 'recoveryTotal' => (float) $recoveryRows->sum('recovery_outstanding'), 'totalReceivable' => (float) $partyBalances->filter(fn (float $balance): bool => $balance > 0)->sum(), 'totalPayable' => abs((float) $partyBalances->filter(fn (float $balance): bool => $balance < 0)->sum()), 'preview' => $request->boolean('preview')]);
         }
         if ($report === 'monthly-brokerage') {
             $from ??= now()->startOfYear();
@@ -495,14 +497,7 @@ class AccountsReportController extends Controller
                 'preview' => $request->boolean('preview'),
             ]);
         }
-        $partyJournalBalances = JournalLine::query()
-            ->join('chart_accounts', 'chart_accounts.id', '=', 'journal_lines.chart_account_id')
-            ->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
-            ->whereNotNull('chart_accounts.party_id')
-            ->when($to, fn ($query) => $query->whereDate('journal_entries.entry_date', '<=', $to->toDateString()))
-            ->groupBy('chart_accounts.party_id')
-            ->selectRaw('chart_accounts.party_id as party_id, SUM(journal_lines.debit) - SUM(journal_lines.credit) as net_debit')
-            ->pluck('net_debit', 'party_id');
+        $partyJournalBalances = $this->partyJournalBalances($to);
         $partyRows = $parties->map(function (Party $party) use ($entries, $partyJournalBalances) {
             $partyEntries = $entries->where('party_id', $party->id);
             $sales = (float) $partyEntries->where('page', 'sale-voucher')->sum('amount');
@@ -778,6 +773,25 @@ class AccountsReportController extends Controller
         }
 
         return $accounts;
+    }
+
+    /**
+     * Balance of every party's account from posted journals up to a date: above zero the party owes
+     * us (receivable), below zero we owe the party (payable).
+     *
+     * @return Collection<int, float>
+     */
+    private function partyJournalBalances(?CarbonInterface $to): Collection
+    {
+        return JournalLine::query()
+            ->join('chart_accounts', 'chart_accounts.id', '=', 'journal_lines.chart_account_id')
+            ->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
+            ->whereNotNull('chart_accounts.party_id')
+            ->when($to, fn ($query) => $query->whereDate('journal_entries.entry_date', '<=', $to->toDateString()))
+            ->groupBy('chart_accounts.party_id')
+            ->selectRaw('chart_accounts.party_id as party_id, SUM(journal_lines.debit) - SUM(journal_lines.credit) as net_debit')
+            ->pluck('net_debit', 'party_id')
+            ->map(fn ($balance): float => round((float) $balance, 2));
     }
 
     /**

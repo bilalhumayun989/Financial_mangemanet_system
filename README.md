@@ -451,7 +451,7 @@ Sale → Sale Voucher / D.O. (Alt+U).
 
 - **Broker**: with a contract, the broker and brokerage rate come from the contract and are locked. Without a contract, pick the broker yourself (name, code or `b.ali`; **+** adds a new one) and type the brokerage per bag. A rate without a broker is refused.
 - **Tax %** is optional. Blank = no tax. With tax, Amount = bags × rate + tax; the tax goes to *Sales Tax Payable*, not to sales. A contract's tax % is filled in for you and can be changed.
-- **Invoice Name / Sold To** are parties: search any party by name, A/C code or type, or press **+** to add a new one. Both are optional. They are a reference only: the amount is always owed by the *Buyer*, and the invoice also appears under the Main Ledger of the party named here.
+- **Invoice Name / Sold To** are parties: search any party by name, A/C code or type, or press **+** to add a new one. Both are optional. They are a reference only: the amount is always owed by the *Buyer*, and the invoice also appears under the Main Ledger of the party named here, with its quality, bags, rate, amount and the total purchases and sales in that name.
 - **Remarks** print on the D.O. directly below the party's address.
 - **Choosing a contract** fills buyer, quality, SKU, rate and tax, and **locks** buyer and quality to the contract. Bags cannot exceed what remains on the contract.
 - **Contract bags**: *Qty* is filled with the bags still left to send, and a line below the fields shows *Contract 35 · Sent 5 · Left to send 30*, saved D.O.s that are not confirmed yet, and what will be left after this D.O. It turns red if you type more than what is left.
@@ -635,7 +635,7 @@ All money reports read the **posted journals**, so they always agree with each o
 | **Not Lifted D.O.'s (Set)** (Alt+M) / **Stock Not Lifted** (Alt+,) | D.O.s whose goods have not left the godown yet. |
 | **Daily Sale Paper** (Alt+B) / **Purchase Paper** (Alt+N) | Confirmed sales / purchases for dates, filterable by quality, buyer/supplier, rate and **invoice** (name, number or sold to). Shows tax, broker, Invoice Name, Invoice # and Sold To. |
 | **Cash Payment Report** / **Cash Receipt Report** | Every payment / receipt line for the dates, with party, method, cheque no., remarks and status, a total per method and a grand total. Filters: From, To, party, method, posted, and a search on voucher, cheque no. or remarks. |
-| **Recovery Report** (Alt+C) | Buyers' unpaid confirmed sales as on a date (receipts applied oldest first). Filter: overdue only / all outstanding. |
+| **Recovery Report** (Alt+C) | Buyers' unpaid confirmed sales as on a date (receipts applied oldest first). Filter: overdue only / all outstanding. The boxes on top also show **Total Receivable** (all parties who owe us) and **Total Payable** (all parties we owe) on that date, taken from the party ledgers, so they match the Ledger Summary. |
 | **Monthly Brokerage** (Alt+V) | See below. |
 
 **Monthly Brokerage**

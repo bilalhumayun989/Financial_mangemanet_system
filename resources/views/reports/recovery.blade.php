@@ -67,6 +67,8 @@
   <div class="rp-stats">
     <div class="rp-stat"><span>Open Invoices</span><strong>{{ $recoveryRows->count() }}</strong></div>
     <div class="rp-stat"><span>Total to Recover</span><strong>Rs {{ number_format($recoveryTotal,2) }}</strong></div>
+    <div class="rp-stat"><span>Total Receivable</span><strong>Rs {{ number_format($totalReceivable,2) }}</strong></div>
+    <div class="rp-stat"><span>Total Payable</span><strong>Rs {{ number_format($totalPayable,2) }}</strong></div>
   </div>
   <div class="rp-paper">
     <div class="rp-paper-head">
@@ -101,7 +103,7 @@
       <tfoot><tr><td colspan="9">TOTAL TO RECOVER</td><td class="num">{{ number_format($recoveryTotal,2) }}</td></tr></tfoot>
       @endif
     </table></div>
-    <p class="rp-hint">Recorded cash receipts are applied to each buyer's oldest invoices first when calculating estimated amounts due.</p>
+    <p class="rp-hint">Recorded cash receipts are applied to each buyer's oldest invoices first when calculating estimated amounts due. Total Receivable (parties who owe us) and Total Payable (parties we owe) are the balances of all party ledgers on this date, the same as in the Ledger Summary.</p>
   </div>
   @endif
 </main></body></html>

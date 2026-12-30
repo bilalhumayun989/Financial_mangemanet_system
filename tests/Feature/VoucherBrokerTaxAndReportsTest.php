@@ -132,7 +132,8 @@ class VoucherBrokerTaxAndReportsTest extends TestCase
         $this->assertSame([0.0, 1000.0], $this->journalLines($entry)[$this->partyAccount($supplier)]);
         $this->assertArrayNotHasKey($this->partyAccount($invoiceFirm), $this->journalLines($entry));
         $ledger($invoiceFirm)->assertViewHas('openingBalance', 0.0)->assertViewHas('ledgerEntries', fn ($rows): bool => $rows->isEmpty())
-            ->assertSee('Invoices in the name of Invoice Firm')->assertSee('PV-0001')->assertSee('INV-9');
+            ->assertSee('Invoices in the name of Invoice Firm')->assertSee('PV-0001')->assertSee('INV-9')
+            ->assertSeeInOrder(['Direct 30s · 3030', 'Total Purchases (1)', '1,000.00'])->assertDontSee('Total Sales (');
         $ledger($customer)->assertSee('Invoices in the name of Final Customer')->assertSee('PV-0001');
         $ledger($supplier)->assertDontSee('Invoices in the name of');
 
@@ -315,6 +316,28 @@ class VoucherBrokerTaxAndReportsTest extends TestCase
         $rows = $this->get(route('accounts.report', ['report' => 'recovery-report', 'preview' => 1]))
             ->assertOk()->assertSee('Late Buyer')->assertSee('<td class="num">5</td>', false);
         $rows->assertDontSee('<td class="num">5.', false);
+    }
+
+    public function test_recovery_report_shows_total_receivable_and_payable_from_the_party_ledgers(): void
+    {
+        [$buyer, $supplier, $invoiceFirm] = [$this->party('Buyer', 'Owing Buyer'), $this->party('Supplier', 'Owed Supplier'), $this->party('Supplier', 'Invoice Firm')];
+        $this->post(route('business.store', 'purchase-voucher'), ['entry_date' => '2026-12-05', 'party_id' => $supplier->id, 'invoice_party_id' => $invoiceFirm->id, 'yarn_type' => 'Direct 30s', 'quality_code' => '3030', 'quantity' => 20, 'unit_price' => 80])->assertSessionHasNoErrors();
+        $this->post(route('reports.day-book.toggle-posted', BusinessEntry::where('page', 'purchase-voucher')->sole()))->assertSessionHasNoErrors();
+        $this->post(route('business.store', 'sale-voucher'), $this->sale($buyer))->assertSessionHasNoErrors();
+        $report = fn (string $asOf) => $this->get(route('accounts.report', ['report' => 'recovery-report', 'as_of' => $asOf, 'preview' => 1]))->assertOk();
+
+        // A sale counts once it is confirmed; the party named on the invoice is not owed a second time.
+        $report('2026-12-31')->assertViewHas('totalReceivable', 0.0)->assertViewHas('totalPayable', 1600.0);
+        $this->completeSale(BusinessEntry::where('page', 'sale-voucher')->sole());
+        $report('2026-12-31')->assertViewHas('totalReceivable', 1000.0)->assertViewHas('totalPayable', 1600.0)
+            ->assertSeeInOrder(['Total Receivable', 'Rs 1,000.00', 'Total Payable', 'Rs 1,600.00']);
+        $report('2026-12-01')->assertViewHas('totalReceivable', 0.0)->assertViewHas('totalPayable', 0.0);
+
+        $summary = collect($this->get(route('accounts.report', ['report' => 'ledger-summary', 'to' => '2026-12-31']))->assertOk()->viewData('partyRows'));
+        $this->assertEquals([1000, 1600], [$summary->sum('debit'), $summary->sum('credit')]);
+
+        // The invoice party still has its own account in the trial balance.
+        $this->get(route('accounts.report', ['report' => 'trial-balance', 'to' => '2026-12-31', 'preview' => 1]))->assertOk()->assertSee('Invoice Firm');
     }
 
     public function test_posted_delivery_order_can_be_edited_and_deleted_from_dashboard_until_confirmed(): void

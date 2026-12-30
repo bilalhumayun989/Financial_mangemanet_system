@@ -156,7 +156,7 @@
       <p class="sl-hint" style="margin:0 0 10px">For information only. The amount belongs to the supplier or buyer shown on each line, so it does not change the balance above.</p>
       <div class="sl-scroll">
         <table class="sl-table">
-          <thead><tr><th>Date</th><th>Voucher</th><th>Type</th><th>Used As</th><th>Invoice #</th><th>Supplier / Buyer</th><th class="num">Bags</th><th class="num">Amount (Rs)</th></tr></thead>
+          <thead><tr><th>Date</th><th>Voucher</th><th>Type</th><th>Used As</th><th>Invoice #</th><th>Supplier / Buyer</th><th>Yarn Quality / SKU</th><th class="num">Bags</th><th class="num">Rate (Rs)</th><th class="num">Amount (Rs)</th></tr></thead>
           <tbody>
             @foreach($invoiceEntries as $entry)
             <tr>
@@ -166,11 +166,20 @@
               <td>{{ implode(' + ', array_filter([$entry->invoice_party_id === $invoiceParty->id ? 'Invoice Name' : null, $entry->sold_to_party_id === $invoiceParty->id ? 'Sold To' : null])) }}</td>
               <td>{{ $entry->inventory_number ?: '—' }}</td>
               <td><x-ledger-link :party="$entry->party_id" :from="$from" :to="$to">{{ $entry->party?->name ?: '—' }}</x-ledger-link></td>
+              <td><x-quality-link :quality="$entry->yarn_type">{{ ($entry->yarn_type ?: '—').' · '.($entry->quality_code ?: 'No SKU') }}</x-quality-link></td>
               <td class="num">{{ number_format((float) $entry->quantity) }}</td>
+              <td class="num">{{ number_format((float) $entry->unit_price,2) }}</td>
               <td class="num">{{ number_format((float) $entry->amount,2) }}</td>
             </tr>
             @endforeach
           </tbody>
+          <tfoot>
+            @foreach(['Total Purchases' => $invoiceEntries->where('page', 'purchase-voucher'), 'Total Sales' => $invoiceEntries->where('page', '!=', 'purchase-voucher')] as $label => $invoices)
+            @if($invoices->isNotEmpty())
+            <tr><td colspan="7">{{ $label }} ({{ $invoices->count() }})</td><td class="num">{{ number_format((float) $invoices->sum('quantity')) }}</td><td class="num">—</td><td class="num">{{ number_format((float) $invoices->sum('amount'),2) }}</td></tr>
+            @endif
+            @endforeach
+          </tfoot>
         </table>
       </div>
     </div>
