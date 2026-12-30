@@ -325,7 +325,7 @@ Opens at `/`. Choose **Today / This month / This year** to change the cards' per
 
 ## 7. Parties (Add Party)
 
-One place for **Buyers, Suppliers and Brokers**. Pick the **header** the account goes under and the system does the rest: it sets the type and fills the header's next free code.
+One place to open **any account**: Buyers, Suppliers and Brokers, and also capital, loan, expense, asset, bank, income or partner accounts. Pick the **header** the account goes under and the system does the rest: it sets the type and fills the header's next free code.
 
 | Under header (type its code or name) | What is opened |
 |---|---|
@@ -333,6 +333,11 @@ One place for **Buyers, Suppliers and Brokers**. Pick the **header** the account
 | **6000 Suppliers** | A Supplier, next code from 6001 |
 | **17000 Other Receivable** (type `buyer` too) | A Buyer, next code from 17001 |
 | **20000 Brokery Khata** | The brokerage account **B.&lt;name&gt;**, code given automatically from 20001 |
+| **Any other header** (1000 Capital, 2000 Long term liability, 9000 Cash & Bank, 18000 Administrative Exp Office…) | An ordinary account under it with its next code, e.g. 1006, 2002, 18006. Only Name and code are needed. |
+| **22000 Partner Current Accounts** | A partner account; also asks for **Profit Share %** |
+
+The box finds **everything in the Chart of Accounts**: type `capital`, `loan`, `expense`, `rent` or a code like `18003`. If you pick an account (e.g. *18003 Rent and Utilities*), its header is chosen, so the new account goes beside it.
+Accounts that are not parties are not shown in *Saved Parties*: after saving, the message links to their ledger and to the Chart of A/C, where they are edited. Give them an opening balance with a Journal Voucher.
 
 You can also pick another free code of that header. Typing a code directly in **A/C Code** when no header is chosen picks its header for you. On the Supplier, Broker or Buyer tab the header is already chosen. The header and code of a saved party cannot be changed.
 

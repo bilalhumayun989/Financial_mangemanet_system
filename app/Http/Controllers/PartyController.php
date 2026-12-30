@@ -34,15 +34,21 @@ class PartyController extends Controller
 
         $availablePartyCodes = $accounts->availablePartyCodes();
 
-        $accountHeaders = $accounts->partyHeaders();
+        $accountHeaders = $accounts->accountHeaders();
+        // Typing the name or code of any account in the chart finds the header it sits under.
+        $chartAccounts = ChartAccount::query()->with('parent')
+            ->whereNull('party_id')
+            ->whereIn('parent_id', $accountHeaders->pluck('id'))
+            ->whereNotIn('id', $accountHeaders->pluck('id'))
+            ->orderByCode()->get();
 
-        return view('parties.index', compact('parties', 'typeFilter', 'availablePartyCodes', 'accountHeaders'));
+        return view('parties.index', compact('parties', 'typeFilter', 'availablePartyCodes', 'accountHeaders', 'chartAccounts'));
     }
 
     public function store(Request $request, ChartAccountService $accounts): RedirectResponse
     {
         $header = $request->filled('account_header')
-            ? $accounts->partyHeaders()->firstWhere('id', (int) $request->input('account_header'))
+            ? $accounts->accountHeaders()->firstWhere('id', (int) $request->input('account_header'))
             : null;
         if ($request->filled('account_header') && ! $header) {
             throw ValidationException::withMessages(['account_header' => 'Choose a header from the list.']);
@@ -60,6 +66,9 @@ class PartyController extends Controller
                 ->with('selected_party', $brokerage->main_party_id ?? $brokerage->id);
         }
 
+        if ($header && $header->party_type === null) {
+            return $this->storeChartAccount($request, $header, $accounts);
+        }
         if ($header && ! $request->filled('account_code')) {
             $request->merge(['account_code' => $header->next_code]);
         }
@@ -82,6 +91,24 @@ class PartyController extends Controller
         $party = $this->createParty($data, $accounts, $accountCode);
 
         return redirect()->route('parties.index', ['type' => $party->type])->with('success', "{$party->name} saved.")->with('selected_party', $party->id);
+    }
+
+    /**
+     * A header that holds no parties (loan, capital, expense…) gets an ordinary chart account.
+     */
+    private function storeChartAccount(Request $request, ChartAccount $header, ChartAccountService $accounts): RedirectResponse
+    {
+        $isPartner = $header->posting_role === 'partner_current_accounts';
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'account_code' => ['nullable', 'regex:/^[1-9][0-9]{3,4}$/'],
+            'profit_share_percentage' => [$isPartner ? 'required' : 'exclude', 'numeric', 'min:0', 'max:100'],
+        ]);
+        $account = $accounts->openAccountUnder($header, trim($data['name']), $data['account_code'] ?? null, $data['profit_share_percentage'] ?? null);
+
+        return redirect()->route('parties.index')
+            ->with('success', "{$account->name} saved under {$header->code} · {$header->name} (A/C {$account->code}).")
+            ->with('saved_account', $account->id);
     }
 
     public function quickStore(Request $request, ChartAccountService $accounts): JsonResponse

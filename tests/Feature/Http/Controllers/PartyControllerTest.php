@@ -140,6 +140,36 @@ class PartyControllerTest extends TestCase
         }
     }
 
+    public function test_an_account_can_be_opened_under_every_header_of_the_chart(): void
+    {
+        $page = $this->get(route('parties.index'))->assertOk()
+            ->assertSee('1000 · Capital A/C · Capital')
+            ->assertSee('18003 · Rent and Utilities — under 18000 · Administrative Exp Office');
+        $headers = $page->viewData('accountHeaders');
+        $this->assertSame(['Broker', 'Supplier', 'Buyer', 'Brokerage'], $headers->take(4)->pluck('party_type')->all());
+        // Nothing is chosen until the user picks a header; a type tab chooses its own.
+        $chosen = fn (string $html): int => preg_match_all('/<option[^>]*data-next-code[^>]*\sselected/', $html);
+        $this->assertSame(0, $chosen($page->getContent()));
+        $this->assertSame(1, $chosen($this->get(route('parties.index', ['type' => 'Supplier']))->getContent()));
+        $this->assertEqualsCanonicalizing(ChartAccount::query()->whereNull('parent_id')->pluck('code')->all(), $headers->pluck('code')->all());
+
+        foreach ($headers->whereNull('party_type') as $header) {
+            $isPartner = $header->posting_role === 'partner_current_accounts';
+            if ($isPartner) {
+                $this->post(route('parties.store'), ['name' => 'No Share', 'account_header' => $header->id])->assertSessionHasErrors('profit_share_percentage');
+            }
+            $this->post(route('parties.store'), ['name' => "New {$header->code}", 'account_header' => $header->id, 'profit_share_percentage' => $isPartner ? 25 : null])
+                ->assertSessionHasNoErrors()
+                ->assertRedirect(route('parties.index'));
+
+            $account = ChartAccount::query()->where('name', "New {$header->code}")->sole();
+            $this->assertSame([$header->next_code, $header->id, $header->category], [$account->code, $account->parent_id, $account->category]);
+        }
+        $this->assertDatabaseCount('parties', 0);
+        $this->get(route('accounts.report', 'chart-of-accounts'))->assertOk()->assertSee('New 1000');
+        $this->get(route('business.page', 'cash-payment'))->assertOk()->assertSee('New 18000');
+    }
+
     public function test_the_brokery_khata_header_opens_a_brokerage_account_without_typing_b_dot(): void
     {
         $khata = ChartAccount::query()->where('party_type', ChartAccount::BROKERAGE_LEDGER)->sole();
@@ -155,9 +185,12 @@ class PartyControllerTest extends TestCase
     {
         $suppliers = ChartAccount::query()->where('party_type', 'Supplier')->sole();
         $capital = ChartAccount::query()->where('code', '1000')->sole();
+        $ownerCapital = ChartAccount::query()->where('code', '1001')->sole();
 
         $this->post(route('parties.store'), ['name' => 'Wrong Code', 'account_header' => $suppliers->id, 'account_code' => '5001'])->assertSessionHasErrors('account_code');
-        $this->post(route('parties.store'), ['name' => 'Wrong Header', 'account_header' => $capital->id])->assertSessionHasErrors('account_header');
+        $this->post(route('parties.store'), ['name' => 'Wrong Code', 'account_header' => $capital->id, 'account_code' => '6001'])->assertSessionHasErrors('account_code');
+        $this->post(route('parties.store'), ['name' => 'Used Code', 'account_header' => $capital->id, 'account_code' => '1001'])->assertSessionHasErrors('account_code');
+        $this->post(route('parties.store'), ['name' => 'Not A Header', 'account_header' => $ownerCapital->id])->assertSessionHasErrors('account_header');
         $this->assertDatabaseCount('parties', 0);
     }
 

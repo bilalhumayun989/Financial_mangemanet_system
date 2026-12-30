@@ -43,7 +43,7 @@
   .pt-form-grid .full{grid-column:1/-1}
   .pt-field{display:flex;flex-direction:column;gap:5px}
   .pt-field label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#64748b}
-  .pt-broker-field[hidden]{display:none}
+  .pt-field[hidden]{display:none}
   .pt-checkbox-label{display:flex;align-items:center;gap:9px;min-height:40px;color:#334155;font-size:13px;font-weight:600;cursor:pointer}
   .pt-checkbox-label input{width:16px;height:16px;margin:0;accent-color:#0f766e}
   .pt-broker-field small{color:#64748b;font-size:11.5px;line-height:1.45}
@@ -115,7 +115,7 @@
     </div>
   </div>
 
-  @if(session('success'))<div class="pt-flash" role="status">{{ session('success') }}</div>@endif
+  @if(session('success'))<div class="pt-flash" role="status">{{ session('success') }}@if(session('saved_account')) <x-ledger-link :account="session('saved_account')">Open ledger</x-ledger-link> · <a class="r-link" href="{{ route('accounts.report','chart-of-accounts') }}">Chart of A/C</a>@endif</div>@endif
   @if($errors->any())
   <div class="pt-error-summary" role="alert">
     <strong>Please check these details:</strong>
@@ -145,9 +145,12 @@
               <div class="pt-field">
                 <label for="account_header">Under header <span style="color:#dc2626">*</span></label>
                 <select class="pt-input" id="account_header" name="account_header" required>
-                  <option value="">Type a header code or name</option>
+                  <option value="">Type any header or account: code or name</option>
                   @foreach($accountHeaders as $header)
-                    <option value="{{ $header->id }}" data-party-type="{{ $header->party_type }}" data-next-code="{{ $header->next_code }}" @selected(old('account_header') !== null ? (int) old('account_header') === $header->id : $header->party_type === $typeFilter)>{{ $header->code }} · {{ $header->name }} · {{ $header->party_type === 'Brokerage' ? 'Brokerage account' : $header->party_type }}</option>
+                    <option value="{{ $header->id }}" data-party-type="{{ $header->party_type }}" data-next-code="{{ $header->next_code }}" data-owner="{{ $header->code_owner_id }}" @if($header->posting_role==='partner_current_accounts') data-partner="1" @endif @selected(old('account_header') !== null ? (int) old('account_header') === $header->id : $typeFilter && $header->party_type === $typeFilter)>{{ $header->code }} · {{ $header->name }} · {{ $header->party_type === 'Brokerage' ? 'Brokerage account' : ($header->party_type ?? $header->kindWord()) }}</option>
+                  @endforeach
+                  @foreach($chartAccounts as $account)
+                    <option value="{{ $account->parent_id }}">{{ $account->code }} · {{ $account->name }} — under {{ $account->parent->code }} · {{ $account->parent->name }}</option>
                   @endforeach
                 </select>
                 @error('account_header')<span class="pt-err">{{ $message }}</span>@enderror
@@ -156,31 +159,41 @@
                 <label for="account_code">A/C Code</label>
                 <select class="pt-input" id="account_code" name="account_code" required>
                   <option value="">Select an available code</option>
+                  @foreach($accountHeaders->whereNull('party_type')->unique('code_owner_id') as $header)
+                    @foreach($header->free_codes as $code)
+                      <option value="{{ $code }}" data-owner="{{ $header->code_owner_id }}" @selected(old('account_code') === $code)>{{ $code }}</option>
+                    @endforeach
+                  @endforeach
                   @foreach($availablePartyCodes as $partyType => $codes)
                     @foreach($codes as $code)
-                      <option value="{{ $code }}" data-party-type="{{ $partyType }}" @selected(old('account_code') === $code)>{{ $code }}</option>
+                      <option value="{{ $code }}" data-party-type="{{ $partyType }}" data-owner="{{ $accountHeaders->firstWhere('party_type',$partyType)?->id }}" @selected(old('account_code') === $code)>{{ $code }}</option>
                     @endforeach
                   @endforeach
                 </select>
                 @error('account_code')<span class="pt-err">{{ $message }}</span>@enderror
               </div>
-              <div class="pt-field">
+              <div class="pt-field" id="share-field" hidden>
+                <label for="profit_share_percentage">Profit Share % <span style="color:#dc2626">*</span></label>
+                <input class="pt-input" id="profit_share_percentage" name="profit_share_percentage" type="number" step="0.01" min="0" max="100" value="{{ old('profit_share_percentage') }}" inputmode="decimal" disabled>
+                @error('profit_share_percentage')<span class="pt-err">{{ $message }}</span>@enderror
+              </div>
+              <div class="pt-field" data-contact-field>
                 <label for="phone">Phone</label>
                 <input class="pt-input" id="phone" name="phone" type="tel" maxlength="40" value="{{ old('phone') }}" autocomplete="tel">
               </div>
-              <div class="pt-field">
+              <div class="pt-field" data-contact-field>
                 <label for="city">City</label>
                 <input class="pt-input" id="city" name="city" maxlength="100" value="{{ old('city') }}" autocomplete="address-level2">
               </div>
-              <div class="pt-field full">
+              <div class="pt-field full" data-contact-field>
                 <label for="address">Address</label>
                 <input class="pt-input" id="address" name="address" maxlength="500" value="{{ old('address') }}" autocomplete="street-address">
               </div>
-              <div class="pt-field">
+              <div class="pt-field" data-contact-field>
                 <label for="opening_balance">Opening Balance</label>
                 <input class="pt-input" id="opening_balance" name="opening_balance" type="number" step="0.01" value="{{ old('opening_balance') }}" inputmode="decimal" placeholder="Optional">
               </div>
-              <div class="pt-field">
+              <div class="pt-field" data-contact-field>
                 <label for="credit_limit">Credit Limit</label>
                 <input class="pt-input" id="credit_limit" name="credit_limit" type="number" step="0.01" min="0" value="{{ old('credit_limit') }}" inputmode="decimal" placeholder="0 = no limit">
               </div>
@@ -191,7 +204,7 @@
                 </label>
                 <small>Creates a linked broker commission account while keeping this main party account.</small>
               </div>
-              <div class="pt-field full">
+              <div class="pt-field full" data-contact-field>
                 <label for="notes">Notes</label>
                 <textarea class="pt-textarea" id="notes" name="notes" maxlength="2000">{{ old('notes') }}</textarea>
               </div>
@@ -250,31 +263,39 @@
 <script>
 const form=document.getElementById('party-form'),methodField=document.getElementById('method-field'),partyId=document.getElementById('party-id'),partyType=document.getElementById('party-type'),accountCode=document.getElementById('account_code'),brokerField=document.getElementById('broker-field'),brokerCheckbox=document.getElementById('set_as_broker'),saveButton=document.getElementById('save-button'),deleteButton=document.getElementById('delete-button'),deleteForm=document.getElementById('delete-form');
 const accountHeader=document.getElementById('account_header');
-const fields=['name','account_header','account_code','phone','city','address','opening_balance','credit_limit','notes'].map(id=>document.getElementById(id));
+const fields=['name','account_header','account_code','profit_share_percentage','phone','city','address','opening_balance','credit_limit','notes'].map(id=>document.getElementById(id));
 let headerBeforeShortcut=null; // The header that was chosen before "b." was typed.
 let selectedParty=null,focusedField=null,suppressEscape=false;
 
 const defaultHeader=[...accountHeader.options].find(option=>option.dataset.partyType===@json($typeFilter))?.value||'';
 const headerType=()=>accountHeader.selectedOptions[0]?.dataset.partyType||'';
 const headerOfType=type=>[...accountHeader.options].find(option=>type&&option.dataset.partyType===type)?.value||'';
+// Phone, city, opening balance… belong to parties. Loan, capital, expense and other accounts have only a name and a code.
+function syncContactFields(){
+  const header=accountHeader.selectedOptions[0],isParty=!header?.value||Boolean(header.dataset.partyType),isPartner=!selectedParty&&Boolean(header?.dataset.partner);
+  document.querySelectorAll('[data-contact-field]').forEach(field=>{field.hidden=!isParty});
+  document.getElementById('share-field').hidden=!isPartner;
+  const share=document.getElementById('profit_share_percentage');share.disabled=!isPartner;share.required=isPartner;
+}
 function syncPartyType(){const type=headerType();partyType.value=type==='Brokerage'?'Broker':type;brokerField.hidden=!type||partyType.value==='Broker';if(partyType.value==='Broker')brokerCheckbox.checked=false}
 // The header decides what kind of party is opened, and gives its next free code. Only that header's codes stay in the code list.
 function syncHeader(){
   if(selectedParty)return;
-  const type=headerType(),brokerage=type==='Brokerage';
-  [...accountCode.options].forEach(option=>{option.hidden=Boolean(type&&option.value&&option.dataset.partyType!==type&&!option.dataset.automatic)});
+  accountHeader.value=accountHeader.value; // An account picked from the list becomes the header it is under.
+  const type=headerType(),brokerage=type==='Brokerage',owner=accountHeader.selectedOptions[0]?.dataset.owner||'';
+  [...accountCode.options].forEach(option=>{option.hidden=Boolean(owner&&option.value&&option.dataset.owner!==owner&&!option.dataset.automatic)});
   accountCode.querySelector('[data-automatic]')?.remove();
   if(brokerage){
     const option=new Option(`${accountHeader.selectedOptions[0].dataset.nextCode} (automatic)`,'automatic');
     option.dataset.automatic='true';option.dataset.partyType=type;accountCode.add(option);accountCode.value='automatic';
-  }else if(type&&accountCode.selectedOptions[0]?.dataset.partyType!==type)accountCode.value=[...accountCode.options].find(option=>option.dataset.partyType===type)?.value||'';
-  else if(!type)accountCode.value='';
+  }else if(!owner)accountCode.value='';
+  else if(accountCode.selectedOptions[0]?.dataset.owner!==owner)accountCode.value=[...accountCode.options].find(option=>option.dataset.owner===owner)?.value||'';
   accountCode.disabled=brokerage;accountCode.required=!brokerage;
-  syncPartyType();
+  syncPartyType();syncContactFields();
 }
 // Typing a code directly picks its header.
-function syncCode(){const type=accountCode.selectedOptions[0]?.dataset.partyType;if(type)accountHeader.value=headerOfType(type);syncHeader()}
-function showPartyHeader(p){const parent=String(p.chart_account?.parent_id??'');accountHeader.value=[...accountHeader.options].some(option=>option.value===parent)?parent:headerOfType(p.type);accountHeader.disabled=true}
+function syncCode(){const owner=accountCode.selectedOptions[0]?.dataset.owner;if(owner&&accountHeader.selectedOptions[0]?.dataset.owner!==owner)accountHeader.value=owner;syncHeader()}
+function showPartyHeader(p){const parent=String(p.chart_account?.parent_id??'');accountHeader.value=[...accountHeader.options].some(option=>option.value===parent)?parent:headerOfType(p.type);accountHeader.disabled=true;syncContactFields()}
 function clearParty(){selectedParty=null;form.action='{{ route('parties.store') }}';methodField.value='POST';partyId.value='';saveButton.textContent='Save Party';deleteButton.hidden=true;[...accountCode.options].filter(option=>option.dataset.existingCode).forEach(option=>option.remove());accountHeader.disabled=false;fields.forEach(f=>f.value='');brokerCheckbox.checked=false;accountHeader.value=defaultHeader;headerBeforeShortcut=null;syncHeader();document.querySelectorAll('.pt-party').forEach(b=>b.classList.remove('selected'));fields[0].focus()}
 accountCode.addEventListener('change',syncCode);
 accountHeader.addEventListener('change',()=>{headerBeforeShortcut=null;syncBrokerageShortcut()});
@@ -318,7 +339,7 @@ window.entryPage={
     document.querySelectorAll('.pt-party').forEach(b=>b.classList.toggle('selected',!!party&&JSON.parse(b.dataset.party).id===party.id));
     brokerField.hidden=!partyType.value||partyType.value==='Broker';
     accountHeader.disabled=Boolean(party);headerBeforeShortcut=null;
-    if(!party)syncBrokerageShortcut();
+    if(!party)syncBrokerageShortcut();else syncContactFields();
   },
 };
 document.getElementById('new-button').addEventListener('click',clearParty);
@@ -329,7 +350,7 @@ document.querySelectorAll('.pt-type-tab').forEach(button=>button.addEventListene
 }));
 deleteButton.addEventListener('click',()=>{if(selectedParty&&confirm(`Delete ${selectedParty.name}?`)){deleteForm.action=`{{ url('/parties') }}/${selectedParty.id}`;deleteForm.requestSubmit()}});
 
-fields.forEach((field,index)=>field.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();const next=fields.slice(index+1).find(item=>!item.disabled);if(next)next.focus();else form.requestSubmit()}}));
+fields.forEach((field,index)=>field.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();const next=fields.slice(index+1).find(item=>!item.disabled&&!item.closest('[hidden]'));if(next)next.focus();else form.requestSubmit()}}));
 document.addEventListener('focusin',e=>{const el=e.target;if(el.matches('input:not([type=hidden]),textarea,select'))focusedField=el});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(suppressEscape){suppressEscape=false;return}if(focusedField&&document.activeElement===focusedField){e.preventDefault();focusedField.blur();suppressEscape=true;setTimeout(()=>suppressEscape=false,900);return}e.preventDefault();if(form.dataset.dirty==='true'&&!confirm('Discard unsaved changes?'))return;location.href='{{ route('dashboard') }}'});
 form.addEventListener('input',()=>form.dataset.dirty='true');form.addEventListener('change',()=>form.dataset.dirty='true');

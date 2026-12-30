@@ -145,23 +145,75 @@ class ChartAccountService
     }
 
     /**
-     * The headers a contact can be opened under (Suppliers, Brokers, Buyers and Brokery Khata), each
-     * with its next free code in "next_code".
+     * Every header of the chart a new account can be opened under: the party headers first (so
+     * "broker" finds Brokers before a broker expense), then the others, then headers inside headers. Each one
+     * carries "next_code", its next free codes in "free_codes", and "code_owner_id": the header whose
+     * number range it uses (a header inside another header shares that header's range).
      *
      * @return Collection<int, ChartAccount>
      */
-    public function partyHeaders(): Collection
+    public function accountHeaders(): Collection
     {
         $usedCodes = $this->blocks()->usedCodes();
 
         return ChartAccount::query()
-            ->whereIn('party_type', [...ChartAccount::SELECTABLE_PARTY_TYPES, ChartAccount::BROKERAGE_LEDGER])
+            ->with('parent.parent')
+            ->whereNull('party_id')
             ->where('is_active', true)
+            ->where(fn (Builder $header) => $header->whereNull('parent_id')->orWhereHas('children'))
+            ->whereDoesntHave('journalLines')
             ->orderByCode()
             ->get()
-            ->filter(fn (ChartAccount $header): bool => $this->blocks()->rangesOf($header) !== [])
-            ->each(fn (ChartAccount $header) => $header->setAttribute('next_code', $this->blocks()->peekNextCode($header, $usedCodes)))
+            ->filter(fn (ChartAccount $header): bool => $this->blocks()->rangesOf($this->blocks()->ownerOf($header)) !== [])
+            ->each(function (ChartAccount $header) use ($usedCodes): void {
+                $owner = $this->blocks()->ownerOf($header);
+                $nextCode = $this->blocks()->peekNextCode($owner, $usedCodes);
+                $header->setAttribute('code_owner_id', $owner->id);
+                $header->setAttribute('next_code', $nextCode);
+                $header->setAttribute('free_codes', array_slice($this->blocks()->freeCodes($owner, $usedCodes), 0, 50) ?: [$nextCode]);
+            })
+            ->sortBy(fn (ChartAccount $header): int => match (true) {
+                $header->party_type !== null => 0,
+                $header->parent_id === null => 1,
+                default => 2,
+            })
             ->values();
+    }
+
+    /**
+     * Opens an ordinary account (loan, capital, expense, partner…) under a header from accountHeaders().
+     */
+    public function openAccountUnder(ChartAccount $header, string $name, ?string $code = null, ?string $profitShare = null): ChartAccount
+    {
+        return DB::transaction(function () use ($header, $name, $code, $profitShare): ChartAccount {
+            $owner = ChartAccount::query()->lockForUpdate()->findOrFail($this->blocks()->ownerOf($header)->id);
+            $nextCode = $this->blocks()->peekNextCode($owner);
+            $code ??= $nextCode;
+            if ($code !== $nextCode && ! $this->blocks()->contains($owner, $code)) {
+                throw ValidationException::withMessages([
+                    'account_code' => "Code {$code} does not belong to {$header->code} · {$header->name}. Choose a code of that header.",
+                ]);
+            }
+            if (ChartAccount::query()->where('code', $code)->exists()) {
+                throw ValidationException::withMessages([
+                    'account_code' => 'That account code is no longer available. Choose another code.',
+                ]);
+            }
+            $this->blocks()->openBlockFor($owner, $code);
+
+            return ChartAccount::query()->create([
+                'code' => $code,
+                'name' => $name,
+                'category' => $header->category,
+                // A header can mix both sides (Drawings), so follow the accounts already in it.
+                'normal_balance' => $header->children()->orderByCode()->value('normal_balance') ?? $header->normal_balance,
+                'parent_id' => $header->id,
+                'profit_share_percentage' => $profitShare,
+                'is_active' => true,
+                'is_system' => false,
+                'sort_order' => (int) $code,
+            ]);
+        });
     }
 
     public function partyTypeForCode(string $code): ?string
