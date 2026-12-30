@@ -10,20 +10,13 @@
 .sc-title{font-size:19px;font-weight:800;letter-spacing:.3px;color:#0a0f1a;display:flex;align-items:center;gap:10px}
 .sc-title::before{content:'';display:block;width:4px;height:22px;background:#8DFFF9;border-radius:2px}
 
-.sc-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:11px 13px}
-.sc-grid .span2{grid-column:span 2}
-.sc-grid .span3{grid-column:span 3}
-.sc-grid .span4{grid-column:span 4}
 .sc-field{display:flex;flex-direction:column;gap:4px}
 .sc-field label{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#64748b}
 .sc-field input,.sc-field select,.sc-field textarea{width:100%;height:37px;padding:0 10px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:12.5px;transition:all .15s}
-.sc-field textarea{height:auto;min-height:88px;padding:9px 10px;resize:vertical}
 .sc-field input:focus,.sc-field select:focus,.sc-field textarea:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
 .sc-field input[readonly]{background:#f8fafc;color:#64748b}
 
 .sc-body{padding:18px 26px;background:#f8fafc}
-.sc-line-fields{display:grid;grid-template-columns:.65fr 1.25fr 1.15fr .7fr .75fr .85fr;gap:8px;align-items:end}
-.sc-line-fields .sc-field input{min-width:0}
 .sc-party-autocomplete{position:relative}
 .sc-party-options{position:absolute;z-index:20;top:calc(100% + 4px);left:0;right:0;max-height:220px;overflow-y:auto;padding:5px;border:1px solid #d1d9e0;border-radius:8px;background:#fff;box-shadow:0 10px 28px rgba(15,23,42,.16)}
 .sc-party-options[hidden]{display:none}
@@ -33,8 +26,6 @@
 .sc-party-option small{display:block;margin-top:2px;color:#64748b;font-size:11px}
 .sc-party-empty{padding:10px;color:#94a3b8;font-size:12px;text-align:center}
 
-.sc-bottom-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;margin-top:16px}
-.sc-rate-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;align-content:start}
 .sc-total-box{padding:12px 16px;background:#0a0f1a;color:#fff;border-radius:9px;border-left:3px solid #8DFFF9}
 .sc-total-box .label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:#8DFFF9}
 .sc-total-box .amount{font-size:20px;font-weight:800;margin-top:5px}
@@ -60,9 +51,7 @@
 .sc-status{display:inline-block;padding:3px 10px;border-radius:20px;font-size:10.5px;font-weight:600;background:#f0fdf4;color:#166534;border:1px solid #bbf7d0}
 .sc-status.closed{background:#f8fafc;color:#64748b;border-color:#e2e8f0}
 
-@media(max-width:1050px){.sc-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.sc-grid .span4{grid-column:span 3}}
-@media(max-width:700px){.sc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sc-line-fields{grid-template-columns:repeat(3,minmax(0,1fr))}.sc-bottom-grid{grid-template-columns:1fr}.sc-head-row{flex-direction:column;align-items:flex-start}.sc-head{padding:16px}.sc-body{padding:14px 16px}}
-@media(max-width:460px){.sc-grid{grid-template-columns:1fr}.sc-grid .span2,.sc-grid .span3,.sc-grid .span4{grid-column:auto}.sc-line-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.sc-rate-grid{grid-template-columns:1fr}.sc-rate-grid .sc-total-box{grid-column:auto}}
+@media(max-width:620px){.sc-head-row{flex-direction:column;align-items:flex-start}.sc-head{padding:16px}.sc-body{padding:14px 16px}}
 </style>
 
 <div class="sc-stock-bar">
@@ -78,18 +67,18 @@
       <div class="sc-head-row">
         <div class="sc-title">SALE CONTRACT</div>
       </div>
-      <div class="sc-grid">
+      <div class="fm-grid">
         <div class="sc-field"><label>Contract # *</label><input class="contract-focus" id="contract_number" name="contract_number" maxlength="60" required readonly value="{{ old('contract_number',$suggestedVoucherNumber) }}"></div>
         <div class="sc-field"><label>Date *</label><input class="contract-focus" id="entry_date" name="entry_date" type="date" required value="{{ old('entry_date',now()->toDateString()) }}"></div>
         <div class="sc-field"><label>Due Date</label><input class="contract-focus" id="due_date" name="due_date" type="date" value="{{ old('due_date') }}"></div>
         @php($oldBuyer = $buyers->firstWhere('id',(int) old('party_id')))
-        <div class="sc-field span3"><label>Buyer *</label>
+        <div class="sc-field">
+          <div class="fm-label-row"><label for="buyer-search">Buyer *</label>@if(auth()->user()->hasAccess('parties'))<a href="{{ route('parties.index',['type'=>'Buyer']) }}" target="_blank" rel="noopener">View buyers</a>@endif</div>
           <div class="sc-party-autocomplete">
-            <input class="contract-focus" id="buyer-search" role="combobox" aria-autocomplete="list" aria-controls="buyer-options" aria-expanded="false" required value="{{ $oldBuyer?->account_code ? $oldBuyer->account_code.' · '.$oldBuyer->name : $oldBuyer?->name }}" placeholder="Type buyer name or account code" autocomplete="off">
+            <input class="contract-focus" id="buyer-search" role="combobox" aria-autocomplete="list" aria-controls="buyer-options" aria-expanded="false" required value="{{ $oldBuyer?->account_code ? $oldBuyer->account_code.' · '.$oldBuyer->name : $oldBuyer?->name }}" placeholder="Buyer name or A/C code" autocomplete="off">
             <div class="sc-party-options" id="buyer-options" role="listbox" hidden></div>
             <input type="hidden" id="party_id" name="party_id" value="{{ old('party_id') }}">
           </div>
-          @if(auth()->user()->hasAccess('parties'))<a href="{{ route('parties.index',['type'=>'Buyer']) }}" target="_blank" rel="noopener" style="font-size:11px;color:#2563eb">Add or view buyers</a>@endif
         </div>
         @php($oldBroker = $brokers->firstWhere('id',(int) old('broker_id')))
         <div class="sc-field sc-party-autocomplete">
@@ -99,28 +88,26 @@
           <input type="hidden" id="broker_id" name="broker_id" value="{{ old('broker_id') }}">
         </div>
         <div class="sc-field"><label>Brokerage (Rs / bag)</label><input class="contract-focus" id="brokerage" name="brokerage" type="number" min="0" step="0.01" inputmode="decimal" data-money value="{{ old('brokerage') }}"></div>
-        <div class="sc-field span4"><label>Delivery Schedule</label><input class="contract-focus" id="delivery_schedule" name="delivery_schedule" maxlength="5000" value="{{ old('delivery_schedule') }}" placeholder="Delivery dates / quantities"></div>
-        <div class="sc-field span3"><label>Invoice Name</label><input class="contract-focus" id="invoice_name" name="invoice_name" maxlength="150" value="{{ old('invoice_name') }}"></div>
-        <div class="sc-field span3"><label>Description Address</label><input class="contract-focus" id="sold_to" name="sold_to" maxlength="150" value="{{ old('sold_to') }}"></div>
+        <div class="sc-field w4"><label>Delivery Schedule</label><textarea class="contract-focus fm-grow" id="delivery_schedule" name="delivery_schedule" maxlength="5000" rows="1" placeholder="Delivery dates / quantities">{{ old('delivery_schedule') }}</textarea></div>
+        <div class="sc-field w4"><label>Invoice Name</label><input class="contract-focus" id="invoice_name" name="invoice_name" maxlength="150" value="{{ old('invoice_name') }}"></div>
+        <div class="sc-field w4"><label>Description Address</label><textarea class="contract-focus fm-grow" id="sold_to" name="sold_to" maxlength="150" rows="1">{{ old('sold_to') }}</textarea></div>
       </div>
     </div>
 
     <div class="sc-body">
-      <div class="sc-line-fields">
-        <div class="sc-field"><label>Yarn SKU *</label><input class="contract-focus" id="quality_code" name="quality_code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" data-yarn-quality-sku required value="{{ old('quality_code') }}"></div>
+      <div class="fm-grid">
+        <div class="sc-field w1"><label>Yarn SKU *</label><input class="contract-focus" id="quality_code" name="quality_code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" data-yarn-quality-sku required value="{{ old('quality_code') }}"></div>
         <div class="sc-field"><label>Description / Yarn Quality *</label><input class="contract-focus" id="yarn_type" name="yarn_type" maxlength="100" data-yarn-quality-name required value="{{ old('yarn_type') }}" placeholder="Yarn type / count"></div>
-        <div class="sc-field"><label>Qty Narration</label><input class="contract-focus" id="description" name="description" maxlength="200" value="{{ old('description') }}" placeholder="Optional"></div>
-        <div class="sc-field"><label>Qty (bags) *</label><input class="contract-focus contract-calc" id="quantity" name="quantity" type="number" min="1" step="1" inputmode="numeric" data-whole-number required value="{{ old('quantity') }}"></div>
-        <div class="sc-field"><label>Ex-Rate *</label><input class="contract-focus contract-calc" id="unit_price" name="unit_price" type="number" min="0" step="0.01" inputmode="decimal" data-money required value="{{ old('unit_price') }}"></div>
-        <div class="sc-field"><label>Tax %</label><input class="contract-focus contract-calc" id="tax_percent" name="tax_percent" type="number" min="0" max="100" step="0.01" inputmode="decimal" data-money value="{{ old('tax_percent') }}" placeholder="Optional"></div>
+        <div class="sc-field"><label>Qty Narration</label><textarea class="contract-focus fm-grow" id="description" name="description" maxlength="200" rows="1" placeholder="Optional">{{ old('description') }}</textarea></div>
+        <div class="sc-field w1"><label>Qty (bags) *</label><input class="contract-focus contract-calc" id="quantity" name="quantity" type="number" min="1" step="1" inputmode="numeric" data-whole-number required value="{{ old('quantity') }}"></div>
+        <div class="sc-field w1"><label>Ex-Rate *</label><input class="contract-focus contract-calc" id="unit_price" name="unit_price" type="number" min="0" step="0.01" inputmode="decimal" data-money required value="{{ old('unit_price') }}"></div>
+        <div class="sc-field w1"><label>Tax %</label><input class="contract-focus contract-calc" id="tax_percent" name="tax_percent" type="number" min="0" max="100" step="0.01" inputmode="decimal" data-money value="{{ old('tax_percent') }}" placeholder="Optional"></div>
       </div>
 
-      <div class="sc-bottom-grid">
-        <div class="sc-field"><label>Other Terms</label><textarea class="contract-focus" id="remarks" name="remarks" maxlength="2000" aria-label="Other contract terms">{{ old('remarks') }}</textarea></div>
-        <div class="sc-rate-grid">
-          <div class="sc-field"><label>Contract Amount</label><input class="contract-focus" id="amount" name="amount" type="number" readonly value="" placeholder="Auto"></div>
-          <div class="sc-total-box"><div class="label">Total Contract Value</div><div class="amount" id="contract-total-text">—</div></div>
-        </div>
+      <div class="fm-grid" style="margin-top:16px">
+        <div class="sc-field w4"><label for="remarks">Other Terms</label><textarea class="contract-focus fm-grow" id="remarks" name="remarks" rows="2" maxlength="2000" aria-label="Other contract terms">{{ old('remarks') }}</textarea></div>
+        <div class="sc-field"><label>Contract Amount</label><input class="contract-focus" id="amount" name="amount" type="number" readonly value="" placeholder="Auto"></div>
+        <div class="sc-total-box"><div class="label">Total Contract Value</div><div class="amount" id="contract-total-text">—</div></div>
       </div>
 
       <input type="hidden" id="entry_type_hidden" name="entry_type" value="Contract">
@@ -131,7 +118,7 @@
         <button type="button" class="sc-btn" id="new-contract-bottom">New</button>
         <button type="button" class="sc-btn danger" id="delete-button" hidden>Delete Contract</button>
       </div>
-      <p style="font-size:11.5px;color:#94a3b8;margin-top:12px">A sale contract reserves the agreed quantity but does not reduce physical stock. Stock is reduced when a linked D.O. is marked complete.</p>
+      <p class="fm-note">A sale contract reserves the agreed quantity but does not reduce physical stock. Stock is reduced when a linked D.O. is marked complete.</p>
     </div>
   </form>
   <x-yarn-quality-lookup :qualities="$yarnQualities" />
@@ -163,7 +150,7 @@
           <td><strong>{{ rtrim(rtrim(number_format((float)$entry->remaining_quantity,3),'0'),'.') }}</strong></td>
           <td>Rs {{ number_format((float)$entry->amount,2) }}</td>
           <td><span class="sc-status {{ $entry->remaining_quantity>0?'':'closed' }}">{{ $entry->remaining_quantity>0?'Open':'Complete' }}</span></td>
-          <td style="display:flex;gap:10px">
+          <td>
             <button type="button" class="sc-rowbtn contract-edit" data-entry='@json($entry)'>Edit</button>
             <button type="button" class="sc-rowbtn del contract-delete" data-id="{{ $entry->id }}">Delete</button>
           </td>
@@ -300,7 +287,7 @@
     setState:value=>{selected=value??null},
     firstField:()=>focusFields.find(field=>!field.readOnly),
   };
-  focusFields.forEach((f,i)=>f.addEventListener('keydown',event=>{if(event.key==='Enter'&&f.tagName!=='TEXTAREA'){event.preventDefault();i===focusFields.length-1?form.requestSubmit():focusFields[i+1]?.focus()}}));
+  focusFields.forEach(field=>field.addEventListener('keydown',event=>window.fmEnterMoves(event,field)));
   form.addEventListener('submit',event=>{
     if(!buyerId.value){event.preventDefault();buyerSearch.setCustomValidity('Choose a buyer from the list.');buyerSearch.reportValidity();return}
     if(brokerSearch.value.trim()&&!brokerId.value){event.preventDefault();brokerSearch.setCustomValidity('Choose a broker from the list or clear the field.');brokerSearch.reportValidity()}

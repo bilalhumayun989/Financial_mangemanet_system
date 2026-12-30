@@ -123,9 +123,15 @@
   .nav-brand span{display:none}
   .nav-menu-btn{padding:0 8px;font-size:11.5px}
 }
-@media(max-width:620px){
-  .app-nav-inner{padding:0 10px}
-  .nav-dropdown{position:fixed;top:52px;left:8px;right:8px;min-width:0}
+/* Small screens: logo and account buttons on the first row, the menus wrap below them. */
+@media(max-width:1000px){
+  .app-nav-inner{flex-wrap:wrap;height:auto;padding:0 10px}
+  .nav-brand{height:46px;margin-right:auto;border-right:0}
+  .nav-right{order:1}
+  .nav-menus{order:2;flex:1 0 100%;flex-wrap:wrap;border-top:1px solid #eef2f6}
+  .nav-menu{position:static}
+  .nav-menu-btn{height:38px}
+  .nav-dropdown{top:100%;left:0;right:0;min-width:0;max-width:420px;max-height:calc(100vh - 150px)}
 }
 /* Popups (dialogs) always open in the middle of the screen; the design-system reset removes the browser's own centring. */
 dialog:modal{position:fixed;inset:0;margin:auto!important;height:fit-content;max-height:calc(100vh - 32px);overflow:auto}
@@ -325,6 +331,7 @@ a.fm-closed-link{color:inherit!important;text-decoration:none!important;cursor:d
   </div>
 </nav>
 
+@include('components.form-standard')
 @include('components.page-toolbar')
 <script src="{{ asset('js/page-access.js') }}?v={{ filemtime(public_path('js/page-access.js')) }}" defer></script>
 <script src="{{ asset('js/searchable-select.js') }}?v={{ filemtime(public_path('js/searchable-select.js')) }}"></script>
@@ -377,6 +384,31 @@ window.fmFormState=(form,saveButton,deleteButton)=>{
     },
   };
 };
+// One rule for Enter on every form: go to the next field, and save from the last one.
+// Description, narration, notes and remarks follow it too; Shift+Enter starts a new line there.
+window.fmEnterMoves=(event,field=event.target)=>{
+  if(event.key!=='Enter'||event.isComposing)return;
+  const form=field.form;
+  if(!form||(field instanceof HTMLTextAreaElement&&event.shiftKey))return;
+  event.preventDefault();
+  if(!form.classList.contains('eh-viewing'))window.fmFocusNext(field);
+};
+window.fmFocusNext=field=>{
+  const next=[...field.form.elements].find(element=>
+    element.matches('input:not([type=hidden],[type=submit],[type=button],.ss-input),select,textarea')
+    &&!element.disabled&&!element.readOnly&&element.getClientRects().length
+    &&field.compareDocumentPosition(element)&Node.DOCUMENT_POSITION_FOLLOWING);
+  next?next.focus():field.form.requestSubmit();
+};
+document.addEventListener('keydown',event=>{
+  if(event.defaultPrevented||!event.target.matches?.('input:not([type=search],[type=submit],[type=button]),select,textarea'))return;
+  window.fmEnterMoves(event);
+});
+// Browsers that cannot size a text box to its content by themselves.
+if(!CSS.supports('field-sizing','content')){
+  const grow=event=>{const box=event.target;if(box.matches?.('textarea.fm-grow')){box.style.height='auto';box.style.height=`${box.scrollHeight+2}px`}};
+  document.addEventListener('input',grow);document.addEventListener('focusin',grow);
+}
 (()=>{
   const menus=[...document.querySelectorAll('.nav-menu')];
   menus.forEach((menu,idx)=>{

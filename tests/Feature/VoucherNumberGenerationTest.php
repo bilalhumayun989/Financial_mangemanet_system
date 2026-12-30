@@ -416,8 +416,8 @@ class VoucherNumberGenerationTest extends TestCase
         $response->assertSee('Received Quantity *');
         $response->assertSee('Amount');
         $response->assertSee('Record the supplier invoice and quantity received.');
-        $response->assertSee('Generated automatically for tracking.');
-        $response->assertSee('Calculated from received quantity and rate, plus tax if any.');
+        $response->assertSee('Given automatically.');
+        $response->assertSee('Quantity × rate, plus tax if any.');
         $response->assertSee('id="contract_number" name="contract_number"', false);
         $response->assertSee('id="contract-search" role="combobox"', false);
         $response->assertSee('aria-controls="contract-options"', false);

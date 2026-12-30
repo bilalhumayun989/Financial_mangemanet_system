@@ -249,6 +249,34 @@ class GlobalEntryPageActionsTest extends TestCase
         $this->get(route('yarn-qualities.index'))->assertSee('data-list-filter=".yq-table-panel"', false);
     }
 
+    public function test_notes_narration_and_remarks_are_text_boxes_that_keep_their_lines(): void
+    {
+        foreach ([
+            'sale-voucher' => ['remarks'],
+            'purchase-voucher' => ['notes'],
+            'sale-contract' => ['delivery_schedule', 'description', 'remarks'],
+            'purchase-contract' => ['description', 'notes'],
+            'cash-payment' => ['cash-remarks'],
+            'cash-receipt' => ['cash-remarks'],
+            'journal-voucher' => ['description', 'notes'],
+            'home-expenses' => ['notes'],
+        ] as $page => $fields) {
+            $html = $this->get(route('business.page', $page))->assertOk()->assertSee('fmEnterMoves', false)->getContent();
+            foreach ($fields as $field) {
+                $this->assertMatchesRegularExpression('/<textarea[^>]* id="'.$field.'"/', $html, "{$page}: {$field}");
+            }
+        }
+
+        $this->post(route('business.store', 'home-expenses'), [
+            'entry_date' => now()->toDateString(),
+            'description' => 'Electricity',
+            'amount' => 500,
+            'notes' => "First line\r\nSecond line",
+        ])->assertSessionHasNoErrors();
+
+        $this->assertStringContainsString("First line\r\nSecond line", BusinessEntry::query()->sole()->notes);
+    }
+
     public function test_alt_shortcuts_follow_the_menu_order_and_every_menu_item_has_one(): void
     {
         $html = $this->get(route('parties.index'))->assertOk()->getContent();

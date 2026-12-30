@@ -6,9 +6,6 @@
 .sv-head-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
 .sv-title{font-size:19px;font-weight:800;letter-spacing:.3px;color:#0a0f1a;display:flex;align-items:center;gap:10px}
 .sv-title::before{content:'';display:block;width:4px;height:22px;background:#8DFFF9;border-radius:2px}
-.sv-head-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
-.sv-head-grid .span2{grid-column:span 2}
-.sv-head-grid .span3{grid-column:span 3}
 
 .sv-field{display:flex;flex-direction:column;gap:4px}
 .sv-field label{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#64748b}
@@ -26,10 +23,7 @@
 
 .sv-body{padding:18px 26px;background:#f8fafc}
 /* Line header */
-.sv-line-fields{display:grid;grid-template-columns:.65fr 1.4fr .65fr .8fr .6fr .9fr;gap:8px;align-items:end}
-.sv-line-fields .sv-field input{min-width:0}
 
-.sv-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px;align-items:end}
 .sv-lifted-row{display:flex;align-items:center;gap:8px;padding:10px 4px;font-size:12.5px;color:#374151}
 .sv-lifted-row input{width:17px;height:17px;accent-color:#00C9C0}
 .sv-total-box{padding:12px 16px;background:#0a0f1a;color:#fff;border-radius:9px;border-left:3px solid #8DFFF9}
@@ -74,7 +68,7 @@
   .sv-print-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5mm 5mm;font-size:11pt}
   .sv-print-item{display:flex;align-items:baseline;gap:9px;min-width:0;min-height:8mm}
   .sv-print-item b{flex:none;font-size:10pt;font-weight:500;white-space:nowrap}
-  .sv-print-item span{flex:1;min-width:15mm;min-height:7mm;padding:0 3px 2px;border-bottom:1px solid #d1d5db;overflow-wrap:anywhere}
+  .sv-print-item span{white-space:pre-line;flex:1;min-width:15mm;min-height:7mm;padding:0 3px 2px;border-bottom:1px solid #d1d5db;overflow-wrap:anywhere}
   .sv-print-item span span{padding:0;border:0}
   .sv-print-do{grid-column:1/3}.sv-print-date{grid-column:4/7}.sv-print-party,.sv-print-address,.sv-print-quality,.sv-print-remarks{grid-column:1/7}
   .sv-print-quantity{grid-column:1/4}.sv-print-half{grid-column:4/7}.sv-print-due{grid-column:1/4}.sv-print-by{grid-column:4/7}
@@ -83,8 +77,7 @@
   .sv-print-signatures{margin-top:14mm;display:flex;justify-content:space-around;font-size:10pt}
 }
 
-@media(max-width:900px){.sv-head-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.sv-head-grid .span2,.sv-head-grid .span3{grid-column:auto}.sv-line-fields{grid-template-columns:repeat(3,minmax(0,1fr))}.sv-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:560px){.sv-head-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sv-line-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.sv-summary{grid-template-columns:1fr}.sv-head-row{flex-direction:column;align-items:flex-start}.sv-head{padding:16px}.sv-body{padding:14px 16px}}
+@media(max-width:620px){.sv-head-row{flex-direction:column;align-items:flex-start}.sv-head{padding:16px}.sv-body{padding:14px 16px}}
 </style>
 
 <div class="sv-panel">
@@ -96,31 +89,31 @@
       <div class="sv-head-row">
         <div class="sv-title">SALE VOUCHER (D.O.)</div>
       </div>
-      <div class="sv-head-grid">
+      <div class="fm-grid">
         <div class="sv-field"><label>Voucher #</label><input class="voucher-focus" id="voucher_number" name="voucher_number" maxlength="60" readonly value="{{ old('voucher_number', $suggestedVoucherNumber) }}"></div>
         <div class="sv-field"><label>D.O. # *</label><input class="voucher-focus" id="delivery_order_number" name="delivery_order_number" maxlength="60" required readonly value="{{ old('delivery_order_number', $suggestedDeliveryOrderNumber) }}"></div>
         <div class="sv-field"><label>Date *</label><input class="voucher-focus" id="entry_date" name="entry_date" type="date" required value="{{ old('entry_date',now()->toDateString()) }}"></div>
         @php($oldContract=$saleContracts->firstWhere('contract_number',old('contract_number')))
         @php($oldParty=$buyers->firstWhere('id',(int) old('party_id')))
-        <div class="sv-field sv-autocomplete"><label for="buyer-search">Buyer / Party *</label><input class="voucher-focus" id="buyer-search" role="combobox" aria-autocomplete="list" aria-controls="buyer-options" aria-expanded="false" required value="{{ $oldParty?->account_code ? $oldParty->account_code.' · '.$oldParty->name : $oldParty?->name }}" placeholder="Type buyer name or account code" autocomplete="off"><div class="sv-options" id="buyer-options" role="listbox" hidden></div><input type="hidden" id="party_id" name="party_id" value="{{ old('party_id') }}"></div>
-        <div class="sv-field sv-autocomplete"><label for="contract-search">Contract # (optional)</label><input class="voucher-focus" id="contract-search" role="combobox" aria-autocomplete="list" aria-controls="contract-options" aria-expanded="false" required value="{{ $oldContract ? $oldContract->contract_number.' · '.$oldContract->party?->name : '' }}" placeholder="Optional · type contract # or buyer, or leave blank" autocomplete="off"><div class="sv-options" id="contract-options" role="listbox" hidden></div><input type="hidden" id="contract_number" name="contract_number" value="{{ old('contract_number') }}"></div>
+        <div class="sv-field sv-autocomplete"><label for="buyer-search">Buyer / Party *</label><input class="voucher-focus" id="buyer-search" role="combobox" aria-autocomplete="list" aria-controls="buyer-options" aria-expanded="false" required value="{{ $oldParty?->account_code ? $oldParty->account_code.' · '.$oldParty->name : $oldParty?->name }}" placeholder="Buyer name or A/C code" autocomplete="off"><div class="sv-options" id="buyer-options" role="listbox" hidden></div><input type="hidden" id="party_id" name="party_id" value="{{ old('party_id') }}"></div>
+        <div class="sv-field sv-autocomplete"><label for="contract-search">Contract # (optional)</label><input class="voucher-focus" id="contract-search" role="combobox" aria-autocomplete="list" aria-controls="contract-options" aria-expanded="false" required value="{{ $oldContract ? $oldContract->contract_number.' · '.$oldContract->party?->name : '' }}" placeholder="Contract # or buyer" autocomplete="off"><div class="sv-options" id="contract-options" role="listbox" hidden></div><input type="hidden" id="contract_number" name="contract_number" value="{{ old('contract_number') }}"></div>
         @php($oldBroker=$brokers->firstWhere('id',(int) old('broker_id')))
         <div class="sv-field sv-autocomplete"><label for="broker-search">Broker (optional)</label><input class="voucher-focus" id="broker-search" role="combobox" aria-autocomplete="list" aria-controls="broker-options" aria-expanded="false" data-brokerage-shortcut data-brokerage-target="broker_id" value="{{ $oldBroker?->account_code ? $oldBroker->account_code.' · '.$oldBroker->name : $oldBroker?->name }}" placeholder="Broker name, code, or b.Ali" autocomplete="off"><div class="sv-options" id="broker-options" role="listbox" hidden></div><input type="hidden" id="broker_id" name="broker_id" value="{{ old('broker_id') }}"></div>
         <div class="sv-field"><label for="brokerage">Brokerage (Rs / bag)</label><input class="voucher-focus" id="brokerage" name="brokerage" type="number" min="0" step="0.01" inputmode="decimal" data-money value="{{ old('brokerage') }}" placeholder="Optional"></div>
         <div class="sv-field sv-autocomplete"><label for="invoice_name">Invoice Name (party)</label><input class="voucher-focus" id="invoice_name" name="invoice_name" role="combobox" aria-autocomplete="list" aria-controls="invoice-name-options" aria-expanded="false" value="{{ old('invoice_name') }}" placeholder="Party name or A/C code" autocomplete="off"><div class="sv-options" id="invoice-name-options" role="listbox" hidden></div><input type="hidden" id="invoice_party_id" name="invoice_party_id" value="{{ old('invoice_party_id') }}"></div>
         <div class="sv-field"><label for="inventory_number">Invoice Number</label><input class="voucher-focus" id="inventory_number" name="inventory_number" maxlength="60" value="{{ old('inventory_number') }}"></div>
         <div class="sv-field sv-autocomplete"><label for="sold_to">Invoice Sold To (party)</label><input class="voucher-focus" id="sold_to" name="sold_to" role="combobox" aria-autocomplete="list" aria-controls="sold-to-options" aria-expanded="false" value="{{ old('sold_to') }}" placeholder="Party name or A/C code" autocomplete="off"><div class="sv-options" id="sold-to-options" role="listbox" hidden></div><input type="hidden" id="sold_to_party_id" name="sold_to_party_id" value="{{ old('sold_to_party_id') }}"></div>
-        <div class="sv-field span2"><label for="remarks">Remarks</label><input class="voucher-focus" id="remarks" name="remarks" maxlength="2000" value="{{ old('remarks') }}" placeholder="Printed on the D.O. below the address"></div>
+        <div class="sv-field w4"><label for="remarks">Remarks</label><textarea class="voucher-focus fm-grow" id="remarks" name="remarks" maxlength="2000" rows="1" placeholder="Printed on the D.O. below the address">{{ old('remarks') }}</textarea></div>
       </div>
     </div>
 
     <div class="sv-body">
-      <div class="sv-line-fields">
-        <div class="sv-field"><label>Yarn SKU</label><input class="voucher-focus" id="quality_code" name="quality_code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" data-yarn-quality-sku value="{{ old('quality_code') }}" placeholder="Auto from quality"></div>
+      <div class="fm-grid">
+        <div class="sv-field w1"><label>Yarn SKU</label><input class="voucher-focus" id="quality_code" name="quality_code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" data-yarn-quality-sku value="{{ old('quality_code') }}" placeholder="Auto from quality"></div>
         <div class="sv-field"><label>Yarn Quality</label><input class="voucher-focus" id="yarn_type" name="yarn_type" maxlength="100" data-yarn-quality-name value="{{ old('yarn_type') }}" placeholder="Enter quality"></div>
-        <div class="sv-field"><label>Qty (bags) *</label><input class="voucher-focus" id="quantity" name="quantity" type="number" step="1" min="1" inputmode="numeric" data-whole-number required value="{{ old('quantity') }}"></div>
-        <div class="sv-field"><label>Rate *</label><input class="voucher-focus calc" id="unit_price" name="unit_price" type="number" step="0.01" min="0" inputmode="decimal" data-money required value="{{ old('unit_price') }}"></div>
-        <div class="sv-field"><label for="tax_percent">Tax %</label><input class="voucher-focus calc" id="tax_percent" name="tax_percent" type="number" step="0.01" min="0" max="100" inputmode="decimal" data-money value="{{ old('tax_percent') }}" placeholder="Optional"></div>
+        <div class="sv-field w1"><label>Qty (bags) *</label><input class="voucher-focus" id="quantity" name="quantity" type="number" step="1" min="1" inputmode="numeric" data-whole-number required value="{{ old('quantity') }}"></div>
+        <div class="sv-field w1"><label>Rate *</label><input class="voucher-focus calc" id="unit_price" name="unit_price" type="number" step="0.01" min="0" inputmode="decimal" data-money required value="{{ old('unit_price') }}"></div>
+        <div class="sv-field w1"><label for="tax_percent">Tax %</label><input class="voucher-focus calc" id="tax_percent" name="tax_percent" type="number" step="0.01" min="0" max="100" inputmode="decimal" data-money value="{{ old('tax_percent') }}" placeholder="Optional"></div>
         <div class="sv-field"><label>Amount</label><input id="amount" name="amount" type="number" readonly value=" placeholder="Auto"></div>
       </div>
       <div class="sv-contract-bags" id="contract-bags" role="status" hidden></div>
@@ -130,16 +123,15 @@
       <input type="hidden" id="reference" name="reference" value="">
       <input type="hidden" id="notes" name="notes" value="">
 
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:14px;flex-wrap:wrap">
-        <span style="font-size:12px;color:#64748b">Saved D.O.s go to the Day Book · post them there · confirm on the Dashboard · mark work complete after dispatch.</span>
-        <div class="sv-total-box"><div class="label">Voucher Amount</div><div class="amount" id="total-text">—</div><div class="sv-tax-note" id="tax-text" hidden></div></div>
-      </div>
-
-      <div class="sv-actions">
+      <div class="fm-foot">
+        <div class="sv-actions">
         <button class="sv-btn primary" id="save-button">Save Voucher</button>
         <button class="sv-btn" type="button" id="new-voucher-button">New</button>
         <button class="sv-btn danger" type="button" id="delete-button" hidden>Delete Voucher</button>
+        </div>
+        <div class="sv-total-box"><div class="label">Voucher Amount</div><div class="amount" id="total-text">—</div><div class="sv-tax-note" id="tax-text" hidden></div></div>
       </div>
+      <p class="fm-note">Saved D.O.s go to the Day Book · post them there · confirm on the Dashboard · mark work complete after dispatch.</p>
     </div>
   </form>
   <x-yarn-quality-lookup :qualities="$yarnQualities" />
@@ -208,7 +200,7 @@
           <td>{{ rtrim(rtrim(number_format((float)$entry->quantity,3),'0'),'.') }}</td>
           <td>Rs {{ number_format((float)$entry->amount,2) }}</td>
           <td>{{ $entry->confirmed_at ? ($entry->lifted ? 'Work complete' : 'Confirmed') : ($entry->posted ? 'Posted · confirm on Dashboard' : 'Draft · post in Day Book') }}</td>
-          <td style="display:flex;gap:10px">
+          <td>
             <button type="button" class="sv-rowbtn print-entry" data-entry='@json($entry)'>Print</button>
             @if(!$entry->confirmed_at)
             <button type="button" class="sv-rowbtn edit-entry" data-entry='@json($entry)'>Edit</button>
@@ -572,7 +564,7 @@ function removeEntry(id){if(confirm('Delete this sale voucher?')){deleteForm.act
 document.querySelectorAll('.delete-entry').forEach(b=>b.addEventListener('click',()=>removeEntry(b.dataset.id)));
 del.addEventListener('click',()=>selected&&removeEntry(selected.id));
 
-focusFields.forEach((field,i)=>field.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();i===focusFields.length-1?form.requestSubmit():focusFields[i+1]?.focus()}}));
+focusFields.forEach(field=>field.addEventListener('keydown',event=>window.fmEnterMoves(event,field)));
 form.addEventListener('submit',event=>{
   if(!partyId.value){event.preventDefault();buyerSearch.setCustomValidity('Choose a buyer from the list');buyerSearch.reportValidity();return}
   const invalidInvoiceField=invoiceFields.find(field=>!field.valid());

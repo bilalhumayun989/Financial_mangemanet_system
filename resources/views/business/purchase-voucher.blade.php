@@ -8,14 +8,10 @@
 .pv-title::before{content:'';display:block;width:4px;height:22px;background:#8DFFF9;border-radius:2px}
 .pv-subtitle{margin:6px 0 0 14px;color:#64748b;font-size:12px}
 
-.pv-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:11px 13px}
-.pv-grid .span2{grid-column:span 2}
-.pv-grid .span3{grid-column:span 3}
-.pv-grid .span4{grid-column:span 4}
 .pv-field{display:flex;flex-direction:column;gap:4px}
 .pv-field[hidden]{display:none!important}
 .pv-field label{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#64748b}
-.pv-help{min-height:2.4em;color:#8492a5;font-size:10px;line-height:1.3}
+.pv-help{color:#64748b;font-size:11.5px;line-height:1.4}
 .pv-field input,.pv-field select{width:100%;height:37px;padding:0 10px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:12.5px;transition:all .15s}
 .pv-field input:focus,.pv-field select:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
 .pv-contract-bags{margin-top:12px;padding:9px 13px;border:1px solid #b6e4df;border-radius:8px;background:#f3fcfb;color:#0f5f5a;font-size:12.5px;line-height:1.6}
@@ -31,8 +27,6 @@
 .pv-empty{padding:10px;color:#94a3b8;font-size:12px;text-align:center}
 
 .pv-body{padding:18px 26px;background:#f8fafc}
-.pv-line-fields{display:grid;grid-template-columns:.62fr 1.4fr .75fr .85fr .6fr .95fr;gap:8px;align-items:end}
-.pv-line-fields .pv-field input{min-width:0}
 
 .pv-actions{display:flex;gap:9px;margin-top:16px;flex-wrap:wrap}
 .pv-btn{height:40px;padding:0 18px;border:1px solid #d1d9e0;border-radius:8px;background:#fff;color:#0a0f1a;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;white-space:nowrap}
@@ -65,7 +59,7 @@
   .pv-print-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));column-gap:14px;row-gap:19px;margin-top:54px;font-size:11pt;color:#454545}
   .pv-print-item{display:flex;align-items:baseline;gap:10px;min-width:0;min-height:25px}
   .pv-print-item b{flex:none;font-size:10.5pt;font-weight:500;letter-spacing:.25px;white-space:nowrap}
-  .pv-print-item span{flex:1;min-width:25px;min-height:24px;padding:0 3px 2px;border-bottom:1px solid #d1d5db;overflow-wrap:anywhere}
+  .pv-print-item span{white-space:pre-line;flex:1;min-width:25px;min-height:24px;padding:0 3px 2px;border-bottom:1px solid #d1d5db;overflow-wrap:anywhere}
   .pv-print-pv{grid-area:1/1/2/3}.pv-print-contract{grid-area:1/3/2/5}.pv-print-date{grid-area:1/5/2/7}
   .pv-print-party{grid-area:2/1/3/7}.pv-print-invoice-name{grid-area:3/1/4/5}.pv-print-invoice-number{grid-area:3/5/4/7}
   .pv-print-quality{grid-area:4/1/5/7}.pv-print-bags{grid-area:5/1/6/3}.pv-print-rate{grid-area:5/3/6/5}
@@ -73,9 +67,7 @@
   .pv-print-freight-paid{grid-area:7/1/8/4}.pv-print-bilty{grid-area:7/4/8/7}.pv-print-details{grid-area:8/1/9/5}
 }
 
-@media(max-width:1050px){.pv-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.pv-grid .span4{grid-column:span 3}}
-@media(max-width:700px){.pv-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pv-grid .span4{grid-column:1/-1}.pv-line-fields{grid-template-columns:repeat(3,minmax(0,1fr))}.pv-head-row{flex-direction:column;align-items:flex-start}.pv-head{padding:16px}.pv-body{padding:14px 16px}}
-@media(max-width:460px){.pv-grid{grid-template-columns:1fr}.pv-grid .span2,.pv-grid .span3,.pv-grid .span4{grid-column:auto}.pv-line-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.pv-head-row{flex-direction:column;align-items:flex-start}.pv-head{padding:16px}.pv-body{padding:14px 16px}}
 </style>
 
 <div class="pv-panel">
@@ -87,18 +79,18 @@
       </div>
       @php($oldPurchaseContract=$purchaseContracts->firstWhere('reference',old('contract_number')))
       @php($oldSupplier=$suppliers->firstWhere('id',(int) old('party_id')))
-      <div class="pv-grid">
-        <div class="pv-field"><label>Voucher #</label><input id="voucher_number" name="voucher_number" maxlength="60" readonly value="{{ old('voucher_number', $suggestedVoucherNumber) }}"><small class="pv-help">Generated automatically for tracking.</small></div>
+      <div class="fm-grid">
+        <div class="pv-field"><label>Voucher #</label><input id="voucher_number" name="voucher_number" maxlength="60" readonly value="{{ old('voucher_number', $suggestedVoucherNumber) }}"><small class="pv-help">Given automatically.</small></div>
         <div class="pv-field"><label>Invoice Date *</label><input class="purchase-focus" id="entry_date" name="entry_date" type="date" required value="{{ old('entry_date',now()->toDateString()) }}"><small class="pv-help">Date shown on the supplier's invoice.</small></div>
-        <div class="pv-field pv-autocomplete"><label for="contract-search">Purchase Contract (optional)</label><input class="purchase-focus" id="contract-search" role="combobox" aria-autocomplete="list" aria-controls="contract-options" aria-expanded="false" value="{{ $oldPurchaseContract ? $oldPurchaseContract->reference.' · '.$oldPurchaseContract->party?->name : '' }}" placeholder="Optional · type contract # or supplier, or leave blank" autocomplete="off"><div class="pv-options" id="contract-options" role="listbox" hidden></div><input type="hidden" id="contract_number" name="contract_number" value="{{ old('contract_number') }}"><small class="pv-help">Optional; selecting one fills the supplier and agreed terms.</small></div>
+        <div class="pv-field pv-autocomplete"><label for="contract-search">Purchase Contract (optional)</label><input class="purchase-focus" id="contract-search" role="combobox" aria-autocomplete="list" aria-controls="contract-options" aria-expanded="false" value="{{ $oldPurchaseContract ? $oldPurchaseContract->reference.' · '.$oldPurchaseContract->party?->name : '' }}" placeholder="Contract # or supplier" autocomplete="off"><div class="pv-options" id="contract-options" role="listbox" hidden></div><input type="hidden" id="contract_number" name="contract_number" value="{{ old('contract_number') }}"><small class="pv-help">Fills the supplier and agreed terms.</small></div>
         <div class="pv-field pv-contract-only" @unless($oldPurchaseContract) hidden @endunless><label>Contract Date</label><input id="contract-date" readonly placeholder="From contract"><small class="pv-help">Original agreement date.</small></div>
-        <div class="pv-field pv-contract-only" @unless($oldPurchaseContract) hidden @endunless><label>Contract Qty</label><input id="contract-quantity" readonly placeholder="From contract"><small class="pv-help">Total quantity agreed in the contract.</small></div>
-        <div class="pv-field pv-contract-only" @unless($oldPurchaseContract) hidden @endunless><label>Contract Amount</label><input id="contract-amount" readonly placeholder="From contract"><small class="pv-help">Total contract value, not this receipt.</small></div>
-        <div class="pv-field span2 pv-autocomplete"><label for="supplier-search">Supplier (optional)</label>
-          <input class="purchase-focus" id="supplier-search" role="combobox" aria-autocomplete="list" aria-controls="supplier-options" aria-expanded="false" value="{{ $oldSupplier?->account_code ? $oldSupplier->account_code.' · '.$oldSupplier->name : $oldSupplier?->name }}" placeholder="Choose a supplier or leave blank" autocomplete="off">
+        <div class="pv-field pv-contract-only" @unless($oldPurchaseContract) hidden @endunless><label>Contract Qty</label><input id="contract-quantity" readonly placeholder="From contract"><small class="pv-help">Total bags agreed.</small></div>
+        <div class="pv-field pv-contract-only" @unless($oldPurchaseContract) hidden @endunless><label>Contract Amount</label><input id="contract-amount" readonly placeholder="From contract"><small class="pv-help">Value of the whole contract.</small></div>
+        <div class="pv-field pv-autocomplete"><label for="supplier-search">Supplier (optional)</label>
+          <input class="purchase-focus" id="supplier-search" role="combobox" aria-autocomplete="list" aria-controls="supplier-options" aria-expanded="false" value="{{ $oldSupplier?->account_code ? $oldSupplier->account_code.' · '.$oldSupplier->name : $oldSupplier?->name }}" placeholder="Supplier name or A/C code" autocomplete="off">
           <div class="pv-options" id="supplier-options" role="listbox" hidden></div>
           <input type="hidden" id="party_id" name="party_id" value="{{ old('party_id') }}">
-          <small class="pv-help">Choose a supplier, or leave blank to post to Unassigned Purchase Payable.</small>
+          <small class="pv-help">Blank posts to Unassigned Purchase Payable.</small>
         </div>
         @php($oldBroker=$brokers->firstWhere('id',(int) old('broker_id')))
         <div class="pv-field pv-autocomplete"><label for="broker-search">Broker (optional)</label>
@@ -107,28 +99,28 @@
           <input type="hidden" id="broker_id" name="broker_id" value="{{ old('broker_id') }}">
           <small class="pv-help">Leave blank if none; a contract fills its own.</small>
         </div>
-        <div class="pv-field span2"><label>Invoice Number</label><input class="purchase-focus" id="inventory_number" name="inventory_number" maxlength="60" value="{{ old('inventory_number') }}"><small class="pv-help">Supplier's invoice reference number.</small></div>
-        <div class="pv-field span2 pv-autocomplete"><label for="invoice_name">Invoice Name (party)</label><input class="purchase-focus" id="invoice_name" name="invoice_name" role="combobox" aria-autocomplete="list" aria-controls="invoice-name-options" aria-expanded="false" value="{{ old('invoice_name') }}" placeholder="Party name or A/C code" autocomplete="off"><div class="pv-options" id="invoice-name-options" role="listbox" hidden></div><input type="hidden" id="invoice_party_id" name="invoice_party_id" value="{{ old('invoice_party_id') }}"><small class="pv-help">Party whose name is on the supplier invoice. New name? Press +.</small></div>
-        <div class="pv-field span2 pv-autocomplete"><label for="sold_to">Invoice Sold To (party)</label><input class="purchase-focus" id="sold_to" name="sold_to" role="combobox" aria-autocomplete="list" aria-controls="sold-to-options" aria-expanded="false" value="{{ old('sold_to') }}" placeholder="Party name or A/C code" autocomplete="off"><div class="pv-options" id="sold-to-options" role="listbox" hidden></div><input type="hidden" id="sold_to_party_id" name="sold_to_party_id" value="{{ old('sold_to_party_id') }}"><small class="pv-help">Party the invoice is sold to. New name? Press +.</small></div>
+        <div class="pv-field"><label>Invoice Number</label><input class="purchase-focus" id="inventory_number" name="inventory_number" maxlength="60" value="{{ old('inventory_number') }}"><small class="pv-help">Supplier's invoice reference number.</small></div>
+        <div class="pv-field pv-autocomplete"><label for="invoice_name">Invoice Name (party)</label><input class="purchase-focus" id="invoice_name" name="invoice_name" role="combobox" aria-autocomplete="list" aria-controls="invoice-name-options" aria-expanded="false" value="{{ old('invoice_name') }}" placeholder="Party name or A/C code" autocomplete="off"><div class="pv-options" id="invoice-name-options" role="listbox" hidden></div><input type="hidden" id="invoice_party_id" name="invoice_party_id" value="{{ old('invoice_party_id') }}"><small class="pv-help">Name on the invoice. New name? Press +.</small></div>
+        <div class="pv-field pv-autocomplete"><label for="sold_to">Invoice Sold To (party)</label><input class="purchase-focus" id="sold_to" name="sold_to" role="combobox" aria-autocomplete="list" aria-controls="sold-to-options" aria-expanded="false" value="{{ old('sold_to') }}" placeholder="Party name or A/C code" autocomplete="off"><div class="pv-options" id="sold-to-options" role="listbox" hidden></div><input type="hidden" id="sold_to_party_id" name="sold_to_party_id" value="{{ old('sold_to_party_id') }}"><small class="pv-help">New name? Press +.</small></div>
       </div>
     </div>
 
     <div class="pv-body">
-      <div class="pv-line-fields">
-        <div class="pv-field"><label>Yarn SKU</label><input class="purchase-focus" id="quality_code" name="quality_code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" data-yarn-quality-sku value="{{ old('quality_code') }}"><small class="pv-help">Unique four-digit stock keeping unit for this quality.</small></div>
-        <div class="pv-field"><label>Yarn Quality</label><input class="purchase-focus" id="yarn_type" name="yarn_type" maxlength="100" data-yarn-quality-name value="{{ old('yarn_type') }}" placeholder="Yarn quality"><small class="pv-help">Choose a saved quality or enter a new one.</small></div>
+      <div class="fm-grid">
+        <div class="pv-field w1"><label>Yarn SKU</label><input class="purchase-focus" id="quality_code" name="quality_code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" data-yarn-quality-sku value="{{ old('quality_code') }}"><small class="pv-help">Four digits.</small></div>
+        <div class="pv-field"><label>Yarn Quality</label><input class="purchase-focus" id="yarn_type" name="yarn_type" maxlength="100" data-yarn-quality-name value="{{ old('yarn_type') }}" placeholder="Yarn quality"><small class="pv-help">Choose a saved one or type a new one.</small></div>
         <input type="hidden" id="description" name="description" value="{{ old('description') }}">
-        <div class="pv-field"><label>Received Quantity *</label><input class="purchase-focus purchase-calc" id="quantity" name="quantity" type="number" step="1" min="1" inputmode="numeric" data-whole-number required value="{{ old('quantity') }}"><small class="pv-help">Whole bags received on this invoice.</small></div>
-        <div class="pv-field"><label>Rate per Unit *</label><input class="purchase-focus purchase-calc" id="unit_price" name="unit_price" type="number" step="0.01" min="0" inputmode="decimal" data-money required value="{{ old('unit_price') }}"><small class="pv-help">Agreed rate loaded from the contract.</small></div>
-        <div class="pv-field"><label for="tax_percent">Tax %</label><input class="purchase-focus purchase-calc" id="tax_percent" name="tax_percent" type="number" step="0.01" min="0" max="100" inputmode="decimal" data-money value="{{ old('tax_percent') }}" placeholder="Optional"><small class="pv-help">Leave blank for no tax.</small></div>
-        <div class="pv-field"><label>Amount</label><input id="amount" name="amount" readonly value="" placeholder="Auto"><small class="pv-help" id="amount-help">Calculated from received quantity and rate, plus tax if any.</small></div>
+        <div class="pv-field w1"><label>Received Quantity *</label><input class="purchase-focus purchase-calc" id="quantity" name="quantity" type="number" step="1" min="1" inputmode="numeric" data-whole-number required value="{{ old('quantity') }}"><small class="pv-help">Whole bags.</small></div>
+        <div class="pv-field w1"><label>Rate per Unit *</label><input class="purchase-focus purchase-calc" id="unit_price" name="unit_price" type="number" step="0.01" min="0" inputmode="decimal" data-money required value="{{ old('unit_price') }}"><small class="pv-help">Rs per bag.</small></div>
+        <div class="pv-field w1"><label for="tax_percent">Tax %</label><input class="purchase-focus purchase-calc" id="tax_percent" name="tax_percent" type="number" step="0.01" min="0" max="100" inputmode="decimal" data-money value="{{ old('tax_percent') }}" placeholder="Optional"><small class="pv-help">Blank = no tax.</small></div>
+        <div class="pv-field"><label>Amount</label><input id="amount" name="amount" readonly value="" placeholder="Auto"><small class="pv-help" id="amount-help">Quantity × rate, plus tax if any.</small></div>
       </div>
       <div class="pv-contract-bags" id="contract-bags" role="status" hidden></div>
 
       <input type="hidden" id="entry_type" name="entry_type" value="Inward">
       <input type="hidden" id="reference" name="reference" value="">
       <input type="hidden" id="lifted" name="lifted" value="0">
-      <div class="pv-grid" style="margin-top:16px"><div class="pv-field span4"><label>Contract Notes / Terms</label><input class="purchase-focus" id="notes" name="notes" maxlength="2000" value="{{ old('notes') }}"><small class="pv-help">Terms loaded from the contract, or an optional note.</small></div></div>
+      <div class="fm-grid" style="margin-top:16px"><div class="pv-field w8"><label>Contract Notes / Terms</label><textarea class="purchase-focus fm-grow" id="notes" name="notes" maxlength="2000" rows="1">{{ old('notes') }}</textarea><small class="pv-help">Terms loaded from the contract, or an optional note.</small></div></div>
 
       <div class="pv-actions">
         <button class="pv-btn primary" id="save-button">Save Purchase Voucher</button>
@@ -186,7 +178,7 @@
           <td>{{ $entry->yarn_type ?: $entry->description }} · {{ $entry->quality_code ?: 'No SKU' }}</td>
           <td>{{ rtrim(rtrim(number_format((float)$entry->quantity,3),'0'),'.') }}</td>
           <td>Rs {{ number_format((float)$entry->amount,2) }}</td>
-          <td style="display:flex;gap:10px">
+          <td>
             <button type="button" class="pv-rowbtn purchase-print" data-entry='@json($entry)'>Print</button>
             <button type="button" class="pv-rowbtn purchase-edit" data-entry='@json($entry)'>Edit</button>
             <button type="button" class="pv-rowbtn del purchase-delete" data-id="{{ $entry->id }}">Delete</button>
@@ -480,7 +472,7 @@
     setState:value=>{selected=value??null},
     firstField:()=>focusFields.find(field=>!field.readOnly),
   };
-  focusFields.forEach((f,i)=>f.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();i===focusFields.length-1?form.requestSubmit():focusFields[i+1]?.focus()}}));
+  focusFields.forEach(field=>field.addEventListener('keydown',event=>window.fmEnterMoves(event,field)));
   form.addEventListener('input',()=>form.dataset.dirty='true');form.addEventListener('change',()=>form.dataset.dirty='true');
   form.addEventListener('submit',event=>{
     contractSearch.setCustomValidity(contractSearch.value.trim()&&!contractId.value?'Choose a purchase contract from the list.':'');

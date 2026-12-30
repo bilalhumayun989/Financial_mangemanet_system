@@ -9,41 +9,47 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   @include('components.design-system')
   <style>
-    .ur-wrap{max-width:1240px;margin:0 auto;padding:24px 20px 60px}
-    .ur-head h1{font-size:23px;font-weight:800;color:#0a0f1a}
+    .ur-head h1{font-size:24px;font-weight:800;color:#0a0f1a}
     .ur-head p{margin-top:4px;color:#64748b;font-size:13px}
-    .ur-tabs{display:flex;gap:6px;margin:18px 0}
-    .ur-tab{padding:9px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#334155;font-size:13px;font-weight:600;text-decoration:none}
+    .ur-tabs{display:flex;gap:8px;margin:20px 0}
+    .ur-tab{display:inline-flex;align-items:center;height:42px;padding:0 22px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#334155;font-size:13px;font-weight:600;text-decoration:none}
     .ur-tab.active{border-color:#0a0f1a;background:#0a0f1a;color:#8DFFF9}
     .ur-flash,.ur-errors{margin-bottom:14px;padding:11px 14px;border:1px solid #86efac;border-radius:9px;background:#f0fdf4;color:#166534;font-size:13px}
     .ur-errors{border-color:#fca5a5;background:#fef2f2;color:#991b1b}
-    .ur-panel{margin-bottom:18px;border:1px solid #e2e8f0;border-radius:12px;background:#fff}
-    .ur-panel h2{padding:14px 18px;border-bottom:1px solid #eef2f6;font-size:14.5px;font-weight:700;color:#0a0f1a}
-    .ur-body{padding:18px}
-    .ur-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+    .ur-panel{overflow:hidden;margin-bottom:20px;border:1px solid #e2e8f0;border-radius:12px;background:#fff}
+    .ur-panel h2{padding:16px 24px;border-bottom:1px solid #eef2f6;font-size:16px;font-weight:700;color:#0a0f1a}
+    .ur-body{padding:22px 24px}
+    .ur-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
     .ur-field label{display:block;margin-bottom:6px;color:#334155;font-size:12px;font-weight:600}
     .ur-input{width:100%;height:40px;padding:0 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0a0f1a;font:500 13px Inter,Arial,sans-serif}
     .ur-input:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.35)}
-    .ur-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:16px}
+    .ur-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:20px}
+    .ur-role-top{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}
+    .ur-role-top .ur-field{flex:0 1 360px}
+    .ur-role-top .ur-actions{margin-top:0}
+    .ur-row-actions{display:flex;align-items:center;gap:8px}
     .ur-check{display:inline-flex;align-items:center;gap:8px;color:#334155;font-size:13px;font-weight:600;cursor:pointer}
     .ur-wrap input[type=checkbox]{width:17px;height:17px;accent-color:#0a0f1a;cursor:pointer}
     .ur-btn{display:inline-flex;align-items:center;height:36px;padding:0 15px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0a0f1a;font:600 12.5px Inter,Arial,sans-serif;text-decoration:none;cursor:pointer}
     .ur-btn:hover{background:#f1f5f9}
     .ur-btn.primary{border-color:#0a0f1a;background:#0a0f1a;color:#8DFFF9}
     .ur-btn.danger{border-color:#fecaca;color:#dc2626}
-    .ur-btn.small{height:29px;padding:0 11px;font-size:11.5px}
+    .ur-btn.small{justify-content:center;height:32px;min-width:64px;padding:0 12px;font-size:12px}
     .ur-scroll{overflow-x:auto}
     .ur-table{width:100%;border-collapse:collapse;font-size:13px}
-    .ur-table th{padding:10px 16px;border-bottom:1px solid #e2e8f0;background:#f8fafc;color:#475569;font-size:11.5px;font-weight:700;text-align:left;white-space:nowrap}
-    .ur-table td{padding:10px 16px;border-bottom:1px solid #f1f5f9;color:#0a0f1a}
-    .ur-table form{display:inline}
+    .ur-table th{padding:12px 24px;border-bottom:1px solid #e2e8f0;background:#f8fafc;color:#475569;font-size:12px;font-weight:700;text-align:left;white-space:nowrap}
+    .ur-table td{padding:11px 24px;border-bottom:1px solid #f1f5f9;color:#0a0f1a}
+    .ur-users{table-layout:fixed;min-width:820px}
+    .ur-users tbody tr:last-child td{border-bottom:0}
     .ur-pill{display:inline-block;padding:3px 10px;border-radius:20px;background:#f1f5f9;color:#334155;font-size:11.5px;font-weight:700}
     .ur-pill.owner{background:#0a0f1a;color:#8DFFF9}
     .ur-pill.off{background:#fef2f2;color:#b91c1c}
-    .ur-access th.tick,.ur-access td.tick{width:112px;padding-right:8px;padding-left:8px;text-align:center}
-    .ur-access td{padding-top:8px;padding-bottom:8px}
+    .ur-access{table-layout:fixed;min-width:900px}
+    .ur-access th.tick,.ur-access td.tick{width:11.5%;padding-right:8px;padding-left:8px;text-align:center}
+    .ur-access td{height:46px;padding-top:6px;padding-bottom:6px;vertical-align:middle}
     .ur-access tbody tr:hover td{background:#fafcff}
     .ur-access .group td{background:#f1f5f9;color:#0a0f1a;font-size:12.5px;font-weight:700}
+    .ur-access .tick input{display:block;margin:0 auto}
     .ur-access .tick label{display:inline-flex;flex-direction:column;align-items:center;gap:3px;padding:2px 6px;color:#64748b;font-size:10.5px;font-weight:600;cursor:pointer}
     .ur-access th.tick label{color:#334155;font-size:11.5px}
     .ur-none{color:#cbd5e1}
@@ -96,7 +102,7 @@
 
   <section class="ur-panel" aria-labelledby="ur-users-title">
     <h2 id="ur-users-title">Saved Users</h2>
-    <div class="ur-scroll"><table class="ur-table">
+    <div class="ur-scroll"><table class="ur-table ur-users">
       <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Login</th><th>Actions</th></tr></thead>
       <tbody>
         @foreach($users as $user)
@@ -105,12 +111,12 @@
           <td>{{ $user->email }}</td>
           <td><span @class(['ur-pill', 'owner' => $user->is_owner])>{{ $user->is_owner ? 'Owner' : ($user->role?->name ?? 'No role') }}</span></td>
           <td><span @class(['ur-pill', 'off' => ! $user->is_active])>{{ $user->is_active ? 'On' : 'Off' }}</span></td>
-          <td>
+          <td><div class="ur-row-actions">
             <a class="ur-btn small" href="{{ route('users.index', ['edit' => $user->id]) }}">Edit</a>
             @unless($user->is(auth()->user()))
             <form method="post" action="{{ route('users.destroy', $user) }}" onsubmit="return confirm(@js('Delete the login of '.$user->name.'?'))">@csrf @method('DELETE')<button class="ur-btn small danger" type="submit">Delete</button></form>
             @endunless
-          </td>
+          </div></td>
         </tr>
         @endforeach
       </tbody>
@@ -124,8 +130,8 @@
     <form id="role-form" method="post" action="{{ $editingRole ? route('roles.update', $editingRole) : route('roles.store') }}">
       @csrf
       @if($editingRole) @method('PUT') @endif
-      <div class="ur-body">
-        <div class="ur-field" style="max-width:360px"><label for="role-name">Role name</label><input class="ur-input" id="role-name" name="name" maxlength="60" value="{{ old('name', $editingRole?->name) }}" placeholder="e.g. Accountant" required></div>
+      <div class="ur-body ur-role-top">
+        <div class="ur-field"><label for="role-name">Role name</label><input class="ur-input" id="role-name" name="name" maxlength="60" value="{{ old('name', $editingRole?->name) }}" placeholder="e.g. Accountant" required></div>
         <div class="ur-actions" aria-label="Quick choices for all pages">
           <button class="ur-btn" type="button" data-fill="all">Tick everything</button>
           <button class="ur-btn" type="button" data-fill="see">See only</button>
@@ -166,7 +172,7 @@
 
   <section class="ur-panel" aria-labelledby="ur-roles-title">
     <h2 id="ur-roles-title">Saved Roles</h2>
-    <div class="ur-scroll"><table class="ur-table">
+    <div class="ur-scroll"><table class="ur-table ur-users">
       <thead><tr><th>Role</th><th>Pages</th><th>Users</th><th>Actions</th></tr></thead>
       <tbody>
         <tr><td><span class="ur-pill owner">Owner</span></td><td>Everything, and this page</td><td>{{ $users->where('is_owner', true)->count() }}</td><td>Built in</td></tr>
@@ -175,10 +181,10 @@
           <td>{{ $role->name }}</td>
           <td>{{ count($role->permissions) }} {{ str('page')->plural(count($role->permissions)) }}</td>
           <td>{{ $role->users_count }}</td>
-          <td>
+          <td><div class="ur-row-actions">
             <a class="ur-btn small" href="{{ route('users.index', ['tab' => 'roles', 'edit' => $role->id]) }}">Edit</a>
             <form method="post" action="{{ route('roles.destroy', $role) }}" onsubmit="return confirm(@js('Delete the role '.$role->name.'?'))">@csrf @method('DELETE')<button class="ur-btn small danger" type="submit">Delete</button></form>
-          </td>
+          </div></td>
         </tr>
         @endforeach
       </tbody>

@@ -168,7 +168,7 @@ What each action changes, and every page or report where you will then see it.
 
 | Key | What it does |
 |---|---|
-| **Enter** | Moves to the next field. Enter on the **last field saves** the form. In a search box (party, contract, account, yarn quality), Enter picks the highlighted match first, then moves on. |
+| **Enter** | Moves to the next field on every form, also from Description, Narration, Notes, Remarks and Address. Enter on the **last field saves** the form (on a report it shows the report). In a search box (party, contract, account, yarn quality), Enter picks the highlighted match first, then moves on. |
 | **↑ / ↓** | Inside a search box: move through the suggestions. |
 | **Esc** | First press leaves the field / closes a dropdown. Pressing again (outside a field) goes back to the Dashboard (asks first if you have unsaved changes). |
 | **Alt + key** | Opens a page directly. The key is shown next to each menu item (e.g. **Alt+U** = Sale Voucher). It works while the cursor is in a box too, and asks first if you have unsaved changes. The keys follow the menu order: **1 to 0**, then **Q to P**, **A to L**, then the bottom row (Z, X, C…). See [Top menu](#4-top-menu). |
@@ -176,6 +176,7 @@ What each action changes, and every page or report where you will then see it.
 | **F8** (or **Alt+Shift+8**) | Shows your **last saved record** in the form, read-only, with a yellow bar: *"Previous record 1 of 34 · CP-0005 · date · party"*. |
 | **F8 then ↑** | Older record. (F8 again also goes older.) |
 | **F8 then ↓** | Newer record. **↓ past the newest record brings back the entry you were typing**, exactly as you left it. |
+| **Shift + Enter** | Starts a **new line** in Description, Narration, Notes, Remarks, Terms and Address. The box grows while you type. |
 | **F8 then Enter** | Opens the record you are viewing for **editing** (confirmed D.O.s stay locked). |
 | **F8 then Esc** | Back to your own entry. |
 

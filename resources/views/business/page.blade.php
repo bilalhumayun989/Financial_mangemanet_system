@@ -10,7 +10,6 @@
   body{background:#f7f9fc}
   /* Generic page styles built on design-system */
   .bp-wrap{max-width:1600px;margin:0 auto;padding:26px clamp(14px,2.5vw,52px) 54px}
-  .bp-wrap.full-width{max-width:none;padding-left:clamp(14px,2vw,36px);padding-right:clamp(14px,2vw,36px)}
   .bp-header{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:22px;flex-wrap:wrap}
   .bp-header-left h1{font-size:24px;font-weight:800;letter-spacing:-.5px;color:#0a0f1a}
   .bp-header-left p{font-size:12.5px;color:#64748b;margin-top:3px}
@@ -19,10 +18,6 @@
   /* Entry form card */
   .bp-form-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:22px 26px;margin-bottom:18px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
   .bp-form-card .accent-stripe{height:3px;background:linear-gradient(90deg,#8DFFF9,#0a0f1a);border-radius:2px 2px 0 0;margin:-22px -26px 20px;border-radius:14px 14px 0 0}
-  .bp-form-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-  .bp-form-grid .span2{grid-column:span 2}
-  .bp-form-grid .span3{grid-column:span 3}
-  .bp-form-grid .span4{grid-column:1/-1}
   .bp-field{display:flex;flex-direction:column;gap:5px}
   .bp-field label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#64748b}
   .bp-input{width:100%;height:40px;padding:0 11px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:13px;transition:all .15s}
@@ -55,15 +50,10 @@
   .bp-rowbtn.danger{color:#dc2626}
   .bp-hint{font-size:11.5px;color:#94a3b8;margin-top:12px;padding:10px 14px;background:#f8fafc;border-radius:7px}
   /* Purchase contract workspace */
-  .purchase-contract-page{max-width:none;width:100%;padding-left:clamp(18px,2.2vw,42px);padding-right:clamp(18px,2.2vw,42px)}
   .purchase-contract-page .bp-header{margin-bottom:24px}
-  .purchase-contract-page .bp-header-left h1{font-size:clamp(25px,2vw,32px);letter-spacing:-.7px}
   .purchase-contract-page .bp-form-card,.purchase-contract-page .bp-table-card{border-radius:16px;box-shadow:0 8px 28px rgba(15,23,42,.06)}
   .purchase-contract-page .bp-form-card{padding:28px 30px;margin-bottom:24px}
   .purchase-contract-page .bp-form-card .accent-stripe{margin:-28px -30px 24px;height:4px;background:linear-gradient(90deg,#0f766e,#14b8a6 45%,#dbeafe)}
-  .purchase-contract-page .bp-form-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 20px}
-  .purchase-contract-page .bp-field label{font-size:11px;color:#475569}
-  .purchase-contract-page .bp-input,.purchase-contract-page .bp-select{height:44px;border-color:#d8e1ec;border-radius:9px;font-size:14px}
   .purchase-contract-page .bp-actions{padding-top:18px;border-top:1px solid #eef2f7}
   .purchase-contract-page .bp-table-header{min-height:70px;padding:16px 26px}
   .purchase-contract-page .bp-table-title{font-size:16px}
@@ -76,13 +66,9 @@
   .purchase-contract-page .bp-table th:nth-child(2),.purchase-contract-page .bp-table td:nth-child(2){min-width:250px}
   .purchase-contract-page .bp-table th:nth-child(4),.purchase-contract-page .bp-table td:nth-child(4){min-width:245px}
   .purchase-contract-page .bp-table th:nth-last-child(1),.purchase-contract-page .bp-table td:nth-last-child(1){text-align:right}
-  .purchase-contract-page .bp-rowbtn{text-decoration:none;border:1px solid #b9eeea;background:#f0fdfa;border-radius:7px;padding:7px 11px;font-size:12px}
-  .purchase-contract-page .bp-rowbtn:hover{background:#ccfbf1}
-  .purchase-contract-page .bp-rowbtn.danger{border-color:#fecaca;background:#fff7f7}
-  .purchase-contract-page .bp-rowbtn.danger:hover{background:#fee2e2}
-  @media(max-width:900px){.bp-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bp-wrap{padding:18px 14px 36px}}
-  @media(max-width:900px){.purchase-contract-page .bp-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.purchase-contract-page .bp-form-card{padding:22px 20px}.purchase-contract-page .bp-form-card .accent-stripe{margin:-22px -20px 20px}}
-  @media(max-width:520px){.bp-form-grid{grid-template-columns:1fr}.bp-form-grid .span2,.bp-form-grid .span3,.bp-form-grid .span4{grid-column:auto}.bp-header{align-items:flex-start;flex-direction:column}}
+  @media(max-width:900px){.bp-wrap{padding:18px 14px 36px}}
+  @media(max-width:900px){.purchase-contract-page .bp-form-card{padding:22px 20px}.purchase-contract-page .bp-form-card .accent-stripe{margin:-22px -20px 20px}}
+  @media(max-width:520px){.bp-header{align-items:flex-start;flex-direction:column}}
   @media print{
     @page{size:A4 portrait;margin:8mm}
     body{background:#fff!important}
@@ -117,7 +103,7 @@
 <body>
 @include('components.main-navigation')
 
-<main data-page-key="{{ $pageKey }}" @class(['bp-wrap', 'full-width' => in_array($pageKey,['purchase-voucher','purchase-contract','sale-contract','cash-payment','cash-receipt','sale-voucher']), 'purchase-contract-page' => $pageKey==='purchase-contract'])>
+<main data-page-key="{{ $pageKey }}" @class(['bp-wrap', 'purchase-contract-page' => $pageKey==='purchase-contract'])>
   <header class="bp-header">
     <div class="bp-header-left">
       <h1>{{ $title }}</h1>
@@ -153,12 +139,12 @@
     <form id="entry-form" method="post" action="{{ route('business.store',$pageKey) }}">
       @csrf
       <input type="hidden" id="method-field" name="_method" value="POST">
-      <div class="bp-form-grid">
+      <div class="fm-grid">
 @if($isExpensePage)
           <div class="bp-field"><label for="entry_date">Date *</label><input class="bp-input" id="entry_date" name="entry_date" type="date" required value="{{ old('entry_date',now()->toDateString()) }}"></div>
-          <div class="bp-field span2"><label for="description">Expense Name *</label><input class="bp-input" id="description" name="description" maxlength="200" required value="{{ old('description') }}"></div>
+          <div class="bp-field w4"><label for="description">Expense Name *</label><input class="bp-input" id="description" name="description" maxlength="200" required value="{{ old('description') }}"></div>
           <div class="bp-field"><label for="amount">Amount *</label><input class="bp-input" id="amount" name="amount" type="number" step="0.01" min="0.01" inputmode="decimal" data-money required value="{{ old('amount') }}"></div>
-          <div class="bp-field span4"><label for="notes">Note</label><input class="bp-input" id="notes" name="notes" maxlength="2000" value="{{ old('notes') }}"></div>
+          <div class="bp-field w8"><label for="notes">Note</label><textarea class="bp-input fm-grow" id="notes" name="notes" maxlength="2000" rows="1">{{ old('notes') }}</textarea></div>
         @else
         <div class="bp-field"><label for="entry_date">Date *</label><input class="bp-input" id="entry_date" name="entry_date" type="date" required value="{{ old('entry_date',now()->toDateString()) }}"></div>
         @php($isJournalVoucher = $pageKey==='journal-voucher')
@@ -186,7 +172,7 @@
           </select>
         </div>
         @endunless
-        <div class="bp-field span2"><label for="description">{{ $isJournalVoucher ? 'Narration *' : 'Description *' }}</label><input class="bp-input" id="description" name="description" maxlength="200" required value="{{ old('description') }}"></div>
+        <div class="bp-field w4"><label for="description">{{ $isJournalVoucher ? 'Narration *' : 'Description *' }}</label><textarea class="bp-input fm-grow" id="description" name="description" maxlength="200" required rows="1">{{ old('description') }}</textarea></div>
         @if($pageKey==='journal-voucher')
           @foreach(['debit' => 'Debit Account', 'credit' => 'Credit Account'] as $side => $sideLabel)
             @php($oldAccount = $postingAccounts->firstWhere('id', (int) old($side.'_account_id')))
@@ -206,7 +192,7 @@
         <div class="bp-field"><label for="quantity">Quantity / Bags{{ in_array($pageKey,['purchase-contract','delivery-order'],true)?' *':'' }}</label><input class="bp-input" id="quantity" name="quantity" type="number" step="1" min="0" inputmode="numeric" data-whole-number @required(in_array($pageKey,['purchase-contract','delivery-order'],true)) value="{{ old('quantity') }}"></div>
         <div class="bp-field"><label for="unit_price">Unit Price{{ in_array($pageKey,['purchase-contract','delivery-order'],true)?' *':'' }}</label><input class="bp-input" id="unit_price" name="unit_price" type="number" step="0.01" min="0" inputmode="decimal" data-money @required(in_array($pageKey,['purchase-contract','delivery-order'],true)) value="{{ old('unit_price') }}"></div>
         @endunless
-        <div class="bp-field"><label for="amount">Amount{{ $isJournalVoucher ? ' *' : '' }}</label><input class="bp-input" id="amount" name="amount" type="number" step="0.01" min="{{ $isJournalVoucher ? '0.01' : '0' }}" inputmode="decimal" data-money @required($isJournalVoucher) @readonly(in_array($pageKey,['purchase-contract','delivery-order'],true)) value="{{ old('amount') }}"></div>
+        <div class="bp-field {{ $isJournalVoucher ? 'w4' : '' }}"><label for="amount">Amount{{ $isJournalVoucher ? ' *' : '' }}</label><input class="bp-input" id="amount" name="amount" type="number" step="0.01" min="{{ $isJournalVoucher ? '0.01' : '0' }}" inputmode="decimal" data-money @required($isJournalVoucher) @readonly(in_array($pageKey,['purchase-contract','delivery-order'],true)) value="{{ old('amount') }}"></div>
         @if($pageKey==='delivery-order')
           <div class="bp-field"><label for="lifted">Delivery Status</label>
             <select class="bp-select" id="lifted" name="lifted">
@@ -217,7 +203,7 @@
         @else
           <input type="hidden" id="lifted" name="lifted" value="0">
         @endif
-        <div class="bp-field span2"><label for="notes">Notes</label><input class="bp-input" id="notes" name="notes" maxlength="2000" value="{{ old('notes') }}"></div>
+        <div class="bp-field w8"><label for="notes">Notes</label><textarea class="bp-input fm-grow" id="notes" name="notes" maxlength="2000" rows="1">{{ old('notes') }}</textarea></div>
         @endif
       </div>
       <div class="bp-actions">
@@ -319,7 +305,7 @@
       @if(auth()->user()->hasAccess('parties', 'add'))<x-party-quick-add :fields="[['input'=>'party_id','type'=>'Supplier']]" :codes="$newAccountCodes" :parties="$parties" />@endif
     @endif
     <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
-    <p class="bp-hint">@if($isExpensePage)Save the {{ $pageKey==='home-expenses'?'household':'business' }} expense name, amount, and optional note here. Then post it in the Day Book.@elseif($pageKey==='journal-voucher')Enter moves to the next field; Enter on Notes saves. The amount is debited to the Debit Account and credited to the Credit Account.@else Enter moves to the next field; Enter on the last field saves. Esc leaves a field. Same reference links an order/contract/voucher movement.@endif</p>
+    <p class="bp-hint">@if($isExpensePage)Save the {{ $pageKey==='home-expenses'?'household':'business' }} expense name, amount, and optional note here. Then post it in the Day Book.@elseif($pageKey==='journal-voucher')Enter moves to the next field; Shift+Enter starts a new line; Enter on Notes saves. The amount is debited to the Debit Account and credited to the Credit Account.@else Enter moves to the next field; Shift+Enter starts a new line; Enter on the last field saves. Esc leaves a field. Same reference links an order/contract/voucher movement.@endif</p>
   </div>
 
   <div class="bp-table-card">
@@ -374,7 +360,7 @@
             <td>{{ $entry->quantity ?? '—' }}</td>
             <td>Rs {{ number_format((float)$entry->amount,2) }}</td>
             @endif
-            <td style="display:flex;gap:10px">
+            <td>
               <button type="button" class="bp-rowbtn edit-entry" data-entry='@json($entry)'>Edit</button>
               <button type="button" class="bp-rowbtn danger delete-entry" data-id="{{ $entry->id }}">Delete</button>
             </td>
@@ -426,7 +412,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 document.querySelectorAll('.delete-entry').forEach(b=>b.addEventListener('click',()=>{if(confirm('Delete this entry?')){deleteForm.action=`{{ url('/business/'.$pageKey) }}/${b.dataset.id}`;deleteForm.requestSubmit()}}));
 document.getElementById('new-button').addEventListener('click',fresh);
 del.addEventListener('click',()=>{if(selected&&confirm('Delete this entry?')){deleteForm.action=`{{ url('/business/'.$pageKey) }}/${selected.id}`;deleteForm.requestSubmit()}});
-fields.forEach((f,i)=>f.addEventListener('keydown',e=>{if(e.key==='Enter'&&f.tagName!=='TEXTAREA'){e.preventDefault();i===fields.length-1?form.requestSubmit():fields[i+1].focus()}}));
+fields.forEach(field=>field.addEventListener('keydown',event=>window.fmEnterMoves(event,field)));
 const contractSelect=document.getElementById('contract_number');
 const contractQty=document.getElementById('quantity'),contractRate=document.getElementById('unit_price'),contractAmount=document.getElementById('amount');
 // Only contract pages calculate the amount; on other pages it is typed by the user and must be left alone.

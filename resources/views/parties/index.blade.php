@@ -39,7 +39,7 @@
   .pt-chip input:focus-visible+span{outline:2px solid #8DFFF9;outline-offset:2px}
   .pt-chip span:hover{border-color:#00C9C0;background:#f0fdfc}
 
-  .pt-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .pt-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
   .pt-form-grid .full{grid-column:1/-1}
   .pt-field{display:flex;flex-direction:column;gap:5px}
   .pt-field label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#64748b}
@@ -187,7 +187,7 @@
               </div>
               <div class="pt-field full" data-contact-field>
                 <label for="address">Address</label>
-                <input class="pt-input" id="address" name="address" maxlength="500" value="{{ old('address') }}" autocomplete="street-address">
+                <textarea class="pt-input fm-grow" id="address" name="address" maxlength="500" rows="1" autocomplete="street-address">{{ old('address') }}</textarea>
               </div>
               <div class="pt-field" data-contact-field>
                 <label for="opening_balance">Opening Balance</label>
@@ -206,7 +206,7 @@
               </div>
               <div class="pt-field full" data-contact-field>
                 <label for="notes">Notes</label>
-                <textarea class="pt-textarea" id="notes" name="notes" maxlength="2000">{{ old('notes') }}</textarea>
+                <textarea class="pt-textarea fm-grow" id="notes" name="notes" rows="2" maxlength="2000">{{ old('notes') }}</textarea>
               </div>
             </div>
             <div class="pt-actions">
@@ -254,7 +254,7 @@
           <div class="pt-empty">No saved parties yet.<br>Add your first buyer or broker.</div>
           @endforelse
         </div>
-        <div class="pt-hint"><kbd>Enter</kbd> moves through fields · <kbd>Esc</kbd> goes back</div>
+        <div class="pt-hint"><kbd>Enter</kbd> next field · <kbd>Shift+Enter</kbd> new line · <kbd>Esc</kbd> goes back</div>
       </div>
     </aside>
   </div>
@@ -350,7 +350,7 @@ document.querySelectorAll('.pt-type-tab').forEach(button=>button.addEventListene
 }));
 deleteButton.addEventListener('click',()=>{if(selectedParty&&confirm(`Delete ${selectedParty.name}?`)){deleteForm.action=`{{ url('/parties') }}/${selectedParty.id}`;deleteForm.requestSubmit()}});
 
-fields.forEach((field,index)=>field.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();const next=fields.slice(index+1).find(item=>!item.disabled&&!item.closest('[hidden]'));if(next)next.focus();else form.requestSubmit()}}));
+fields.forEach(field=>field.addEventListener('keydown',event=>window.fmEnterMoves(event,field)));
 document.addEventListener('focusin',e=>{const el=e.target;if(el.matches('input:not([type=hidden]),textarea,select'))focusedField=el});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(suppressEscape){suppressEscape=false;return}if(focusedField&&document.activeElement===focusedField){e.preventDefault();focusedField.blur();suppressEscape=true;setTimeout(()=>suppressEscape=false,900);return}e.preventDefault();if(form.dataset.dirty==='true'&&!confirm('Discard unsaved changes?'))return;location.href='{{ route('dashboard') }}'});
 form.addEventListener('input',()=>form.dataset.dirty='true');form.addEventListener('change',()=>form.dataset.dirty='true');

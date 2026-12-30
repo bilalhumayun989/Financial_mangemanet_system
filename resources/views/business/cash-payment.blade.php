@@ -6,8 +6,6 @@
 .cv-head-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
 .cv-title{font-size:19px;font-weight:800;letter-spacing:.3px;color:#0a0f1a;display:flex;align-items:center;gap:10px}
 .cv-title::before{content:'';display:block;width:4px;height:22px;background:#8DFFF9;border-radius:2px}
-.cv-head-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:11px 13px}
-.cv-head-grid .span2{grid-column:span 2}
 
 .cv-field{display:flex;flex-direction:column;gap:4px}
 .cv-field label{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#64748b}
@@ -28,27 +26,26 @@
 .cv-lines{padding:18px 26px;background:#f8fafc}
 .cv-lines-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .cv-lines-label{font-size:12.5px;font-weight:700;color:#0a0f1a}
-.cv-add-btn{height:34px;padding:0 14px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:12px;font-weight:600;cursor:pointer;transition:all .12s;display:inline-flex;align-items:center;gap:5px}
+.cv-add-btn{height:38px;padding:0 14px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:12px;font-weight:600;cursor:pointer;transition:all .12s;display:inline-flex;align-items:center;gap:5px}
 .cv-add-btn:hover{border-color:#8DFFF9;background:#f7fcfc}
 
 .cv-table-wrap{border:1px solid #e2e8f0;border-radius:9px;overflow:hidden;overflow-x:auto}
 .cv-table{width:100%;min-width:960px;border-collapse:collapse;table-layout:fixed;font-size:12px}
-.cv-table th{height:34px;padding:0 10px;background:#f1f5f9;border-right:1px solid #e2e8f0;color:#64748b;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
-.cv-table td{height:40px;padding:3px 4px;border-top:1px solid #e2e8f0;border-right:1px solid #f1f5f9}
+.cv-table th{height:38px;padding:0 14px;background:#f1f5f9;border-right:1px solid #e2e8f0;color:#64748b;text-align:left;font-size:12.5px;font-weight:600}
+.cv-table td{padding:7px 8px;border-top:1px solid #e2e8f0;border-right:1px solid #f1f5f9}
 .cv-table td:last-child,.cv-table th:last-child{border-right:0}
-.cv-table input,.cv-table select{width:100%;height:32px;border:1px solid #d1d9e0;border-radius:5px;padding:0 8px;color:#0a0f1a;font-size:12px;background:#fff}
+.cv-table input,.cv-table select{width:100%;height:42px;border:1px solid #cbd5e1;border-radius:8px;padding:0 12px;color:#0a0f1a;font-size:14px;background:#fff}
 .cv-table input:focus,.cv-table select:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 2px rgba(141,255,249,.18)}
 .cv-table input[readonly]{background:#f8fafc;color:#64748b}
-.cv-table .del-col{width:36px}
+.cv-table .del-col{width:52px}
 .cv-payment-table{min-width:560px}
 .cv-payment-table .method-col{width:34%}.cv-payment-table .cheque-col{width:32%}
-.cv-remove-row{border:0;background:transparent;color:#dc2626;font-size:16px;cursor:pointer;width:100%;height:32px;display:grid;place-items:center;border-radius:5px}
+.cv-remove-row{border:0;background:transparent;color:#dc2626;font-size:16px;cursor:pointer;width:100%;height:42px;display:grid;place-items:center;border-radius:5px}
 .cv-remove-row:hover{background:#fef2f2}
 .cv-accounting{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 .cv-accounting-item{flex:1;min-width:210px;padding:10px 12px;border:1px solid #dbeafe;border-radius:8px;background:#eff6ff;color:#475569;font-size:11.5px}
 .cv-accounting-item strong{display:block;margin-top:3px;color:#0a0f1a;font-size:12.5px}
 
-.cv-totalbar{display:flex;justify-content:flex-end;align-items:center;gap:14px;margin-top:14px;flex-wrap:wrap}
 .cv-total-box{padding:12px 18px;background:#0a0f1a;color:#fff;border-radius:9px;border-left:3px solid #8DFFF9}
 .cv-total-box .label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:#8DFFF9}
 .cv-total-box .amount{font-size:20px;font-weight:800;margin-top:4px}
@@ -74,8 +71,7 @@
 .cv-rowbtn{border:0;background:transparent;color:#00C9C0;font-size:12px;font-weight:600;cursor:pointer;text-decoration:underline;padding:0}
 .cv-rowbtn.del{color:#dc2626}
 
-@media(max-width:900px){.cv-head-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.cv-head-row{flex-direction:column;align-items:flex-start}.cv-head{padding:16px}.cv-lines{padding:14px 16px}}
-@media(max-width:520px){.cv-head-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cv-head-grid .span2{grid-column:auto}}
+@media(max-width:620px){.cv-head-row{flex-direction:column;align-items:flex-start}.cv-head{padding:16px}.cv-lines{padding:14px 16px}}
 </style>
 
 <div class="cv-panel">
@@ -85,11 +81,11 @@
       <div class="cv-head-row">
         <div class="cv-title">{{ $pageKey==='cash-receipt'?'CASH RECEIPT VOUCHER':'CASH PAYMENT VOUCHER' }}</div>
       </div>
-      <div class="cv-head-grid">
+      <div class="fm-grid">
         <div class="cv-field"><label>Voucher No</label><input id="cash-voucher-number" name="voucher_number" maxlength="60" required readonly value="{{ old('voucher_number', $suggestedVoucherNumber) }}"></div>
         <div class="cv-field"><label>Date *</label><input class="cash-focus" id="cash-date" name="entry_date" type="date" required value="{{ old('entry_date',now()->toDateString()) }}"></div>
         @php($oldParty=$parties->firstWhere('id',(int) old('party_id')))
-        <div class="cv-field cv-party-autocomplete">
+        <div class="cv-field cv-party-autocomplete w4">
           <label for="cash-party-search">Party *</label>
           <div class="cv-party-input-row">
             <input class="cash-focus" id="cash-party-search" role="combobox" aria-autocomplete="list" aria-controls="cash-party-options" aria-expanded="false" required value="{{ $oldParty?->account_code ? $oldParty->account_code.' · '.$oldParty->name : $oldParty?->name }}" placeholder="Type party name or account code" autocomplete="off">
@@ -97,7 +93,7 @@
           <div class="cv-party-options" id="cash-party-options" role="listbox" hidden></div>
           <input type="hidden" id="cash-party-id" name="party_id" value="{{ old('party_id') }}">
         </div>
-        <div class="cv-field span2"><label>Remarks</label><input class="cash-focus" id="cash-remarks" name="notes" maxlength="2000" value="{{ old('notes') }}"></div>
+        <div class="cv-field w8"><label>Remarks</label><textarea class="cash-focus fm-grow" id="cash-remarks" name="notes" maxlength="2000" rows="1">{{ old('notes') }}</textarea></div>
       </div>
     </div>
 
@@ -121,16 +117,15 @@
         <div class="cv-accounting-item">Debit (automatic)<strong id="cash-debit-account">{{ $pageKey==='cash-payment'?'Select party':'Select receipt method' }}</strong></div>
         <div class="cv-accounting-item">Credit (automatic)<strong id="cash-credit-account">{{ $pageKey==='cash-payment'?'Select payment method':'Select party' }}</strong></div>
       </div>
-      <div class="cv-totalbar">
-        <span style="font-size:12.5px;color:#64748b">Voucher Total</span>
-        <div class="cv-total-box"><div class="label">Voucher Amount</div><div class="amount" id="cash-total-text">—</div></div>
-      </div>
-      <div class="cv-actions">
+      <div class="fm-foot">
+        <div class="cv-actions">
         <button class="cv-btn primary" id="cash-save">Save {{ $pageKey==='cash-receipt'?'Receipt':'Payment' }} Voucher</button>
         <button class="cv-btn" type="button" id="new-cash-bottom">New</button>
         <button class="cv-btn danger" type="button" id="cash-delete" hidden>Delete Voucher</button>
+        </div>
+        <div class="cv-total-box"><div class="label">Voucher Amount</div><div class="amount" id="cash-total-text">—</div></div>
       </div>
-      <div class="cv-hint">Enter moves to the next field; Enter on the last amount saves. Debit and credit accounts are posted automatically.</div>
+      <div class="cv-hint">Enter moves to the next field; Shift+Enter starts a new line in Remarks; Enter on the last amount saves. Debit and credit accounts are posted automatically.</div>
     </div>
   </form>
   <x-entry-history :entries="$cashVouchers->map(fn ($voucher) => [...$voucher['header']->toArray(), 'lines' => $voucher['lines']->map(fn ($line) => $line->only(['id', 'payment_method', 'cheque_number', 'amount']))->values()])" form="cash-form" save-button="cash-save" delete-button="cash-delete" />
@@ -157,7 +152,7 @@
           <td>{{ $voucher['header']->notes ?: '—' }}</td>
           <td>{{ $voucher['lines']->count() }}</td>
           <td>Rs {{ number_format($voucher['total'],2) }}</td>
-          <td style="display:flex;gap:10px">
+          <td>
             <button type="button" class="cv-rowbtn cash-edit" data-voucher='@json($voucher)'>Edit</button>
             <button type="button" class="cv-rowbtn del cash-remove" data-id="{{ $voucher['header']->id }}">Delete</button>
           </td>
@@ -275,7 +270,6 @@
     document.getElementById('cash-credit-account').textContent=cashPaymentMode?methodText:partyText;
   }
   function focusables(){return [...form.querySelectorAll('.cash-focus')].filter(e=>!e.disabled&&!e.readOnly)}
-  function focusNextAfter(element){const list=focusables(),i=list.indexOf(element);i>=0&&i<list.length-1?list[i+1].focus():form.requestSubmit()}
 
   function clearForm(){selected=null;form.action='{{ route('business.store',$pageKey) }}';method.value='POST';save.textContent='Save {{ $pageKey==='cash-receipt'?'Receipt':'Payment' }} Voucher';removeButton.hidden=true;form.reset();document.getElementById('cash-voucher-number').value=@json($suggestedVoucherNumber);document.getElementById('cash-date').value='{{ now()->toDateString() }}';setParty(null);setLines([]);form.dataset.dirty='false';focusables()[0]?.focus()}
 
@@ -302,7 +296,7 @@
     if(e.key==='ArrowUp'){if(partyOptions.hidden)renderPartyOptions();highlightParty(partyHighlight-1);return}
     if(e.key==='Enter'){
       const p=partyHighlight>=0?partyMatches[partyHighlight]:findParty(partySearch.value)||partyMatches[0];
-      if(p){chooseParty(p);focusNextAfter(partySearch)}
+      if(p){chooseParty(p);window.fmFocusNext(partySearch)}
     }
   });
   function deleteVoucher(id){if(confirm('Delete this complete voucher?')){deleteForm.action=`{{ url('/business/'.$pageKey) }}/${id}`;deleteForm.requestSubmit()}}
@@ -331,7 +325,6 @@
   };
 
   form.addEventListener('submit',e=>{if(!partyId.value){e.preventDefault();partySearch.setCustomValidity('Choose a party from the list');partySearch.reportValidity()}});
-  form.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target.tagName==='BUTTON'||e.target.tagName==='TEXTAREA')return;e.preventDefault();focusNextAfter(e.target)});
   form.addEventListener('input',()=>form.dataset.dirty='true');form.addEventListener('change',()=>form.dataset.dirty='true');
   document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(document.querySelector('dialog[open]'))return;if(form.contains(document.activeElement)&&document.activeElement.matches('input,select,textarea')){e.preventDefault();document.activeElement.blur();return}if(form.dataset.dirty==='true'&&!confirm('Discard unsaved voucher changes?'))return;location.href='{{ route('dashboard') }}'});
   if(partyId.value)setParty(parties.find(p=>String(p.id)===partyId.value)||null);

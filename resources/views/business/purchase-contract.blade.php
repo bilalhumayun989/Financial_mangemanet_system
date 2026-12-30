@@ -10,11 +10,7 @@
 .pc-entry-head h2,.pc-list-head h2{margin:0;font-size:16px;font-weight:750;letter-spacing:-.02em}
 .pc-entry-head p,.pc-list-head p{margin:5px 0 0;color:var(--pc-muted);font-size:12px}
 .pc-entry-body{padding:24px 26px}
-.pc-section-label{grid-column:1/-1;margin:2px 0 -3px;padding-bottom:9px;border-bottom:1px solid #edf1f5;color:#607188;font-size:10px;font-weight:800;letter-spacing:.11em;text-transform:uppercase}
-.pc-entry .bp-form-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:17px 20px}
-.pc-entry .bp-field label{font-size:10px;color:#617187;letter-spacing:.07em}
-.pc-entry .bp-input,.pc-entry .bp-select{height:43px;border:1px solid #dce4ed;border-radius:9px;background:#fff;font-size:13px}
-.pc-entry .bp-input:focus,.pc-entry .bp-select:focus{border-color:#15968e;box-shadow:0 0 0 3px #15968e1c}
+.pc-section-label{margin:2px 0 -3px;padding-bottom:9px;border-bottom:1px solid #edf1f5;color:#607188;font-size:10px;font-weight:800;letter-spacing:.11em;text-transform:uppercase}
 .pc-autocomplete{position:relative}
 .pc-options{position:absolute;z-index:20;top:calc(100% + 4px);left:0;right:0;max-height:220px;overflow-y:auto;padding:5px;border:1px solid #d7e1e9;border-radius:9px;background:#fff;box-shadow:0 10px 28px #15253b24}
 .pc-options[hidden]{display:none}
@@ -25,14 +21,14 @@
 .pc-option-empty{padding:10px;color:#8a98a9;font-size:11px;text-align:center}
 .pc-amount-wrap{position:relative}.pc-amount-wrap:before{position:absolute;left:12px;top:50%;transform:translateY(-50%);content:'Rs';font-size:12px;color:#728197}.pc-amount-wrap input{padding-left:36px!important;font-weight:700;background:#f7f9fc!important}
 .pc-entry .bp-actions{align-items:center;margin-top:22px;padding-top:19px;border-top:1px solid #edf1f5}
-.pc-entry .bp-btn{height:41px;border-radius:9px}.pc-entry .bp-btn.primary{background:#087f78;border-color:#087f78;color:#fff}.pc-entry .bp-btn.primary:hover{background:#066d67}
+.pc-entry .bp-btn.primary{background:#087f78;border-color:#087f78;color:#fff}.pc-entry .bp-btn.primary:hover{background:#066d67}
 .pc-entry .bp-hint{margin:14px 0 0;padding:0;background:none;font-size:11px}
 .pc-list{overflow:hidden;background:#fff;border:1px solid var(--pc-line);border-radius:16px;box-shadow:0 8px 28px #15253b0a}
 .pc-list-head{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:19px 24px;border-bottom:1px solid var(--pc-line)}
 
 .pc-table-scroll{overflow:auto}.pc-table{width:100%;min-width:1050px;border-collapse:collapse;font-size:13px;white-space:nowrap}.pc-table th{padding:12px 16px;background:#f7f9fc;color:#8190a5;text-align:left;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid var(--pc-line)}.pc-table td{padding:14px 16px;border-bottom:1px solid #edf1f5;color:#35445a}.pc-table tbody tr:hover{background:#f8fbff}.pc-table tbody tr:last-child td{border-bottom:0}.pc-table .pc-contract-no{font-weight:750;color:#1b3453}.pc-table .pc-qty,.pc-table .pc-money{text-align:right;font-variant-numeric:tabular-nums}.pc-table .pc-amount{font-weight:700;color:#263950}.pc-table .pc-supplier{font-weight:600}.pc-actions{display:flex;justify-content:flex-end;gap:7px}.pc-actions .bp-rowbtn{padding:6px 10px;border:1px solid #bce7e3;border-radius:7px;background:#f0fbf9;color:#087f78;text-decoration:none}.pc-actions .bp-rowbtn.danger{border-color:#f5cccc;background:#fff8f8;color:#c43d42}.pc-empty{text-align:center;padding:48px 20px;color:#8492a5}.pc-empty strong{display:block;margin-bottom:5px;color:#334155;font-size:14px}.pc-empty span{font-size:12px}
-@media(max-width:900px){.pc-entry .bp-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pc-overview{gap:10px}.pc-metric{padding:14px}}
-@media(max-width:600px){.pc-overview{grid-template-columns:1fr}.pc-list-head{align-items:flex-start;flex-direction:column}.pc-entry-body{padding:18px}.pc-entry-head{padding:18px}.pc-entry .bp-form-grid{grid-template-columns:1fr}.pc-entry .bp-form-grid .span2,.pc-entry .bp-form-grid .span3,.pc-entry .bp-form-grid .span4{grid-column:auto}}
+@media(max-width:900px){.pc-overview{gap:10px}.pc-metric{padding:14px}}
+@media(max-width:600px){.pc-overview{grid-template-columns:1fr}.pc-list-head{align-items:flex-start;flex-direction:column}.pc-entry-body{padding:18px}.pc-entry-head{padding:18px}}
 /* Refined visual layer */
 .pc-workspace{padding:4px 0 26px}
 .pc-overview{gap:18px;margin-bottom:25px}
@@ -51,8 +47,6 @@
 .pc-entry-head .nav-drop-shortcut{padding:7px 11px;border:1px solid #ffffff40;border-radius:8px;background:#ffffff12;color:white;font-size:11px;font-weight:700}
 .pc-entry-body{padding:27px 30px 22px}
 .pc-section-label{margin-top:4px;padding:0 0 10px 10px;border:0;border-left:3px solid #0f9a8e;color:#2c4759;font-size:10px;letter-spacing:.14em}
-.pc-entry .bp-field label{color:#52677b;font-size:10px}
-.pc-entry .bp-input,.pc-entry .bp-select{height:46px;border-color:#d9e2eb;border-radius:10px;box-shadow:inset 0 1px 2px #14243b05}
 .pc-entry .bp-input::placeholder{color:#a1adba}
 .pc-entry .bp-actions{margin-top:25px;padding-top:20px}
 .pc-entry .bp-btn.primary{min-width:146px;box-shadow:0 5px 12px #087f7830}
@@ -114,23 +108,23 @@
       <form id="entry-form" method="post" action="{{ route('business.store',$pageKey) }}">
         @csrf
         <input type="hidden" id="method-field" name="_method" value="POST">
-        <div class="bp-form-grid">
-          <div class="pc-section-label">Contract details</div>
+        <div class="fm-grid">
+          <div class="pc-section-label w8">Contract details</div>
           <div class="bp-field"><label for="entry_date">Contract Date *</label><input class="bp-input" id="entry_date" name="entry_date" type="date" required value="{{ old('entry_date',now()->toDateString()) }}"></div>
           <div class="bp-field"><label for="reference">Contract Number</label><input class="bp-input" id="reference" name="reference" maxlength="100" required readonly value="{{ old('reference',$suggestedVoucherNumber) }}" placeholder="Generated automatically"></div>
           @php($oldSupplier=$suppliers->firstWhere('id',(int) old('party_id')))
           @php($oldBroker=$brokers->firstWhere('id',(int) old('broker_id')))
-          <div class="bp-field pc-autocomplete"><label for="supplier-search">Supplier *</label><input class="bp-input" id="supplier-search" role="combobox" aria-autocomplete="list" aria-controls="supplier-options" aria-expanded="false" required value="{{ $oldSupplier?->account_code ? $oldSupplier->account_code.' · '.$oldSupplier->name : $oldSupplier?->name }}" placeholder="Type supplier name or account code" autocomplete="off"><div class="pc-options" id="supplier-options" role="listbox" hidden></div><input type="hidden" id="party_id" name="party_id" value="{{ old('party_id') }}"></div>
+          <div class="bp-field pc-autocomplete"><label for="supplier-search">Supplier *</label><input class="bp-input" id="supplier-search" role="combobox" aria-autocomplete="list" aria-controls="supplier-options" aria-expanded="false" required value="{{ $oldSupplier?->account_code ? $oldSupplier->account_code.' · '.$oldSupplier->name : $oldSupplier?->name }}" placeholder="Supplier name or A/C code" autocomplete="off"><div class="pc-options" id="supplier-options" role="listbox" hidden></div><input type="hidden" id="party_id" name="party_id" value="{{ old('party_id') }}"></div>
           <div class="bp-field pc-autocomplete"><label for="broker-search">Broker</label><input class="bp-input" id="broker-search" role="combobox" aria-autocomplete="list" aria-controls="broker-options" aria-expanded="false" data-brokerage-shortcut data-brokerage-target="broker_id" value="{{ $oldBroker?->account_code ? $oldBroker->account_code.' · '.$oldBroker->name : $oldBroker?->name }}" placeholder="Broker name, code, or b.Ali" autocomplete="off"><div class="pc-options" id="broker-options" role="listbox" hidden></div><input type="hidden" id="broker_id" name="broker_id" value="{{ old('broker_id') }}"></div>
 
-          <div class="pc-section-label">Yarn and pricing</div>
-          <div class="bp-field span2"><label for="description">Contract Description</label><input class="bp-input" id="description" name="description" maxlength="200" value="{{ old('description') }}" placeholder="Optional"></div>
+          <div class="pc-section-label w8">Yarn and pricing</div>
+          <div class="bp-field w4"><label for="description">Contract Description</label><textarea class="bp-input fm-grow" id="description" name="description" maxlength="200" rows="1" placeholder="Optional">{{ old('description') }}</textarea></div>
           <div class="bp-field"><label for="yarn_type">Yarn Quality *</label><input class="bp-input" id="yarn_type" name="yarn_type" maxlength="100" data-yarn-quality-name required value="{{ old('yarn_type') }}" placeholder="e.g. 30/1 Cotton"></div>
           <div class="bp-field"><label for="quality_code">Yarn SKU *</label><input class="bp-input" id="quality_code" name="quality_code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" data-yarn-quality-sku required value="{{ old('quality_code') }}" placeholder="Auto from quality"></div>
           <div class="bp-field"><label for="quantity">Contract Bags *</label><input class="bp-input" id="quantity" name="quantity" type="number" step="1" min="1" inputmode="numeric" data-whole-number required value="{{ old('quantity') }}" placeholder="Whole bags"></div>
           <div class="bp-field"><label for="unit_price">Rate per Bag (Rs) *</label><input class="bp-input" id="unit_price" name="unit_price" type="number" step="0.01" min="0.01" inputmode="decimal" data-money required value="{{ old('unit_price') }}" placeholder="Enter rate"></div>
-          <div class="bp-field"><label for="amount">Contract Amount</label><div class="pc-amount-wrap"><input class="bp-input" id="amount" name="amount" type="number" step="0.01" min="0" readonly value="{{ old('amount') }}" placeholder="Auto-calculated"></div></div>
-          <div class="bp-field span2"><label for="notes">Notes / Terms</label><input class="bp-input" id="notes" name="notes" maxlength="2000" value="{{ old('notes') }}" placeholder="Optional delivery or payment terms"></div>
+          <div class="bp-field w4"><label for="amount">Contract Amount</label><div class="pc-amount-wrap"><input class="bp-input" id="amount" name="amount" type="number" step="0.01" min="0" readonly value="{{ old('amount') }}" placeholder="Auto-calculated"></div></div>
+          <div class="bp-field w8"><label for="notes">Notes / Terms</label><textarea class="bp-input fm-grow" id="notes" name="notes" maxlength="2000" rows="1" placeholder="Optional delivery or payment terms">{{ old('notes') }}</textarea></div>
         </div>
 
         <script>
@@ -249,7 +243,7 @@
       @if(auth()->user()->hasAccess('parties', 'add'))<x-brokerage-shortcut :brokers="$brokers" />@endif
       @if(auth()->user()->hasAccess('parties', 'add'))<x-party-quick-add :fields="[['input'=>'supplier-search','hidden'=>'party_id','type'=>'Supplier'],['input'=>'broker-search','hidden'=>'broker_id','type'=>'Broker']]" :codes="$newAccountCodes" :parties="$suppliers" />@endif
       <form method="post" id="delete-form" hidden>@csrf @method('DELETE')</form>
-      <p class="bp-hint">Enter moves to the next field. Enter on the last field saves. Esc leaves the field, then returns to the dashboard.</p>
+      <p class="bp-hint">Enter moves to the next field. Shift+Enter starts a new line. Enter on the last field saves. Esc leaves the field, then returns to the dashboard.</p>
     </div>
   </section>
 

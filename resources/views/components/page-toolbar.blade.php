@@ -1,7 +1,7 @@
 <style>
 /* ===== PAGE TOOLBAR ===== */
 .page-toolbar{background:#fff;border-bottom:1px solid #e2e8f0;position:relative;z-index:50}
-.ptb-row{display:flex;align-items:center;gap:7px;height:42px;padding:0 max(16px,calc((100vw - 1600px)/2));overflow-x:auto;scrollbar-width:none}
+.ptb-row{position:relative;display:flex;align-items:center;gap:7px;height:42px;padding:0 max(16px,calc((100vw - 1600px)/2));overflow-x:auto;scrollbar-width:none}
 .ptb-row::-webkit-scrollbar{display:none}
 .ptb-group{display:flex;align-items:center;gap:1px;flex-shrink:0}
 .ptb-group+.ptb-group:not(.end){padding-left:8px;border-left:1px solid #e2e8f0}
@@ -116,7 +116,7 @@
 <dialog id="page-tool-help" style="max-width:420px;border:1px solid #e2e8f0;padding:28px;border-radius:12px;color:#0a0f1a;box-shadow:0 20px 60px rgba(0,0,0,.18)">
   <h2 style="margin:0 0 12px;font-size:18px;font-weight:800">Keyboard &amp; Button Help</h2>
   <p style="font-size:13px;color:#64748b;margin-bottom:10px"><strong>Buttons on top:</strong> a grey button has nothing to do right now. <strong>New</strong> starts a fresh entry. <strong>Clear</strong> empties what you typed. <strong>Cancel</strong> leaves a saved record without changing it. <strong>Undo</strong> (Ctrl+Z) and <strong>Redo</strong> (Ctrl+Y) work on the form until you save.</p>
-  <p style="font-size:13px;color:#64748b;margin-bottom:10px"><strong>Enter</strong> goes to the next field and saves from the last one. <strong>Esc</strong> leaves a field or closes a menu.</p>
+  <p style="font-size:13px;color:#64748b;margin-bottom:10px"><strong>Enter</strong> goes to the next field, also from notes, narration and remarks, and saves from the last one. <strong>Shift+Enter</strong> starts a new line there. <strong>Esc</strong> leaves a field or closes a menu.</p>
   <p style="font-size:13px;color:#64748b"><strong>F7</strong> (or Alt+Shift+7; on a Mac Option+Shift+7, or fn+F7) clears the form. <strong>F8</strong> (or Alt+Shift+8; on a Mac Option+Shift+8, or fn+F8) shows the last saved record on every entry page: ↑ older, ↓ newer, Enter edits, Esc returns to your entry. On Parties and Yarn SKU, F8 goes to the saved list.</p>
   <form method="dialog" style="text-align:right;margin-top:16px"><button style="padding:8px 18px;border:1px solid #e2e8f0;border-radius:7px;background:#0a0f1a;color:#fff;cursor:pointer;font-weight:600">Close</button></form>
 </dialog>
