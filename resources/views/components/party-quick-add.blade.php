@@ -31,7 +31,7 @@
 <dialog class="pqa-dialog" id="pqa-dialog" aria-labelledby="pqa-title">
   <form method="dialog" id="pqa-form">
     <h2 id="pqa-title">Add Party</h2>
-    <div><label for="pqa-name">Name *</label><input id="pqa-name" maxlength="150" required autocomplete="off"></div>
+    <div><label for="pqa-name">Name *</label><input id="pqa-name" maxlength="150" required autocomplete="off" placeholder="Party name"></div>
     <div class="pqa-row" id="pqa-code-row"><label for="pqa-code">A/C Code *</label><select id="pqa-code"></select></div>
     <div class="pqa-row pqa-auto" id="pqa-auto-row"></div>
     <p class="pqa-help" id="pqa-help"></p>

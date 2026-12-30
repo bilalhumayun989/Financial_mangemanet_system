@@ -207,12 +207,12 @@
           <div>
             <label class="fl" for="u-name">Full Name</label>
             <input class="fi" id="u-name" name="name" maxlength="100"
-              value="{{ old('name',$editingUser?->name) }}" placeholder="e.g. Ahmed Khan" required>
+              value="{{ old('name',$editingUser?->name) }}" placeholder="Your name" required>
           </div>
           <div>
             <label class="fl" for="u-email">Email</label>
             <input class="fi" id="u-email" name="email" type="email" maxlength="255"
-              value="{{ old('email',$editingUser?->email) }}" placeholder="user@example.com" autocomplete="off" required>
+              value="{{ old('email',$editingUser?->email) }}" placeholder="your@mail.com" autocomplete="off" required>
           </div>
           <div>
             <label class="fl" for="u-pass">{{ $editingUser ? 'New Password (blank = keep)' : 'Password' }}</label>
@@ -312,7 +312,7 @@
           <div class="rn">
             <label class="fl" for="r-name">Role Name</label>
             <input class="fi" id="r-name" name="name" maxlength="60"
-              value="{{ old('name',$editingRole?->name) }}" placeholder="e.g. Accountant" required>
+              value="{{ old('name',$editingRole?->name) }}" placeholder="Role name" required>
           </div>
           <div class="qf">
             <span class="qf-lbl">Quick fill:</span>

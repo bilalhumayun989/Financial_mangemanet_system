@@ -138,7 +138,7 @@
             <div class="pt-form-grid">
               <div class="pt-field full">
                 <label for="name">Name <span style="color:#dc2626">*</span></label>
-                <input class="pt-input" id="name" name="name" required maxlength="150" value="{{ old('name') }}" autocomplete="name">
+                <input class="pt-input" id="name" name="name" required maxlength="150" value="{{ old('name') }}" autocomplete="name" placeholder="Party name">
                 <small id="brokerage-hint" style="font-size:11px;color:#64748b">Tip: type <strong>b.Ali</strong> to open the brokerage account B.Ali under Brokery Khata, even if Ali has no other account.</small>
                 @error('name')<span class="pt-err">{{ $message }}</span>@enderror
               </div>
@@ -174,20 +174,20 @@
               </div>
               <div class="pt-field" id="share-field" hidden>
                 <label for="profit_share_percentage">Profit Share % <span style="color:#dc2626">*</span></label>
-                <input class="pt-input" id="profit_share_percentage" name="profit_share_percentage" type="number" step="0.01" min="0" max="100" value="{{ old('profit_share_percentage') }}" inputmode="decimal" disabled>
+                <input class="pt-input" id="profit_share_percentage" name="profit_share_percentage" type="number" step="0.01" min="0" max="100" value="{{ old('profit_share_percentage') }}" inputmode="decimal" disabled placeholder="Share %">
                 @error('profit_share_percentage')<span class="pt-err">{{ $message }}</span>@enderror
               </div>
               <div class="pt-field" data-contact-field>
                 <label for="phone">Phone</label>
-                <input class="pt-input" id="phone" name="phone" type="tel" maxlength="40" value="{{ old('phone') }}" autocomplete="tel">
+                <input class="pt-input" id="phone" name="phone" type="tel" maxlength="40" value="{{ old('phone') }}" autocomplete="tel" placeholder="Phone number">
               </div>
               <div class="pt-field" data-contact-field>
                 <label for="city">City</label>
-                <input class="pt-input" id="city" name="city" maxlength="100" value="{{ old('city') }}" autocomplete="address-level2">
+                <input class="pt-input" id="city" name="city" maxlength="100" value="{{ old('city') }}" autocomplete="address-level2" placeholder="City name">
               </div>
               <div class="pt-field full" data-contact-field>
                 <label for="address">Address</label>
-                <textarea class="pt-input fm-grow" id="address" name="address" maxlength="500" rows="1" autocomplete="street-address">{{ old('address') }}</textarea>
+                <textarea class="pt-input fm-grow" id="address" name="address" maxlength="500" rows="1" autocomplete="street-address" placeholder="Your address">{{ old('address') }}</textarea>
               </div>
               <div class="pt-field" data-contact-field>
                 <label for="opening_balance">Opening Balance</label>
@@ -206,7 +206,7 @@
               </div>
               <div class="pt-field full" data-contact-field>
                 <label for="notes">Notes</label>
-                <textarea class="pt-textarea fm-grow" id="notes" name="notes" rows="2" maxlength="2000">{{ old('notes') }}</textarea>
+                <textarea class="pt-textarea fm-grow" id="notes" name="notes" rows="2" maxlength="2000" placeholder="Your note">{{ old('notes') }}</textarea>
               </div>
             </div>
             <div class="pt-actions">

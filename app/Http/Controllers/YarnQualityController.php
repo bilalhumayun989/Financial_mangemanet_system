@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Accounting\YarnQualityCatalog;
 use App\Models\BusinessEntry;
 use App\Models\YarnQuality;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,11 +21,14 @@ class YarnQualityController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): RedirectResponse|JsonResponse
     {
-        DB::transaction(function () use ($request): void {
-            YarnQuality::query()->create($this->validated($request));
-        });
+        $quality = DB::transaction(fn (): YarnQuality => YarnQuality::query()->create($this->validated($request)));
+
+        // The + popup on the voucher and contract pages adds a quality without leaving the page.
+        if ($request->expectsJson()) {
+            return response()->json(['quality' => $quality->only(['sku', 'name'])], 201);
+        }
 
         return redirect()->route('yarn-qualities.index')->with('success', 'Yarn quality and SKU saved.');
     }
@@ -62,6 +66,10 @@ class YarnQualityController extends Controller
             'name' => ['required', 'string', 'max:100'],
             'name_key' => ['required', Rule::unique('yarn_qualities', 'name_key')->ignore($quality)],
             'sku' => ['required', 'regex:/^\d{4}$/', Rule::unique('yarn_qualities', 'sku')->ignore($quality)],
+        ], [
+            'name_key.unique' => 'This yarn quality is already saved.',
+            'sku.unique' => 'This SKU already belongs to another yarn quality.',
+            'sku.regex' => 'Yarn SKU must contain exactly four digits.',
         ]);
         $data['is_active'] = true;
 

@@ -8,9 +8,13 @@
 (()=>{
   const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 
+  // Demo parties carry a code inside their name ("Mills (Seed) - DEMO-B-007"); paper shows the name only.
+  const demoCode=/\s*\(Seed\)\s*-\s*DEMO-[A-Z]-\d+/g;
+
   // .page is centred, so it stays in the middle when the print window uses wider paper or a smaller scale.
   // The page margin is 0 (the white space is inside .page), so the browser has no room for its own date, title and address lines.
   function openPaper(paper){
+    const withoutDemoCodes=html=>html.replace(demoCode,'');
     document.getElementById('print-frame')?.remove();
     const [width,height]=paper.landscape?[297,210]:[210,297];
     const frame=document.createElement('iframe');
@@ -25,7 +29,7 @@
       .page{position:relative;width:${width}mm;margin:0 auto;height:${height-.3}mm;padding:${paper.padding};overflow:hidden;break-after:page;color:#111;font-family:Arial,Helvetica,sans-serif}.page:last-child{break-after:auto}
       .page-number{position:absolute;right:10mm;bottom:6mm;font:8pt Arial,Helvetica,sans-serif;color:#555}
       ${paper.css}
-      </style></head><body>${(paper.pages||[paper.flow]).map(html=>`<section class="page">${html}</section>`).join('')}</body></html>`;
+      </style></head><body>${(paper.pages||[paper.flow]).map(html=>`<section class="page">${withoutDemoCodes(html)}</section>`).join('')}</body></html>`;
     return new Promise(resolve=>{
       frame.addEventListener('load',()=>{
         if(paper.flow!==undefined)splitPages(frame.contentDocument);

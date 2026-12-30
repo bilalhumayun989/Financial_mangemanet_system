@@ -21,7 +21,7 @@
         <div class="sc-field">
           <div class="fm-label-row"><label for="buyer-search">Buyer *</label>@if(auth()->user()->hasAccess('parties'))<a href="{{ route('parties.index',['type'=>'Buyer']) }}" target="_blank" rel="noopener">View buyers</a>@endif</div>
           <div class="sc-party-autocomplete">
-            <input class="contract-focus" id="buyer-search" role="combobox" aria-autocomplete="list" aria-controls="buyer-options" aria-expanded="false" required value="{{ $oldBuyer?->account_code ? $oldBuyer->account_code.' · '.$oldBuyer->name : $oldBuyer?->name }}" placeholder="Buyer name or A/C code" autocomplete="off">
+            <input class="contract-focus" id="buyer-search" role="combobox" aria-autocomplete="list" aria-controls="buyer-options" aria-expanded="false" required value="{{ $oldBuyer?->account_code ? $oldBuyer->account_code.' · '.$oldBuyer->name : $oldBuyer?->name }}" placeholder="Buyer name" autocomplete="off">
             <div class="sc-party-options" id="buyer-options" role="listbox" hidden></div>
             <input type="hidden" id="party_id" name="party_id" value="{{ old('party_id') }}">
           </div>
@@ -29,29 +29,29 @@
         @php($oldBroker = $brokers->firstWhere('id',(int) old('broker_id')))
         <div class="sc-field sc-party-autocomplete">
           <label for="broker-search">Broker</label>
-          <input class="contract-focus" id="broker-search" role="combobox" aria-autocomplete="list" aria-controls="broker-options" aria-expanded="false" data-brokerage-shortcut data-brokerage-target="broker_id" value="{{ $oldBroker?->account_code ? $oldBroker->account_code.' · '.$oldBroker->name : $oldBroker?->name }}" placeholder="Broker name, code, or b.Ali" autocomplete="off">
+          <input class="contract-focus" id="broker-search" role="combobox" aria-autocomplete="list" aria-controls="broker-options" aria-expanded="false" data-brokerage-shortcut data-brokerage-target="broker_id" value="{{ $oldBroker?->account_code ? $oldBroker->account_code.' · '.$oldBroker->name : $oldBroker?->name }}" placeholder="Broker name" autocomplete="off">
           <div class="sc-party-options" id="broker-options" role="listbox" hidden></div>
           <input type="hidden" id="broker_id" name="broker_id" value="{{ old('broker_id') }}">
         </div>
-        <div class="sc-field"><label>Brokerage (Rs / bag)</label><input class="contract-focus" id="brokerage" name="brokerage" type="number" min="0" step="0.01" inputmode="decimal" data-money value="{{ old('brokerage') }}"></div>
+        <div class="sc-field"><label>Brokerage (Rs / bag)</label><input class="contract-focus" id="brokerage" name="brokerage" type="number" min="0" step="0.01" inputmode="decimal" data-money value="{{ old('brokerage') }}" placeholder="Optional"></div>
         <div class="sc-field w4"><label>Delivery Schedule</label><textarea class="contract-focus fm-grow" id="delivery_schedule" name="delivery_schedule" maxlength="5000" rows="1" placeholder="Delivery dates / quantities">{{ old('delivery_schedule') }}</textarea></div>
-        <div class="sc-field w4"><label>Invoice Name</label><input class="contract-focus" id="invoice_name" name="invoice_name" maxlength="150" value="{{ old('invoice_name') }}"></div>
-        <div class="sc-field w4"><label>Description Address</label><textarea class="contract-focus fm-grow" id="sold_to" name="sold_to" maxlength="150" rows="1">{{ old('sold_to') }}</textarea></div>
+        <div class="sc-field w4"><label>Invoice Name</label><input class="contract-focus" id="invoice_name" name="invoice_name" maxlength="150" value="{{ old('invoice_name') }}" placeholder="Invoice name"></div>
+        <div class="sc-field w4"><label>Description Address</label><textarea class="contract-focus fm-grow" id="sold_to" name="sold_to" maxlength="150" rows="1" placeholder="Your address">{{ old('sold_to') }}</textarea></div>
       </div>
     </div>
 
     <div class="sc-body">
       <div class="fm-grid">
-        <div class="sc-field w1"><label>Yarn SKU *</label><input class="contract-focus" id="quality_code" name="quality_code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" data-yarn-quality-sku required value="{{ old('quality_code') }}"></div>
-        <div class="sc-field"><label>Description / Yarn Quality *</label><input class="contract-focus" id="yarn_type" name="yarn_type" maxlength="100" data-yarn-quality-name required value="{{ old('yarn_type') }}" placeholder="Yarn type / count"></div>
+        <div class="sc-field w1"><label>Yarn SKU *</label><input class="contract-focus" id="quality_code" name="quality_code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" data-yarn-quality-sku required value="{{ old('quality_code') }}" placeholder="SKU number"></div>
+        <div class="sc-field"><label>Description / Yarn Quality *</label><input class="contract-focus" id="yarn_type" name="yarn_type" maxlength="100" data-yarn-quality-name required value="{{ old('yarn_type') }}" placeholder="Yarn quality name"></div>
         <div class="sc-field"><label>Qty Narration</label><textarea class="contract-focus fm-grow" id="description" name="description" maxlength="200" rows="1" placeholder="Optional">{{ old('description') }}</textarea></div>
-        <div class="sc-field w1"><label>Qty (bags) *</label><input class="contract-focus contract-calc" id="quantity" name="quantity" type="number" min="1" step="1" inputmode="numeric" data-whole-number required value="{{ old('quantity') }}"></div>
-        <div class="sc-field w1"><label>Ex-Rate *</label><input class="contract-focus contract-calc" id="unit_price" name="unit_price" type="number" min="0" step="0.01" inputmode="decimal" data-money required value="{{ old('unit_price') }}"></div>
+        <div class="sc-field w1"><label>Qty (bags) *</label><input class="contract-focus contract-calc" id="quantity" name="quantity" type="number" min="1" step="1" inputmode="numeric" data-whole-number required value="{{ old('quantity') }}" placeholder="Bags"></div>
+        <div class="sc-field w1"><label>Ex-Rate *</label><input class="contract-focus contract-calc" id="unit_price" name="unit_price" type="number" min="0" step="0.01" inputmode="decimal" data-money required value="{{ old('unit_price') }}" placeholder="Rate"></div>
         <div class="sc-field w1"><label>Tax %</label><input class="contract-focus contract-calc" id="tax_percent" name="tax_percent" type="number" min="0" max="100" step="0.01" inputmode="decimal" data-money value="{{ old('tax_percent') }}" placeholder="Optional"></div>
       </div>
 
       <div class="fm-grid" style="margin-top:16px">
-        <div class="sc-field w4"><label for="remarks">Other Terms</label><textarea class="contract-focus fm-grow" id="remarks" name="remarks" rows="2" maxlength="2000" aria-label="Other contract terms">{{ old('remarks') }}</textarea></div>
+        <div class="sc-field w4"><label for="remarks">Other Terms</label><textarea class="contract-focus fm-grow" id="remarks" name="remarks" rows="2" maxlength="2000" aria-label="Other contract terms" placeholder="Your terms">{{ old('remarks') }}</textarea></div>
         <div class="sc-field"><label>Contract Amount</label><input class="contract-focus" id="amount" name="amount" type="number" readonly value="" placeholder="Auto"></div>
         <div class="sc-total-box"><div class="label">Total Contract Value</div><div class="amount" id="contract-total-text">—</div></div>
       </div>

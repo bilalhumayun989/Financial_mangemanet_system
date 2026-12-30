@@ -126,8 +126,8 @@
       @csrf
       <div class="coa-form-grid">
         <div class="coa-field"><label for="new-code">Account code</label><input id="new-code" name="code" inputmode="numeric" pattern="[1-9][0-9]{3,4}" maxlength="5" value="{{ old('code') }}" placeholder="Automatic: {{ $nextGroupCode }}" data-next-group="{{ $nextGroupCode }}"></div>
-        <div class="coa-field"><label for="new-name">Account name</label><input id="new-name" name="name" maxlength="150" value="{{ old('name') }}" required></div>
-        <div class="coa-field"><label for="new-description">What it is for (3-4 words)</label><input id="new-description" name="description" maxlength="60" value="{{ old('description') }}" placeholder="e.g. Staff pay"></div>
+        <div class="coa-field"><label for="new-name">Account name</label><input id="new-name" name="name" maxlength="150" value="{{ old('name') }}" required placeholder="Account name"></div>
+        <div class="coa-field"><label for="new-description">What it is for (3-4 words)</label><input id="new-description" name="description" maxlength="60" value="{{ old('description') }}" placeholder="Short description"></div>
         <div class="coa-field"><label for="new-category">Category</label><select id="new-category" name="category" required>@foreach($categories as $key=>$label)<option value="{{ $key }}" @selected(old('category')===$key)>{{ $label }}</option>@endforeach</select></div>
         <div class="coa-field"><label for="new-parent">Parent account</label><select id="new-parent" name="parent_id"><option value="">New group (own thousand)</option>@foreach($parents as $parent)<option value="{{ $parent->id }}" data-next="{{ $groupInfo[$parent->id]['next'] }}" data-category="{{ $parent->category }}" data-normal="{{ $parent->normal_balance }}" @selected(old('parent_id')==$parent->id)>{{ $parent->code }} · {{ $parent->name }}</option>@endforeach</select></div>
         <div class="coa-field"><label for="new-normal-balance">Normal balance</label><select id="new-normal-balance" name="normal_balance"><option value="debit">Debit</option><option value="credit">Credit</option></select></div>

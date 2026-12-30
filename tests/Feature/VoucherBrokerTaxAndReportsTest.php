@@ -361,7 +361,7 @@ class VoucherBrokerTaxAndReportsTest extends TestCase
         $buyer = $this->party('Buyer', 'Named Buyer');
         $code = $buyer->fresh()->account_code;
         $old = ['_old_input' => ['party_id' => $buyer->id]];
-        $this->withSession($old)->get(route('business.page', 'cash-receipt'))->assertOk()->assertSee('value="Named Buyer"', false)->assertSee('placeholder="Type party name"', false);
+        $this->withSession($old)->get(route('business.page', 'cash-receipt'))->assertOk()->assertSee('value="Named Buyer"', false)->assertSee('placeholder="Party name"', false);
         $this->withSession($old)->get(route('business.page', 'cash-payment'))->assertOk()->assertSee("value=\"{$code} · Named Buyer\"", false);
     }
 

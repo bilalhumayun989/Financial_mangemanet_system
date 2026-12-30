@@ -274,7 +274,7 @@ One slim row of buttons on every page. Undo, Redo, Previous, Next and Help are i
 | **Saved list** | Goes to the list and its search box. |
 | **Back** / **Refresh** | Previous page / latest figures. |
 | **Reset filters** / **Change filters** | Removes all filters / returns to the filter form with your choices kept. |
-| **Print** (Ctrl+P) | Prints a clean A4 paper, not the website page, without the browser's own date and title lines. On a form: what you typed, or the saved record that is open (Sale Voucher: the D.O. with Party and Office copy; Purchase Voucher: the Godown Inward slip). On a report: title, dates and filters, totals and the table; wide reports turn to landscape and long ones get page numbers. The content starts at the top of the paper with equal space left and right. |
+| **Print** (Ctrl+P) | Prints a clean A4 paper, not the website page, without the browser's own date and title lines. On a form: what you typed, or the saved record that is open (Sale Voucher: the D.O. with Party and Office copy; Purchase Voucher: the Godown Inward slip). On a report: title, dates and filters, totals and the table; wide reports turn to landscape and long ones get page numbers. The content starts at the top of the paper with equal space left and right. **Party A/C codes are not printed** on receipts, payments, vouchers, contracts, the parties list or party reports; they stay on the screen and in the CSV. Chart of Accounts, Trial Balance and the financial statements still print their account codes. |
 | **Download PDF** | Saves exactly the same paper as a PDF file (e.g. `purchase-contract-pc-0001.pdf`), without opening the print window. |
 | **Export CSV** | Downloads the same data for Excel: title, dates, totals, then the table. Amounts are plain numbers, dates read like 28-Dec-2026, and a Dr/Cr balance gets its own Dr/Cr column. |
 
@@ -418,6 +418,7 @@ Main Reports → Yarn Quality / SKU.
 
 - Every yarn quality has **one 4-digit SKU** (e.g. `1007`), and every SKU has one quality.
 - **Add / Update** a quality here, or let the entry pages create it: when you type a **new** quality name in any voucher or contract and save, it is created automatically. If you leave the SKU empty it takes the **first free SKU from 1000 up** (1000 and 1001 used, 1002 free: it takes 1002). If you type a SKU, yours is used. On the Sale and Purchase Contract both boxes are required, so a new name fills its next free SKU while you type.
+- **+ button**: on the vouchers, contracts and Stock / Inventory, a name or SKU that is not saved yet shows a **+** in its box. Click it and a popup opens in the middle of the page with the name and the next free SKU filled in. Press **Add** (or Enter): the quality is saved and chosen in the form. A name or SKU that already exists is refused. The user needs the *Add* right on Yarn Quality / SKU.
 - On every entry page the **Yarn SKU** and **Yarn Quality** boxes work as a pair:
   - Type part of a code or a name and a dropdown shows matches as `SKU · Name`.
   - Typing a full SKU fills the quality; typing a full quality name fills the SKU.

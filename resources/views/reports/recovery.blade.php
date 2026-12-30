@@ -82,7 +82,7 @@
       <tbody>
         @forelse($recoveryRows as $entry)
         @if($loop->first || $recoveryRows[$loop->index - 1]->party_id !== $entry->party_id)
-        <tr class="group-row"><td colspan="10"><x-ledger-link :party="$entry->party_id" :from="$ledgerFrom" :to="$asOf">{{ ($entry->party?->account_code ?: $entry->party_id).' · '.($entry->party?->name ?: 'Buyer') }}</x-ledger-link></td></tr>
+        <tr class="group-row"><td colspan="10"><x-ledger-link :party="$entry->party_id" :from="$ledgerFrom" :to="$asOf"><span data-screen-only>{{ $entry->party?->account_code ?: $entry->party_id }} · </span>{{ $entry->party?->name ?: 'Buyer' }}</x-ledger-link></td></tr>
         @endif
         <tr>
           <td>{{ $entry->entry_date->format('d/m/Y') }}</td>

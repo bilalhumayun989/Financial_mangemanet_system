@@ -88,12 +88,12 @@
         <div class="cv-field cv-party-autocomplete w4">
           <label for="cash-party-search">Party *</label>
           <div class="cv-party-input-row">
-            <input class="cash-focus" id="cash-party-search" role="combobox" aria-autocomplete="list" aria-controls="cash-party-options" aria-expanded="false" required value="{{ $pageKey==='cash-payment' && $oldParty?->account_code ? $oldParty->account_code.' · '.$oldParty->name : $oldParty?->name }}" placeholder="{{ $pageKey==='cash-receipt' ? 'Type party name' : 'Type party name or account code' }}" autocomplete="off">
+            <input class="cash-focus" id="cash-party-search" role="combobox" aria-autocomplete="list" aria-controls="cash-party-options" aria-expanded="false" required value="{{ $pageKey==='cash-payment' && $oldParty?->account_code ? $oldParty->account_code.' · '.$oldParty->name : $oldParty?->name }}" placeholder="Party name" autocomplete="off">
           </div>
           <div class="cv-party-options" id="cash-party-options" role="listbox" hidden></div>
           <input type="hidden" id="cash-party-id" name="party_id" value="{{ old('party_id') }}">
         </div>
-        <div class="cv-field w8"><label>Remarks</label><textarea class="cash-focus fm-grow" id="cash-remarks" name="notes" maxlength="2000" rows="1">{{ old('notes') }}</textarea></div>
+        <div class="cv-field w8"><label>Remarks</label><textarea class="cash-focus fm-grow" id="cash-remarks" name="notes" maxlength="2000" rows="1" placeholder="Your remarks">{{ old('notes') }}</textarea></div>
       </div>
     </div>
 
@@ -245,7 +245,7 @@
 
   function addLine(data={}){
     const i=lineNumber++,row=document.createElement('tr');row.className='cash-line';
-    row.innerHTML=`<td><select class="cash-focus payment-method" name="lines[${i}][payment_method]" required aria-label="${cashPaymentMode?'Payment method':'Receipt method'}">${paymentMethodOptions(data.payment_method)}</select></td><td><input class="cash-focus cash-cheque" name="lines[${i}][cheque_number]" maxlength="100" value="${esc(data.cheque_number??'')}" placeholder="Cheque number" aria-label="Cheque number" autocomplete="off" hidden disabled></td><td><input class="cash-focus cash-credit" name="lines[${i}][amount]" type="number" min="0.01" step="0.01" inputmode="decimal" data-money required value="${esc(data.amount??'')}" aria-label="Amount"></td><td><button type="button" class="cv-remove-row" aria-label="Remove ${methodWord} method">×</button></td>`;
+    row.innerHTML=`<td><select class="cash-focus payment-method" name="lines[${i}][payment_method]" required aria-label="${cashPaymentMode?'Payment method':'Receipt method'}">${paymentMethodOptions(data.payment_method)}</select></td><td><input class="cash-focus cash-cheque" name="lines[${i}][cheque_number]" maxlength="100" value="${esc(data.cheque_number??'')}" placeholder="Cheque number" aria-label="Cheque number" autocomplete="off" hidden disabled></td><td><input class="cash-focus cash-credit" name="lines[${i}][amount]" type="number" min="0.01" step="0.01" inputmode="decimal" data-money required value="${esc(data.amount??'')}" aria-label="Amount" placeholder="Amount"></td><td><button type="button" class="cv-remove-row" aria-label="Remove ${methodWord} method">×</button></td>`;
     tbody.append(row);
     // The cheque number belongs to Bank only.
     const methodSelect=row.querySelector('.payment-method'),cheque=row.querySelector('.cash-cheque');

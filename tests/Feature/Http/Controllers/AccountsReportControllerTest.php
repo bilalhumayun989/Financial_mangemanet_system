@@ -270,7 +270,7 @@ class AccountsReportControllerTest extends TestCase
         ]));
 
         $response->assertOk()
-            ->assertSee('Combined view includes brokerage A/C 20001 (B.Hassan)')
+            ->assertSeeText('Combined view includes brokerage A/C 20001 (B.Hassan)')
             ->assertSee('Main A/C 17001')
             ->assertSee('Brokerage A/C 20001')
             ->assertSee('100.00 Dr')
@@ -426,7 +426,7 @@ class AccountsReportControllerTest extends TestCase
             ->assertSee('SV-ALI-DEC')
             ->assertDontSee('SV-ALI-NOV')
             ->assertDontSee('SV-KAM-DEC')
-            ->assertSee('B.Ali · 20001 · From 01/12/2026', false)
+            ->assertSeeText('B.Ali · 20001 · From 01/12/2026', false)
             ->assertSee(route('business.page', ['page' => 'sale-contract', 'record' => BusinessEntry::query()->where('contract_number', 'SC-ALI')->value('id')]), false)
             ->assertSee(route('business.page', ['page' => 'sale-voucher', 'record' => BusinessEntry::query()->where('voucher_number', 'SV-ALI-DEC')->value('id')]), false);
 

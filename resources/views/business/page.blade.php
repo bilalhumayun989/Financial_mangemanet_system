@@ -121,13 +121,13 @@
       <div class="fm-grid">
 @if($isExpensePage)
           <div class="bp-field"><label for="entry_date">Date *</label><input class="bp-input" id="entry_date" name="entry_date" type="date" required value="{{ old('entry_date',now()->toDateString()) }}"></div>
-          <div class="bp-field w4"><label for="description">Expense Name *</label><input class="bp-input" id="description" name="description" maxlength="200" required value="{{ old('description') }}"></div>
-          <div class="bp-field"><label for="amount">Amount *</label><input class="bp-input" id="amount" name="amount" type="number" step="0.01" min="0.01" inputmode="decimal" data-money required value="{{ old('amount') }}"></div>
-          <div class="bp-field w8"><label for="notes">Note</label><textarea class="bp-input fm-grow" id="notes" name="notes" maxlength="2000" rows="1">{{ old('notes') }}</textarea></div>
+          <div class="bp-field w4"><label for="description">Expense Name *</label><input class="bp-input" id="description" name="description" maxlength="200" required value="{{ old('description') }}" placeholder="Expense name"></div>
+          <div class="bp-field"><label for="amount">Amount *</label><input class="bp-input" id="amount" name="amount" type="number" step="0.01" min="0.01" inputmode="decimal" data-money required value="{{ old('amount') }}" placeholder="Amount"></div>
+          <div class="bp-field w8"><label for="notes">Note</label><textarea class="bp-input fm-grow" id="notes" name="notes" maxlength="2000" rows="1" placeholder="Your note">{{ old('notes') }}</textarea></div>
         @else
         <div class="bp-field"><label for="entry_date">Date *</label><input class="bp-input" id="entry_date" name="entry_date" type="date" required value="{{ old('entry_date',now()->toDateString()) }}"></div>
         @php($isJournalVoucher = $pageKey==='journal-voucher')
-        <div class="bp-field"><label for="reference">{{ $pageKey==='purchase-contract'?'Contract #':'Reference' }}{{ $pageKey==='purchase-contract'?' *':'' }}</label><input class="bp-input" id="reference" name="reference" maxlength="100" @required($pageKey==='purchase-contract') value="{{ old('reference') }}" placeholder="{{ $pageKey==='purchase-contract'?'Purchase contract number':($isJournalVoucher?'Optional document reference':'Links documents') }}"></div>
+        <div class="bp-field"><label for="reference">{{ $pageKey==='purchase-contract'?'Contract #':'Reference' }}{{ $pageKey==='purchase-contract'?' *':'' }}</label><input class="bp-input" id="reference" name="reference" maxlength="100" @required($pageKey==='purchase-contract') value="{{ old('reference') }}" placeholder="{{ $pageKey==='purchase-contract'?'Purchase contract number':'Reference number' }}"></div>
         @unless($isJournalVoucher)
         <div class="bp-field"><label for="party_id">{{ $pageKey==='purchase-contract'?'Supplier':($pageKey==='delivery-order'?'Buyer':'Party') }}{{ in_array($pageKey,['purchase-contract','delivery-order'],true)?' *':'' }}</label>
           <select class="bp-select" id="party_id" name="party_id" @required(in_array($pageKey,['purchase-contract','delivery-order'],true))>
@@ -141,7 +141,7 @@
         @endif
         @if($pageKey==='delivery-order')
           <div class="bp-field"><label for="contract_number">Sale Contract # *</label><select class="bp-select" id="contract_number" name="contract_number" required><option value="">Select contract</option>@foreach($saleContracts as $contract)<option value="{{ $contract->contract_number }}" data-buyer="{{ $contract->party_id }}" data-broker="{{ $contract->broker_id }}" data-yarn="{{ $contract->yarn_type }}" data-rate="{{ $contract->unit_price }}" data-remaining="{{ $contract->remaining_quantity }}" @selected(old('contract_number')===$contract->contract_number)>{{ $contract->contract_number }} · {{ $contract->party?->name }} · {{ number_format((float)$contract->remaining_quantity,3) }} bags remaining</option>@endforeach</select></div>
-          <div class="bp-field"><label for="delivery_order_number">D.O. # *</label><input class="bp-input" id="delivery_order_number" name="delivery_order_number" maxlength="60" required value="{{ old('delivery_order_number') }}"></div>
+          <div class="bp-field"><label for="delivery_order_number">D.O. # *</label><input class="bp-input" id="delivery_order_number" name="delivery_order_number" maxlength="60" required value="{{ old('delivery_order_number') }}" placeholder="D.O. number"></div>
         @endif
         @php($defaultEntryType = old('entry_type', request('entry_type')))
         <div class="bp-field"><label for="entry_type">Entry Type</label>
@@ -151,27 +151,27 @@
           </select>
         </div>
         @endunless
-        <div class="bp-field w4"><label for="description">{{ $isJournalVoucher ? 'Narration *' : 'Description *' }}</label><textarea class="bp-input fm-grow" id="description" name="description" maxlength="200" required rows="1">{{ old('description') }}</textarea></div>
+        <div class="bp-field w4"><label for="description">{{ $isJournalVoucher ? 'Narration *' : 'Description *' }}</label><textarea class="bp-input fm-grow" id="description" name="description" maxlength="200" required rows="1" placeholder="{{ $isJournalVoucher ? 'Your narration' : 'Your description' }}">{{ old('description') }}</textarea></div>
         @if($pageKey==='journal-voucher')
           @foreach(['debit' => 'Debit Account', 'credit' => 'Credit Account'] as $side => $sideLabel)
             @php($oldAccount = $postingAccounts->firstWhere('id', (int) old($side.'_account_id')))
             <div class="bp-field jv-account-field">
               <label for="{{ $side }}-account-search">{{ $sideLabel }} *</label>
-              <input class="bp-input" id="{{ $side }}-account-search" role="combobox" aria-autocomplete="list" aria-controls="{{ $side }}-account-options" aria-expanded="false" autocomplete="off" required data-jv-account="{{ $side }}" placeholder="Type code or account name" value="{{ $oldAccount ? $oldAccount->code.' · '.$oldAccount->name : '' }}">
+              <input class="bp-input" id="{{ $side }}-account-search" role="combobox" aria-autocomplete="list" aria-controls="{{ $side }}-account-options" aria-expanded="false" autocomplete="off" required data-jv-account="{{ $side }}" placeholder="Account name" value="{{ $oldAccount ? $oldAccount->code.' · '.$oldAccount->name : '' }}">
               <div class="jv-account-options" id="{{ $side }}-account-options" role="listbox" hidden></div>
               <input type="hidden" id="{{ $side }}_account_id" name="{{ $side }}_account_id" value="{{ old($side.'_account_id') }}">
             </div>
           @endforeach
         @endif
         @unless($isJournalVoucher)
-        <div class="bp-field"><label for="yarn_type">Yarn Quality</label><input class="bp-input" id="yarn_type" name="yarn_type" maxlength="100" @if($pageKey==='stock-inventory' || in_array($effect,['goods_in','goods_out','bags_in','bags_out'],true)) data-yarn-quality-name @endif value="{{ old('yarn_type') }}" placeholder="e.g. 30s Cotton"></div>
+        <div class="bp-field"><label for="yarn_type">Yarn Quality</label><input class="bp-input" id="yarn_type" name="yarn_type" maxlength="100" @if($pageKey==='stock-inventory' || in_array($effect,['goods_in','goods_out','bags_in','bags_out'],true)) data-yarn-quality-name @endif value="{{ old('yarn_type') }}" placeholder="Yarn quality name"></div>
         @if($pageKey==='stock-inventory' || in_array($effect,['goods_in','goods_out','bags_in','bags_out'],true))
-          <div class="bp-field"><label for="quality_code">Yarn SKU</label><input class="bp-input" id="quality_code" name="quality_code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" data-yarn-quality-sku value="{{ old('quality_code') }}" placeholder="Auto from quality"></div>
+          <div class="bp-field"><label for="quality_code">Yarn SKU</label><input class="bp-input" id="quality_code" name="quality_code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" data-yarn-quality-sku value="{{ old('quality_code') }}" placeholder="SKU number"></div>
         @endif
-        <div class="bp-field"><label for="quantity">Quantity / Bags{{ in_array($pageKey,['purchase-contract','delivery-order'],true)?' *':'' }}</label><input class="bp-input" id="quantity" name="quantity" type="number" step="1" min="0" inputmode="numeric" data-whole-number @required(in_array($pageKey,['purchase-contract','delivery-order'],true)) value="{{ old('quantity') }}"></div>
-        <div class="bp-field"><label for="unit_price">Unit Price{{ in_array($pageKey,['purchase-contract','delivery-order'],true)?' *':'' }}</label><input class="bp-input" id="unit_price" name="unit_price" type="number" step="0.01" min="0" inputmode="decimal" data-money @required(in_array($pageKey,['purchase-contract','delivery-order'],true)) value="{{ old('unit_price') }}"></div>
+        <div class="bp-field"><label for="quantity">Quantity / Bags{{ in_array($pageKey,['purchase-contract','delivery-order'],true)?' *':'' }}</label><input class="bp-input" id="quantity" name="quantity" type="number" step="1" min="0" inputmode="numeric" data-whole-number @required(in_array($pageKey,['purchase-contract','delivery-order'],true)) value="{{ old('quantity') }}" placeholder="Bags"></div>
+        <div class="bp-field"><label for="unit_price">Unit Price{{ in_array($pageKey,['purchase-contract','delivery-order'],true)?' *':'' }}</label><input class="bp-input" id="unit_price" name="unit_price" type="number" step="0.01" min="0" inputmode="decimal" data-money @required(in_array($pageKey,['purchase-contract','delivery-order'],true)) value="{{ old('unit_price') }}" placeholder="Rate"></div>
         @endunless
-        <div class="bp-field {{ $isJournalVoucher ? 'w4' : '' }}"><label for="amount">Amount{{ $isJournalVoucher ? ' *' : '' }}</label><input class="bp-input" id="amount" name="amount" type="number" step="0.01" min="{{ $isJournalVoucher ? '0.01' : '0' }}" inputmode="decimal" data-money @required($isJournalVoucher) @readonly(in_array($pageKey,['purchase-contract','delivery-order'],true)) value="{{ old('amount') }}"></div>
+        <div class="bp-field {{ $isJournalVoucher ? 'w4' : '' }}"><label for="amount">Amount{{ $isJournalVoucher ? ' *' : '' }}</label><input class="bp-input" id="amount" name="amount" type="number" step="0.01" min="{{ $isJournalVoucher ? '0.01' : '0' }}" inputmode="decimal" data-money @required($isJournalVoucher) @readonly(in_array($pageKey,['purchase-contract','delivery-order'],true)) value="{{ old('amount') }}" placeholder="Amount"></div>
         @if($pageKey==='delivery-order')
           <div class="bp-field"><label for="lifted">Delivery Status</label>
             <select class="bp-select" id="lifted" name="lifted">
@@ -182,7 +182,7 @@
         @else
           <input type="hidden" id="lifted" name="lifted" value="0">
         @endif
-        <div class="bp-field w8"><label for="notes">Notes</label><textarea class="bp-input fm-grow" id="notes" name="notes" maxlength="2000" rows="1">{{ old('notes') }}</textarea></div>
+        <div class="bp-field w8"><label for="notes">Notes</label><textarea class="bp-input fm-grow" id="notes" name="notes" maxlength="2000" rows="1" placeholder="Your note">{{ old('notes') }}</textarea></div>
         @endif
       </div>
       <div class="bp-actions">

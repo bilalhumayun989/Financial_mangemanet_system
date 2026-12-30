@@ -44,12 +44,12 @@
     @csrf
     <div class="lg-field">
       <label for="email">Email</label>
-      <input class="lg-input" id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="username" maxlength="255" required @if(! old('email')) autofocus @endif>
+      <input class="lg-input" id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="username" maxlength="255" required @if(! old('email')) autofocus @endif placeholder="your@mail.com">
     </div>
     <div class="lg-field">
       <label for="password">Password</label>
       <div class="lg-password">
-        <input class="lg-input" id="password" name="password" type="password" autocomplete="current-password" maxlength="255" required @if(old('email')) autofocus @endif>
+        <input class="lg-input" id="password" name="password" type="password" autocomplete="current-password" maxlength="255" required @if(old('email')) autofocus @endif placeholder="Your password">
         <button class="lg-show" type="button" aria-controls="password" aria-pressed="false">Show</button>
       </div>
     </div>

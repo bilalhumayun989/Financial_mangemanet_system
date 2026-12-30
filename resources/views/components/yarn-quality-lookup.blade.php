@@ -1,5 +1,11 @@
 @props(['qualities'])
 
+{{--
+  Suggests saved yarn qualities and keeps name and SKU together. A name or SKU that is not saved yet
+  shows a "+" in its box; it opens a popup in the middle of the page that saves the new quality.
+--}}
+@php($mayAddQuality = auth()->user()->hasAccess('yarn-qualities', 'add'))
+
 <style>
   .yq-menu{position:fixed;z-index:1000;max-height:280px;overflow:auto;background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 10px 28px rgba(15,23,42,.16);padding:4px;font:13px Inter,Arial,sans-serif}
   .yq-option{display:flex;gap:10px;align-items:baseline;width:100%;padding:8px 10px;border:0;border-radius:6px;background:none;color:#0f172a;text-align:left;cursor:pointer;font:inherit}
@@ -9,7 +15,35 @@
   .yq-option mark{background:#fef08a;color:inherit;border-radius:2px}
   .yq-note{padding:8px 10px;color:#64748b;font-size:12px}
   .yq-note strong{color:#0f172a}
+  .yqa-add{position:absolute;z-index:5;width:28px;height:28px;border:1px solid #00a99f;border-radius:6px;background:#effdfb;color:#087e78;font-size:19px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}
+  .yqa-add:hover{background:#d9fbf5}
+  .yqa-add[hidden]{display:none!important}
+  .yqa-dialog{width:min(460px,calc(100vw - 32px));max-width:none;margin:auto;padding:0;border:1px solid #d1d9e0;border-radius:12px;background:#fff;color:#0a0f1a;box-shadow:0 20px 60px rgba(15,23,42,.25)}
+  .yqa-dialog::backdrop{background:rgba(15,23,42,.48)}
+  .yqa-dialog form{padding:22px;display:grid;gap:12px}
+  .yqa-dialog h2{margin:0 0 4px;font-size:18px}
+  .yqa-dialog label{display:block;margin-bottom:4px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#64748b}
+  .yqa-dialog input{width:100%;height:38px;padding:0 10px;border:1px solid #d1d9e0;border-radius:7px;font-size:13px;background:#fff;color:#0a0f1a}
+  .yqa-dialog input:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
+  .yqa-help{margin:0;color:#64748b;font-size:11.5px;line-height:1.5}
+  .yqa-error{margin:0;padding:9px 11px;border:1px solid #fca5a5;border-radius:7px;background:#fef2f2;color:#991b1b;font-size:12px}
+  .yqa-error[hidden]{display:none!important}
+  .yqa-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+  .yqa-actions button{height:38px;padding:0 14px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#334155;font-size:12px;font-weight:650;cursor:pointer}
+  .yqa-actions .yqa-save{border-color:#0a0f1a;background:#0a0f1a;color:#8DFFF9}
 </style>
+@if($mayAddQuality)
+<dialog class="yqa-dialog" id="yqa-dialog" aria-labelledby="yqa-title">
+  <form method="dialog" id="yqa-form">
+    <h2 id="yqa-title">Add Yarn Quality</h2>
+    <div><label for="yqa-name">Yarn Quality *</label><input id="yqa-name" maxlength="100" required autocomplete="off" placeholder="Yarn quality name"></div>
+    <div><label for="yqa-sku">Yarn SKU *</label><input id="yqa-sku" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" title="Four digits" required autocomplete="off" placeholder="SKU number"></div>
+    <p class="yqa-help">The next free SKU is filled in for you. You can type another four-digit one.</p>
+    <p class="yqa-error" id="yqa-error" role="alert" hidden></p>
+    <div class="yqa-actions"><button type="button" id="yqa-cancel">Cancel</button><button type="submit" class="yqa-save" id="yqa-save">Add</button></div>
+  </form>
+</dialog>
+@endif
 <script>
 (()=>{
   const qualities=@json($qualities->map(fn($quality)=>['sku'=>$quality->sku,'name'=>$quality->name])->values(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
@@ -21,6 +55,49 @@
   const limit=8;
   // The first free SKU from 1000 up, the same one the server gives a new quality.
   const nextSku=()=>{for(let sku=1000;sku<=9999;sku++)if(!bySku.has(String(sku)))return String(sku);return ''};
+
+  // The + popup. It hands the saved quality back to the page that asked for it.
+  const dialog=document.getElementById('yqa-dialog');
+  let addedTo=null;
+  if(dialog){
+    const form=document.getElementById('yqa-form'),nameBox=document.getElementById('yqa-name'),skuBox=document.getElementById('yqa-sku');
+    const error=document.getElementById('yqa-error'),saveButton=document.getElementById('yqa-save');
+    dialog.openFor=(field,name,sku)=>{
+      addedTo=field;
+      nameBox.value=name;
+      skuBox.value=/^\d{4}$/.test(sku)&&!bySku.has(sku)?sku:nextSku();
+      error.hidden=true;
+      dialog.showModal();
+      (nameBox.value?skuBox:nameBox).focus();
+      if(nameBox.value)skuBox.select();
+    };
+    document.getElementById('yqa-cancel').addEventListener('click',()=>dialog.close());
+    dialog.addEventListener('close',()=>addedTo?.input.focus());
+    form.addEventListener('submit',async event=>{
+      event.preventDefault();
+      error.hidden=true;saveButton.disabled=true;
+      try{
+        const body=new FormData();
+        body.append('_token',@json(csrf_token()));
+        body.append('name',clean(nameBox.value));
+        body.append('sku',skuKey(skuBox.value));
+        const response=await fetch(@json(route('yarn-qualities.store')),{method:'POST',headers:{'Accept':'application/json','X-Requested-With':'XMLHttpRequest'},body});
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok)throw new Error(Object.values(result.errors||{}).flat().join(' ')||result.message||'Unable to add this yarn quality.');
+        const quality=result.quality;
+        qualities.push(quality);
+        byName.set(nameKey(quality.name),quality);
+        bySku.set(skuKey(quality.sku),quality);
+        addedTo.select(quality);
+        dialog.close();
+      }catch(problem){
+        error.textContent=problem instanceof Error?problem.message:'Unable to add this yarn quality.';
+        error.hidden=false;
+      }finally{
+        saveButton.disabled=false;
+      }
+    });
+  }
 
   const highlightText=(text,query)=>{
     const fragment=document.createDocumentFragment();
@@ -152,7 +229,7 @@
         label.textContent=query;
         note.append(isSku?'New SKU ':'New quality ',label,isSku
           ?' · enter its quality name; both are saved automatically.'
-          :' · '+(clean(skuInput.value)?'saved with SKU '+skuKey(skuInput.value):'a new SKU is created automatically')+' when you save.');
+          :' · '+(clean(skuInput.value)?'saved with SKU '+skuKey(skuInput.value):'a new SKU is created automatically')+' when you save.'+(dialog?' Press + to add it now.':''));
         menu.append(note);
       }
       if(!qualities.length&&!query){
@@ -164,6 +241,41 @@
       menu.hidden=menu.childElementCount===0;
       position();
     };
+
+    if(dialog){
+      const buttons=[nameInput,skuInput].map(input=>{
+        if(getComputedStyle(input.parentElement).position==='static')input.parentElement.style.position='relative';
+        const button=document.createElement('button');
+        button.type='button';button.className='yqa-add';button.textContent='+';button.hidden=true;
+        button.title='Add this yarn quality';
+        button.setAttribute('aria-label',button.title);
+        input.parentElement.append(button);
+        input.style.paddingRight='40px';
+        button.addEventListener('mousedown',event=>event.preventDefault());
+        button.addEventListener('click',()=>{
+          close();
+          const isKnownSku=bySku.has(skuKey(skuInput.value));
+          dialog.openFor({input,select},clean(nameInput.value),isKnownSku?'':skuKey(skuInput.value));
+        });
+        return {input,button};
+      });
+      const refresh=()=>buttons.forEach(({input,button})=>{
+        const typed=clean(input.value);
+        const isSaved=input===skuInput?bySku.has(skuKey(typed))||!/^\d{4}$/.test(typed):byName.has(nameKey(typed));
+        button.hidden=!typed||isSaved||input.readOnly||input.disabled;
+        if(button.hidden)return;
+        button.style.top=`${input.offsetTop+(input.offsetHeight-28)/2}px`;
+        button.style.left=`${input.offsetLeft+input.offsetWidth-34}px`;
+      });
+      // Choosing a contract, loading a saved record or clearing the form fills the boxes without an input event.
+      const refreshSoon=()=>setTimeout(refresh);
+      document.addEventListener('input',refreshSoon);
+      document.addEventListener('click',refreshSoon);
+      document.addEventListener('keydown',refreshSoon,true);
+      window.addEventListener('resize',refresh);
+      dialog.addEventListener('close',refreshSoon);
+      refreshSoon();
+    }
 
     for(const input of [nameInput,skuInput]){
       input.addEventListener('focus',()=>{

@@ -86,15 +86,15 @@
   <div class="rp-paper">
     <div class="rp-paper-head">
       <h2>BROKERAGE (PARTY WISE / ITEM WISE)</h2>
-      <p>{{ $selectedBroker ? $selectedBroker->name.' · '.$selectedBroker->account_code : 'All brokers' }} · From {{ $from->format('d/m/Y') }} to {{ $to->format('d/m/Y') }} · {{ $paidLabels[$paidFilter] }}</p>
+      <p>@if($selectedBroker){{ $selectedBroker->name }}<span data-screen-only> · {{ $selectedBroker->account_code }}</span>@else All brokers @endif · From {{ $from->format('d/m/Y') }} to {{ $to->format('d/m/Y') }} · {{ $paidLabels[$paidFilter] }}</p>
     </div>
     <div class="rp-divider"></div>
     <div class="rp-scroll"><table class="rp-table">
-      <thead><tr><th>D.O. Date</th><th>Voucher / D.O.</th><th>Buyer</th><th>LGR</th><th>Contract</th><th>Yarn Quality / SKU</th><th class="num">Bags</th><th class="num">@ / Bag</th><th class="num">Brokerage</th><th class="num">Paid</th><th class="num">Due</th></tr></thead>
+      <thead><tr><th>D.O. Date</th><th>Voucher / D.O.</th><th>Buyer</th><th data-screen-only>LGR</th><th>Contract</th><th>Yarn Quality / SKU</th><th class="num">Bags</th><th class="num">@ / Bag</th><th class="num">Brokerage</th><th class="num">Paid</th><th class="num">Due</th></tr></thead>
       <tbody>
         @forelse($brokerageGroups as $rows)
           @php($broker = $rows->first()->broker)
-          <tr class="group-row"><td colspan="11"><x-ledger-link :party="$rows->first()->broker_id" :from="$from" :to="$to">{{ ($broker?->account_code ?: $rows->first()->broker_id).' · '.($broker?->name ?: 'Broker') }}</x-ledger-link></td></tr>
+          <tr class="group-row"><td colspan="11"><x-ledger-link :party="$rows->first()->broker_id" :from="$from" :to="$to"><span data-screen-only>{{ $broker?->account_code ?: $rows->first()->broker_id }} · </span>{{ $broker?->name ?: 'Broker' }}</x-ledger-link></td></tr>
           @foreach($rows as $entry)
           <tr>
             <td>{{ $entry->entry_date->format('d/m/Y') }}</td>

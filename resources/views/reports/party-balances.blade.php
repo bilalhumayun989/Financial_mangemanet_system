@@ -69,7 +69,7 @@
     </div>
     <div class="rp-divider"></div>
     <div class="rp-scroll"><table class="rp-table">
-      <thead><tr><th>A/C Code</th><th>Party</th><th>Type</th><th>Phone</th><th>City</th><th class="num">{{ $isReceivable ? 'Receivable' : 'Payable' }} (Rs)</th></tr></thead>
+      <thead><tr><th data-screen-only>A/C Code</th><th>Party</th><th>Type</th><th>Phone</th><th>City</th><th class="num">{{ $isReceivable ? 'Receivable' : 'Payable' }} (Rs)</th></tr></thead>
       <tbody>
         @forelse($rows as $row)
         <tr>

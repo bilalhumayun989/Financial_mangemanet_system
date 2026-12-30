@@ -42,7 +42,8 @@
       .map(control=>{
         const label=control.labels?.[0]||control.closest('.cv-field,.pv-field,.sv-field,.sc-field,.bp-field')?.querySelector('label');
         const name=control.name.replace(/\[\d+\]/g,'').replace(/[_-]+/g,' ').replace(/\b\w/g,char=>char.toUpperCase());
-        const value=formControlValue(control);
+        // "6001 · Party name": the A/C code helps on the screen and is not printed.
+        const value=formControlValue(control).replace(/^\d{4,5} · /,'');
         return {label:(label?.textContent||control.getAttribute('aria-label')||name).replace(/\s*\*+\s*$/,'').trim(),value};
       })
       .filter(({label,value})=>label&&value&&value!=='—'&&!/^select (method|account|party)$/i.test(value))
@@ -154,9 +155,11 @@
   const isMoney=/^-?(?:Rs\s*)?-?[\d,]*\d(?:\.\d+)?(?:\s*(?:Dr|Cr))?$/i;
 
   /** The text of a cell as it is saved (not in the capitals of the screen style), without buttons, forms and hidden parts. */
+  let forPrint=false; // True while the paper is made: parts marked data-screen-only (party A/C codes) are left out.
+  const isLeftOut=node=>forPrint&&node.matches('[data-screen-only]');
   function plainText(node){
     if(node.nodeType===Node.TEXT_NODE)return node.textContent;
-    if(node.nodeType!==Node.ELEMENT_NODE)return '';
+    if(node.nodeType!==Node.ELEMENT_NODE||isLeftOut(node))return '';
     if(node.matches('input:not([type=hidden]):not([type=checkbox]):not([type=radio]),textarea'))return ` ${node.value} `;
     if(node.matches('select'))return ` ${node.selectedOptions[0]?.textContent||''} `;
     if(node.matches('button,form,input,script,style,svg,.do-confirm-form')||node.hidden||/^confirm on dashboard$/i.test(node.textContent.trim()))return '';
@@ -175,7 +178,7 @@
     const headerRow=table.querySelector('thead tr:last-child');
     if(!headerRow)return null;
     const headerCells=[...headerRow.cells];
-    const keptIndexes=headerCells.map((cell,index)=>index).filter(index=>!droppedColumn.test(cleanText(headerCells[index].textContent)));
+    const keptIndexes=headerCells.map((cell,index)=>index).filter(index=>!droppedColumn.test(cleanText(headerCells[index].textContent))&&!isLeftOut(headerCells[index]));
     const headers=keptIndexes.map(index=>{
       const cell=headerCells[index],text=textOf(cell).replace(/^@/,'Rate');
       return {text,numeric:['right','end'].includes(getComputedStyle(cell).textAlign)||cell.classList.contains('num')||/^(amount|bags|saved entries)\b/i.test(text)};
@@ -228,7 +231,8 @@
       return {kind:'normal',cells:[party.account_code,party.name,party.type,party.phone,party.city,party.address,Number(party.opening_balance||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})]
         .map(value=>({text:cleanText(value),span:1}))};
     });
-    return {title:'',headers:['A/C Code','Name','Type','Phone','City','Address','Opening Balance (Rs)'].map((text,index)=>({text,numeric:index===6})),rows,emptyText:''};
+    if(forPrint)rows.forEach(row=>row.cells.shift());
+    return {title:'',headers:['A/C Code','Name','Type','Phone','City','Address','Opening Balance (Rs)'].map((text,index)=>({text,numeric:index===6})).slice(forPrint?1:0),rows,emptyText:''};
   }
 
   /** The dates and filters the shown figures were made with. */
@@ -298,7 +302,9 @@
   const printedOn=()=>formatDate(new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString());
 
   function reportPaper(){
+    forPrint=true;
     const report=collectReport();
+    forPrint=false;
     const columns=Math.max(1,...report.sections.map(({headers})=>headers.length));
     const landscape=columns>7;
     const size=columns>11?7:columns>7?8:9.5;

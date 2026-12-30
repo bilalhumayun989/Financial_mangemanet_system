@@ -103,10 +103,10 @@
       A/C {{ $selectedAccount->code }}
       <span>{{ $selectedAccount->name }}{{ $selectedAccount->children_count ? ' · group account, all accounts under it' : '' }} · Opening Balance Rs {{ number_format(abs((float)$openingBalance),2) }} {{ $openingBalance<0?'Cr':'Dr' }}</span>
       @else
-      A/C {{ $selectedParty->account_code ?: $selectedParty->id }}
+      <b data-screen-only style="font:inherit">A/C {{ $selectedParty->account_code ?: $selectedParty->id }}</b>
       <span>{{ $selectedParty->name }} · {{ $selectedParty->type }} · Opening Balance Rs {{ number_format((float)$openingBalance,2) }}</span>
       @if($selectedParty->brokerAccount)
-      <span>Combined view includes brokerage A/C {{ $selectedParty->brokerAccount->account_code ?: $selectedParty->brokerAccount->id }} ({{ $selectedParty->brokerAccount->name }}).</span>
+      <span>Combined view includes brokerage A/C <b data-screen-only style="font:inherit">{{ $selectedParty->brokerAccount->account_code ?: $selectedParty->brokerAccount->id }}</b> ({{ $selectedParty->brokerAccount->name }}).</span>
       @endif
       @endif
     </div>

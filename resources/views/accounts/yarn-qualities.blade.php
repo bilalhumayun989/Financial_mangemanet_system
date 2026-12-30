@@ -26,8 +26,8 @@
     <form method="post" action="{{ route('yarn-qualities.store') }}">
       @csrf
       <div class="yq-form-grid">
-        <div class="yq-field"><label for="new-quality-name">Yarn quality name</label><input id="new-quality-name" name="name" maxlength="100" value="{{ old('name') }}" placeholder="e.g. 30/1 Cotton" required></div>
-        <div class="yq-field"><label for="new-quality-sku">Unique Yarn SKU</label><input id="new-quality-sku" name="sku" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" value="{{ old('sku') }}" placeholder="e.g. 1001" required></div>
+        <div class="yq-field"><label for="new-quality-name">Yarn quality name</label><input id="new-quality-name" name="name" maxlength="100" value="{{ old('name') }}" placeholder="Yarn quality name" required></div>
+        <div class="yq-field"><label for="new-quality-sku">Unique Yarn SKU</label><input id="new-quality-sku" name="sku" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" value="{{ old('sku') }}" placeholder="SKU number" required></div>
         <button class="yq-btn primary" type="submit">Save Yarn SKU</button>
       </div>
     </form>

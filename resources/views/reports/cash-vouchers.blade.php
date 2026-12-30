@@ -83,7 +83,7 @@
     </div>
     <div class="rp-divider"></div>
     <div class="rp-scroll"><table class="rp-table">
-      <thead><tr><th>Date</th><th>Voucher #</th><th>{{ $partyWord }}</th><th>LGR</th><th>Method</th><th>Cheque No.</th><th>Remarks</th><th>Status</th><th class="num">Amount</th></tr></thead>
+      <thead><tr><th>Date</th><th>Voucher #</th><th>{{ $partyWord }}</th><th data-screen-only>LGR</th><th>Method</th><th>Cheque No.</th><th>Remarks</th><th>Status</th><th class="num">Amount</th></tr></thead>
       <tbody>
         @forelse($rows as $row)
         <tr>

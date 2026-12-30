@@ -19,14 +19,14 @@
         @php($oldSupplier = $suppliers->firstWhere('id',(int) old('party_id')))
         <div class="sc-field sc-party-autocomplete">
           <label for="supplier-search">Supplier *</label>
-          <input id="supplier-search" role="combobox" aria-autocomplete="list" aria-controls="supplier-options" aria-expanded="false" required value="{{ $oldSupplier?->account_code ? $oldSupplier->account_code.' · '.$oldSupplier->name : $oldSupplier?->name }}" placeholder="Supplier name or A/C code" autocomplete="off">
+          <input id="supplier-search" role="combobox" aria-autocomplete="list" aria-controls="supplier-options" aria-expanded="false" required value="{{ $oldSupplier?->account_code ? $oldSupplier->account_code.' · '.$oldSupplier->name : $oldSupplier?->name }}" placeholder="Supplier name" autocomplete="off">
           <div class="sc-party-options" id="supplier-options" role="listbox" hidden></div>
           <input type="hidden" id="party_id" name="party_id" value="{{ old('party_id') }}">
         </div>
         @php($oldBroker = $brokers->firstWhere('id',(int) old('broker_id')))
         <div class="sc-field sc-party-autocomplete">
           <label for="broker-search">Broker</label>
-          <input id="broker-search" role="combobox" aria-autocomplete="list" aria-controls="broker-options" aria-expanded="false" data-brokerage-shortcut data-brokerage-target="broker_id" value="{{ $oldBroker?->account_code ? $oldBroker->account_code.' · '.$oldBroker->name : $oldBroker?->name }}" placeholder="Broker name, code, or b.Ali" autocomplete="off">
+          <input id="broker-search" role="combobox" aria-autocomplete="list" aria-controls="broker-options" aria-expanded="false" data-brokerage-shortcut data-brokerage-target="broker_id" value="{{ $oldBroker?->account_code ? $oldBroker->account_code.' · '.$oldBroker->name : $oldBroker?->name }}" placeholder="Broker name" autocomplete="off">
           <div class="sc-party-options" id="broker-options" role="listbox" hidden></div>
           <input type="hidden" id="broker_id" name="broker_id" value="{{ old('broker_id') }}">
         </div>
@@ -35,11 +35,11 @@
 
     <div class="sc-body">
       <div class="fm-grid">
-        <div class="sc-field w1"><label for="quality_code">Yarn SKU *</label><input id="quality_code" name="quality_code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" data-yarn-quality-sku required value="{{ old('quality_code') }}"></div>
-        <div class="sc-field"><label for="yarn_type">Yarn Quality *</label><input id="yarn_type" name="yarn_type" maxlength="100" data-yarn-quality-name required value="{{ old('yarn_type') }}" placeholder="Yarn type / count"></div>
+        <div class="sc-field w1"><label for="quality_code">Yarn SKU *</label><input id="quality_code" name="quality_code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" data-yarn-quality-sku required value="{{ old('quality_code') }}" placeholder="SKU number"></div>
+        <div class="sc-field"><label for="yarn_type">Yarn Quality *</label><input id="yarn_type" name="yarn_type" maxlength="100" data-yarn-quality-name required value="{{ old('yarn_type') }}" placeholder="Yarn quality name"></div>
         <div class="sc-field w3"><label for="description">Contract Description</label><textarea class="fm-grow" id="description" name="description" maxlength="200" rows="1" placeholder="Optional">{{ old('description') }}</textarea></div>
-        <div class="sc-field w1"><label for="quantity">Qty (bags) *</label><input id="quantity" name="quantity" type="number" min="1" step="1" inputmode="numeric" data-whole-number required value="{{ old('quantity') }}"></div>
-        <div class="sc-field w1"><label for="unit_price">Rate / Bag *</label><input id="unit_price" name="unit_price" type="number" min="0.01" step="0.01" inputmode="decimal" data-money required value="{{ old('unit_price') }}"></div>
+        <div class="sc-field w1"><label for="quantity">Qty (bags) *</label><input id="quantity" name="quantity" type="number" min="1" step="1" inputmode="numeric" data-whole-number required value="{{ old('quantity') }}" placeholder="Bags"></div>
+        <div class="sc-field w1"><label for="unit_price">Rate / Bag *</label><input id="unit_price" name="unit_price" type="number" min="0.01" step="0.01" inputmode="decimal" data-money required value="{{ old('unit_price') }}" placeholder="Rate"></div>
       </div>
 
       <div class="fm-grid" style="margin-top:16px">

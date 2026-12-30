@@ -100,6 +100,18 @@ class YarnQualityCatalogTest extends TestCase
         $this->assertDatabaseCount('yarn_qualities', 1);
     }
 
+    public function test_a_quality_is_added_from_the_popup_of_a_voucher_page(): void
+    {
+        $this->get(route('business.page', 'sale-voucher'))->assertOk()->assertSee('id="yqa-dialog"', false);
+        $this->postJson(route('yarn-qualities.store'), ['name' => ' 24/1  Carded ', 'sku' => '1005'])
+            ->assertCreated()->assertExactJson(['quality' => ['sku' => '1005', 'name' => '24/1 Carded']]);
+        $this->postJson(route('yarn-qualities.store'), ['name' => '24/1 carded', 'sku' => '1006'])
+            ->assertJsonValidationErrors(['name_key' => 'This yarn quality is already saved.']);
+        $this->postJson(route('yarn-qualities.store'), ['name' => 'Other', 'sku' => '1005'])
+            ->assertJsonValidationErrors(['sku' => 'This SKU already belongs to another yarn quality.']);
+        $this->assertDatabaseCount('yarn_qualities', 1);
+    }
+
     public function test_new_quality_name_without_sku_takes_the_first_free_sku_from_1000(): void
     {
         foreach (['1000', '1001', '1003', '3901'] as $usedSku) {

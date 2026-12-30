@@ -77,9 +77,9 @@
     <div class="rp-divider"></div>
     <div class="rp-scroll"><table class="rp-table">
       <thead><tr>
-        <th>Date</th>@if($isSalePaper)<th>Due Date</th>@endif<th>V #</th><th>{{ $partyType }}</th><th>LGR</th>
-        @if($isSalePaper)<th class="num">Rate</th><th class="num">Qty</th><th class="num">Tax</th><th class="num">Amount</th><th>Yarn Quality / SKU</th><th>LGR (Broker)</th><th>Broker</th>
-        @else<th>Yarn Quality / SKU</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Tax</th><th class="num">Amount</th><th>LGR (Broker)</th><th>Broker</th>@endif
+        <th>Date</th>@if($isSalePaper)<th>Due Date</th>@endif<th>V #</th><th>{{ $partyType }}</th><th data-screen-only>LGR</th>
+        @if($isSalePaper)<th class="num">Rate</th><th class="num">Qty</th><th class="num">Tax</th><th class="num">Amount</th><th>Yarn Quality / SKU</th><th data-screen-only>LGR (Broker)</th><th>Broker</th>
+        @else<th>Yarn Quality / SKU</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Tax</th><th class="num">Amount</th><th data-screen-only>LGR (Broker)</th><th>Broker</th>@endif
         <th>Invoice Name</th><th>Invoice #</th><th>Sold To</th>
       </tr></thead>
       <tbody>
