@@ -169,7 +169,7 @@ What each action changes, and every page or report where you will then see it.
 | **Enter** | Moves to the next field. Enter on the **last field saves** the form. In a search box (party, contract, account, yarn quality), Enter picks the highlighted match first, then moves on. |
 | **↑ / ↓** | Inside a search box: move through the suggestions. |
 | **Esc** | First press leaves the field / closes a dropdown. Pressing again (outside a field) goes back to the Dashboard (asks first if you have unsaved changes). |
-| **Alt + key** | Opens a page directly. The key is shown next to each menu item (e.g. **Alt+W** = Sale Voucher). See [Top menu](#4-top-menu). |
+| **Alt + key** | Opens a page directly. The key is shown next to each menu item (e.g. **Alt+U** = Sale Voucher). It works while the cursor is in a box too, and asks first if you have unsaved changes. The keys follow the menu order: **1 to 0**, then **Q to P**, **A to L**, then the bottom row (Z, X, C…). See [Top menu](#4-top-menu). |
 | **F7** (or **Alt+Shift+7**) | Clears the form for a new entry. |
 | **F8** (or **Alt+Shift+8**) | Shows your **last saved record** in the form, read-only, with a yellow bar: *"Previous record 1 of 34 · CP-0005 · date · party"*. |
 | **F8 then ↑** | Older record. (F8 again also goes older.) |
@@ -183,7 +183,7 @@ What each action changes, and every page or report where you will then see it.
 |---|---|
 | **F7** | **⌥ Option + ⇧ Shift + 7**, or **fn + F7** |
 | **F8** | **⌥ Option + ⇧ Shift + 8**, or **fn + F8** |
-| **Alt + key** (page shortcuts) | **⌥ Option + key**, e.g. ⌥W = Sale Voucher |
+| **Alt + key** (page shortcuts) | **⌥ Option + key**, e.g. ⌥U = Sale Voucher |
 
 The **Clear form** and **Previous record** buttons under the form do the same with a click, and the yellow bar has **Older / Newer / Edit / Back to my entry** buttons.
 
@@ -205,38 +205,38 @@ F7 / F8 work on: Sale Contract, Sale Voucher, Purchase Contract, Purchase Vouche
 
 | Menu | Item | Shortcut | Section |
 |---|---|---|---|
-| **Accounts** | Cash Payment | Alt+5 | [14](#14-cash-payment-and-cash-receipt) |
-| | Cash Receipt | Alt+6 | [14](#14-cash-payment-and-cash-receipt) |
-| | Journal Voucher | Alt+7 | [15](#15-journal-voucher) |
-| | Year-end Statements (Trading, P&L, Business Expenses, Home Expense, Partners Distribution, Balance Sheet) | | [19](#19-year-end-profit--loss) |
-| **Purchase** | Purchase Contract | Alt+8 | [12](#12-purchase-contract) |
-| | Purchase Voucher | Alt+9 | [13](#13-purchase-voucher) |
-| **Enter Expense** | Business Expense / Home Expenses (Alt+4) | | [16](#16-other-entry-pages) |
-| | Expense Ledger | | [18](#18-reports) |
-| **ADD PARTY** | Parties page | Alt+1 | [7](#7-parties-add-party) |
-| **Sale** | Sale Contract | Alt+Q | [10](#10-sale-contract) |
-| | Sale Voucher / D.O. | Alt+W | [11](#11-sale-voucher--do) |
-| **Stock** | Stock Report | Alt+Z | [18](#18-reports) |
-| **Main Reports** | Income Statement | Alt+Y | [18](#18-reports) |
-| | Balance Sheet | Alt+U | |
-| | Asset Management | Alt+I | |
-| | Chart of A/C | Alt+O | [8](#8-chart-of-accounts) |
-| | Yarn Quality / SKU | | [9](#9-yarn-quality--sku) |
-| | Index (Account Index) | Alt+P | [18](#18-reports) |
-| | Trial Balance | Alt+A | |
-| | Ledger Summary | Alt+S | |
-| | Main Ledger | Alt+D | |
-| | Main Ledger (Cash Flow) | Alt+F | |
-| | Day Book | Alt+G | [17](#17-day-book) |
-| | Year-end Profit & Loss | | [19](#19-year-end-profit--loss) |
-| | Cash Payment Report / Cash Receipt Report | | |
-| | Recovery Report | Alt+H | [18](#18-reports) |
-| | Monthly Brokerage | Alt+J | |
-| | Daily Sale Paper | Alt+K | |
-| | Purchase Paper | Alt+L | |
-| | Not Lifted D.O.'s (Set) | Alt+X | |
-| | Stock Not Lifted | Alt+C | |
-| *Not in a menu* | Cash Detail / Capital Tracking | Alt+2 / Alt+3 | [16](#16-other-entry-pages) |
+| **Accounts** | Cash Payment | Alt+1 | [14](#14-cash-payment-and-cash-receipt) |
+| | Cash Receipt | Alt+2 | [14](#14-cash-payment-and-cash-receipt) |
+| | Journal Voucher | Alt+3 | [15](#15-journal-voucher) |
+| | Year-end Statements (Trading, P&L, Business Expenses, Home Expense, Partners Distribution, Balance Sheet) | Alt+4 to Alt+9, in this order | [19](#19-year-end-profit--loss) |
+| **Purchase** | Purchase Contract | Alt+0 | [12](#12-purchase-contract) |
+| | Purchase Voucher | Alt+Q | [13](#13-purchase-voucher) |
+| **Enter Expense** | Business Expense / Home Expenses | Alt+W / Alt+E | [16](#16-other-entry-pages) |
+| | Expense Ledger | Alt+R | [18](#18-reports) |
+| **ADD PARTY** | Parties page | Alt+T | [7](#7-parties-add-party) |
+| **Sale** | Sale Contract | Alt+Y | [10](#10-sale-contract) |
+| | Sale Voucher / D.O. | Alt+U | [11](#11-sale-voucher--do) |
+| **Stock** | Stock Report | Alt+I | [18](#18-reports) |
+| **Main Reports** | Income Statement | Alt+O | [18](#18-reports) |
+| | Balance Sheet | Alt+P | |
+| | Asset Management | Alt+A | |
+| | Chart of A/C | Alt+S | [8](#8-chart-of-accounts) |
+| | Yarn Quality / SKU | Alt+D | [9](#9-yarn-quality--sku) |
+| | Index (Account Index) | Alt+F | [18](#18-reports) |
+| | Trial Balance | Alt+G | |
+| | Ledger Summary | Alt+H | |
+| | Main Ledger | Alt+J | |
+| | Main Ledger (Cash Flow) | Alt+K | |
+| | Day Book | Alt+L | [17](#17-day-book) |
+| | Year-end Profit & Loss | Alt+5 | [19](#19-year-end-profit--loss) |
+| | Cash Payment Report / Cash Receipt Report | Alt+Z / Alt+X | |
+| | Recovery Report | Alt+C | [18](#18-reports) |
+| | Monthly Brokerage | Alt+V | |
+| | Daily Sale Paper | Alt+B | |
+| | Purchase Paper | Alt+N | |
+| | Not Lifted D.O.'s (Set) | Alt+M | |
+| | Stock Not Lifted | Alt+, | |
+| *Not in a menu* | Cash Detail / Capital Tracking / Search Entries | Alt+. / Alt+/ / Alt+; | [16](#16-other-entry-pages) |
 
 ---
 
@@ -370,7 +370,7 @@ You can also pick another free code of that header. Typing a code directly in **
 
 ## 8. Chart of Accounts
 
-Main Reports → Chart of A/C (Alt+O).
+Main Reports → Chart of A/C (Alt+S).
 
 The chart is one list from the lowest code to the highest: **Code, Account, What it is for** (a 3-4 word explanation).
 
@@ -423,7 +423,7 @@ Main Reports → Yarn Quality / SKU.
 
 ## 10. Sale Contract
 
-Sale → Sale Contract (Alt+Q). A promise to sell bags to a buyer. **No accounting entry**: it only reserves quantity and carries the brokerage rate.
+Sale → Sale Contract (Alt+Y). A promise to sell bags to a buyer. **No accounting entry**: it only reserves quantity and carries the brokerage rate.
 
 **Fields**: Contract # (automatic, SC-0001…), Date\*, Due Date, Buyer\*, Broker, Brokerage (Rs per bag), Delivery Schedule, Invoice Name, Description Address, Yarn SKU\*, Yarn Quality\*, Qty Narration (optional), Qty (bags)\*, Ex-Rate\*, Tax %, Contract Amount (automatic), Other Terms.
 
@@ -442,7 +442,7 @@ Sale → Sale Contract (Alt+Q). A promise to sell bags to a buyer. **No accounti
 
 ## 11. Sale Voucher / D.O.
 
-Sale → Sale Voucher / D.O. (Alt+W).
+Sale → Sale Voucher / D.O. (Alt+U).
 
 **Fields**: Voucher # and D.O. # (automatic), Date\*, Buyer\*, Contract # (optional), Broker (optional), Brokerage Rs per bag (optional), Invoice Name, Invoice Number, Invoice Sold To, Remarks, Yarn SKU, Yarn Quality, Qty (bags)\*, Rate\*, Tax % (optional), Amount (automatic).
 
@@ -468,7 +468,7 @@ Sale → Sale Voucher / D.O. (Alt+W).
 
 ## 12. Purchase Contract
 
-Purchase → Purchase Contract (Alt+8). An agreement with a supplier. **No accounting entry.**
+Purchase → Purchase Contract (Alt+0). An agreement with a supplier. **No accounting entry.**
 
 **Fields**: Contract Date\*, Contract Number (automatic, PC-0001…), Supplier\*, Broker, Contract Description (optional), Yarn Quality\*, Yarn SKU\*, Contract Bags\*, Rate per Bag\*, Contract Amount (automatic), Notes / Terms.
 
@@ -484,7 +484,7 @@ Purchase → Purchase Contract (Alt+8). An agreement with a supplier. **No accou
 
 ## 13. Purchase Voucher
 
-Purchase → Purchase Voucher (Alt+9). Goods received from a supplier.
+Purchase → Purchase Voucher (Alt+Q). Goods received from a supplier.
 
 **Fields**: Voucher # (automatic), Invoice Date\*, Purchase Contract (optional), Contract Date / Qty / Amount (read-only, from contract), Supplier (optional), Broker (optional), Invoice Number, Invoice Name, Invoice Sold To, Yarn SKU, Yarn Quality, Received Quantity\*, Rate per Unit\*, Tax % (optional), Amount (automatic), Contract Notes / Terms.
 
@@ -509,7 +509,7 @@ Purchase → Purchase Voucher (Alt+9). Goods received from a supplier.
 
 ## 14. Cash Payment and Cash Receipt
 
-Accounts → Cash Payment (Alt+5) / Cash Receipt (Alt+6).
+Accounts → Cash Payment (Alt+1) / Cash Receipt (Alt+2).
 
 - **Cash Payment**: money you **pay** to a **supplier or broker**.
 - **Cash Receipt**: money you **receive** from a **buyer**.
@@ -535,7 +535,7 @@ Enter order: Date → Party → Remarks → Method → Cheque No. (Bank only) �
 
 ## 15. Journal Voucher
 
-Accounts → Journal Voucher (Alt+7). For adjustments that are not cash, purchase or sale.
+Accounts → Journal Voucher (Alt+3). For adjustments that are not cash, purchase or sale.
 
 **Fields**: Date\*, Reference, Narration\*, **Debit Account\***, **Credit Account\***, Amount\*, Notes.
 
@@ -554,23 +554,23 @@ Accounts → Journal Voucher (Alt+7). For adjustments that are not cash, purchas
 
 | Page | Use | Posts as |
 |---|---|---|
-| **Cash Detail** (Alt+2) | Small cash movements. Entry Type decides the posting: Cash In / Receipt, Cash Out / Payment, Deposit (cash → bank), Withdrawal (bank → cash), Income, Expense, Home Expense, Asset. | See [section 20](#20-what-each-entry-posts-debit--credit) |
+| **Cash Detail** (Alt+.) | Small cash movements. Entry Type decides the posting: Cash In / Receipt, Cash Out / Payment, Deposit (cash → bank), Withdrawal (bank → cash), Income, Expense, Home Expense, Asset. | See [section 20](#20-what-each-entry-posts-debit--credit) |
 | **Business Expense** (Expense menu) | Shop and office spending paid from cash. Same fields as Home Expenses: Date, Expense Name, Amount, Note. | Dr Operating Expenses / Cr Cash |
-| **Capital Tracking** (Alt+3) | Owner puts money into the business. | Dr Cash / Cr Owner Capital |
-| **Home Expenses** (Alt+4) | Household spending paid from business cash. Fields: Date, Expense Name, Amount, Note. | Dr Home Expenses / Cr Cash. Deducted from profit before partner distribution. |
+| **Capital Tracking** (Alt+/) | Owner puts money into the business. | Dr Cash / Cr Owner Capital |
+| **Home Expenses** (Alt+E) | Household spending paid from business cash. Fields: Date, Expense Name, Amount, Note. | Dr Home Expenses / Cr Cash. Deducted from profit before partner distribution. |
 
 Each has **Save**, **New**, **Delete** and **Edit** in the list, the same as the other pages.
 
 | Page | Use |
 |---|---|
-| **Searching Program** (Dashboard → Search Entries, or Alt+V on the Dashboard) | One search across cash, journal, expenses, contracts and vouchers: type a voucher / D.O. / reference number, party, broker, yarn quality or note. |
+| **Searching Program** (Dashboard → Search Entries, or Alt+;) | One search across cash, journal, expenses, contracts and vouchers: type a voucher / D.O. / reference number, party, broker, yarn quality or note. |
 | **Stock / Inventory** | Manual stock entries with yarn quality / SKU and whole-number bags. |
 
 ---
 
 ## 17. Day Book
 
-Main Reports → Day Book (Alt+G). **The control room: nothing reaches the books until it is posted here.**
+Main Reports → Day Book (Alt+L). **The control room: nothing reaches the books until it is posted here.**
 
 **Parameters**: From / To date, Transaction type (or all), Voucher # from–to, Posted (N = not posted, Y = posted). Press **Preview Day Book**.
 
@@ -619,21 +619,21 @@ All money reports read the **posted journals**, so they always agree with each o
 
 | Report | What it shows / buttons |
 |---|---|
-| **Main Ledger** (Alt+D) | Choose an account and dates → statement with Debit, Credit and running Balance (Dr/Cr). The box lists **every party and every chart account**: type `expense`, `loan`, `capital`, a name or a code. A *whole group* line (e.g. *Administrative Exp Office*) shows all accounts under it together. Choosing a party shows its **main account and its B.&lt;name&gt; brokerage account together**, with an *Account* column saying which one each line belongs to. Opening balance = everything before the start date. Below the ledger, *Invoices in the name of …* lists posted purchases and confirmed sales where this party is the Invoice Name or Sold To but another party owes the money; it never changes the balance. **Print / PDF** and **Change filters** are in the toolbar. |
-| **Main Ledger (Cash Flow)** (Alt+F) | Same, but only cash lines. |
+| **Main Ledger** (Alt+J) | Choose an account and dates → statement with Debit, Credit and running Balance (Dr/Cr). The box lists **every party and every chart account**: type `expense`, `loan`, `capital`, a name or a code. A *whole group* line (e.g. *Administrative Exp Office*) shows all accounts under it together. Choosing a party shows its **main account and its B.&lt;name&gt; brokerage account together**, with an *Account* column saying which one each line belongs to. Opening balance = everything before the start date. Below the ledger, *Invoices in the name of …* lists posted purchases and confirmed sales where this party is the Invoice Name or Sold To but another party owes the money; it never changes the balance. **Print / PDF** and **Change filters** are in the toolbar. |
+| **Main Ledger (Cash Flow)** (Alt+K) | Same, but only cash lines. |
 | **Expense Ledger** (Expense menu) | Every business and home expense line by line, with Debit, Credit and a running total. Choose **one expense account** or **All expenses**, and the dates (default: this year). *All expenses* also lists the total of each expense at the bottom. Click a voucher to open the saved entry, or an expense name to see only that one. New expense accounts from the Chart of Accounts appear by themselves. Only posted entries are counted. |
-| **Trial Balance** (Alt+A) | Every account's debit/credit balance; totals must match (*Difference 0*). Accounts are listed under their **header** (e.g. *18000 Administrative Exp Office*, then its accounts). In **Account or header**, type a code or a name: an account shows only itself, a header shows every account under it, with a **Net balance**. **See all entries** opens the ledger behind it; so does clicking any code or name. Opened from a party's link it shows **only that party** (main + brokerage) with a **Net balance**; **Show all accounts** returns to the full report. |
-| **Ledger Summary** (Alt+S) | Per party: sales, purchases, cash in/out for the dates, and the balance. |
-| **Account Index** (Alt+P) | Party list with phone, city, opening and current balance. |
-| **Income Statement** (Alt+Y) | Income vs expenses → net profit for the dates. |
-| **Balance Sheet** (Alt+U) | Assets, liabilities, equity (including accumulated profit) and the balance difference. |
-| **Asset Management** (Alt+I) | Asset accounts. |
-| **Stock Report** (Alt+Z) | Per quality/SKU for a **From – To** range: **Opening, Bags In, Bags Out, In Stock**, bags not lifted, and optional average rate (without tax). Filters: From, To, Yarn Quality (one quality shows its full in/out history), Lifted, Show Rate. |
-| **Not Lifted D.O.'s (Set)** (Alt+X) / **Stock Not Lifted** (Alt+C) | D.O.s whose goods have not left the godown yet. |
-| **Daily Sale Paper** (Alt+K) / **Purchase Paper** (Alt+L) | Confirmed sales / purchases for dates, filterable by quality, buyer/supplier, rate and **invoice** (name, number or sold to). Shows tax, broker, Invoice Name, Invoice # and Sold To. |
+| **Trial Balance** (Alt+G) | Every account's debit/credit balance; totals must match (*Difference 0*). Accounts are listed under their **header** (e.g. *18000 Administrative Exp Office*, then its accounts). In **Account or header**, type a code or a name: an account shows only itself, a header shows every account under it, with a **Net balance**. **See all entries** opens the ledger behind it; so does clicking any code or name. Opened from a party's link it shows **only that party** (main + brokerage) with a **Net balance**; **Show all accounts** returns to the full report. |
+| **Ledger Summary** (Alt+H) | Per party: sales, purchases, cash in/out for the dates, and the balance. |
+| **Account Index** (Alt+F) | Party list with phone, city, opening and current balance. |
+| **Income Statement** (Alt+O) | Income vs expenses → net profit for the dates. |
+| **Balance Sheet** (Alt+P) | Assets, liabilities, equity (including accumulated profit) and the balance difference. |
+| **Asset Management** (Alt+A) | Asset accounts. |
+| **Stock Report** (Alt+I) | Per quality/SKU for a **From – To** range: **Opening, Bags In, Bags Out, In Stock**, bags not lifted, and optional average rate (without tax). Filters: From, To, Yarn Quality (one quality shows its full in/out history), Lifted, Show Rate. |
+| **Not Lifted D.O.'s (Set)** (Alt+M) / **Stock Not Lifted** (Alt+,) | D.O.s whose goods have not left the godown yet. |
+| **Daily Sale Paper** (Alt+B) / **Purchase Paper** (Alt+N) | Confirmed sales / purchases for dates, filterable by quality, buyer/supplier, rate and **invoice** (name, number or sold to). Shows tax, broker, Invoice Name, Invoice # and Sold To. |
 | **Cash Payment Report** / **Cash Receipt Report** | Every payment / receipt line for the dates, with party, method, cheque no., remarks and status, a total per method and a grand total. Filters: From, To, party, method, posted, and a search on voucher, cheque no. or remarks. |
-| **Recovery Report** (Alt+H) | Buyers' unpaid confirmed sales as on a date (receipts applied oldest first). Filter: overdue only / all outstanding. |
-| **Monthly Brokerage** (Alt+J) | See below. |
+| **Recovery Report** (Alt+C) | Buyers' unpaid confirmed sales as on a date (receipts applied oldest first). Filter: overdue only / all outstanding. |
+| **Monthly Brokerage** (Alt+V) | See below. |
 
 **Monthly Brokerage**
 

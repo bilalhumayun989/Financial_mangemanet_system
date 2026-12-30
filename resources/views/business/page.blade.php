@@ -121,7 +121,7 @@
   <header class="bp-header">
     <div class="bp-header-left">
       <h1>{{ $title }}</h1>
-      <p>{{ $group }}@if($shortcut) · Shortcut: Alt+{{ $shortcut }}@endif</p>
+      <p>{{ $group }}@if($shortcut !== null) · Shortcut: Alt+{{ $shortcut }}@endif</p>
     </div>
   </header>
 

@@ -99,9 +99,9 @@ class GlobalEntryPageActionsTest extends TestCase
             $this->assertStringNotContainsString('href="'.route('business.page', $page).'"', $accountsMenu);
             $this->get(route('business.page', $page))->assertOk();
         }
-        $dashboard->assertSee('data-shortcut="2"', false);
-        $dashboard->assertSee('data-shortcut="3"', false);
-        $dashboard->assertSee('data-shortcut="4"', false);
+        foreach (['cash-detail' => '.', 'capital-tracking' => '/', 'searching-program' => ';'] as $page => $key) {
+            $dashboard->assertSee('href="'.route('business.page', $page).'" data-shortcut="'.$key.'"', false);
+        }
         $dashboard->assertDontSee('Inventory Management');
         $dashboard->assertDontSee('Invoice Parties');
 
@@ -247,5 +247,32 @@ class GlobalEntryPageActionsTest extends TestCase
 
         $this->get(route('parties.index'))->assertSee('data-list-filter="#party-list"', false)->assertDontSee('data-lf="from"', false);
         $this->get(route('yarn-qualities.index'))->assertSee('data-list-filter=".yq-table-panel"', false);
+    }
+
+    public function test_alt_shortcuts_follow_the_menu_order_and_every_menu_item_has_one(): void
+    {
+        $html = $this->get(route('parties.index'))->assertOk()->getContent();
+        $menu = substr($html, strpos($html, '<nav class="app-nav"'));
+        $menu = substr($menu, 0, strpos($menu, '</nav>'));
+        preg_match_all('/<a class="(?:nav-drop-item|nav-menu-btn nav-direct)"[^>]*href="([^"]+)"([^>]*)>/', $menu, $links, PREG_SET_ORDER);
+
+        $keys = [];
+        $pages = [];
+        foreach ($links as [, $url, $attributes]) {
+            $this->assertSame(1, preg_match('/data-shortcut="(.)"/', $attributes, $match), "{$url} has no shortcut.");
+            $keys[] = $match[1];
+            $pages[$match[1]][] = $url;
+        }
+        $this->assertSame('1234567890QWERTYUIOPASDFGHJKLZXCVBNM,', implode('', array_unique($keys)));
+        // One key opens one page. The year-end P&L is listed in two menus.
+        $this->assertSame([route('year-end.index', ['statement' => 'profit-loss']), route('year-end.index')], $pages['5']);
+        unset($pages['5']);
+        foreach ($pages as $key => $urls) {
+            $this->assertCount(1, array_unique($urls), "Alt+{$key} opens more than one page.");
+        }
+
+        $this->get(route('dashboard'))->assertSee('<kbd>Alt+T</kbd>', false)->assertSee('<kbd>Alt+1</kbd>', false);
+        $this->get(route('business.page', 'purchase-contract'))->assertSee('Alt+0');
+        $this->assertCount(40, array_unique(config('business.shortcuts')));
     }
 }

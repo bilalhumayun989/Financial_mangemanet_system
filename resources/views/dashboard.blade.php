@@ -442,14 +442,15 @@ button{font:inherit}
         </div>
         <div class="qa-grid">
           @foreach([
-            ['Add Party','1','parties','party'],
-            ['Purchase Voucher','9','purchase-voucher','business'],
-            ['Sale Voucher / D.O.','W','sale-voucher','business'],
-            ['Cash Payment','5','cash-payment','business'],
-            ['Cash Receipt','6','cash-receipt','business'],
-            ['Day Book','G','day-book','report'],
-            ['Search Entries','V','searching-program','business'],
-          ] as [$label,$key,$slug,$kind])
+            ['Add Party','parties','party'],
+            ['Purchase Voucher','purchase-voucher','business'],
+            ['Sale Voucher / D.O.','sale-voucher','business'],
+            ['Cash Payment','cash-payment','business'],
+            ['Cash Receipt','cash-receipt','business'],
+            ['Day Book','day-book','report'],
+            ['Search Entries','searching-program','business'],
+          ] as [$label,$slug,$kind])
+          @php($key = config('business.shortcuts')[$slug])
           <a class="qa-btn" href="{{ $kind==='party'?route('parties.index'):($kind==='report'?route('accounts.report',$slug):route('business.page',$slug)) }}" data-shortcut="{{ $key }}">
             <span>{{ $label }}</span>
             <kbd>Alt+{{ $key }}</kbd>

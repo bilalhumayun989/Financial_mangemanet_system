@@ -147,16 +147,11 @@ dialog:modal{position:fixed;inset:0;margin:auto!important;height:fit-content;max
         <div class="nav-dropdown" role="menu">
           <div class="nav-drop-heading">Accounts</div>
           @foreach([
-            ['Cash Payment','5','cash-payment'],
-            ['Cash Receipt','6','cash-receipt'],
-            ['Journal Voucher','7','journal-voucher'],
-          ] as [$item,$key,$slug])
-          <a class="nav-drop-item" role="menuitem"
-             href="{{ route('business.page',$slug) }}"
-             @if($key) data-shortcut="{{ $key }}" @endif>
-            <span>{{ $item }}</span>
-            @if($key)<span class="nav-drop-shortcut">Alt+{{ $key }}</span>@endif
-          </a>
+            ['Cash Payment','cash-payment'],
+            ['Cash Receipt','cash-receipt'],
+            ['Journal Voucher','journal-voucher'],
+          ] as [$item,$slug])
+          <x-nav-item :href="route('business.page',$slug)" :shortcut="$slug">{{ $item }}</x-nav-item>
           @endforeach
           <div class="nav-sub-heading">Year-end Statements</div>
           @foreach([
@@ -167,7 +162,7 @@ dialog:modal{position:fixed;inset:0;margin:auto!important;height:fit-content;max
             ['Partners Distribution','partners-distribution'],
             ['Balance Sheet','balance-sheet'],
           ] as [$item,$statement])
-            <a class="nav-drop-item" role="menuitem" href="{{ route('year-end.index',['statement'=>$statement]) }}"><span>{{ $item }}</span></a>
+            <x-nav-item :href="route('year-end.index',['statement'=>$statement])" :shortcut="'year-end:'.$statement">{{ $item }}</x-nav-item>
           @endforeach
         </div>
       </div>
@@ -180,15 +175,10 @@ dialog:modal{position:fixed;inset:0;margin:auto!important;height:fit-content;max
         <div class="nav-dropdown" role="menu">
           <div class="nav-drop-heading">Purchase</div>
           @foreach([
-            ['Purchase Contract','8','purchase-contract'],
-            ['Purchase Voucher','9','purchase-voucher'],
-          ] as [$item,$key,$slug])
-          <a class="nav-drop-item" role="menuitem"
-             href="{{ route('business.page',$slug) }}"
-             @if($key) data-shortcut="{{ $key }}" @endif>
-            <span>{{ $item }}</span>
-            @if($key)<span class="nav-drop-shortcut">Alt+{{ $key }}</span>@endif
-          </a>
+            ['Purchase Contract','purchase-contract'],
+            ['Purchase Voucher','purchase-voucher'],
+          ] as [$item,$slug])
+          <x-nav-item :href="route('business.page',$slug)" :shortcut="$slug">{{ $item }}</x-nav-item>
           @endforeach
         </div>
       </div>
@@ -200,14 +190,14 @@ dialog:modal{position:fixed;inset:0;margin:auto!important;height:fit-content;max
         </button>
         <div class="nav-dropdown" role="menu">
           <div class="nav-drop-heading">Enter Expense</div>
-          <a class="nav-drop-item" role="menuitem" href="{{ route('business.page', 'business-expenses') }}"><span>Business Expense</span></a>
-          <a class="nav-drop-item" role="menuitem" href="{{ route('business.page', 'home-expenses') }}" data-shortcut="4"><span>Home Expenses</span><span class="nav-drop-shortcut">Alt+4</span></a>
+          <x-nav-item :href="route('business.page', 'business-expenses')" shortcut="business-expenses">Business Expense</x-nav-item>
+          <x-nav-item :href="route('business.page', 'home-expenses')" shortcut="home-expenses">Home Expenses</x-nav-item>
           <hr class="nav-drop-divider">
-          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report', 'expense-ledger') }}"><span>Expense Ledger</span></a>
+          <x-nav-item :href="route('accounts.report', 'expense-ledger')" shortcut="expense-ledger">Expense Ledger</x-nav-item>
         </div>
       </div>
 
-      <a class="nav-menu-btn nav-direct" role="menuitem" href="{{ route('parties.index') }}" data-shortcut="1">ADD PARTY <span class="nav-drop-shortcut">Alt+1</span></a>
+      <a class="nav-menu-btn nav-direct" role="menuitem" href="{{ route('parties.index') }}" data-shortcut="{{ config('business.shortcuts')['parties'] }}">ADD PARTY <span class="nav-drop-shortcut">Alt+{{ config('business.shortcuts')['parties'] }}</span></a>
 
       {{-- SALE --}}
       <div class="nav-menu" role="none">
@@ -217,15 +207,10 @@ dialog:modal{position:fixed;inset:0;margin:auto!important;height:fit-content;max
         <div class="nav-dropdown" role="menu">
           <div class="nav-drop-heading">Sale</div>
           @foreach([
-            ['Sale Contract','Q','sale-contract'],
-            ['Sale Voucher / D.O.','W','sale-voucher'],
-          ] as [$item,$key,$slug])
-          <a class="nav-drop-item" role="menuitem"
-             href="{{ route('business.page',$slug) }}"
-             @if($key) data-shortcut="{{ $key }}" @endif>
-            <span>{{ $item }}</span>
-            @if($key)<span class="nav-drop-shortcut">Alt+{{ $key }}</span>@endif
-          </a>
+            ['Sale Contract','sale-contract'],
+            ['Sale Voucher / D.O.','sale-voucher'],
+          ] as [$item,$slug])
+          <x-nav-item :href="route('business.page',$slug)" :shortcut="$slug">{{ $item }}</x-nav-item>
           @endforeach
         </div>
       </div>
@@ -237,9 +222,7 @@ dialog:modal{position:fixed;inset:0;margin:auto!important;height:fit-content;max
         </button>
         <div class="nav-dropdown" role="menu">
           <div class="nav-drop-heading">Stock</div>
-          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','stock-report') }}" data-shortcut="Z">
-            <span>Stock Report</span><span class="nav-drop-shortcut">Alt+Z</span>
-          </a>
+          <x-nav-item :href="route('accounts.report','stock-report')" shortcut="stock-report">Stock Report</x-nav-item>
         </div>
       </div>
 
@@ -251,56 +234,52 @@ dialog:modal{position:fixed;inset:0;margin:auto!important;height:fit-content;max
         <div class="nav-dropdown" role="menu" style="min-width:280px">
           <div class="nav-drop-heading">Main Reports</div>
           @foreach([
-            ['Income Statement','Y','income-statement'],
-            ['Balance Sheet','U','balance-sheet'],
-            ['Asset Management','I','asset-management'],
-            ['Chart of A/C','O','chart-of-accounts'],
-            ['Index','P','account-index'],
-            ['Trial Balance','A','trial-balance'],
-            ['Ledger Summary','S','ledger-summary'],
-            ['Main Ledger','D','selected-ledger'],
-            ['Main Ledger (Cash Flow)','F','selected-ledger-cash-flow'],
-            ['Day Book','G','day-book'],
-          ] as [$item,$key,$slug])
-          <a class="nav-drop-item" role="menuitem"
-             href="{{ route('accounts.report',$slug) }}"
-             @if($key) data-shortcut="{{ $key }}" @endif>
-            <span>{{ $item }}</span>
-            @if($key)<span class="nav-drop-shortcut">Alt+{{ $key }}</span>@endif
-          </a>
+            ['Income Statement','income-statement'],
+            ['Balance Sheet','balance-sheet'],
+            ['Asset Management','asset-management'],
+            ['Chart of A/C','chart-of-accounts'],
+            ['Index','account-index'],
+            ['Trial Balance','trial-balance'],
+            ['Ledger Summary','ledger-summary'],
+            ['Main Ledger','selected-ledger'],
+            ['Main Ledger (Cash Flow)','selected-ledger-cash-flow'],
+            ['Day Book','day-book'],
+          ] as [$item,$slug])
+          <x-nav-item :href="route('accounts.report',$slug)" :shortcut="$slug">{{ $item }}</x-nav-item>
           @if($slug==='chart-of-accounts')
-          <a class="nav-drop-item" role="menuitem" href="{{ route('yarn-qualities.index') }}"><span>Yarn Quality / SKU</span></a>
+          <x-nav-item :href="route('yarn-qualities.index')" shortcut="yarn-qualities">Yarn Quality / SKU</x-nav-item>
           @endif
           @endforeach
 
-          <a class="nav-drop-item" role="menuitem" href="{{ route('year-end.index') }}"><span>Year-end Profit &amp; Loss</span></a>
+          <x-nav-item :href="route('year-end.index')" shortcut="year-end:profit-loss">Year-end Profit &amp; Loss</x-nav-item>
           <hr class="nav-drop-divider">
           <div class="nav-sub-heading">Cash</div>
-          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','cash-payment-report') }}"><span>Cash Payment Report</span></a>
-          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','cash-receipt-report') }}"><span>Cash Receipt Report</span></a>
+          <x-nav-item :href="route('accounts.report','cash-payment-report')" shortcut="cash-payment-report">Cash Payment Report</x-nav-item>
+          <x-nav-item :href="route('accounts.report','cash-receipt-report')" shortcut="cash-receipt-report">Cash Receipt Report</x-nav-item>
 
           <div class="nav-sub-heading">Recovery</div>
-          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','recovery-report') }}" data-shortcut="H"><span>Recovery Report</span><span class="nav-drop-shortcut">Alt+H</span></a>
+          <x-nav-item :href="route('accounts.report','recovery-report')" shortcut="recovery-report">Recovery Report</x-nav-item>
 
           <div class="nav-sub-heading">Brokerage</div>
-          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','monthly-brokerage') }}" data-shortcut="J"><span>Monthly Brokerage</span><span class="nav-drop-shortcut">Alt+J</span></a>
+          <x-nav-item :href="route('accounts.report','monthly-brokerage')" shortcut="monthly-brokerage">Monthly Brokerage</x-nav-item>
 
           <div class="nav-sub-heading">Sales</div>
-          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','daily-sale-paper') }}" data-shortcut="K"><span>Daily Sale Paper</span><span class="nav-drop-shortcut">Alt+K</span></a>
+          <x-nav-item :href="route('accounts.report','daily-sale-paper')" shortcut="daily-sale-paper">Daily Sale Paper</x-nav-item>
 
           <div class="nav-sub-heading">Purchase</div>
-          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','purchase-paper') }}" data-shortcut="L"><span>Purchase Paper</span><span class="nav-drop-shortcut">Alt+L</span></a>
+          <x-nav-item :href="route('accounts.report','purchase-paper')" shortcut="purchase-paper">Purchase Paper</x-nav-item>
 
           <div class="nav-sub-heading">Stock</div>
-          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','stock-report') }}"><span>Stock Report</span></a>
-          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','not-lifted-dos-setup') }}" data-shortcut="X"><span>Not Lifted D.O's (Set)</span><span class="nav-drop-shortcut">Alt+X</span></a>
-          <a class="nav-drop-item" role="menuitem" href="{{ route('accounts.report','stock-not-lifted') }}" data-shortcut="C"><span>Stock Not Lifted</span><span class="nav-drop-shortcut">Alt+C</span></a>
+          <x-nav-item :href="route('accounts.report','stock-report')" shortcut="stock-report">Stock Report</x-nav-item>
+          <x-nav-item :href="route('accounts.report','not-lifted-dos-setup')" shortcut="not-lifted-dos-setup">Not Lifted D.O's (Set)</x-nav-item>
+          <x-nav-item :href="route('accounts.report','stock-not-lifted')" shortcut="stock-not-lifted">Stock Not Lifted</x-nav-item>
         </div>
       </div>
 
-      {{-- Not listed in a menu, but Alt+2 and Alt+3 still open them. --}}
-      <a hidden href="{{ route('business.page','cash-detail') }}" data-shortcut="2">Cash Detail</a>
-      <a hidden href="{{ route('business.page','capital-tracking') }}" data-shortcut="3">Capital Tracking</a>
+      {{-- Not listed in a menu, but their shortcuts still open them. --}}
+      @foreach(['cash-detail'=>'Cash Detail','capital-tracking'=>'Capital Tracking','searching-program'=>'Search Entries'] as $slug => $item)
+      <a hidden href="{{ route('business.page',$slug) }}" data-shortcut="{{ config('business.shortcuts')[$slug] }}">{{ $item }}</a>
+      @endforeach
     </div>{{-- end nav-menus --}}
 
     <div class="nav-right">
@@ -411,28 +390,23 @@ window.fmFormState=(form,saveButton,deleteButton)=>{
     if(e.code?.startsWith('Numpad'))return e.code.slice(6);
     // Physical letter key: on a Mac, Option+W types "∑", so e.key cannot be used.
     if(/^Key[A-Z]$/.test(e.code||''))return e.code.slice(3);
+    const sign={Comma:',',Period:'.',Slash:'/',Semicolon:';'}[e.code];
+    if(sign)return sign;
     return e.key.length===1?e.key.toUpperCase():'';
   };
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape'){menus.forEach(m=>{m.classList.remove('open');m.querySelector('.nav-menu-btn').setAttribute('aria-expanded','false')})}
     if(!e.altKey||e.ctrlKey||e.shiftKey||e.metaKey||e.isComposing||e.repeat)return;
-    const focused=e.target.closest('input,textarea,select,[contenteditable="true"]');
-    if(focused){
-      const hasDraft=focused.closest('form[data-dirty="true"]')||document.querySelector('main form[data-dirty="true"]');
-      const isEdited=focused.dataset.shortcutEdited==='true';
-      const hasTypedValue=isEdited|| (focused.matches('[contenteditable="true"]')
-        ? focused.textContent.trim().length>0
-        : (focused.type==='date'&&focused.value===focused.defaultValue?false:focused.value.trim().length>0));
-      if(hasDraft||hasTypedValue)return;
-    }
+    // Works while the cursor is in a field too. A popup that is open keeps the page.
+    if(document.querySelector('dialog[open]'))return;
     const key=shortcutKey(e);
     if(!key)return;
-    if(focused&&!e.code?.startsWith('Digit')&&!e.code?.startsWith('Numpad')){
-      focused.dataset.shortcutEdited='true';
-      return;
-    }
     const link=[...document.querySelectorAll('[data-shortcut]')].find(item=>item.dataset.shortcut.toUpperCase()===key);
-    if(link){e.preventDefault();location.href=link.href}
+    if(!link)return;
+    e.preventDefault();
+    const dirty=[...document.querySelectorAll('form[data-dirty="true"]')].some(form=>form.isConnected);
+    if(dirty&&!window.confirm('Discard unsaved changes and open another page?'))return;
+    location.href=link.href;
   });
 
   // Scrolling the mouse wheel over a focused number field must never change its value.
