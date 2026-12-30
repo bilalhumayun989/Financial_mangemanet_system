@@ -45,6 +45,13 @@
 .sc-table th{padding:9px 13px;background:#f8fafc;color:#94a3b8;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid #f1f5f9;text-align:left}
 .sc-table td{padding:10px 13px;border-bottom:1px solid #f8fafc;color:#374151}
 .sc-table tbody tr:hover{background:#fafcff}
+/* A long contract number wraps, so the names get the room and the status stays clear of the buttons. */
+.sc-ledger .sc-table tbody tr:not(.empty-row) td:first-child{width:130px;min-width:130px;white-space:normal;overflow-wrap:anywhere}
+body main .sc-ledger .sc-table :is(th,td){padding-left:8px;padding-right:8px}
+body main .sc-ledger .sc-table :is(th,td):first-child{padding-left:14px}
+.sc-ledger .sc-table th{white-space:normal}
+body main .sc-ledger .sc-table tbody td:nth-child(3){min-width:140px}
+body main .sc-ledger .sc-table tbody td:nth-child(4){min-width:120px}
 .sc-table .empty-row td{text-align:center;padding:28px;color:#94a3b8;font-style:italic}
 .sc-rowbtn{border:0;background:transparent;color:#00C9C0;font-size:12px;font-weight:600;cursor:pointer;text-decoration:underline;padding:0}
 .sc-rowbtn.del{color:#dc2626}
