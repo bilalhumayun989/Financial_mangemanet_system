@@ -570,21 +570,16 @@ class YearEndProfitDistributionService
 
     private function journalBalances(?string $from, string $to): Collection
     {
-        return JournalLine::query()
-            ->select('chart_account_id')
-            ->selectRaw('SUM(debit) as debit_total')
-            ->selectRaw('SUM(credit) as credit_total')
+        return JournalLine::totalsByAccount(JournalLine::query()
             ->whereHas('journalEntry', function ($query) use ($from, $to): void {
                 if ($from !== null) {
                     $query->whereDate('entry_date', '>=', $from);
                 }
                 $query->whereDate('entry_date', '<=', $to);
-            })
-            ->groupBy('chart_account_id')
-            ->get();
+            }));
     }
 
-    private function netDebit(?JournalLine $balance): float
+    private function netDebit(?object $balance): float
     {
         return round((float) ($balance?->debit_total ?? 0) - (float) ($balance?->credit_total ?? 0), 2);
     }

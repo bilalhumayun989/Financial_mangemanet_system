@@ -63,14 +63,16 @@ class BusinessPageController extends Controller
         });
         $totals = [
             'inventory' => $inventory,
-            'capital' => BusinessEntry::whereIn('page', ['capital-tracking', 'home-expenses', 'drawings'])
-                ->selectRaw("COALESCE(SUM(CASE WHEN page IN ('home-expenses', 'drawings') THEN -amount ELSE amount END),0) as total")
-                ->value('total'),
+            'capital' => round((float) BusinessEntry::where('page', 'capital-tracking')->sum('amount')
+                - (float) BusinessEntry::whereIn('page', ['home-expenses', 'drawings'])->sum('amount'), 2),
         ];
         if ($page === 'balance-sheet') {
-            $totals['party_balances'] = Party::query()->contacts()->withSum(['businessEntries as activity_balance' => fn ($query) => $query
+            $activityAmounts = BusinessEntry::query()->whereNotNull('party_id')
                 ->whereIn('page', ['cash-detail', 'purchase-voucher', 'sale-voucher'])
-                ->where(fn ($sale) => $sale->where('page', '!=', 'sale-voucher')->orWhereNotNull('confirmed_at'))], 'amount')->get();
+                ->where(fn ($sale) => $sale->where('page', '!=', 'sale-voucher')->orWhereNotNull('confirmed_at'))
+                ->get(['party_id', 'amount'])->groupBy('party_id');
+            $totals['party_balances'] = Party::query()->contacts()->get()->each(fn (Party $party) => $party
+                ->setAttribute('activity_balance', $activityAmounts->get($party->id)?->sum('amount')));
         }
 
         $availableParties = $accounts->activePartyQuery()->orderBy('name')->get();
@@ -111,7 +113,7 @@ class BusinessPageController extends Controller
         }
         if ($page === 'purchase-contract') {
             $receivedBags = BusinessEntry::query()->where('page', 'purchase-voucher')->whereNotNull('contract_number')
-                ->groupBy('contract_number')->selectRaw('contract_number, SUM(quantity) as bags')->pluck('bags', 'contract_number');
+                ->get(['contract_number', 'quantity'])->groupBy('contract_number')->map(fn ($vouchers): float => (float) $vouchers->sum('quantity'));
             $entries->each(function (BusinessEntry $entry) use ($receivedBags): void {
                 $received = (float) ($receivedBags[$entry->reference] ?? 0);
                 $entry->setAttribute('received_quantity', $received);
@@ -405,7 +407,7 @@ class BusinessPageController extends Controller
             } else {
                 $name = $request->input($nameField);
                 $matches = is_string($name) && trim($name) !== ''
-                    ? $parties->contacts()->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim($name))])->limit(2)->get()
+                    ? $parties->contacts()->where('name', trim($name))->limit(2)->get()
                     : collect();
                 $party = $matches->count() === 1 ? $matches->first() : null;
             }

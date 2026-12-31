@@ -67,7 +67,9 @@ class DashboardController extends Controller
         $monthlySale = collect(range(1, 12))->map(fn ($month) => (float) $yearEntries->where('page', 'sale-voucher')->whereNotNull('confirmed_at')->filter(fn ($e) => $e->entry_date->month === $month)->sum('amount'));
         $monthlyPurchase = collect(range(1, 12))->map(fn ($month) => (float) $yearEntries->where('page', 'purchase-voucher')->filter(fn ($e) => $e->entry_date->month === $month)->sum('amount'));
         $monthlyProfit = $monthlySale->zip($monthlyPurchase)->map(fn ($pair) => $pair[0] - $pair[1]);
-        $topBuyers = $filtered()->where('page', 'sale-voucher')->whereNotNull('confirmed_at')->whereNotNull('party_id')->selectRaw('party_id, SUM(amount) as total')->groupBy('party_id')->orderByDesc('total')->with('party')->limit(5)->get();
+        $topBuyers = $filtered()->where('page', 'sale-voucher')->whereNotNull('confirmed_at')->whereNotNull('party_id')->with('party')->get()
+            ->groupBy('party_id')->map(fn ($sales) => $sales->first()->setAttribute('total', round((float) $sales->sum('amount'), 2)))
+            ->sortByDesc('total')->take(5)->values();
         $recent = $filtered()->where(fn ($query) => $query->where('page', 'purchase-voucher')->orWhere(fn ($sale) => $sale->where('page', 'sale-voucher')->whereNotNull('confirmed_at')))->with('party')->latest('entry_date')->latest()->limit(8)->get();
         $duePayments = $filtered()->where(fn ($query) => $query->where('page', 'purchase-voucher')->orWhere(fn ($sale) => $sale->where('page', 'sale-voucher')->whereNotNull('confirmed_at')))->whereNotNull('party_id')->with('party')->latest('entry_date')->limit(8)->get();
 

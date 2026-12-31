@@ -45,7 +45,7 @@ Requirements: PHP 8.4, Composer, Node.js, MySQL.
 composer install
 npm install
 cp .env.example .env        # then set DB_DATABASE, DB_USERNAME, DB_PASSWORD
-php artisan key:generate
+php artisan key:generate    # only on a new, empty install: this key opens the saved data (see 23.1)
 php artisan migrate         # also run this after every update
 php artisan app:make-owner you@example.com   # the first login; asks for a password
 npm run build               # or: composer run dev   (runs server + Vite together)
@@ -752,14 +752,31 @@ php artisan app:make-owner you@example.com
 
 | What | How it is protected |
 |---|---|
-| Parties, vouchers, contracts, balances, credit limits, ledgers, everything in the database | Every table is encrypted on the disk (AES-256) by the database server, **after the setup below** |
+| What you enter: names, phones, addresses, voucher / contract / D.O. / cheque numbers, bags, rates, amounts, credit limits, balances, ledger debit and credit, notes, yarn SKUs, user names and emails | Each value is locked by the software (AES-256) before it is saved. In phpMyAdmin or a backup it looks like `enc1::Zk3x…` |
+| The database files themselves | Also encrypted on the disk by the database server, **after the server setup below** |
 | Login passwords | One-way hash (bcrypt); nobody can read them back |
 | Login sessions and cookies | Encrypted with `APP_KEY` (`SESSION_ENCRYPT=true` in `.env`) |
 | Data between the browser and the server | Encrypted only when the site opens with `https://` |
 
-The software works exactly the same with encrypted tables: totals, search and reports do not change.
+The software works exactly the same: it opens the values when it reads them, so totals, search, sorting and reports do not change.
 
-**What it protects:** a stolen disk, copied database files or a hosting snapshot cannot be read without the key. **What it does not:** a person who logs in to the software or to the database itself still sees normal data, so keep strong passwords. A backup made with `mysqldump` is also normal text: encrypt it (step 6).
+### 23.1 Locked values
+
+`php artisan migrate` locks everything already saved, and from then on every new or changed value is locked too. Take a backup and stop people from entering data while it runs (`php artisan down`, then `php artisan up`).
+
+> **`APP_KEY` in `.env` is the key to all data. If it is lost or changed, nobody can recover the data.** Keep a copy of `.env` in a safe place away from the server and away from the backups. Never run `php artisan key:generate` on a system that has data.
+
+- **A backup needs its key.** To open a backup on another computer, that computer's `.env` must have the same `APP_KEY`.
+- **Still readable in the tables:** dates, record numbers (ids) and the links between records, account codes, the page a record belongs to, the party / account type, and flags such as posted or confirmed. The database needs these to find and connect records.
+- **Equal values can be recognised** in the columns the software looks up exactly (party name, yarn quality and SKU, voucher, contract, D.O. and reference numbers, payment method, email): two rows with the same yarn have the same text, but what it says cannot be read.
+- **Do not type values by hand in phpMyAdmin**, and do not calculate totals there; use the software.
+- **To go back to readable tables:** `php artisan migrate:rollback --step=1` opens everything again. Use it only while the migration that locks the data is still the last one.
+
+**What it does not stop:** a person who logs in to the software sees normal data, and a person who has both the database and `.env` can open it. Keep strong passwords.
+
+### 23.2 Encrypted database files on the server
+
+This second layer protects a stolen disk, copied database files or a hosting snapshot, including the values listed above as still readable.
 
 > **The key file is as important as the data.** Without it the database does not start and **nobody can recover the data**. Keep a copy in a safe place away from the server, never in git and never beside the backups.
 
@@ -831,6 +848,8 @@ The software works exactly the same with encrypted tables: totals, search and re
 | Pages and actions a role can have (a new page must be added here) | `config/access.php` |
 | Access check on every request (a new route must be added here, or only the owner can use it) | `app/Http/Middleware/CheckPageAccess.php` |
 | Table encryption command | `app/Console/Commands/EncryptDatabase.php` |
+| Locked values: the list of encrypted columns (add a new column here **and** lock its saved values in a migration) | `app/Database/EncryptedColumns.php` |
+| Locking / opening, and search, sort and totals on locked columns (raw SQL such as `SUM(amount)` cannot be used on them) | `app/Database/FieldCipher.php`, `app/Database/EncryptedQueryBuilder.php`, `app/Database/EncryptsColumns.php` |
 | Login, users, roles | `LoginController`, `UserController`, `RoleController` in `app/Http/Controllers/`, views in `resources/views/auth/` and `resources/views/users/` |
 | Hiding buttons and links a role cannot use | `resources/views/components/main-navigation.blade.php`, `public/js/page-access.js`, `public/js/page-toolbar.js` |
 

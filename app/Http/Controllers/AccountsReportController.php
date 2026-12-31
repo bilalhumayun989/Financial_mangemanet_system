@@ -284,8 +284,6 @@ class AccountsReportController extends Controller
             $accounts = ChartAccount::query()
                 ->with(['parent', 'parent.parent', 'party'])
                 ->withCount(['children', 'journalLines'])
-                ->withSum('journalLines as debit_total', 'debit')
-                ->withSum('journalLines as credit_total', 'credit')
                 ->whereDoesntHave('party', fn ($query) => $query
                     ->where('legacy_account_code', 'like', 'DEMO-%')
                     ->orWhere('name', 'like', '%(Seed)%')
@@ -295,6 +293,10 @@ class AccountsReportController extends Controller
                     ->whereRaw('code + 0 <= ?', [$endCode]))
                 ->orderByCode()
                 ->get();
+            $lineTotals = JournalLine::totalsByAccount(JournalLine::query()->whereIn('chart_account_id', $accounts->modelKeys()));
+            $accounts->each(fn (ChartAccount $account) => $account
+                ->setAttribute('debit_total', $lineTotals->get($account->id)?->debit_total)
+                ->setAttribute('credit_total', $lineTotals->get($account->id)?->credit_total));
 
             $groups = ChartAccount::query()->whereNull('parent_id')->orderByCode()->get();
             $usedCodes = $blocks->usedCodes();
@@ -955,19 +957,13 @@ class AccountsReportController extends Controller
     {
         $from = $request->date('from');
         $to = $request->date('to') ?? now();
-        $balances = JournalLine::query()
-            ->select('chart_account_id')
-            ->selectRaw('SUM(debit) as debit_total')
-            ->selectRaw('SUM(credit) as credit_total')
+        $balances = JournalLine::totalsByAccount(JournalLine::query()
             ->whereHas('journalEntry', function ($query) use ($from, $to, $report): void {
                 if ($report !== 'balance-sheet' && $from) {
                     $query->whereDate('entry_date', '>=', $from->toDateString());
                 }
                 $query->whereDate('entry_date', '<=', $to->toDateString());
-            })
-            ->groupBy('chart_account_id')
-            ->get()
-            ->keyBy('chart_account_id');
+            }));
 
         $accounts = ChartAccount::query()
             ->whereDoesntHave('children')

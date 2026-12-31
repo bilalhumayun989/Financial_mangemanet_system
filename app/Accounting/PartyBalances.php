@@ -24,10 +24,11 @@ class PartyBalances
             ->whereNotNull('chart_accounts.party_id')
             ->when($partyId, fn ($query) => $query->where('chart_accounts.party_id', $partyId))
             ->when($to, fn ($query) => $query->whereDate('journal_entries.entry_date', '<=', $to->toDateString()))
-            ->groupBy('chart_accounts.party_id')
-            ->selectRaw('chart_accounts.party_id as party_id, SUM(journal_lines.debit) - SUM(journal_lines.credit) as net_debit')
-            ->pluck('net_debit', 'party_id')
-            ->map(fn ($balance): float => round((float) $balance, 2));
+            ->orderBy('chart_accounts.party_id')
+            ->toBase()
+            ->get(['chart_accounts.party_id', 'journal_lines.debit', 'journal_lines.credit'])
+            ->groupBy('party_id')
+            ->map(fn (Collection $lines): float => round((float) $lines->sum('debit') - (float) $lines->sum('credit'), 2));
     }
 
     /**

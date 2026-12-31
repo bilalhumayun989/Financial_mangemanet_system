@@ -190,7 +190,7 @@ class PartyController extends Controller
             ->contacts()
             ->whereNull('main_party_id')
             ->where('type', '!=', 'Broker')
-            ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim($mainPartyName))])
+            ->where('name', trim($mainPartyName))
             ->get();
         if ($mainParties->count() === 1) {
             $mainParty = $mainParties->first();

@@ -27,7 +27,7 @@ class LoginController extends Controller
             'password' => ['required', 'string', 'max:255'],
         ]);
 
-        $throttleKey = 'login:'.Str::lower($credentials['email']).'|'.$request->ip();
+        $throttleKey = 'login:'.hash('sha256', Str::lower($credentials['email']).'|'.$request->ip());
         if (RateLimiter::tooManyAttempts($throttleKey, self::MAX_ATTEMPTS)) {
             throw ValidationException::withMessages([
                 'email' => 'Too many wrong tries. Wait '.RateLimiter::availableIn($throttleKey).' seconds and try again.',

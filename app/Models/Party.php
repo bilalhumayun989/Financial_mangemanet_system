@@ -70,7 +70,7 @@ class Party extends Model
     {
         $query->where('type', 'Broker')
             ->whereNull('main_party_id')
-            ->whereRaw('LOWER(TRIM(name)) = ?', ['b.'.mb_strtolower(trim($mainPartyName))])
+            ->where('name', 'b.'.trim($mainPartyName))
             ->whereHas('chartAccount', fn (Builder $account) => $account->where('is_active', true)
                 ->whereHas('parent', fn (Builder $parent) => $parent->where('party_type', ChartAccount::BROKERAGE_LEDGER)));
     }

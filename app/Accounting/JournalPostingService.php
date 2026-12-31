@@ -306,16 +306,16 @@ class JournalPostingService
             ->where('posted', true)
             ->where('yarn_type', $entry->yarn_type)
             ->whereDate('entry_date', '<=', $entry->entry_date->toDateString())
-            ->selectRaw('COALESCE(SUM(quantity), 0) as total_quantity, COALESCE(SUM(amount - COALESCE(sales_tax, 0)), 0) as total_cost')
-            ->first();
-        $purchasedQuantity = (float) $purchases->total_quantity;
+            ->get(['quantity', 'amount', 'sales_tax']);
+        $purchasedQuantity = round((float) $purchases->sum('quantity'), 3);
         if ($purchasedQuantity <= 0) {
             return;
         }
 
+        $purchaseCost = round((float) $purchases->sum(fn (BusinessEntry $purchase): float => (float) $purchase->amount - (float) $purchase->sales_tax), 2);
         // Bags sold above the purchased stock cost the same average rate, so profit is not overstated.
         $quantity = (float) $entry->quantity;
-        $cost = round($quantity * ((float) $purchases->total_cost / $purchasedQuantity), 2);
+        $cost = round($quantity * ($purchaseCost / $purchasedQuantity), 2);
         if ($cost <= 0) {
             return;
         }
