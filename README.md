@@ -718,6 +718,8 @@ Contracts (sale and purchase) post nothing.
 
 Nobody can open any page without logging in. **Log out** is on the right of the top menu. Five wrong passwords block that email for a minute.
 
+**A login stays for 30 days.** Every page you open starts the 30 days again, so a person who uses the software is not asked for the password again. **Log out** ends it at once on that browser, and the next login starts a new 30 days. On a computer that other people use, log out when you finish. To change the days, set `SESSION_LOGIN_DAYS` in `.env` (30 when it is not there).
+
 **The owner** can do everything, and is the only one who sees **Users & Roles** (right of the top menu).
 
 1. **Roles tab:** type a role name and tick what it may do on each page.

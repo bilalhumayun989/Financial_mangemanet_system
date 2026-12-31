@@ -23,8 +23,6 @@
     .lg-password{position:relative}
     .lg-password .lg-input{padding-right:64px}
     .lg-show{position:absolute;top:7px;right:7px;height:30px;padding:0 10px;border:0;border-radius:6px;background:#f1f5f9;color:#334155;font:600 11.5px Inter,Arial,sans-serif;cursor:pointer}
-    .lg-remember{display:flex;align-items:center;gap:8px;margin:2px 0 20px;font-weight:500;cursor:pointer}
-    .lg-remember input{width:16px;height:16px;accent-color:#0a0f1a}
     .lg-submit{width:100%;height:46px;border:0;border-radius:9px;background:#0a0f1a;color:#8DFFF9;font:700 14px Inter,Arial,sans-serif;cursor:pointer}
     .lg-submit:hover{background:#1e293b}
     .lg-submit:focus-visible,.lg-show:focus-visible{outline:2px solid #00C9C0;outline-offset:2px}
@@ -53,7 +51,6 @@
         <button class="lg-show" type="button" aria-controls="password" aria-pressed="false">Show</button>
       </div>
     </div>
-    <label class="lg-remember"><input type="checkbox" name="remember" value="1" @checked(old('remember'))> Keep me logged in on this computer</label>
     <button class="lg-submit" type="submit">Log in</button>
   </form>
   <p class="lg-help">No login or forgot the password? Ask the owner.</p>

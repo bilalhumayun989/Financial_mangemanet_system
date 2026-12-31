@@ -6,6 +6,7 @@ use App\Models\BusinessEntry;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
@@ -60,6 +61,21 @@ class UserAccessTest extends TestCase
         $this->get(route('dashboard'))->assertOk()->assertSee('Users &amp; Roles', false);
         $this->post(route('logout'))->assertRedirect(route('login'));
         $this->assertGuest();
+    }
+
+    public function test_a_login_stays_for_thirty_days_until_logging_out(): void
+    {
+        $owner = User::factory()->owner()->create(['password' => 'boss-password']);
+        $login = ['email' => $owner->email, 'password' => 'boss-password'];
+        $daysLeft = fn ($response): int => (int) round(now()->diffInDays(Carbon::createFromTimestamp($response->getCookie(config('session.cookie'))->getExpiresTime())));
+
+        $this->assertSame(30, $daysLeft($this->post(route('login.store'), $login)->assertRedirect(route('dashboard'))));
+        $this->travel(29)->days();
+        $this->assertSame(30, $daysLeft($this->get(route('dashboard'))->assertOk()));
+
+        $this->post(route('logout'))->assertRedirect(route('login'));
+        $this->get(route('dashboard'))->assertRedirect(route('login'));
+        $this->assertSame(30, $daysLeft($this->post(route('login.store'), $login)));
     }
 
     public function test_five_wrong_passwords_stop_further_tries_for_a_while(): void

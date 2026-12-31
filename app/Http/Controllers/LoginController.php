@@ -34,7 +34,7 @@ class LoginController extends Controller
             ]);
         }
 
-        if (! Auth::attemptWhen($credentials, fn (User $user): bool => $user->is_active, $request->boolean('remember'))) {
+        if (! Auth::attemptWhen($credentials, fn (User $user): bool => $user->is_active)) {
             RateLimiter::hit($throttleKey);
             throw ValidationException::withMessages(['email' => 'The email or password is not correct, or this login is turned off.']);
         }
