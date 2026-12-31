@@ -60,6 +60,24 @@ class AccountsReportController extends Controller
     ];
 
     /**
+     * The qualities a typed SKU or name means: exactly that one, or else every SKU that starts with it
+     * and every name that contains it. A full SKU that is not in stock finds nothing.
+     *
+     * @param  Collection<int, array{type: string, code: string}>  $qualities
+     * @return Collection<int, string>
+     */
+    private function matchingQualities(Collection $qualities, string $search): Collection
+    {
+        $search = mb_strtolower($search);
+        $exact = $qualities->filter(fn (array $quality): bool => in_array($search, [mb_strtolower($quality['type']), $quality['code']], true));
+        if ($exact->isEmpty() && preg_match('/^\d{4}$/', $search) !== 1) {
+            $exact = $qualities->filter(fn (array $quality): bool => str_starts_with($quality['code'], $search) || str_contains(mb_strtolower($quality['type']), $search));
+        }
+
+        return $exact->pluck('type')->values();
+    }
+
+    /**
      * Post, unpost, complete or delete every ticked Day Book entry. Each entry stands alone: one that
      * cannot be changed is reported and the others still go through.
      */
@@ -358,7 +376,8 @@ class AccountsReportController extends Controller
                 $lifted = 'no';
             }
             $showRate = $request->query('show_rate') === 'yes';
-            $quality = $report === 'stock-report' ? trim((string) $request->query('quality', '')) : '';
+            $qualityQuery = $request->query('quality', '');
+            $qualitySearch = is_string($qualityQuery) ? trim($qualityQuery) : '';
             $movements = BusinessEntry::whereIn('page', ['purchase-voucher', 'sale-voucher', 'delivery-order'])
                 ->where(fn ($query) => $query->where('page', 'purchase-voucher')->orWhere(fn ($sale) => $sale->whereIn('page', ['sale-voucher', 'delivery-order'])->where('lifted', true)))
                 ->where(fn ($query) => $query->where('page', '!=', 'delivery-order')->orWhereNotNull('contract_number'))
@@ -390,8 +409,15 @@ class AccountsReportController extends Controller
                 ->map(fn ($rows, $type): array => ['type' => $type, 'code' => $rows->first(fn ($row) => $row->quality_code)?->quality_code ?: '—', 'opening' => 0.0, 'bags_in' => 0.0, 'bags_out' => 0.0, 'in_stock' => 0.0, 'not_lifted' => (float) $rows->sum('quantity'), 'godown' => 0.0, 'avg_rate' => 0, 'estimated_value' => 0])->values())
                 ->sortBy('type')->values();
             $stockQualities = $stockSummary->map(fn (array $row): array => ['type' => $row['type'], 'code' => $row['code']]);
-            if ($report === 'stock-report' && $lifted !== 'all') {
-                $stockSummary = $stockSummary->filter(fn (array $row): bool => $lifted === 'no' ? $row['not_lifted'] > 0 : $row['bags_out'] > 0)->values();
+            $matchedQualities = $this->matchingQualities($stockQualities, $qualitySearch);
+            // A search that finds one quality opens that quality.
+            $quality = $qualitySearch !== '' && $matchedQualities->count() === 1 ? $matchedQualities->first() : '';
+            if ($qualitySearch !== '') {
+                $stockSummary = $stockSummary->filter(fn (array $row): bool => $matchedQualities->contains($row['type']))->values();
+                $pendingDos = $pendingDos->filter(fn ($entry): bool => $matchedQualities->contains($entry->yarn_type ?: $entry->description ?: 'Unspecified'))->values();
+            }
+            if ($lifted === 'yes') {
+                $stockSummary = $stockSummary->filter(fn (array $row): bool => $row['bags_out'] > 0)->values();
             }
             $qualityRows = $quality === '' ? collect() : $stockRows
                 ->filter(fn ($entry) => mb_strtolower($entry->yarn_type ?: $entry->description ?: 'Unspecified') === mb_strtolower($quality))
@@ -400,14 +426,14 @@ class AccountsReportController extends Controller
             $qualityOpening = (float) $earlierQualityRows->sum(fn ($entry) => ($entry->stock_direction === 'IN' ? 1 : -1) * (float) $entry->quantity);
 
             // D.O.s not lifted yet are listed in the history too, but their bags are still in stock.
-            $qualityPendingDos = $quality === '' || $lifted === 'yes' ? collect() : $pendingDos
+            $qualityPendingDos = $quality === '' || $lifted !== 'all' ? collect() : $pendingDos
                 ->filter(fn ($entry) => mb_strtolower($entry->yarn_type ?: $entry->description ?: 'Unspecified') === mb_strtolower($quality))
                 ->each(fn ($entry) => $entry->setAttribute('stock_direction', 'PENDING'));
-            $qualityRows = ($lifted === 'no' ? collect() : $qualityRows->when($lifted === 'yes', fn ($rows) => $rows->where('stock_direction', 'OUT')))
+            $qualityRows = $qualityRows->when($lifted === 'yes', fn ($rows) => $rows->where('stock_direction', 'OUT'))
                 ->concat($qualityPendingDos)
                 ->sortBy(fn ($entry) => [$entry->entry_date->format('Y-m-d'), $entry->id]);
 
-            return view('reports.stock', ['quality' => $quality, 'qualityRows' => $qualityRows->values(), 'qualityOpening' => $qualityOpening, 'stockFrom' => $stockFrom, 'stockQualities' => $stockQualities, 'saleContractIds' => BusinessEntry::where('page', 'sale-contract')->whereIn('contract_number', $pendingDos->pluck('contract_number')->filter())->pluck('id', 'contract_number'), 'reportKey' => $report, 'title' => self::REPORTS[$report], 'stockRows' => $stockRows, 'pendingDos' => $pendingDos, 'stockSummary' => $stockSummary, 'upTo' => $upTo, 'liftedFilter' => $lifted, 'showRate' => $showRate, 'stockPreview' => $request->boolean('preview')]);
+            return view('reports.stock', ['quality' => $quality, 'qualitySearch' => $qualitySearch, 'qualityRows' => $qualityRows->values(), 'qualityOpening' => $qualityOpening, 'stockFrom' => $stockFrom, 'stockQualities' => $stockQualities, 'saleContractIds' => BusinessEntry::where('page', 'sale-contract')->whereIn('contract_number', $pendingDos->pluck('contract_number')->filter())->pluck('id', 'contract_number'), 'reportKey' => $report, 'title' => self::REPORTS[$report], 'stockRows' => $stockRows, 'pendingDos' => $pendingDos, 'stockSummary' => $stockSummary, 'upTo' => $upTo, 'liftedFilter' => $lifted, 'showRate' => $showRate, 'stockPreview' => $request->boolean('preview')]);
         }
         if (in_array($report, ['daily-sale-paper', 'purchase-paper'], true)) {
             $from ??= now()->subYear()->endOfYear();

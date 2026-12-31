@@ -28,6 +28,13 @@
   .rp-paper-head{text-align:center;margin-bottom:5px}
   .rp-paper-head h2{font-size:22px;font-weight:800;letter-spacing:-.4px}
   .rp-paper-head p{font-size:12.5px;color:#64748b;margin-bottom:16px}
+  .rp-flash{margin-bottom:14px;padding:11px 14px;border:1px solid #86efac;border-radius:8px;background:#f0fdf4;color:#166534;font-size:13px}
+  .rp-flash.error{border-color:#fca5a5;background:#fef2f2;color:#991b1b}
+  .rp-search{display:flex;gap:8px;margin-left:auto}
+  .rp-search input{width:280px;max-width:100%;height:38px;padding:0 11px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;font-size:13px}
+  .rp-search input:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
+  .rp-lift{height:30px;padding:0 12px;border:0;border-radius:6px;background:#0a0f1a;color:#8DFFF9;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+  @media(max-width:650px){.rp-search{margin-left:0;width:100%}.rp-search input{flex:1;width:auto;min-width:0}}
   .rp-divider{height:3px;background:linear-gradient(90deg,#8DFFF9,#0a0f1a);border-radius:2px;margin-bottom:16px}
   .rp-scroll{overflow:auto}
   .rp-table{width:100%;min-width:760px;border-collapse:collapse;font-size:12.5px}
@@ -48,6 +55,8 @@
   <header class="rp-header">
     <div><h1>{{ $title }}</h1><p>Stock movements and delivery orders calculated from saved entries.</p></div>
   </header>
+  @if(session('success'))<div class="rp-flash" role="status">{{ session('success') }}</div>@endif
+  @if($errors->any())<div class="rp-flash error" role="alert">{{ $errors->first() }}</div>@endif
 
   @if($reportKey==='stock-report')
     @php($bags = fn ($value) => rtrim(rtrim(number_format((float) $value, 3), '0'), '.'))
@@ -59,7 +68,7 @@
       <div class="rp-p-grid">
         <div class="rp-p-field"><label for="stock-from">From Date</label><input id="stock-from" type="date" name="from" value="{{ ($stockFrom ?? now()->startOfYear())->toDateString() }}" autofocus></div>
         <div class="rp-p-field"><label for="stock-to">To Date</label><input id="stock-to" type="date" name="to" value="{{ $upTo->toDateString() }}" required></div>
-        <div class="rp-p-field"><label for="stock-quality">Yarn Quality</label><select id="stock-quality" name="quality"><option value="">All qualities</option>@foreach($stockQualities as $option)<option value="{{ $option['type'] }}" @selected($quality===$option['type'])>{{ $option['code'] }} · {{ $option['type'] }}</option>@endforeach</select></div>
+        <div class="rp-p-field"><label for="stock-quality">Yarn SKU / Quality</label><input id="stock-quality" name="quality" list="stock-qualities" value="{{ $qualitySearch }}" maxlength="100" placeholder="SKU or yarn name"></div>
         <div class="rp-p-field"><label>Lifted</label><select name="lifted"><option value="all" @selected($liftedFilter==='all')>All</option><option value="yes" @selected($liftedFilter==='yes')>Lifted</option><option value="no" @selected($liftedFilter==='no')>Not lifted</option></select></div>
         <div class="rp-p-field"><label>Show Rate</label><select name="show_rate"><option value="no" @selected(!$showRate)>No</option><option value="yes" @selected($showRate)>Yes</option></select></div>
       </div>
@@ -70,16 +79,16 @@
       @foreach(['all' => 'All', 'yes' => 'Lifted', 'no' => 'Not Lifted'] as $liftedKey => $liftedLabel)
       <a class="rp-btn {{ $liftedFilter===$liftedKey ? 'primary' : '' }}" @if($liftedFilter===$liftedKey) aria-current="true" @endif href="{{ route('accounts.report',['report'=>'stock-report',...request()->query(),'lifted'=>$liftedKey,'preview'=>1]) }}">{{ $liftedLabel }}</a>
       @endforeach
-      @if($quality !== '')
-      <a class="rp-btn" style="margin-left:auto" href="{{ route('accounts.report',['report'=>'stock-report',...request()->except('quality'),'preview'=>1]) }}">All Qualities</a>
-      @endif
+      <x-stock-quality-search :search="$qualitySearch" />
     </div>
-    @if($quality !== '')
+    @if($liftedFilter === 'no')
+    <x-not-lifted-dos title="STOCK NOT LIFTED" :subtitle="($qualitySearch === '' ? 'All qualities' : ($quality ?: $qualitySearch)).' · Up to '.$upTo->format('d/m/Y')" :entries="$pendingDos" :sale-contract-ids="$saleContractIds" :search="$qualitySearch" />
+    @elseif($quality !== '')
     @php($showsBalance = $liftedFilter === 'all')
     <div class="rp-paper">
       <div class="rp-paper-head">
         <h2>STOCK HISTORY</h2>
-        <p>{{ $quality }} · {{ $period }}@if(!$showsBalance) · {{ $liftedFilter==='no' ? 'Not lifted' : 'Lifted' }}@endif</p>
+        <p>{{ $quality }} · {{ $period }}@if(!$showsBalance){{ ' · Lifted' }}@endif</p>
       </div>
       <div class="rp-divider"></div>
       <div class="rp-scroll"><table class="rp-table">
@@ -115,16 +124,16 @@
     <div class="rp-paper">
       <div class="rp-paper-head">
         <h2>STOCK REPORT</h2>
-        <p>{{ $period }}@if($liftedFilter!=='all') · {{ $liftedFilter==='no' ? 'Not lifted' : 'Lifted' }}@endif</p>
+        <p>{{ $period }}@if($liftedFilter!=='all'){{ ' · Lifted' }}@endif</p>
       </div>
       <div class="rp-divider"></div>
       <div class="rp-scroll"><table class="rp-table">
         <thead><tr><th>Yarn SKU</th><th>Yarn Quality</th><th class="num">Opening</th><th class="num">Bags In</th><th class="num">Bags Out</th><th class="num">In Stock</th><th class="num">Not Lifted</th><th class="num">Godown Stock</th>@if($showRate)<th class="num">Avg Rate</th><th class="num">Est. Avg. Value</th>@endif</tr></thead>
         <tbody>
           @forelse($stockSummary as $row)
-          <tr><td><x-quality-link :quality="$row['type']" :from="$stockFrom" :to="$upTo">{{ $row['code'] }}</x-quality-link></td><td><x-quality-link :quality="$row['type']" :from="$stockFrom" :to="$upTo">{{ $row['type'] }}</x-quality-link></td><td class="num">{{ $bags($row['opening']) }}</td><td class="num in">{{ $bags($row['bags_in']) }}</td><td class="num out">{{ $bags($row['bags_out']) }}</td><td class="num">{{ number_format($row['in_stock'],3) }}</td><td class="num">@if($row['not_lifted'] > 0)<a class="r-link" href="{{ route('accounts.report','stock-not-lifted') }}" title="Open the D.O.s not lifted yet">{{ number_format($row['not_lifted'],3) }}</a>@else 0.000 @endif</td><td class="num">{{ number_format($row['godown'],3) }}</td>@if($showRate)<td class="num">{{ number_format($row['avg_rate'],2) }}</td><td class="num">{{ number_format($row['estimated_value'],2) }}</td>@endif</tr>
+          <tr><td><x-quality-link :quality="$row['type']" :from="$stockFrom" :to="$upTo">{{ $row['code'] }}</x-quality-link></td><td><x-quality-link :quality="$row['type']" :from="$stockFrom" :to="$upTo">{{ $row['type'] }}</x-quality-link></td><td class="num">{{ $bags($row['opening']) }}</td><td class="num in">{{ $bags($row['bags_in']) }}</td><td class="num out">{{ $bags($row['bags_out']) }}</td><td class="num">{{ number_format($row['in_stock'],3) }}</td><td class="num">@if($row['not_lifted'] > 0)<a class="r-link" href="{{ route('accounts.report',[...request()->query(),'report'=>'stock-report','quality'=>$row['type'],'lifted'=>'no','preview'=>1]) }}" title="Open the D.O.s not lifted yet">{{ number_format($row['not_lifted'],3) }}</a>@else 0.000 @endif</td><td class="num">{{ number_format($row['godown'],3) }}</td>@if($showRate)<td class="num">{{ number_format($row['avg_rate'],2) }}</td><td class="num">{{ number_format($row['estimated_value'],2) }}</td>@endif</tr>
           @empty
-          <tr class="empty-row"><td colspan="{{ $showRate?10:8 }}">No stock matches these filters.</td></tr>
+          <tr class="empty-row"><td colspan="{{ $showRate?10:8 }}">{{ $qualitySearch === '' ? 'No stock matches these filters.' : 'No yarn quality matches “'.$qualitySearch.'”. Nothing is shown.' }}</td></tr>
           @endforelse
         </tbody>
         @if($stockSummary->isNotEmpty())
@@ -135,19 +144,8 @@
     @endif
     @endif
   @else
-  <div class="rp-paper">
-    <div class="rp-paper-head"><h2>{{ strtoupper($title) }}</h2><p>Delivery orders and stock status</p></div>
-    <div class="rp-divider"></div>
-    <div class="rp-scroll"><table class="rp-table">
-      <thead><tr><th>Date</th><th>D.O. / Reference</th><th>Buyer</th><th>Contract</th><th>Yarn SKU</th><th>Yarn Quality</th><th class="num">Ordered (Bags)</th><th>Status</th></tr></thead>
-      <tbody>
-        @forelse($pendingDos as $entry)
-        <tr><td>{{ $entry->entry_date->format('d/m/Y') }}</td><td><x-record-link :page="$entry->page" :id="$entry->id">{{ $entry->delivery_order_number ?: $entry->reference ?: $entry->voucher_number ?: '—' }}</x-record-link></td><td><x-ledger-link :party="$entry->party_id" >{{ $entry->party?->name ?: '—' }}</x-ledger-link></td><td><x-record-link page="sale-contract" :id="$saleContractIds[$entry->contract_number] ?? null">{{ $entry->contract_number ?: '—' }}</x-record-link></td><td><x-quality-link :quality="$entry->yarn_type">{{ $entry->quality_code ?: '—' }}</x-quality-link></td><td><x-quality-link :quality="$entry->yarn_type">{{ $entry->yarn_type ?: $entry->description }}</x-quality-link></td><td class="num">{{ number_format((float)$entry->quantity,3) }}</td><td>Not lifted</td></tr>
-        @empty
-        <tr class="empty-row"><td colspan="8">No pending delivery orders.</td></tr>
-        @endforelse
-      </tbody>
-    </table></div>
-  </div>
+  <div class="rp-actions" style="margin-bottom:14px"><x-stock-quality-search :search="$qualitySearch" /></div>
+  <x-not-lifted-dos :title="strtoupper($title)" :subtitle="($qualitySearch === '' ? 'All qualities' : ($quality ?: $qualitySearch)).' · Up to '.$upTo->format('d/m/Y')" :entries="$pendingDos" :sale-contract-ids="$saleContractIds" :search="$qualitySearch" />
   @endif
+  <datalist id="stock-qualities">@foreach($stockQualities as $option)<option value="{{ $option['type'] }}" label="{{ $option['code'] }} · {{ $option['type'] }}"></option>@endforeach</datalist>
 </main></body></html>

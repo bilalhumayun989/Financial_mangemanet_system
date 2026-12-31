@@ -264,6 +264,49 @@ class VoucherBrokerTaxAndReportsTest extends TestCase
             ->assertSee('name="from"', false)->assertSee('name="to"', false)->assertSee('3030 · Direct 30s');
     }
 
+    public function test_the_stock_search_shows_only_the_typed_sku_or_name(): void
+    {
+        foreach (['1000' => '12/ S Ulfat', '1001' => '20/ S Staple', '3720' => '52/ S Panda'] as $sku => $name) {
+            BusinessEntry::create(['page' => 'purchase-voucher', 'entry_date' => '2026-12-01', 'description' => 'In', 'yarn_type' => $name, 'quality_code' => (string) $sku, 'quantity' => 10, 'amount' => 100]);
+        }
+        $report = fn (string $search) => $this->get(route('accounts.report', ['report' => 'stock-report', 'quality' => $search, 'to' => '2026-12-31', 'preview' => 1]))->assertOk();
+        $found = fn (string $search): array => $report($search)->viewData('stockSummary')->pluck('code')->all();
+
+        $this->assertSame(['1000', '1001', '3720'], $found(''));
+        $this->assertSame(['1001'], $found('1001'));
+        $this->assertSame(['1000', '1001'], $found('100'));
+        $this->assertSame(['3720'], $found('panda'));
+        $this->assertSame([], $found('108'));
+        $this->assertSame([], $found('1008'));
+        $report('1001')->assertSee('STOCK HISTORY')->assertViewHas('quality', '20/ S Staple');
+        $report('108')->assertSee('No yarn quality matches “108”.');
+    }
+
+    public function test_not_lifted_lists_only_waiting_dos_and_marks_them_lifted(): void
+    {
+        $buyer = $this->party('Buyer', 'Lift Buyer');
+        $this->stock(50);
+        foreach (['DO-A', 'DO-B', 'DO-C'] as $number) {
+            $this->post(route('business.store', 'sale-voucher'), $this->sale($buyer, ['quantity' => 5]))->assertSessionHasNoErrors();
+            BusinessEntry::where('page', 'sale-voucher')->latest('id')->first()->update(['delivery_order_number' => $number]);
+        }
+        [$lifted, $waiting, $draft] = BusinessEntry::where('page', 'sale-voucher')->orderBy('id')->get()->all();
+        $this->completeSale($lifted);
+        $this->post(route('reports.day-book.toggle-posted', $waiting));
+        $this->post(route('reports.day-book.confirm', $waiting))->assertSessionHasNoErrors();
+        $url = route('accounts.report', ['report' => 'stock-report', 'lifted' => 'no', 'quality' => '3030', 'to' => '2026-12-31', 'preview' => 1]);
+        $button = fn (BusinessEntry $entry): string => route('reports.day-book.complete', $entry);
+
+        $this->get($url)->assertOk()->assertSee('DO-B')->assertSee('DO-C')->assertSee('Post first')
+            ->assertDontSee('DO-A')->assertDontSee('Bags In')
+            ->assertSee($button($waiting), false)->assertDontSee($button($draft), false);
+        $this->get(route('accounts.report', ['report' => 'stock-not-lifted', 'quality' => '9999']))->assertOk()->assertDontSee('DO-B');
+
+        $this->from($url)->post($button($waiting))->assertRedirect($url)->assertSessionHasNoErrors();
+        $this->get($url)->assertSee('DO-C')->assertDontSee('DO-B');
+        $this->assertTrue($waiting->fresh()->lifted);
+    }
+
     public function test_more_bags_than_the_stock_can_be_sold_and_the_dashboard_shows_the_oversold_bags(): void
     {
         $buyer = $this->party('Buyer', 'Big Buyer');
