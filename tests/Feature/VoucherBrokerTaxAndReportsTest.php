@@ -362,6 +362,7 @@ class VoucherBrokerTaxAndReportsTest extends TestCase
         // The quality is listed once; its bags open the box with each party's D.O.
         $html = $this->get($url)->assertOk()->assertSee('These parties must lift them')->getContent();
         $this->assertSame(1, substr_count($html, 'data-lift-box role='));
+        $this->assertSame(2, substr_count($html, 'title="Open stock history of this quality"'), 'The SKU and the name both open the history.');
         $this->assertGreaterThan(strpos($html, '<dialog class="nl-box"'), strrpos($html, 'DO-B'));
         $this->assertStringNotContainsString('DO-C', substr($html, 0, strpos($html, '<dialog class="nl-box"')));
         $this->get($url)->assertOk()->assertSee('DO-B')->assertSee('DO-C')->assertSee('Post first')

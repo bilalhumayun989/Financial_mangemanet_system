@@ -20,8 +20,8 @@
     <tbody>
       @forelse($qualities as $quality => $waiting)
       <tr>
-        <td>{{ $waiting->first(fn ($entry) => $entry->quality_code)?->quality_code ?: '—' }}</td>
-        <td>{{ $quality }}</td>
+        <td><x-quality-link :quality="$quality">{{ $waiting->first(fn ($entry) => $entry->quality_code)?->quality_code ?: '—' }}</x-quality-link></td>
+        <td><x-quality-link :quality="$quality">{{ $quality }}</x-quality-link></td>
         <td class="num">{{ $waiting->unique('party_id')->count() }}</td>
         <td class="num"><a class="r-link" href="#lift-{{ md5($quality) }}" data-lift-box role="button" aria-haspopup="dialog" title="See which parties must lift these bags">{{ $bags($waiting->sum('quantity')) }}</a></td>
       </tr>
