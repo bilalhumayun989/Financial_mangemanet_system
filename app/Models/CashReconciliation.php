@@ -18,7 +18,7 @@ class CashReconciliation extends Model
         'counted_cash',
         'system_cheque',
         'counted_cheque',
-        'banks',
+        'counted_total',
         'notes',
         'user_id',
         'journal_entry_id',
@@ -33,7 +33,7 @@ class CashReconciliation extends Model
             'counted_cash' => 'decimal:2',
             'system_cheque' => 'decimal:2',
             'counted_cheque' => 'decimal:2',
-            'banks' => 'array',
+            'counted_total' => 'decimal:2',
         ];
     }
 
@@ -48,30 +48,26 @@ class CashReconciliation extends Model
     }
 
     /**
-     * Everything that was checked: cash, cheques, then each bank. The difference is counted minus
-     * books: below zero is short, above zero is extra.
+     * The lines of the log: cash, cheques, and both together. A count typed as one total has only
+     * that line. The difference is counted minus books: below zero is short, above zero is extra.
      *
      * @return list<array{name: string, system: float, counted: float, difference: float}>
      */
     public function results(): array
     {
-        return array_map(fn (array $line): array => [
-            'name' => $line['name'],
-            'system' => (float) $line['system'],
-            'counted' => (float) $line['counted'],
-            'difference' => round((float) $line['counted'] - (float) $line['system'], 2),
-        ], [
-            ['name' => 'Cash in hand', 'system' => $this->system_cash, 'counted' => $this->counted_cash],
-            ['name' => 'Cheques in hand', 'system' => $this->system_cheque, 'counted' => $this->counted_cheque],
-            ...$this->banks ?? [],
-        ]);
-    }
+        $line = fn (string $name, float $system, float $counted): array => [
+            'name' => $name, 'system' => round($system, 2), 'counted' => round($counted, 2), 'difference' => round($counted - $system, 2),
+        ];
 
-    /**
-     * @return array<int, string> The typed bank balances by account id.
-     */
-    public function countedBanks(): array
-    {
-        return array_column($this->banks ?? [], 'counted', 'id');
+        $systemTotal = (float) $this->system_cash + (float) $this->system_cheque;
+        if ($this->counted_total !== null) {
+            return [$line('Total', $systemTotal, (float) $this->counted_total)];
+        }
+
+        return [
+            $line('Cash in hand', (float) $this->system_cash, (float) $this->counted_cash),
+            $line('Cheques in hand', (float) $this->system_cheque, (float) $this->counted_cheque),
+            $line('Total', $systemTotal, (float) $this->counted_cash + (float) $this->counted_cheque),
+        ];
     }
 }

@@ -37,7 +37,7 @@ class EncryptedColumns
         'chart_account_code_backups' => ['original'],
         'yarn_quality_code_backups' => ['original_quality_code'],
         'yarn_quality_sku_backups' => ['original_sku'],
-        'cash_reconciliations' => ['notes', 'banks'],
+        'cash_reconciliations' => ['notes'],
     ];
 
     /**
@@ -52,7 +52,7 @@ class EncryptedColumns
         'parties' => ['opening_balance' => 2, 'credit_limit' => 2],
         'chart_accounts' => ['profit_share_percentage' => 2, 'fixed_distribution_amount' => 2],
         'journal_lines' => ['debit' => 2, 'credit' => 2],
-        'cash_reconciliations' => ['system_cash' => 2, 'counted_cash' => 2, 'system_cheque' => 2, 'counted_cheque' => 2],
+        'cash_reconciliations' => ['system_cash' => 2, 'counted_cash' => 2, 'system_cheque' => 2, 'counted_cheque' => 2, 'counted_total' => 2],
     ];
 
     /**

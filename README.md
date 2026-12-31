@@ -124,7 +124,7 @@ What each action changes, and every page or report where you will then see it.
 | **Post the Cash Receipt** | Day Book | Journal **Cash in Hand, Cheques on Hand or the chosen bank Dr / Buyer Cr** | Buyer's Main Ledger, the ledger of the cash, cheque or bank account, Cash Reconciliation, Asset Management, Trial Balance, Main Ledger (Cash Flow) |
 | **Post a Cash Payment** | Day Book | Journal **Supplier/Broker Dr / Cash in Hand, Cheques on Hand or the chosen bank Cr** | Party's Main Ledger, the ledger of the cash, cheque or bank account, Cash Reconciliation, Asset Management, Trial Balance. Paid to a broker: Monthly Brokerage *Paid / Due* (oldest brokerage first) |
 | **Add a bank** | **+** beside the bank box in Cash Payment / Receipt | A new account under *Cash & Bank* with the next free code | Bank list, party boxes, Chart of A/C, Main Ledger, Trial Balance, Asset Management |
-| **Save or change the cash opening balance** | Cash Reconciliation | One opening journal against Owner Capital | Ledgers of Cash in Hand, Cheques on Hand and the banks, Trial Balance, Balance Sheet, Asset Management, the reconciliation log |
+| **Save or change the cash opening balance** | Cash Reconciliation | One opening journal against Owner Capital | Ledgers of Cash in Hand and Cheques on Hand, Trial Balance, Balance Sheet, Asset Management, the reconciliation log |
 | **Save a reconciliation** | Cash Reconciliation | One line in the log. No account changes. | Reconciliation log |
 | **Post a Journal Voucher** | Day Book | Moves the amount from the credit account to the debit account | Both accounts' ledgers, Trial Balance, statements |
 | **Post Capital / Business Expense / Home Expense / Cash Detail** | Day Book | Their journals (see [section 20](#20-what-each-entry-posts-debit--credit)) | Ledgers, Trial Balance, Year-end Home Expense Statement |
@@ -572,11 +572,11 @@ Enter order: Date → Party → Remarks → Method → Bank or Cheque No. → Am
 
 ### Cash Reconciliation
 
-Accounts → Cash Reconciliation (Alt+=). Checks the **cash in your hand**, the **cheques in your hand** and **each bank** with the books. New banks appear by themselves.
+Accounts → Cash Reconciliation (Alt+=). Checks the **cash in your hand** and the **cheques in your hand** with the books, each alone and as a total. Banks are not part of it.
 
-1. **First time: opening balance.** Type the cash, the cheques and the bank balances you had at the **start** of a date, before that day's entries. The books then start from these amounts: the difference with what the books had before goes against Owner Capital, the same as a party's opening balance. **Change opening balance** corrects it later; the old one stays in the log. A bank left empty has no opening balance.
-2. **Reconcile whenever you want.** Choose the date, type the cash and the total of the cheques you counted, and the balance each bank shows. Leave a bank empty if you are not checking it. An overdrawn bank is typed with a minus. Beside each amount you see at once **Same**, **Short Rs …** or **Extra Rs …**. Add remarks and save.
-3. **The log** remembers every time: date, when it was saved, by whom, and one line each for cash, cheques and every bank checked: amount in the books, amount counted, result and remarks. Lines cannot be edited or deleted. Search, dates, print, PDF and CSV work on it.
+1. **First time: opening balance.** Type the cash and the cheques you had at the **start** of a date, before that day's entries. The books then start from these amounts: the difference with what the books had before goes against Owner Capital, the same as a party's opening balance. **Change opening balance** corrects it later; the old one stays in the log.
+2. **Reconcile whenever you want.** Choose the date, type the cash and the total of the cheques you counted. The **Total** box adds both and compares it too. Or choose **Total only** on top and type one amount for cash and cheques together; the log then has only the total line. The page remembers which way you used last. Beside each amount you see at once **Same**, **Short Rs …** or **Extra Rs …**. Add remarks and save.
+3. **The log** remembers every time: date, when it was saved, by whom, and one line each for cash, cheques and the total: amount in the books, amount counted, result and remarks. Lines cannot be edited or deleted. Search, dates, print, PDF and CSV work on it.
 
 - Only **posted** entries are in the books. A yellow line tells how many cash entries are not posted yet and opens the Day Book.
 - **A difference is only written in the log; it changes no account.** Find and correct the wrong entry, or pass a Journal Voucher.
@@ -727,7 +727,7 @@ Choose **Period from / to** → **Show period**. Tabs: **Trading A/C** (sales �
 | D.O. work complete (contract, or voucher without a contract, has a broker) | Brokerage Commission Expense | Broker / B.&lt;name&gt; account (bags × brokerage rate) | Mark work complete |
 | Cash Receipt | Cash in Hand / Cheques on Hand / the chosen bank | Buyer | Posted |
 | Cash Payment | The party or account picked | Cash in Hand / Cheques on Hand / the chosen bank | Posted |
-| Opening balance (Cash Reconciliation) | Cash in Hand, Cheques on Hand, the banks | Owner Capital (the other way round when the books had more) | When it is saved |
+| Opening balance (Cash Reconciliation) | Cash in Hand, Cheques on Hand | Owner Capital (the other way round when the books had more) | When it is saved |
 | Journal Voucher | Chosen debit account | Chosen credit account | Posted |
 | Capital Tracking | Cash in Hand | Owner Capital | Posted |
 | Business Expense | Operating Expenses | Cash in Hand | Posted |

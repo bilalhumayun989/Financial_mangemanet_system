@@ -119,41 +119,33 @@ class CashMethodsAndReconciliationTest extends TestCase
         $this->saveCount(1000, 310.5, ['notes' => 'Rs 50 with the driver'])->assertSessionHas('warning', 'Saved with a difference. See the log below.');
 
         [$first, $second] = CashReconciliation::query()->where('is_opening', false)->orderBy('id')->get()->all();
-        $this->assertSame([0.0, 0.0], array_column($first->results(), 'difference'));
-        $this->assertSame([-50.0, 10.5], array_column($second->results(), 'difference'));
+        $this->assertSame([0.0, 0.0, 0.0], array_column($first->results(), 'difference'));
+        $this->assertSame([-50.0, 10.5, -39.5], array_column($second->results(), 'difference'));
         $this->assertSame('1050.00', $second->system_cash);
         $this->assertSame($journals + 1, JournalEntry::query()->count());
         $this->get(route('cash-reconciliation.index'))->assertOk()
-            ->assertSee('Short Rs 50.00')->assertSee('Extra Rs 10.50')->assertSee('Rs 50 with the driver')->assertSee('Reconciliation Log (3)');
+            ->assertSee('Short Rs 50.00')->assertSee('Extra Rs 10.50')->assertSee('Short Rs 39.50')->assertDontSee('Cash at Bank in the books')->assertSee('Rs 50 with the driver')->assertSee('Reconciliation Log (3)');
 
         $this->saveCount(1, 1, ['reconciled_on' => '2026-12-09'])->assertSessionHasErrors('reconciled_on');
         $this->saveCount(1, 1, ['reconciled_on' => '2026-12-21'])->assertSessionHasErrors('reconciled_on');
         $this->saveCount(-1, 1)->assertSessionHasErrors('counted_cash');
     }
 
-    public function test_banks_open_and_reconcile_by_name(): void
+    public function test_a_count_can_be_one_total(): void
     {
-        [$hbl, $meezan] = [$this->addBank('HBL'), $this->addBank('Meezan')];
-        $buyer = Party::create(['type' => 'Buyer', 'name' => 'Bank Buyer']);
-        $opening = ['reconciled_on' => '2026-12-10', 'counted_cash' => 10, 'counted_cheque' => 0];
-        $this->post(route('cash-reconciliation.opening.store'), [...$opening, 'banks' => [$hbl => 5000, $meezan => '']])->assertSessionHasNoErrors();
-        $this->saveVoucher('cash-receipt', $buyer->id, [['payment_method' => 'Bank', 'bank_account_id' => $hbl, 'amount' => 300]], '2026-12-12');
-        $this->postAll();
-        $this->assertSame([5300.0, 0.0], [$this->balance($hbl), $this->balance($meezan)]);
+        $count = fn (array $values) => $this->post(route('cash-reconciliation.store'), ['reconciled_on' => '2026-12-20', ...$values]);
+        $this->post(route('cash-reconciliation.opening.store'), ['reconciled_on' => '2026-12-10', 'counted_total' => 1300])->assertSessionHasErrors(['counted_cash', 'counted_cheque']);
+        $this->post(route('cash-reconciliation.opening.store'), ['reconciled_on' => '2026-12-10', 'counted_cash' => 1000, 'counted_cheque' => 300]);
 
-        $this->saveCount(10, 0, ['banks' => [$hbl => 5300, $meezan => '']])->assertSessionHas('success');
-        $this->saveCount(10, 0, ['banks' => [$hbl => 5200, $meezan => -40]])->assertSessionHas('warning');
-        $results = CashReconciliation::query()->latest('id')->firstOrFail()->results();
-        $this->assertSame(['Cash in hand' => 0.0, 'Cheques in hand' => 0.0, 'HBL' => -100.0, 'Meezan' => -40.0], array_column($results, 'difference', 'name'));
-        $this->get(route('cash-reconciliation.index'))->assertOk()->assertSee('HBL in the books')->assertSee('Short Rs 100.00');
-        $this->saveCount(10, 0, ['banks' => [$this->role('owner_capital') => 5]])->assertSessionHasErrors('banks');
-
-        // An empty box removes that bank's opening; a bank that is switched off keeps its own.
-        ChartAccount::query()->whereKey($hbl)->update(['is_active' => false]);
-        $this->put(route('cash-reconciliation.opening.update'), [...$opening, 'banks' => [$meezan => 70]])->assertSessionHasNoErrors();
-        $this->assertSame([5300.0, 70.0], [$this->balance($hbl), $this->balance($meezan)]);
-        $this->put(route('cash-reconciliation.opening.update'), [...$opening, 'banks' => [$meezan => '']])->assertSessionHasNoErrors();
-        $this->assertSame([5300.0, 0.0], [$this->balance($hbl), $this->balance($meezan)]);
+        $count(['counted_total' => 1300])->assertSessionHas('success');
+        $count(['counted_total' => 1250])->assertSessionHas('warning');
+        $saved = CashReconciliation::query()->latest('id')->firstOrFail();
+        $this->assertSame([['name' => 'Total', 'system' => 1300.0, 'counted' => 1250.0, 'difference' => -50.0]], $saved->results());
+        $this->assertNull($saved->counted_cash);
+        $count(['counted_total' => 0])->assertSessionHas('warning');
+        $count(['counted_total' => -1])->assertSessionHasErrors('counted_total');
+        $count([])->assertSessionHasErrors(['counted_cash', 'counted_cheque']);
+        $this->get(route('cash-reconciliation.index'))->assertOk()->assertSee('Short Rs 50.00');
     }
 
     public function test_a_bank_code_is_automatic_or_typed(): void
