@@ -638,7 +638,7 @@ All money reports read the **posted journals**, so they always agree with each o
 
 **Blue text is a link** in every report: click a party or account to open its ledger, then click a voucher in the ledger to open the original entry. Use the browser's Back button to return. Links print as normal text.
 
-Every print and PDF carries **Developed by BroshTech +92 300 3662818**.
+Every page of every print and PDF carries **Software by BroshTech +92 300 3662818** in the top left corner.
 
 | Report | What it shows / buttons |
 |---|---|

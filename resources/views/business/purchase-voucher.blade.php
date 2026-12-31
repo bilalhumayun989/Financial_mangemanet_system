@@ -138,7 +138,7 @@
 
 <section class="pv-print-sheet" id="purchase-print-sheet" aria-label="Purchase voucher printout">
   <header class="pv-print-header">
-    <div class="pv-print-brand"><strong>Developed by BroshTech</strong><span>+92 300 3662818</span></div>
+    <div class="pv-print-brand"><strong>Software by BroshTech</strong><span>+92 300 3662818</span></div>
     <h1>GODOWN INWARD</h1>
   </header>
   <div class="pv-print-grid">

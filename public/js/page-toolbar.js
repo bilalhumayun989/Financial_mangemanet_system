@@ -127,7 +127,7 @@
     const total=voucher.total??entry.amount;
     return {
       title:`${heading} ${identifier}`.trim(),
-      padding:'15mm 22.5mm',
+      padding:'20mm 22.5mm 15mm',
       css:`.page{font-size:12pt}h1{padding-bottom:5mm;font-size:20pt;text-align:center}.number{margin-bottom:4mm;padding:3mm 0;border-top:1px solid #555;border-bottom:1px solid #555;font-size:14pt;font-weight:700;text-align:center}.detail{display:flex;justify-content:space-between;gap:8mm;padding:2.5mm 0;border-bottom:1px solid #ddd}.detail span{color:#555}.detail strong{text-align:right;max-width:65%;overflow-wrap:anywhere}.lines{width:100%;border-collapse:collapse;margin:7mm 0 3mm}.lines th,.lines td{padding:2.5mm 1.5mm;border-bottom:1px solid #ccc;vertical-align:top;text-align:left}.lines th{font-size:10pt}.lines .amount{text-align:right;white-space:nowrap}.total{display:flex;justify-content:space-between;margin-top:4mm;padding:4mm 0;border-top:2px solid #222;font-size:15pt;font-weight:700}`,
       flow:`<h1>${escapeHtml(heading)}</h1>${identifier?`<div class="number">${escapeHtml(identifier)}</div>`:''}${detailRows}${lines?printLines.length?lines:`<table class="lines"><thead><tr><th>Method</th><th>Details</th><th class="amount">Amount</th></tr></thead><tbody>${lines}</tbody></table>`:''}<div class="total"><span>Total</span><span>${escapeHtml(formatMoney(total))}</span></div>`,
     };
@@ -323,7 +323,7 @@
     return {
       title:report.title,
       landscape,
-      padding:'12mm 10mm 15mm',
+      padding:'20mm 10mm 15mm',
       css:`.page{font-size:${size}pt;line-height:1.35}
       header{text-align:center;padding-bottom:3mm;margin-bottom:4mm;border-bottom:1.5pt solid #111}h1{margin-bottom:1.5mm;font-size:17pt}.period{font-size:10pt}.printed{margin-top:1mm;font-size:8.5pt;color:#555}
       .account{margin-bottom:4mm;font-size:10.5pt;font-weight:700}
