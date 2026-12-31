@@ -63,11 +63,7 @@ return new class extends Migration
             });
         }
 
-        $this->changeTypes(fn (string $table, string $column, string $original): string => (match (true) {
-            EncryptedColumns::isSearchable($table, $column) => 'varchar(1500)',
-            str_starts_with($original, 'json') => 'longtext',
-            default => 'text',
-        }).' CHARACTER SET ascii COLLATE ascii_bin '.(str_contains($original, 'NOT NULL') ? 'NOT NULL' : 'NULL'));
+        $this->changeTypes($this->openType(...));
 
         DB::transaction(function () use ($cipher): void {
             $this->rewriteRows(fn (string $table, string $column, mixed $value): ?string => $cipher->encryptFor($table, $column, $value));
@@ -77,6 +73,13 @@ return new class extends Migration
             DB::table(EncryptedColumns::MARKER_TABLE)->insert(['verifier' => $cipher->verifier(), 'created_at' => now(), 'updated_at' => now()]);
         });
         DB::connection()->forgetFieldEncryption();
+
+        // Locked values are plain ASCII, so the columns can be narrowed only now.
+        $this->changeTypes(fn (string $table, string $column, string $original): string => (match (true) {
+            EncryptedColumns::isSearchable($table, $column) => 'varchar(1500)',
+            str_starts_with($original, 'json') => 'longtext',
+            default => 'text',
+        }).' CHARACTER SET ascii COLLATE ascii_bin '.$this->nullability($original));
     }
 
     /**
@@ -85,6 +88,7 @@ return new class extends Migration
     public function down(): void
     {
         $cipher = DB::connection()->fieldCipher();
+        $this->changeTypes($this->openType(...));
         DB::transaction(function () use ($cipher): void {
             DB::table(EncryptedColumns::MARKER_TABLE)->delete();
             DB::connection()->forgetFieldEncryption();
@@ -93,6 +97,24 @@ return new class extends Migration
         $this->changeTypes(fn (string $table, string $column, string $original): string => $original);
         Schema::drop(EncryptedColumns::MARKER_TABLE);
         DB::connection()->forgetFieldEncryption();
+    }
+
+    /**
+     * A type that holds both a locked value and an open one with any sign or language ("·", Urdu).
+     * Indexed columns are binary for that moment: as utf8mb4 they would be too long for an index.
+     */
+    private function openType(string $table, string $column, string $original): string
+    {
+        return (match (true) {
+            EncryptedColumns::isSearchable($table, $column) => 'varbinary(1500) ',
+            str_starts_with($original, 'json') => 'longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ',
+            default => 'text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ',
+        }).$this->nullability($original);
+    }
+
+    private function nullability(string $original): string
+    {
+        return str_contains($original, 'NOT NULL') ? 'NOT NULL' : 'NULL';
     }
 
     /**
