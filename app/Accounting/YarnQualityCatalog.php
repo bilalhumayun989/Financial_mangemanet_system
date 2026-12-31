@@ -87,7 +87,7 @@ class YarnQualityCatalog
     /**
      * The first free SKU counting up from 1000, so gaps are filled before higher numbers are used.
      */
-    private function nextSku(): string
+    public function firstFreeSku(): ?string
     {
         $usedSkus = YarnQuality::query()
             ->pluck('sku')
@@ -100,7 +100,12 @@ class YarnQualityCatalog
             }
         }
 
-        throw ValidationException::withMessages([
+        return null;
+    }
+
+    private function nextSku(): string
+    {
+        return $this->firstFreeSku() ?? throw ValidationException::withMessages([
             'quality_code' => 'No four-digit yarn SKUs are available.',
         ]);
     }

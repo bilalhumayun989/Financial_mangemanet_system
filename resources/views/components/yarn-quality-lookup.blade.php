@@ -38,11 +38,12 @@
     <h2 id="yqa-title">Add Yarn Quality</h2>
     <div><label for="yqa-name">Yarn Quality *</label><input id="yqa-name" maxlength="100" required autocomplete="off" placeholder="Yarn quality name"></div>
     <div><label for="yqa-sku">Yarn SKU *</label><input id="yqa-sku" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" title="Four digits" required autocomplete="off" placeholder="SKU number"></div>
-    <p class="yqa-help">The next free SKU is filled in for you. You can type another four-digit one.</p>
+    <p class="yqa-help">The next free SKU is filled in for you. To use your own, clear it and type: SKUs already used are shown as you type.</p>
     <p class="yqa-error" id="yqa-error" role="alert" hidden></p>
     <div class="yqa-actions"><button type="button" id="yqa-cancel">Cancel</button><button type="submit" class="yqa-save" id="yqa-save">Add</button></div>
   </form>
 </dialog>
+<x-yarn-sku-check />
 @endif
 <script>
 (()=>{
@@ -62,11 +63,13 @@
   if(dialog){
     const form=document.getElementById('yqa-form'),nameBox=document.getElementById('yqa-name'),skuBox=document.getElementById('yqa-sku');
     const error=document.getElementById('yqa-error'),saveButton=document.getElementById('yqa-save');
+    const checkQuality=yarnQualityCheck({nameInput:nameBox,skuInput:skuBox,qualities});
     dialog.openFor=(field,name,sku)=>{
       addedTo=field;
       nameBox.value=name;
       skuBox.value=/^\d{4}$/.test(sku)&&!bySku.has(sku)?sku:nextSku();
       error.hidden=true;
+      checkQuality();
       dialog.showModal();
       (nameBox.value?skuBox:nameBox).focus();
       if(nameBox.value)skuBox.select();

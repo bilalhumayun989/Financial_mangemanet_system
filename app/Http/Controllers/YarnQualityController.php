@@ -14,10 +14,11 @@ use Illuminate\View\View;
 
 class YarnQualityController extends Controller
 {
-    public function index(): View
+    public function index(YarnQualityCatalog $catalog): View
     {
         return view('accounts.yarn-qualities', [
             'qualities' => YarnQuality::query()->withCount('businessEntries')->orderBy('name')->get(),
+            'nextSku' => $catalog->firstFreeSku(),
         ]);
     }
 

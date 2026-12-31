@@ -112,6 +112,21 @@ class YarnQualityCatalogTest extends TestCase
         $this->assertDatabaseCount('yarn_qualities', 1);
     }
 
+    public function test_the_yarn_page_fills_the_next_free_sku_and_refuses_a_used_one(): void
+    {
+        foreach (['1000' => '20/1 Cotton', '1001' => '30/1 Cotton'] as $sku => $name) {
+            YarnQuality::query()->create(['name' => $name, 'name_key' => mb_strtolower($name), 'sku' => (string) $sku, 'is_active' => true]);
+        }
+
+        $this->get(route('yarn-qualities.index'))->assertOk()->assertViewHas('nextSku', '1002');
+
+        $this->post(route('yarn-qualities.store'), ['name' => '40/1 Cotton', 'sku' => '1001'])->assertSessionHasErrors('sku');
+        $this->assertDatabaseCount('yarn_qualities', 2);
+
+        $this->post(route('yarn-qualities.store'), ['name' => '40/1 Cotton', 'sku' => '1005'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('yarn_qualities', ['name' => '40/1 Cotton', 'sku' => '1005']);
+    }
+
     public function test_new_quality_name_without_sku_takes_the_first_free_sku_from_1000(): void
     {
         foreach (['1000', '1001', '1003', '3901'] as $usedSku) {
