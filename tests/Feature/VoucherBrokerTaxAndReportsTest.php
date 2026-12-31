@@ -204,12 +204,32 @@ class VoucherBrokerTaxAndReportsTest extends TestCase
         $report()->assertSee('INV-5')->assertDontSee('PV-0002')->assertSee('Not posted')->assertSee('Total Purchases (1)')->assertSee('Total Sales (1)');
         $report(['type' => 'sale'])->assertDontSee('INV-5')->assertSee('SV-0001');
         $report(['party_id' => $soldTo->id])->assertViewHas('partyDebit', 0.0);
+        $report(['party_id' => $supplier->id])->assertSee('INV-5')->assertDontSee('SV-0001');
+        $report(['party_id' => $buyer->id])->assertDontSee('INV-5')->assertSee('SV-0001');
+        $report()->assertSeeInOrder(['PV-0001', 'Yarn Supplier', 'Sold To Firm', 'INV-5', 'SV-0001', 'Sold To Firm', 'Plain Buyer']);
 
         $this->post(route('reports.day-book.toggle-posted', BusinessEntry::where('voucher_number', 'PV-0001')->sole()))->assertSessionHasNoErrors();
         $this->stock(20);
         $this->completeSale(BusinessEntry::where('page', 'sale-voucher')->sole());
         $report(['party_id' => $soldTo->id])->assertViewHas('partyDebit', 1000.0)->assertViewHas('partyCredit', 400.0)
             ->assertSeeInOrder(['Net of these invoices', 'Rs 600.00 Dr', 'In khata']);
+    }
+
+    public function test_the_main_ledger_has_a_separate_choice_for_only_the_invoices_of_a_party(): void
+    {
+        [$supplier, $hassan] = [$this->party('Supplier', 'Yarn Supplier'), $this->party('Buyer', 'Hassan')];
+        $this->stock(20);
+        $this->post(route('business.store', 'purchase-voucher'), [...$this->sale($supplier), 'sold_to_party_id' => $hassan->id])->assertSessionHasNoErrors();
+        $this->post(route('reports.day-book.toggle-posted', BusinessEntry::where('sold_to_party_id', $hassan->id)->sole()))->assertSessionHasNoErrors();
+        $this->post(route('business.store', 'sale-voucher'), $this->sale($hassan, ['quantity' => 3]))->assertSessionHasNoErrors();
+        $this->completeSale(BusinessEntry::where('page', 'sale-voucher')->sole());
+
+        $this->get(route('accounts.report', 'selected-ledger'))->assertOk()
+            ->assertSee('value="invoice-'.$hassan->id.'"', false)->assertDontSee('value="invoice-'.$supplier->id.'"', false);
+        $ledger = fn (string $choice) => $this->get(route('accounts.report', ['report' => 'selected-ledger', 'party_id' => $choice, 'from' => '2026-12-01', 'to' => '2026-12-31', 'preview' => 1]))->assertOk();
+        $effects = fn (array $amounts) => fn ($rows): bool => $rows->pluck('ledger_effect')->all() === $amounts;
+        $ledger((string) $hassan->id)->assertViewHas('ledgerEntries', $effects([1000.0, 300.0]))->assertDontSee('Hassan - Invoice');
+        $ledger('invoice-'.$hassan->id)->assertViewHas('ledgerEntries', $effects([1000.0]))->assertSee('Hassan - Invoice')->assertSee('Open the full ledger');
     }
 
     public function test_every_party_box_accepts_any_party_type(): void

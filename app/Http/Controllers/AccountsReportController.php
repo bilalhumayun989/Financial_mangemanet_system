@@ -584,7 +584,8 @@ class AccountsReportController extends Controller
                 $selectedAccount !== null => $this->accountWithDescendants($selectedAccount),
                 default => collect(),
             };
-            [$openingBalance, $ledgerEntries] = $this->journalLedger($ledgerAccounts, $from, $to, $report === 'selected-ledger-cash-flow');
+            $invoicesOnly = $report === 'selected-ledger' && $selectedParty !== null && $request->boolean('invoice_only');
+            [$openingBalance, $ledgerEntries] = $this->journalLedger($ledgerAccounts, $from, $to, $report === 'selected-ledger-cash-flow', $invoicesOnly ? $selectedParty->id : null);
 
             $invoiceParty = $selectedParty ?? $selectedAccount?->party ?? $selectedAccount?->accountParty;
             $invoiceEntries = $invoiceParty && $report === 'selected-ledger'
@@ -594,6 +595,8 @@ class AccountsReportController extends Controller
             return view('reports.selected-ledger', [
                 'invoiceEntries' => $invoiceEntries,
                 'invoiceParty' => $invoiceParty,
+                'invoicesOnly' => $invoicesOnly,
+                'invoicePartyIds' => $report === 'selected-ledger' ? $this->partyIdsOnInvoices(['invoice_party_id', 'sold_to_party_id']) : collect(),
                 'accountOptions' => ChartAccount::query()->with(['parent', 'party'])->withCount('children')
                     ->where(fn ($query) => $query->whereNull('party_id')->when($selectedAccount, fn ($or) => $or->orWhere('id', $selectedAccount->id)))
                     ->orderByCode()->get(),
@@ -634,11 +637,17 @@ class AccountsReportController extends Controller
 
     /**
      * The ledger picker lists parties and accounts together. An account ("account-<id>"), or a party
-     * that only stands for an account, opens that account's own ledger.
+     * that only stands for an account, opens that account's own ledger. "invoice-<id>" opens only
+     * the invoices of a party.
      */
     private function openAccountLedger(Request $request): void
     {
         $picked = (string) $request->query('party_id');
+        if (preg_match('/^invoice-(\d+)$/', $picked, $matches)) {
+            $request->merge(['party_id' => $matches[1], 'invoice_only' => 1]);
+
+            return;
+        }
         $accountId = preg_match('/^account-(\d+)$/', $picked, $matches)
             ? (int) $matches[1]
             : (ctype_digit($picked) ? Party::query()->whereKey($picked)->value('chart_account_id') : null);
@@ -848,14 +857,17 @@ class AccountsReportController extends Controller
         $type = in_array($request->query('type'), ['purchase', 'sale'], true) ? $request->query('type') : 'all';
         $party = $request->filled('party_id') ? $parties->firstWhere('id', $request->integer('party_id')) : null;
         $invoices = BusinessEntry::query()->whereIn('page', ['purchase-voucher', 'sale-voucher']);
-        $namedPartyIds = (clone $invoices)->whereNotNull('invoice_party_id')->pluck('invoice_party_id')
-            ->merge((clone $invoices)->whereNotNull('sold_to_party_id')->pluck('sold_to_party_id'))->unique();
+        $partyColumns = ['party_id', 'broker_id', 'invoice_party_id', 'sold_to_party_id'];
         $rows = $invoices
             ->when($type !== 'all', fn ($query) => $query->where('page', $type.'-voucher'))
             ->where(fn ($query) => $query->whereNotNull('invoice_name')->orWhereNotNull('sold_to')->orWhereNotNull('inventory_number'))
-            ->when($party, fn ($query) => $query->where(fn ($named) => $named->where('invoice_party_id', $party->id)->orWhere('sold_to_party_id', $party->id)))
+            ->when($party, fn ($query) => $query->where(function ($named) use ($party, $partyColumns): void {
+                foreach ($partyColumns as $column) {
+                    $named->orWhere($column, $party->id);
+                }
+            }))
             ->whereDate('entry_date', '>=', $from->toDateString())->whereDate('entry_date', '<=', $to->toDateString())
-            ->with(['party', 'soldToParty'])->orderBy('entry_date')->orderBy('id')->get()
+            ->with(['party', 'soldToParty', 'broker'])->orderBy('entry_date')->orderBy('id')->get()
             ->each(function (BusinessEntry $entry): void {
                 $isPurchase = $entry->page === 'purchase-voucher';
                 $soldTo = $entry->isDirectDeal() ? $entry->soldToParty : null;
@@ -867,11 +879,24 @@ class AccountsReportController extends Controller
 
         return view('reports.invoices', [
             'title' => self::REPORTS['invoice-report'], 'from' => $from, 'to' => $to, 'type' => $type, 'party' => $party,
-            'parties' => $parties->whereIn('id', $namedPartyIds)->sortBy('name')->values(), 'rows' => $rows,
+            'parties' => $parties->whereIn('id', $this->partyIdsOnInvoices($partyColumns))->sortBy('name')->values(), 'rows' => $rows,
             'partyDebit' => $party ? round((float) $booked->filter(fn (BusinessEntry $entry): bool => $entry->debitParty?->id === $party->id)->sum('amount'), 2) : 0.0,
             'partyCredit' => $party ? round((float) $booked->filter(fn (BusinessEntry $entry): bool => $entry->creditParty?->id === $party->id)->sum('amount'), 2) : 0.0,
             'preview' => $request->boolean('preview'),
         ]);
+    }
+
+    /**
+     * Ids of the parties saved in any of the given columns of the purchase and sale vouchers.
+     *
+     * @param  list<string>  $columns
+     * @return Collection<int, int>
+     */
+    private function partyIdsOnInvoices(array $columns): Collection
+    {
+        return collect($columns)->flatMap(fn (string $column) => BusinessEntry::query()
+            ->whereIn('page', ['purchase-voucher', 'sale-voucher'])
+            ->whereNotNull($column)->distinct()->pluck($column))->unique()->values();
     }
 
     /**
@@ -898,11 +923,12 @@ class AccountsReportController extends Controller
     /**
      * Ledger lines for the given accounts (a party's main and brokerage accounts, or any
      * account), read from posted journals so the ledger always agrees with the trial balance.
+     * With an invoice party, only the vouchers with that party as Invoice Name or Sold To are read.
      *
      * @param  Collection<int, ChartAccount>  $ledgerAccounts
      * @return array{0: float, 1: Collection<int, object>}
      */
-    private function journalLedger(Collection $ledgerAccounts, ?CarbonInterface $from, ?CarbonInterface $to, bool $cashOnly): array
+    private function journalLedger(Collection $ledgerAccounts, ?CarbonInterface $from, ?CarbonInterface $to, bool $cashOnly, ?int $invoicePartyId = null): array
     {
         $accounts = $ledgerAccounts->keyBy('id');
         $lines = JournalLine::query()
@@ -910,6 +936,9 @@ class AccountsReportController extends Controller
             ->leftJoin('business_entries', 'business_entries.id', '=', 'journal_entries.source_business_entry_id')
             ->leftJoin('parties as entry_parties', 'entry_parties.id', '=', 'business_entries.party_id')
             ->whereIn('journal_lines.chart_account_id', $accounts->keys())
+            ->when($invoicePartyId, fn ($query) => $query->where(fn ($invoice) => $invoice
+                ->where('business_entries.invoice_party_id', $invoicePartyId)
+                ->orWhere('business_entries.sold_to_party_id', $invoicePartyId)))
             ->when($to, fn ($query) => $query->whereDate('journal_entries.entry_date', '<=', $to->toDateString()))
             ->orderBy('journal_entries.entry_date')
             ->orderBy('journal_entries.id')

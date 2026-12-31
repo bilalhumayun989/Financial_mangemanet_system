@@ -71,9 +71,12 @@
         <select id="party_id" name="party_id" required autofocus>
           <option value="">Select account</option>
           @foreach($parties as $party)
-          <option value="{{ $party->id }}" @selected($selectedParty?->id===$party->id)>
+          <option value="{{ $party->id }}" @selected($selectedParty?->id===$party->id && ! $invoicesOnly)>
             {{ $party->name }} · {{ $party->account_code ?: $party->id }}@if($party->isBrokerageAccount()) · Brokerage A/C @elseif($party->brokerAccount) · with brokerage A/C @endif
           </option>
+          @if($invoicePartyIds->contains($party->id))
+          <option value="invoice-{{ $party->id }}" @selected($selectedParty?->id===$party->id && $invoicesOnly)>{{ $party->name }} - Invoice · {{ $party->account_code ?: $party->id }} · invoices only</option>
+          @endif
           @endforeach
           @foreach($accountOptions as $account)
           <option value="account-{{ $account->id }}" @selected($selectedAccount?->id===$account->id)>
@@ -92,7 +95,7 @@
   <div class="sl-paper">
     <div class="sl-paper-head">
       <div style="font-size:11.5px;color:#64748b">Statement of Account<br>From {{ $from->format('d/m/Y') }} to {{ $to->format('d/m/Y') }}</div>
-      <h2>{{ strtoupper($reportKey==='selected-ledger-cash-flow'?'MAIN LEDGER – CASH FLOW':'MAIN LEDGER') }}</h2>
+      <h2>{{ strtoupper($reportKey==='selected-ledger-cash-flow'?'MAIN LEDGER – CASH FLOW':($invoicesOnly?'MAIN LEDGER – INVOICES':'MAIN LEDGER')) }}</h2>
       <div class="meta">Printed {{ now()->format('d/m/Y') }}</div>
     </div>
 
@@ -104,7 +107,7 @@
       <span>{{ $selectedAccount->name }}{{ $selectedAccount->children_count ? ' · group account, all accounts under it' : '' }} · Opening Balance Rs {{ number_format(abs((float)$openingBalance),2) }} {{ $openingBalance<0?'Cr':'Dr' }}</span>
       @else
       <b data-screen-only style="font:inherit">A/C {{ $selectedParty->account_code ?: $selectedParty->id }}</b>
-      <span>{{ $selectedParty->name }} · {{ $selectedParty->type }} · Opening Balance Rs {{ number_format((float)$openingBalance,2) }}</span>
+      <span>{{ $selectedParty->name }}{{ $invoicesOnly ? ' - Invoice' : '' }} · {{ $selectedParty->type }} · Opening Balance Rs {{ number_format((float)$openingBalance,2) }}</span>
       @if($selectedParty->brokerAccount)
       <span>Combined view includes brokerage A/C <b data-screen-only style="font:inherit">{{ $selectedParty->brokerAccount->account_code ?: $selectedParty->brokerAccount->id }}</b> ({{ $selectedParty->brokerAccount->name }}).</span>
       @endif
@@ -149,7 +152,11 @@
         </tfoot>
       </table>
     </div>
+    @if($invoicesOnly)
+    <p class="sl-hint">Only the invoices with {{ $selectedParty->name }} as Invoice Name or Sold To. Cash and other entries are not included. <x-ledger-link :party="$selectedParty->id" :from="$from" :to="$to">Open the full ledger</x-ledger-link></p>
+    @else
     <p class="sl-hint">{{ $selectedParty ? 'Debit = amount owed by party · Credit = amount owed to party · ' : '' }}Dr/Cr indicates the closing position. Click a voucher to open the saved entry. Shows posted entries only (posted or confirmed in the Day Book), so it always matches the Trial Balance.</p>
+    @endif
     @if($invoiceEntries->isNotEmpty())
     <div style="margin-top:22px">
       <h3 style="margin:0 0 4px;font-size:15px;color:#0a0f1a">Invoices in the name of {{ $invoiceParty->name }}</h3>

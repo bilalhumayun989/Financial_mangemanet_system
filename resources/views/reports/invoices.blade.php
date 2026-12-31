@@ -61,12 +61,17 @@
     <div class="rp-p-grid">
       <div class="rp-p-field"><label for="invoice-from">Start Date</label><input id="invoice-from" type="date" name="from" value="{{ $from->toDateString() }}" required autofocus></div>
       <div class="rp-p-field"><label for="invoice-to">End Date</label><input id="invoice-to" type="date" name="to" value="{{ $to->toDateString() }}" required></div>
-      <div class="rp-p-field"><label for="invoice-party">Invoice Name / Sold To</label><select id="invoice-party" name="party_id"><option value="">All parties</option>@foreach($parties as $option)<option value="{{ $option->id }}" @selected($party?->id === $option->id)>{{ $option->name }}</option>@endforeach</select></div>
-      <div class="rp-p-field"><label for="invoice-type">Type</label><select id="invoice-type" name="type">@foreach(['all' => 'Purchases and sales', 'purchase' => 'Purchases', 'sale' => 'Sales'] as $key => $label)<option value="{{ $key }}" @selected($type === $key)>{{ $label }}</option>@endforeach</select></div>
+      <div class="rp-p-field"><label for="invoice-party">Party (supplier, buyer, broker or invoice)</label><select id="invoice-party" name="party_id"><option value="">All parties</option>@foreach($parties as $option)<option value="{{ $option->id }}" @selected($party?->id === $option->id)>{{ $option->name }}</option>@endforeach</select></div>
+      <div class="rp-p-field"><label for="invoice-type">Type</label><select id="invoice-type" name="type">@foreach(['all' => 'All', 'sale' => 'Sale Voucher / D.O.', 'purchase' => 'Purchase Voucher'] as $key => $label)<option value="{{ $key }}" @selected($type === $key)>{{ $label }}</option>@endforeach</select></div>
     </div>
     <div class="rp-params-submit"><button class="rp-btn primary" type="submit">Preview Invoice Report</button></div>
   </form>
   @else
+  <div class="rp-actions" style="margin-bottom:14px" role="group" aria-label="Type">
+    @foreach(['all' => 'All', 'sale' => 'Sale Voucher / D.O.', 'purchase' => 'Purchase Voucher'] as $key => $label)
+    <a class="rp-btn {{ $type === $key ? 'primary' : '' }}" @if($type === $key) aria-current="true" @endif href="{{ route('accounts.report', ['report' => 'invoice-report', ...request()->query(), 'type' => $key, 'preview' => 1]) }}">{{ $label }}</a>
+    @endforeach
+  </div>
   @if($party)
   @php($partyNet = round($partyDebit - $partyCredit, 2))
   <div class="rp-stats">
@@ -82,7 +87,7 @@
     </div>
     <div class="rp-divider"></div>
     <div class="rp-scroll"><table class="rp-table">
-      <thead><tr><th>Date</th><th>Voucher</th><th>Type</th><th>Invoice #</th><th>Invoice Name</th><th>Invoice Sold To</th><th>Yarn Quality / SKU</th><th class="num">Bags</th><th class="num">Rate</th><th class="num">Tax</th><th class="num">Amount (Rs)</th><th>Debit (money cut)</th><th>Credit (money added)</th><th>Status</th></tr></thead>
+      <thead><tr><th>Date</th><th>Voucher</th><th>Type</th><th>Supplier (Credit)</th><th>Buyer (Debit)</th><th>Broker</th><th>Invoice #</th><th>Invoice Name</th><th>Invoice Sold To</th><th>Yarn Quality / SKU</th><th class="num">Bags</th><th class="num">Rate</th><th class="num">Tax</th><th class="num">Amount (Rs)</th><th>Status</th></tr></thead>
       <tbody>
         @forelse($rows as $entry)
         @php($isPurchase = $entry->page === 'purchase-voucher')
@@ -90,6 +95,9 @@
           <td>{{ $entry->entry_date->format('d/m/Y') }}</td>
           <td><x-record-link :page="$entry->page" :id="$entry->id">{{ $entry->voucher_number ?: $entry->delivery_order_number ?: $entry->reference ?: '—' }}</x-record-link></td>
           <td>{{ $isPurchase ? 'Purchase' : 'Sale' }}</td>
+          <td><x-ledger-link :party="$entry->creditParty?->id" :from="$from" :to="$to">{{ $entry->creditParty?->name ?? ($isPurchase ? '—' : 'Our stock') }}</x-ledger-link></td>
+          <td><x-ledger-link :party="$entry->debitParty?->id" :from="$from" :to="$to">{{ $entry->debitParty?->name ?? ($isPurchase ? 'Our stock' : '—') }}</x-ledger-link></td>
+          <td><x-ledger-link :party="$entry->broker_id" :from="$from" :to="$to">{{ $entry->broker?->name ?? '—' }}</x-ledger-link></td>
           <td>{{ $entry->inventory_number ?: '—' }}</td>
           <td><x-ledger-link :party="$entry->invoice_party_id" :from="$from" :to="$to">{{ $entry->invoice_name ?: '—' }}</x-ledger-link></td>
           <td><x-ledger-link :party="$entry->sold_to_party_id" :from="$from" :to="$to">{{ $entry->sold_to ?: '—' }}</x-ledger-link></td>
@@ -98,19 +106,17 @@
           <td class="num">{{ number_format((float) $entry->unit_price, 2) }}</td>
           <td class="num">{{ (float) $entry->sales_tax > 0 ? number_format((float) $entry->sales_tax, 2) : '—' }}</td>
           <td class="num">{{ number_format((float) $entry->amount, 2) }}</td>
-          <td><x-ledger-link :party="$entry->debitParty?->id" :from="$from" :to="$to">{{ $entry->debitParty?->name ?? ($isPurchase ? 'Our stock' : '—') }}</x-ledger-link></td>
-          <td><x-ledger-link :party="$entry->creditParty?->id" :from="$from" :to="$to">{{ $entry->creditParty?->name ?? ($isPurchase ? '—' : 'Our sale') }}</x-ledger-link></td>
           <td>{{ $entry->is_booked ? 'In khata' : ($entry->posted ? 'Not confirmed' : 'Not posted') }}</td>
         </tr>
         @empty
-        <tr class="empty-row"><td colspan="14">No invoices match these parameters.</td></tr>
+        <tr class="empty-row"><td colspan="15">No invoices match these parameters.</td></tr>
         @endforelse
       </tbody>
       @if($rows->isNotEmpty())
       <tfoot>
         @foreach(['Total Purchases' => $rows->where('page', 'purchase-voucher'), 'Total Sales' => $rows->where('page', 'sale-voucher')] as $label => $invoices)
         @if($invoices->isNotEmpty())
-        <tr><td colspan="7">{{ $label }} ({{ $invoices->count() }})</td><td class="num">{{ number_format((float) $invoices->sum('quantity')) }}</td><td></td><td class="num">{{ number_format((float) $invoices->sum('sales_tax'), 2) }}</td><td class="num">{{ number_format((float) $invoices->sum('amount'), 2) }}</td><td colspan="3"></td></tr>
+        <tr><td colspan="10">{{ $label }} ({{ $invoices->count() }})</td><td class="num">{{ number_format((float) $invoices->sum('quantity')) }}</td><td></td><td class="num">{{ number_format((float) $invoices->sum('sales_tax'), 2) }}</td><td class="num">{{ number_format((float) $invoices->sum('amount'), 2) }}</td><td></td></tr>
         @endif
         @endforeach
       </tfoot>
