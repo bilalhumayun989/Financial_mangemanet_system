@@ -323,6 +323,7 @@ Opens at `/`. Choose **Today / This month / This year** to change the cards' per
   - **Delete** button (beside Edit): asks first, then deletes the D.O. and returns to the Dashboard; its reserved bags are free again. After Confirm the D.O. is locked, so Edit and Delete are gone.
   - Only Sale Vouchers / D.O.s come here. A Purchase Voucher is only posted in the Day Book; it needs no confirmation.
   - **Override PIN box** (appears only when the buyer would go over their credit limit): enter the `SALE_DO_OVERRIDE_PIN` and press **Override & confirm**. A wrong PIN is refused; the D.O. stays posted.
+- **Day Book · Waiting to Post** (right below the D.O. confirmations): the same table as the Day Book, with every entry of every date that is not posted yet. **Post**, **Edit**, **Delete** and **Select all** work here too, without opening the Day Book. A posted D.O. moves up to *Awaiting Confirmation*; other posted entries leave the list. Only people who may see the Day Book see it.
 - **Oversold Stock** (shown only when it happens): every quality sold above its purchased bags, with Purchased, Total Sold, **Sold from Stock** and **Oversold**. For example 50 purchased and 60 sold shows 50 from stock and 10 oversold. It counts all saved D.O.s and purchases of all dates and goes away when you purchase the missing bags. The *Stock in Hand* card shows the oversold bags too.
 - **Pending DOs**: confirmed D.O.s whose work is not yet complete.
 - **Quick actions**: Add Party, Purchase Voucher, Sale Voucher, Cash Payment, Cash Receipt, Day Book, Search Entries.

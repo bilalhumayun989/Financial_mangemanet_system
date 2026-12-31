@@ -224,6 +224,10 @@ button{font:inherit}
 .dos-head h3{font-size:13px;font-weight:700;color:#0a0f1a}
 .dos-count{font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:20px;background:#fef2f2;color:#dc2626;border:1px solid #fecaca}
 .dos-scroll{overflow:auto;max-height:200px}
+.dash-day-book{padding:14px 18px 18px}
+.dash-day-book .db-scroll{max-height:420px}
+.dash-day-book .db-table thead th{position:sticky;top:0;z-index:1}
+.dash-day-book-empty{padding:18px;color:#64748b;font-size:12.5px}
 
 /* ── BOTTOM ROW: payments + notes ── */
 .dash-bottom{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:14px;margin-bottom:22px}
@@ -375,6 +379,23 @@ button{font:inherit}
         </tbody>
       </table>
     </div>
+  </div>
+  @endif
+
+  {{-- Day Book entries waiting to be posted --}}
+  @if(auth()->user()->hasAccess('day-book'))
+  <div class="dos-card" id="dashboard-day-book" style="margin-bottom:22px">
+    <div class="dos-head">
+      <h3>Day Book · Waiting to Post</h3>
+      <span class="dos-count">{{ $dayBookEntries->count() }} to post</span>
+    </div>
+    @if($dayBookEntries->isEmpty())
+    <p class="dash-day-book-empty">Nothing is waiting in the Day Book.</p>
+    @else
+    <div class="dash-day-book">
+      <x-day-book-entries :entries="$dayBookEntries" posted="no" transaction="*" :transaction-options="$dayBookPages" :from="$dayBookEntries->first()->entry_date" :to="$dayBookEntries->last()->entry_date" />
+    </div>
+    @endif
   </div>
   @endif
 

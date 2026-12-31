@@ -453,7 +453,9 @@ class VoucherBrokerTaxAndReportsTest extends TestCase
         $editUrl = e(route('business.page', ['page' => 'sale-voucher', 'record' => $sale->id, 'edit' => 1]));
         $destroyUrl = route('business.destroy', ['page' => 'sale-voucher', 'entry' => $sale]);
 
-        $this->get($dashboard)->assertOk()->assertDontSee($editUrl, false)->assertDontSee($destroyUrl, false);
+        // Before posting it waits in the Day Book table, not in the confirmation list.
+        $this->get($dashboard)->assertOk()->assertDontSee('id="do-confirmations"', false)->assertDontSee(route('reports.day-book.confirm', $sale), false)
+            ->assertSeeInOrder(['id="dashboard-day-book"', route('reports.day-book.toggle-posted', $sale), $editUrl, $destroyUrl], false);
 
         $this->post(route('reports.day-book.toggle-posted', $sale))->assertSessionHasNoErrors();
         $this->get($dashboard)->assertOk()

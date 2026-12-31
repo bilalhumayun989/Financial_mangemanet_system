@@ -49,6 +49,10 @@ class DashboardController extends Controller
             ->unique(fn ($entry) => $entry->delivery_order_number ?: $entry->reference ?: 'entry:'.$entry->id)->values();
         $draftDos = $unconfirmedDos->where('posted', true)->values();
         $unpostedDoCount = $unconfirmedDos->where('posted', false)->count();
+        // Everything the Day Book still waits to post, of every date.
+        $dayBookEntries = BusinessEntry::query()->whereIn('page', [...array_keys(AccountsReportController::DAY_BOOK_PAGES), 'drawings'])
+            ->where('posted', false)->with('party')->orderBy('entry_date')->orderBy('id')->get();
+        $dayBookPages = AccountsReportController::DAY_BOOK_PAGES;
         $overridePinConfigured = filled(config('app.sale_do_override_pin'));
         $pendingDos = $filtered()->whereIn('page', ['delivery-order', 'sale-voucher'])->where(fn ($query) => $query->where('page', '!=', 'delivery-order')->orWhereNotNull('contract_number'))->whereNotNull('confirmed_at')->where('lifted', false)->with('party')->get()
             ->unique(fn ($entry) => $entry->delivery_order_number ?: $entry->reference ?: 'entry:'.$entry->id)->values();
@@ -71,6 +75,6 @@ class DashboardController extends Controller
         $hasReceivable = $filtered()->where('page', 'sale-voucher')->whereNotNull('confirmed_at')->exists();
         $hasPayable = $filtered()->where('page', 'purchase-voucher')->exists();
 
-        return view('dashboard', compact('range', 'sale', 'purchase', 'cashBalance', 'stock', 'stockTypes', 'draftDos', 'unpostedDoCount', 'overridePinConfigured', 'pendingDos', 'pendingAmount', 'receivable', 'payable', 'months', 'monthlySale', 'monthlyPurchase', 'monthlyProfit', 'topBuyers', 'recent', 'duePayments', 'yearEntries', 'hasSale', 'hasPurchase', 'cashEntries', 'hasReceivable', 'hasPayable', 'effective', 'oversoldStock'));
+        return view('dashboard', compact('range', 'sale', 'purchase', 'cashBalance', 'stock', 'stockTypes', 'draftDos', 'unpostedDoCount', 'dayBookEntries', 'dayBookPages', 'overridePinConfigured', 'pendingDos', 'pendingAmount', 'receivable', 'payable', 'months', 'monthlySale', 'monthlyPurchase', 'monthlyProfit', 'topBuyers', 'recent', 'duePayments', 'yearEntries', 'hasSale', 'hasPurchase', 'cashEntries', 'hasReceivable', 'hasPayable', 'effective', 'oversoldStock'));
     }
 }

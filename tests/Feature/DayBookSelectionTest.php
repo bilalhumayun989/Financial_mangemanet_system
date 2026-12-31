@@ -8,6 +8,8 @@ use App\Models\ChartAccount;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\Party;
+use App\Models\Role;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
 use Illuminate\Testing\TestResponse;
@@ -16,6 +18,24 @@ use Tests\TestCase;
 class DayBookSelectionTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_the_dashboard_lists_and_posts_what_waits_in_the_day_book(): void
+    {
+        $this->get(route('dashboard'))->assertOk()->assertSee('Nothing is waiting in the Day Book.');
+
+        $old = $this->expense('business-expenses', 'Old office rent', 900, '2025-01-05');
+        $tea = $this->expense('business-expenses', 'Office tea', 120, '2026-12-05');
+        $this->get(route('dashboard'))->assertOk()
+            ->assertViewHas('dayBookEntries', fn (Collection $entries): bool => $entries->pluck('id')->all() === [$old->id, $tea->id])
+            ->assertSee('2 to post')->assertSee('Old office rent')
+            ->assertSee(route('reports.day-book.toggle-posted', $tea), false);
+
+        $this->from(route('dashboard'))->post(route('reports.day-book.toggle-posted', $tea))->assertRedirect(route('dashboard'));
+        $this->get(route('dashboard'))->assertViewHas('dayBookEntries', fn (Collection $entries): bool => $entries->pluck('id')->all() === [$old->id]);
+
+        $this->actingAs(User::factory()->for(Role::factory()->create(['permissions' => ['dashboard' => ['see']]]))->create());
+        $this->get(route('dashboard'))->assertOk()->assertDontSee('id="dashboard-day-book"', false);
+    }
 
     public function test_business_expense_has_the_home_expense_fields_and_posts_to_operating_expenses(): void
     {

@@ -51,7 +51,7 @@ class AccountsReportController extends Controller
     /**
      * Everything that can wait in the Day Book.
      */
-    private const DAY_BOOK_PAGES = [
+    public const DAY_BOOK_PAGES = [
         'cash-payment' => 'Cash Payment', 'cash-receipt' => 'Cash Receipt', 'cash-detail' => 'Cash Detail',
         'purchase-contract' => 'Purchase Contract', 'purchase-voucher' => 'Purchase Voucher',
         'sale-contract' => 'Sale Contract', 'sale-voucher' => 'Sale Voucher', 'delivery-order' => 'Delivery Order',
