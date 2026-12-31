@@ -122,6 +122,10 @@ return new class extends Migration
     private function rewriteRows(Closure $stored): void
     {
         foreach (EncryptedColumns::all() as $table => $columns) {
+            // A table that a later update adds does not exist yet on a new installation.
+            if (! Schema::hasTable($table)) {
+                continue;
+            }
             $key = self::ROW_KEYS[$table] ?? 'id';
             DB::table($table)->select([$key, ...$columns])->chunkById(500, function ($rows) use ($table, $columns, $key, $stored): void {
                 foreach ($rows as $row) {

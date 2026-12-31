@@ -39,6 +39,7 @@
       ],
       request()->routeIs('parties.index') => [['new', 'save', 'clear', 'cancel', 'delete'], ['undo', 'redo'], ['history', 'newer'], ['list']],
       request()->routeIs('yarn-qualities.index') => [['new', 'save', 'clear'], ['undo', 'redo'], ['list']],
+      request()->routeIs('cash-reconciliation.index') => [['save'], ['list']],
       $toolbarReport !== null, request()->routeIs('year-end.index') => [['go-back', 'refresh'], ['run', 'reset-filters']],
       default => [['refresh']],
   };

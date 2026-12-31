@@ -29,6 +29,7 @@
     const report=/\/reports\/accounts\/([a-z0-9-]+)$/.exec(path);
     if(report)return report[1];
     if(path.endsWith('/parties'))return 'parties';
+    if(path.endsWith('/accounts/cash-reconciliation'))return 'cash-reconciliation';
     if(path.endsWith('/accounts/yarn-skus'))return 'yarn-qualities';
     if(path.endsWith('/reports/year-end-profit-distribution'))return `year-end:${url.searchParams.get('statement')||'profit-loss'}`;
     return null;

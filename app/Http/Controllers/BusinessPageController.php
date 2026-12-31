@@ -49,7 +49,7 @@ class BusinessPageController extends Controller
             ->when($page === 'sale-voucher', fn ($q) => $q->whereIn('page', ['sale-voucher', 'delivery-order']))
             ->when($page === 'searching-program', fn ($q) => $q->whereIn('page', $searchablePages))
             ->when(in_array($page, ['cash-payment', 'cash-receipt'], true), fn ($q) => $q->whereNotNull('voucher_number'))
-            ->with(['party', 'broker'])->latest('entry_date')->latest()->get();
+            ->with(['party', 'broker', ...in_array($page, ['cash-payment', 'cash-receipt'], true) ? ['bankAccount'] : []])->latest('entry_date')->latest()->get();
 
         $movements = BusinessEntry::whereIn('page', ['purchase-voucher', 'sale-voucher', 'delivery-order'])
             ->where(fn ($query) => $query->where('page', 'purchase-voucher')->orWhere(fn ($sale) => $sale->whereIn('page', ['sale-voucher', 'delivery-order'])->where('lifted', true)))
@@ -126,7 +126,8 @@ class BusinessPageController extends Controller
         $purchaseContracts = $page === 'purchase-voucher'
             ? BusinessEntry::where('page', 'purchase-contract')->with(['party', 'broker'])->orderByDesc('entry_date')->get()
             : collect();
-        $cashVouchers = in_array($page, ['cash-payment', 'cash-receipt'], true) ? $entries->groupBy('voucher_number')->map(fn ($lines) => ['header' => $lines->first(), 'lines' => $lines, 'total' => (float) $lines->sum('amount')])->values() : collect();
+        $isCashVoucher = in_array($page, ['cash-payment', 'cash-receipt'], true);
+        $cashVouchers = $isCashVoucher ? $entries->groupBy('voucher_number')->map(fn ($lines) => ['header' => $lines->first(), 'lines' => $lines, 'total' => (float) $lines->sum('amount')])->values() : collect();
         $saleContractOptions = $saleContracts->map(fn ($contract) => [
             'number' => $contract->contract_number,
             'quality_code' => $contract->quality_code,
@@ -179,7 +180,7 @@ class BusinessPageController extends Controller
                 ->orderByCode()->get()
             : collect();
 
-        return view('business.page', ['pageKey' => $page, 'title' => $config[0], 'group' => $config[1], 'effect' => $config[3], 'shortcut' => config('business.shortcuts')[$page] ?? null, 'entries' => $entries, 'parties' => $parties, 'brokers' => $partiesFirst(['Broker']), 'buyers' => $partiesFirst(['Buyer']), 'suppliers' => $partiesFirst(['Supplier']), 'availablePartyCodes' => $availablePartyCodes, 'newAccountCodes' => $newAccountCodes, 'saleContracts' => $saleContracts, 'saleContractOptions' => $saleContractOptions, 'purchaseContracts' => $purchaseContracts, 'purchaseContractOptions' => $purchaseContractOptions, 'cashVouchers' => $cashVouchers, 'totals' => $totals, 'suggestedVoucherNumber' => $suggestedVoucherNumber, 'suggestedDeliveryOrderNumber' => $suggestedDeliveryOrderNumber, 'postingAccounts' => $postingAccounts, 'yarnQualities' => $yarnQualities, 'invoiceParties' => $invoiceParties, 'creditPositions' => $creditPositions]);
+        return view('business.page', ['pageKey' => $page, 'title' => $config[0], 'group' => $config[1], 'effect' => $config[3], 'shortcut' => config('business.shortcuts')[$page] ?? null, 'entries' => $entries, 'parties' => $parties, 'brokers' => $partiesFirst(['Broker']), 'buyers' => $partiesFirst(['Buyer']), 'suppliers' => $partiesFirst(['Supplier']), 'availablePartyCodes' => $availablePartyCodes, 'newAccountCodes' => $newAccountCodes, 'saleContracts' => $saleContracts, 'saleContractOptions' => $saleContractOptions, 'purchaseContracts' => $purchaseContracts, 'purchaseContractOptions' => $purchaseContractOptions, 'cashVouchers' => $cashVouchers, 'bankAccounts' => $isCashVoucher ? $accounts->bankAccounts() : collect(), 'chequeAccountName' => $isCashVoucher ? (ChartAccount::query()->where('posting_role', 'cheque_on_hand')->first()->name ?? 'Cheque') : null, 'totals' => $totals, 'suggestedVoucherNumber' => $suggestedVoucherNumber, 'suggestedDeliveryOrderNumber' => $suggestedDeliveryOrderNumber, 'postingAccounts' => $postingAccounts, 'yarnQualities' => $yarnQualities, 'invoiceParties' => $invoiceParties, 'creditPositions' => $creditPositions]);
     }
 
     public function store(Request $request, string $page, JournalPostingService $posting, ChartAccountService $accounts, YarnQualityCatalog $qualities): RedirectResponse
@@ -625,10 +626,11 @@ class BusinessPageController extends Controller
             'notes' => ['nullable', 'string', 'max:2000'],
             'party_id' => ['required', Rule::exists('parties', 'id')],
             'lines' => ['required', 'array', 'min:1'],
-            'lines.*.payment_method' => ['required', Rule::in(['Bank', 'Cash'])],
-            'lines.*.cheque_number' => ['nullable', 'string', 'max:100'],
+            'lines.*.payment_method' => ['required', Rule::in(['Cash', 'Cheque', 'Bank'])],
+            'lines.*.bank_account_id' => ['nullable', 'integer'],
+            'lines.*.cheque_number' => ['nullable', 'required_if:lines.*.payment_method,Cheque', 'string', 'max:100'],
             'lines.*.amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2'],
-        ]);
+        ], ['lines.*.cheque_number.required_if' => 'Enter the cheque number.']);
         $duplicate = BusinessEntry::where('page', $page)->where('voucher_number', $data['voucher_number'])
             ->when($editing, fn ($query) => $query->where('voucher_number', '!=', $editing->voucher_number))->exists();
         if ($duplicate) {
@@ -642,15 +644,22 @@ class BusinessPageController extends Controller
             }
             $party = Party::findOrFail($data['party_id']);
             $partyAccount = $accounts->activePartyAccount($party);
-            foreach ($data['lines'] as $line) {
-                $accounts->assertNotAutomaticSide($partyAccount, [$line['payment_method'] === 'Bank' ? 'cash_at_bank' : 'cash_in_hand']);
+            foreach ($data['lines'] as $index => $line) {
+                $methodAccount = $accounts->paymentAccount($line['payment_method'], isset($line['bank_account_id']) ? (int) $line['bank_account_id'] : null, "lines.{$index}.bank_account_id");
+                if ($methodAccount->is($partyAccount)) {
+                    throw ValidationException::withMessages([
+                        'party_id' => "{$partyAccount->code} · {$partyAccount->name} is already the other side of this entry. Choose a different account.",
+                    ]);
+                }
                 $chequeNumber = $line['payment_method'] === 'Cash' ? null : ($line['cheque_number'] ?? null);
                 $entry = BusinessEntry::create([
                     'page' => $page, 'voucher_number' => $data['voucher_number'], 'entry_date' => $data['entry_date'],
                     'notes' => $data['notes'] ?? null, 'party_id' => $party->id,
                     'entry_type' => $page === 'cash-payment' ? 'Cash Out' : 'Cash In',
-                    'description' => ($page === 'cash-payment' ? 'Cash payment via ' : 'Cash receipt via ').$line['payment_method'].($chequeNumber ? ' · Cheque '.$chequeNumber : ''),
+                    'description' => ($page === 'cash-payment' ? 'Cash payment via ' : 'Cash receipt via ').$line['payment_method']
+                        .($line['payment_method'] === 'Bank' && ! empty($line['bank_account_id']) ? ' · '.$methodAccount->name : '').($chequeNumber ? ' · Cheque '.$chequeNumber : ''),
                     'payment_method' => $line['payment_method'], 'cheque_number' => $chequeNumber,
+                    'bank_account_id' => $line['payment_method'] === 'Bank' ? $methodAccount->id : null,
                     'amount' => $line['amount'], 'quantity' => null, 'posted' => $wasPosted,
                 ]);
                 $posting->sync($entry);

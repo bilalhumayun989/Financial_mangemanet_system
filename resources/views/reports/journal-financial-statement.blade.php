@@ -40,7 +40,7 @@
 
   <section class="fs-card fs-filter-card">
     <form class="fs-filter" method="get">
-      <div class="fs-field"><label for="from">From date</label><input id="from" name="from" type="date" value="{{ $from?->toDateString() }}"></div>
+      @unless($reportKey==='asset-management')<div class="fs-field"><label for="from">From date</label><input id="from" name="from" type="date" value="{{ $from?->toDateString() }}"></div>@endunless
       <div class="fs-field"><label for="to">To date / as of</label><input id="to" name="to" type="date" value="{{ $to->toDateString() }}"></div>
       @if($reportKey==='trial-balance')
       <div class="fs-field wide"><label for="party_id">Account or header</label>
@@ -107,6 +107,23 @@
           <tr><td class="fs-empty" colspan="4">No income or expense journals exist for this period.</td></tr>
         @endforelse
         </tbody>
+      </table></div>
+    @elseif($reportKey==='asset-management')
+      <div class="fs-summary">
+        @foreach($totals as $label => $amount)
+        <div class="fs-stat"><span>{{ $label }}</span><strong @class(['negative' => $amount < 0])>Rs {{ number_format($amount,2) }}</strong></div>
+        @endforeach
+      </div>
+      <div class="fs-table-wrap"><table class="fs-table">
+        <thead><tr><th>Code</th><th>Asset</th><th>Under</th><th class="num">Balance (Rs)</th></tr></thead>
+        <tbody>
+        @forelse($rows as $row)
+          <tr><td class="fs-code"><x-ledger-link :account="$row->id" :to="$to">{{ $row->code }}</x-ledger-link></td><td class="fs-account"><x-ledger-link :account="$row->id" :to="$to">{{ $row->party?->name ?? $row->name }}</x-ledger-link></td><td>{{ $row->parent?->name ?? '—' }}</td><td class="num">{{ number_format($row->statement_amount,2) }}</td></tr>
+        @empty
+          <tr><td class="fs-empty" colspan="4">No asset accounts are available.</td></tr>
+        @endforelse
+        </tbody>
+        <tfoot><tr><td colspan="3"><strong>Total assets</strong></td><td class="num"><strong>{{ number_format($totals['Total assets'],2) }}</strong></td></tr></tfoot>
       </table></div>
     @else
       <div class="fs-summary">

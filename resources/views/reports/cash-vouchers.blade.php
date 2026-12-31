@@ -91,7 +91,7 @@
           <td><x-record-link :page="$row->page" :id="$row->voucher_number ? $row->id : null">{{ $row->voucher_number ?: $row->reference ?: '—' }}</x-record-link></td>
           <td><x-ledger-link :party="$row->party_id" :from="$from" :to="$to">{{ $row->party?->name ?: '—' }}</x-ledger-link></td>
           <td><x-ledger-link :party="$row->party_id" :from="$from" :to="$to">{{ $row->party?->account_code ?: '—' }}</x-ledger-link></td>
-          <td><x-ledger-link :account="$methodAccountIds[$row->payment_method] ?? null" :from="$from" :to="$to">{{ $row->payment_method ?: '—' }}</x-ledger-link></td>
+          <td><x-ledger-link :account="$row->bank_account_id ?? $methodAccountIds[$row->payment_method] ?? null" :from="$from" :to="$to">{{ $row->payment_method ? $methodLabel($row) : '—' }}</x-ledger-link></td>
           <td>{{ $row->cheque_number ?: '—' }}</td>
           <td>{{ $row->notes ?: '—' }}</td>
           <td>@if($row->posted) Posted @else<a class="r-link" title="Open the Day Book to post it" href="{{ route('accounts.report', ['report' => 'day-book', 'from' => $row->entry_date->toDateString(), 'to' => $row->entry_date->toDateString(), 'transaction' => $row->page, 'posted' => 'no', 'preview' => 1]) }}">Not posted</a>@endif</td>

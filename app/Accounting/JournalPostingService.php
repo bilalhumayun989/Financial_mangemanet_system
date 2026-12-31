@@ -105,15 +105,7 @@ class JournalPostingService
     {
         $party = Party::query()->findOrFail($entry->party_id);
         $partyAccount = $this->accounts->activePartyAccount($party);
-        $cashRole = match ($entry->payment_method) {
-            'Bank' => 'cash_at_bank',
-            'Cheque on Hand' => 'cheque_on_hand',
-            'Cash' => 'cash_in_hand',
-            default => throw ValidationException::withMessages([
-                'payment_method' => 'Choose Cash, Bank or Cheque on Hand before posting this voucher.',
-            ]),
-        };
-        $cashAccount = $this->role($cashRole);
+        $cashAccount = $this->accounts->paymentAccount($entry->payment_method, $entry->bank_account_id);
 
         if ($entry->page === 'cash-receipt') {
             return $this->pair($cashAccount, $partyAccount, $amount, $entry->description);

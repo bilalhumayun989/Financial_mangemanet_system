@@ -24,6 +24,7 @@ Every money screen follows one rule: **you save an entry → it waits in the Day
 12. [Purchase Contract](#12-purchase-contract)
 13. [Purchase Voucher](#13-purchase-voucher)
 14. [Cash Payment and Cash Receipt](#14-cash-payment-and-cash-receipt)
+    - [Cash Reconciliation](#cash-reconciliation)
 15. [Journal Voucher](#15-journal-voucher)
 16. [Other entry pages](#16-other-entry-pages)
 17. [Day Book](#17-day-book)
@@ -120,8 +121,11 @@ What each action changes, and every page or report where you will then see it.
 | **Save a Purchase Voucher** | Purchase Voucher | Saved, not posted. Its bags count in stock immediately. | Day Book (Post), Stock Report, Purchase Paper, Dashboard purchase / payable cards |
 | **Post the Purchase Voucher** | Day Book | Journal **Inventory Dr / Supplier Cr** | Supplier's Main Ledger, Trial Balance, Balance Sheet; its cost is used for COGS on later D.O.s |
 | **Save a Cash Receipt** | Cash Receipt | Saved (counts at once in the buyer's credit check and in the Recovery Report) | Day Book, Recovery Report, D.O. credit-limit check |
-| **Post the Cash Receipt** | Day Book | Journal **Cash/Bank Dr / Buyer Cr** | Buyer's Main Ledger, Trial Balance, Main Ledger (Cash Flow) |
-| **Post a Cash Payment** | Day Book | Journal **Supplier/Broker Dr / Cash/Bank Cr** | Party's Main Ledger, Trial Balance. Paid to a broker: Monthly Brokerage *Paid / Due* (oldest brokerage first) |
+| **Post the Cash Receipt** | Day Book | Journal **Cash in Hand, Cheques on Hand or the chosen bank Dr / Buyer Cr** | Buyer's Main Ledger, the ledger of the cash, cheque or bank account, Cash Reconciliation, Asset Management, Trial Balance, Main Ledger (Cash Flow) |
+| **Post a Cash Payment** | Day Book | Journal **Supplier/Broker Dr / Cash in Hand, Cheques on Hand or the chosen bank Cr** | Party's Main Ledger, the ledger of the cash, cheque or bank account, Cash Reconciliation, Asset Management, Trial Balance. Paid to a broker: Monthly Brokerage *Paid / Due* (oldest brokerage first) |
+| **Add a bank** | **+** beside the bank box in Cash Payment / Receipt | A new account under *Cash & Bank* with the next free code | Bank list, party boxes, Chart of A/C, Main Ledger, Trial Balance, Asset Management |
+| **Save or change the cash opening balance** | Cash Reconciliation | One opening journal against Owner Capital | Ledgers of Cash in Hand and Cheques on Hand, Trial Balance, Balance Sheet, Asset Management, the reconciliation log |
+| **Save a reconciliation** | Cash Reconciliation | One line in the log. No account changes. | Reconciliation log |
 | **Post a Journal Voucher** | Day Book | Moves the amount from the credit account to the debit account | Both accounts' ledgers, Trial Balance, statements |
 | **Post Capital / Business Expense / Home Expense / Cash Detail** | Day Book | Their journals (see [section 20](#20-what-each-entry-posts-debit--credit)) | Ledgers, Trial Balance, Year-end Home Expense Statement |
 | **Edit a posted entry** | Day Book → Edit, or the page's list | Its journal is re-written | Everywhere it appeared |
@@ -213,6 +217,7 @@ F7 / F8 work on: Sale Contract, Sale Voucher, Purchase Contract, Purchase Vouche
 | **Accounts** | Cash Payment | Alt+1 | [14](#14-cash-payment-and-cash-receipt) |
 | | Cash Receipt | Alt+2 | [14](#14-cash-payment-and-cash-receipt) |
 | | Journal Voucher | Alt+3 | [15](#15-journal-voucher) |
+| | Cash Reconciliation | Alt+= | [14](#cash-reconciliation) |
 | | Year-end Statements (Trading, P&L, Business Expenses, Home Expense, Partners Distribution, Balance Sheet) | Alt+4 to Alt+9, in this order | [19](#19-year-end-profit--loss) |
 | **Purchase** | Purchase Contract | Alt+0 | [12](#12-purchase-contract) |
 | | Purchase Voucher | Alt+Q | [13](#13-purchase-voucher) |
@@ -260,6 +265,7 @@ One slim row of buttons on every page. Undo, Redo, Previous, Next and Help are i
 | Sale / Purchase Contract | plus a link to its voucher page |
 | Parties | New, Save, Clear, Cancel, Delete · Undo, Redo · Previous, Next (step through the list) · Saved list |
 | Yarn Quality / SKU | New, Save, Clear · Undo, Redo · Saved list · Stock Report |
+| Cash Reconciliation | Save · Saved list (the log) |
 | Reports and Year-end | Back, Refresh · Show report, Reset filters · Change filters |
 | Dashboard | Refresh |
 | Every page (right side) | **Print**, **Download PDF**, **Export CSV**, Help |
@@ -535,22 +541,46 @@ Accounts → Cash Payment (Alt+1) / Cash Receipt (Alt+2).
 - **Cash Payment**: money you **pay** to a **supplier or broker**.
 - **Cash Receipt**: money you **receive** from a **buyer**. The party is shown by name only, without its A/C code; typing the code still finds it.
 
-**Fields**: Voucher No (automatic, CP-/CR-…), Date\*, Party\*, Remarks, and one or more lines of **Payment Method** (Bank / Cash) + **Cheque No.** + **Amount**.
+**Fields**: Voucher No (automatic, CP-/CR-…), Date\*, Party\*, Remarks, and one or more lines of **Payment Method** + **Amount**.
 
-**Cheque No.** appears only when the method is **Bank**. It is optional, and is shown in the saved list, the ledger text and the cash reports.
+| Method | What it asks | Account it moves |
+|---|---|---|
+| **Cash** | Nothing more | 9001 Cash in Hand |
+| **Cheque** | **Cheque No.\*** | 9003 Cheques on Hand: the cheques you are holding |
+| **Bank** | **Bank name\***. Type to search. **+** adds a new bank by its name only. | The ledger of that bank |
 
-The blue boxes show the automatic posting: Cash Payment = **Dr Party, Cr Cash/Bank**; Cash Receipt = **Dr Cash/Bank, Cr Party**.
+Every bank has its own ledger, so HBL and Meezan are never mixed. The bank or the cheque number is shown in the saved list, the print, the ledger text and the cash reports.
+
+- **Putting a customer's cheque in the bank:** make a **Cash Payment**, choose the **bank as the Party** and **Cheque** as the method. The cheque leaves Cheques on Hand and the bank goes up. Cash put in the bank is the same with method **Cash**.
+- **Giving a customer's cheque to a supplier:** Cash Payment to the supplier with method **Cheque**.
+- **A cheque from your own cheque book** is money from your bank: choose **Bank**, not Cheque. It was never a cheque in your hand.
+- Old Bank lines without a bank name belong to *Cash at Bank*. An old Bank line that has a cheque number keeps it.
+
+The blue boxes show the automatic posting: Cash Payment = **Dr Party, Cr Cash / Cheques / Bank**; Cash Receipt = **Dr Cash / Cheques / Bank, Cr Party**.
 
 | Button | What it does |
 |---|---|
-| **+ Add Payment / Receipt Method** | Adds a line (e.g. part Bank, part Cash). **×** removes a line. |
+| **+ Add Payment / Receipt Method** | Adds a line (e.g. part Bank, part Cash). A voucher can use several banks. **×** removes a line. |
 | **+** in the Party box | Adds a new party or account (loan, capital, expense…) on the spot; the code you pick decides the kind. See [section 7](#7-parties-add-party). |
+| **+** beside the bank box | Adds a new bank. The same name cannot be added twice. Needs *Add Party → Add*. |
 | **Save Voucher / Update Voucher** | Saves every line as one voucher. |
 | **New** | Clears the form. |
 | **Delete Voucher** / **Delete** (list) | Deletes the **whole voucher** (all lines). |
 | **Edit** (list) | Loads the voucher with all its lines. |
 
-Enter order: Date → Party → Remarks → Method → Cheque No. (Bank only) → Amount → (next line…) → Enter on the last amount saves.
+Enter order: Date → Party → Remarks → Method → Bank or Cheque No. → Amount → (next line…) → Enter on the last amount saves.
+
+### Cash Reconciliation
+
+Accounts → Cash Reconciliation (Alt+=). Checks the **cash in your hand** and the **cheques in your hand** with the books. Banks are not part of it.
+
+1. **First time: opening balance.** Type the cash and the cheques you had at the **start** of a date, before that day's entries. The books then start from these amounts: the difference with what the books had before goes against Owner Capital, the same as a party's opening balance. **Change opening balance** corrects it later; the old one stays in the log.
+2. **Reconcile whenever you want.** Choose the date, type the cash and the total of the cheques you counted. Beside each amount you see at once **Same**, **Short Rs …** or **Extra Rs …**. Add remarks and save.
+3. **The log** remembers every time: date, when it was saved, by whom, amount in the books, amount counted, result and remarks. Lines cannot be edited or deleted. Search, dates, print, PDF and CSV work on it.
+
+- Only **posted** entries are in the books. A yellow line tells how many cash entries are not posted yet and opens the Day Book.
+- **A difference is only written in the log; it changes no account.** Find and correct the wrong entry, or pass a Journal Voucher.
+- The amount in each log line is what the books said at that moment. It does not change when entries are edited later.
 
 ---
 
@@ -628,7 +658,7 @@ If one entry cannot be changed, it is named in red and all the others still go t
 | **Delete** | Asks first, then deletes and returns to the Day Book. For a cash voucher it deletes the **whole voucher**. Its journal is removed too. |
 | **Locked** | Shown instead of Edit/Delete for confirmed D.O.s. |
 
-Errors (for example *"Choose Cash, Bank or Cheque on Hand before posting"*) appear in red at the top.
+Errors (for example *"Choose Cash, Cheque or Bank before posting"*) appear in red at the top.
 
 ---
 
@@ -650,12 +680,12 @@ Every page of every print and PDF carries **Software by BroshTech +92 300 366281
 | **Account Index** (Alt+F) | Party list with phone, city, opening and current balance. |
 | **Income Statement** (Alt+O) | Income vs expenses → net profit for the dates. |
 | **Balance Sheet** (Alt+P) | Assets, liabilities, equity (including accumulated profit) and the balance difference. |
-| **Asset Management** (Alt+A) | Asset accounts. |
+| **Asset Management** (Alt+A) | Every asset account with its balance as on a date. The boxes on top show **Cash in Hand**, **Cheques on Hand**, all **Banks** together, other assets and the total. Click an account for its ledger. |
 | **Stock Report** (Alt+I) | Per quality/SKU for a **From – To** range: **Opening, Bags In, Bags Out, In Stock**, bags not lifted, and optional average rate (without tax). Filters: From, To, Yarn SKU or name, Lifted, Show Rate. **Search:** type a full SKU (`1001`) to see only that quality with its in/out history, or a part (`100`, `panda`) to list every SKU that starts with it and every name that contains it. A SKU that is not in stock shows nothing and says so. On the report itself, the **All / Lifted / Not Lifted** buttons switch between everything, qualities with bags that left the godown, and **only the D.O.s still to be lifted**, whatever their date up to the To date. |
 | **Not Lifted D.O.'s (Set)** (Alt+M) / **Stock Not Lifted** (Alt+,) | Bags that have not been lifted yet, with the same SKU / name search. Each quality is listed **once**, with its number of parties and total bags. **Click the SKU or the name** to open the history of that quality. **Click the bags** to open a box with every party that must lift them: D.O., date, contract, bags and status. **Mark Lifted** beside a confirmed D.O. does the same as *Mark work complete* in the Day Book: the bags leave the stock (asks first; cannot be undone; needs Edit on *Day Book*). A D.O. that is not posted or confirmed yet shows **Post first** or **Confirm first**. |
 | **Daily Sale Paper** (Alt+B) / **Purchase Paper** (Alt+N) | Confirmed sales / purchases for dates, filterable by quality, buyer/supplier, rate and **invoice** (name, number or sold to). Shows tax, broker, Invoice Name, Invoice # and Sold To. |
 | **Invoice Report** (Alt+-) | Only the purchases and sales that have an Invoice Name, Invoice # or Invoice Sold To, with the **Supplier** (credited), the **Buyer** (debited), the broker, quality, bags, rate, tax, amount, and whether it is in the khata yet. *Our stock* means the bags came into or left your own godown. Buttons on top: **All / Sale Voucher / D.O. / Purchase Voucher**. Filters: From, To, Type and **Party** (finds that party as supplier, buyer, broker, Invoice Name or Sold To). |
-| **Cash Payment Report** / **Cash Receipt Report** | Every payment / receipt line for the dates, with party, method, cheque no., remarks and status, a total per method and a grand total. Filters: From, To, party, method, posted, and a search on voucher, cheque no. or remarks. |
+| **Cash Payment Report** / **Cash Receipt Report** | Every payment / receipt line for the dates, with party, method (and the bank's name), cheque no., remarks and status, a total per method and per bank, and a grand total. Filters: From, To, party, method, posted, and a search on voucher, cheque no. or remarks. |
 | **Recovery Report** (Alt+C) | Buyers' unpaid confirmed sales as on a date (receipts applied oldest first). Filter: overdue only / all outstanding. The boxes on top also show **Total Receivable** (all parties who owe us) and **Total Payable** (all parties we owe) on that date, taken from the party ledgers, so they match the Ledger Summary. Every buyer has a total row, and the last row totals all bags, invoices and amounts to recover. |
 | **Total Receivable** (Alt+[) / **Total Payable** (Alt+]) | Every party that owes us / every party we owe on a date, with A/C code, phone, city and balance, and the grand total. Click a party to open its ledger. |
 | **Monthly Brokerage** (Alt+V) | See below. |
@@ -695,8 +725,9 @@ Choose **Period from / to** → **Show period**. Tabs: **Trading A/C** (sales �
 | Sale Voucher / D.O. with **Invoice Sold To** | Buyer (full amount with tax) | Sold To party | **Confirmed** on Dashboard. *Work complete* then posts only the brokerage, no cost. |
 | D.O. work complete | Cost of Goods Sold | Inventory (average cost, also for oversold bags; no cost if the quality was never purchased) | Mark work complete |
 | D.O. work complete (contract, or voucher without a contract, has a broker) | Brokerage Commission Expense | Broker / B.&lt;name&gt; account (bags × brokerage rate) | Mark work complete |
-| Cash Receipt | Cash in Hand / Cash at Bank | Buyer | Posted |
-| Cash Payment | The party or account picked | Cash in Hand / Cash at Bank | Posted |
+| Cash Receipt | Cash in Hand / Cheques on Hand / the chosen bank | Buyer | Posted |
+| Cash Payment | The party or account picked | Cash in Hand / Cheques on Hand / the chosen bank | Posted |
+| Cash opening balance (Cash Reconciliation) | Cash in Hand, Cheques on Hand | Owner Capital (the other way round when the books had more) | When it is saved |
 | Journal Voucher | Chosen debit account | Chosen credit account | Posted |
 | Capital Tracking | Cash in Hand | Owner Capital | Posted |
 | Business Expense | Operating Expenses | Cash in Hand | Posted |
@@ -722,6 +753,8 @@ Contracts (sale and purchase) post nothing.
 - Confirmed D.O.s are locked: no edit, delete or unpost.
 - Dates inside a **closed year-end period** cannot be posted, edited or deleted until the period is reopened.
 - Only active, bottom-level accounts can receive postings; inactive parties cannot be posted to.
+- A **Cheque** line needs its cheque number; a **Bank** line can only use an account under *Cash & Bank*. The party and the method cannot be the same account.
+- A reconciliation cannot be dated before the opening balance or after today, and its log cannot be edited or deleted.
 - Yarn SKUs are exactly 4 digits; each SKU belongs to exactly one quality.
 - Bags are whole numbers; money has at most 2 decimals.
 
@@ -738,7 +771,7 @@ Nobody can open any page without logging in. **Log out** is on the right of the 
 1. **Roles tab:** type a role name and tick what it may do on each page.
    - **See, Add, Edit, Delete, Print** are separate for every page. Ticking any of them also ticks See; removing See removes the rest.
    - Quick buttons: *Tick everything*, *See only*, *Everything but Delete*, *Clear all*.
-   - Some pages have no typing, so Edit means something else there: Dashboard = **Confirm D.O.**, Day Book = **Post / Unpost** (and Mark work complete), Year-end Profit & Loss = **Close / Reopen year**.
+   - Some pages have no typing, so Edit means something else there: Dashboard = **Confirm D.O.**, Day Book = **Post / Unpost** (and Mark work complete), Year-end Profit & Loss = **Close / Reopen year**, Cash Reconciliation = **Change opening balance**.
 2. **Users tab:** type the person's name, email and password, and choose a role. They log in with that email and password.
 
 How it behaves:
@@ -844,6 +877,7 @@ This second layer protects a stolen disk, copied database files or a hosting sna
 | Day Book actions, reports, ledger, trial balance, monthly brokerage | `app/Http/Controllers/AccountsReportController.php`, views in `resources/views/reports/` |
 | Journal posting rules | `app/Accounting/JournalPostingService.php` |
 | Party ledgers, code ranges, opening balances | `app/Accounting/ChartAccountService.php`, `app/Http/Controllers/PartyController.php` |
+| Cash opening balance, book balances and the reconciliation log | `app/Accounting/CashReconciler.php`, `CashReconciliationController`, `resources/views/accounts/cash-reconciliation.blade.php` |
 | Year-end close | `app/Accounting/YearEndProfitDistributionService.php` |
 | Yarn quality / SKU catalog | `app/Accounting/YarnQualityCatalog.php` |
 | Dashboard | `app/Http/Controllers/DashboardController.php`, `resources/views/dashboard.blade.php` |

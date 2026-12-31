@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\AccountsReportController;
+use App\Http\Controllers\BankAccountController;
 use App\Http\Controllers\BusinessPageController;
+use App\Http\Controllers\CashReconciliationController;
 use App\Http\Controllers\ChartAccountController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LoginController;
@@ -31,6 +33,11 @@ Route::middleware(['auth', 'auth.session', CheckPageAccess::class])->group(funct
     Route::get('/accounts/yarn-skus', [YarnQualityController::class, 'index'])->name('yarn-qualities.index');
     Route::post('/accounts/yarn-skus', [YarnQualityController::class, 'store'])->name('yarn-qualities.store');
     Route::put('/accounts/yarn-skus/{yarnQuality}', [YarnQualityController::class, 'update'])->name('yarn-qualities.update');
+    Route::post('/accounts/banks', [BankAccountController::class, 'store'])->name('banks.store');
+    Route::get('/accounts/cash-reconciliation', [CashReconciliationController::class, 'index'])->name('cash-reconciliation.index');
+    Route::post('/accounts/cash-reconciliation', [CashReconciliationController::class, 'store'])->name('cash-reconciliation.store');
+    Route::post('/accounts/cash-reconciliation/opening', [CashReconciliationController::class, 'storeOpening'])->name('cash-reconciliation.opening.store');
+    Route::put('/accounts/cash-reconciliation/opening', [CashReconciliationController::class, 'updateOpening'])->name('cash-reconciliation.opening.update');
     Route::get('/reports/accounts/{report}', [AccountsReportController::class, 'show'])->where('report', '[a-z0-9-]+')->name('accounts.report');
     Route::post('/reports/day-book/selected', [AccountsReportController::class, 'updateSelectedDayBookEntries'])->name('reports.day-book.selected');
     Route::post('/reports/day-book/{entry}/toggle-posted', [AccountsReportController::class, 'toggleDayBookPosted'])->name('reports.day-book.toggle-posted');

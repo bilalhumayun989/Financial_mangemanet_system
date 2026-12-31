@@ -82,6 +82,7 @@ return [
         'not-lifted-dos-setup' => 'M',
         'stock-not-lifted' => ',',
         'invoice-report' => '-',
+        'cash-reconciliation' => '=',
         // Not in a menu; the keys still open them
         'cash-detail' => '.',
         'capital-tracking' => '/',

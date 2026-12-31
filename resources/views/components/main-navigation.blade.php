@@ -184,6 +184,7 @@ a.fm-closed-link{color:inherit!important;text-decoration:none!important;cursor:d
           ] as [$item,$slug])
           <x-nav-item :href="route('business.page',$slug)" :shortcut="$slug">{{ $item }}</x-nav-item>
           @endforeach
+          <x-nav-item :href="route('cash-reconciliation.index')" shortcut="cash-reconciliation">Cash Reconciliation</x-nav-item>
           <div class="nav-sub-heading">Year-end Statements</div>
           @foreach([
             ['Trading A/C','trading'],
@@ -460,7 +461,7 @@ if(!CSS.supports('field-sizing','content')){
     if(e.code?.startsWith('Numpad'))return e.code.slice(6);
     // Physical letter key: on a Mac, Option+W types "∑", so e.key cannot be used.
     if(/^Key[A-Z]$/.test(e.code||''))return e.code.slice(3);
-    const sign={Comma:',',Period:'.',Slash:'/',Semicolon:';',BracketLeft:'[',BracketRight:']',Minus:'-'}[e.code];
+    const sign={Comma:',',Period:'.',Slash:'/',Semicolon:';',BracketLeft:'[',BracketRight:']',Minus:'-',Equal:'='}[e.code];
     if(sign)return sign;
     return e.key.length===1?e.key.toUpperCase():'';
   };

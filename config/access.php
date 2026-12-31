@@ -25,6 +25,7 @@ return [
         'dashboard' => 'Confirm D.O.',
         'day-book' => 'Post / Unpost',
         'year-end:profit-loss' => 'Close / Reopen year',
+        'cash-reconciliation' => 'Change opening balance',
     ],
 
     'groups' => [
@@ -37,6 +38,7 @@ return [
             'cash-payment' => ['Cash Payment', 'business.page', ['page' => 'cash-payment'], $entry],
             'cash-receipt' => ['Cash Receipt', 'business.page', ['page' => 'cash-receipt'], $entry],
             'journal-voucher' => ['Journal Voucher', 'business.page', ['page' => 'journal-voucher'], $entry],
+            'cash-reconciliation' => ['Cash Reconciliation', 'cash-reconciliation.index', [], ['see', 'add', 'edit', 'print']],
             'cash-detail' => ['Cash Detail', 'business.page', ['page' => 'cash-detail'], $entry],
             'capital-tracking' => ['Capital Tracking', 'business.page', ['page' => 'capital-tracking'], $entry],
         ],

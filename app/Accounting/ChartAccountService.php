@@ -395,6 +395,61 @@ class ChartAccountService
     }
 
     /**
+     * The bank accounts a cash voucher can use: "Cash at Bank" and every account under the same header,
+     * except Cash in Hand and Cheques on Hand.
+     *
+     * @return Collection<int, ChartAccount>
+     */
+    public function bankAccounts(): Collection
+    {
+        $headerId = ChartAccount::query()->where('posting_role', 'cash_at_bank')->value('parent_id');
+
+        return $headerId === null ? collect() : $this->choosableAccountQuery()->where('parent_id', $headerId)
+            ->where(fn (Builder $role) => $role->whereNull('posting_role')->orWhere('posting_role', 'cash_at_bank'))
+            ->get()->toBase();
+    }
+
+    /**
+     * Opens the ledger of a new bank next to "Cash at Bank".
+     */
+    public function openBankAccount(string $name): ChartAccount
+    {
+        return DB::transaction(function () use ($name): ChartAccount {
+            $header = ChartAccount::query()->where('posting_role', 'cash_at_bank')->first()?->parent;
+            if (! $header) {
+                throw ValidationException::withMessages(['name' => 'Put the Cash at Bank account under a header in the Chart of Accounts first.']);
+            }
+            ChartAccount::query()->lockForUpdate()->find($header->id);
+            $isSaved = $header->children()->get()->contains(fn (ChartAccount $account): bool => mb_strtolower($account->name) === mb_strtolower($name));
+            if ($isSaved) {
+                throw ValidationException::withMessages(['name' => "“{$name}” is already saved. Choose it from the list."]);
+            }
+
+            return $this->openAccountUnder($header, $name);
+        });
+    }
+
+    /**
+     * The account a payment method moves. Bank without a chosen bank is "Cash at Bank".
+     */
+    public function paymentAccount(?string $method, ?int $bankAccountId, string $bankField = 'bank_account_id'): ChartAccount
+    {
+        if ($method === 'Bank' && $bankAccountId) {
+            return $this->bankAccounts()->firstWhere('id', $bankAccountId)
+                ?? throw ValidationException::withMessages([$bankField => 'Choose a bank from the list.']);
+        }
+
+        return $this->activePostingAccount(match ($method) {
+            'Cash' => 'cash_in_hand',
+            'Cheque' => 'cheque_on_hand',
+            'Bank' => 'cash_at_bank',
+            default => throw ValidationException::withMessages([
+                'payment_method' => 'Choose Cash, Cheque or Bank before posting this voucher.',
+            ]),
+        });
+    }
+
+    /**
      * Stops a voucher from posting to the same account on both sides.
      *
      * @param  list<string>  $automaticRoles  the accounts this voucher posts to by itself

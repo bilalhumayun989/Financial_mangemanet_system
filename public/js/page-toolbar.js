@@ -60,8 +60,10 @@
         const cells=[...row.cells];
         return keptIndexes.map(({index})=>{
           const cell=cells[index];
-          const control=cell?.querySelector('input,select,textarea');
-          return control?formControlValue(control):(cell?.textContent.trim()||'');
+          const controls=[...cell?.querySelectorAll('input:not(.ss-input),select,textarea')||[]];
+          return controls.length
+            ?controls.filter(control=>!control.closest('[hidden]')).map(formControlValue).filter(Boolean).join(' · ')
+            :(cell?.textContent.trim()||'');
         });
       }).filter(row=>row.some(value=>value&&!/^select (method|account|party)$/i.test(value)));
 
@@ -484,7 +486,7 @@
     new:()=>{
       if(history())history().clear();
       else if(newButton())newButton().click();
-      else{const form=saveForm();form.querySelectorAll('input:not([type=hidden])').forEach(input=>{input.value=''});form.dataset.dirty='false';form.querySelector('input:not([type=hidden])')?.focus()}
+      else{const form=saveForm();form.querySelectorAll('input:not([type=hidden],[type=date]),textarea').forEach(input=>{input.value='';input.dispatchEvent(new Event('input',{bubbles:true}))});form.dataset.dirty='false';form.querySelector('input:not([type=hidden],[type=date])')?.focus()}
     },
     clear:()=>run.new(),
     cancel:()=>viewing()?history().back():run.new(),

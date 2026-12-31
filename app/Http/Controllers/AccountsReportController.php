@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Accounting\AccountCodeBlocks;
 use App\Accounting\BusinessEntryRemover;
+use App\Accounting\ChartAccountService;
 use App\Accounting\JournalPostingService;
 use App\Accounting\PartyBalances;
 use App\Accounting\YearEndProfitDistributionService;
@@ -319,7 +320,7 @@ class AccountsReportController extends Controller
                 'chartPreview' => $chartPreview,
             ]);
         }
-        if (in_array($report, ['trial-balance', 'income-statement', 'balance-sheet'], true)) {
+        if (in_array($report, ['trial-balance', 'income-statement', 'balance-sheet', 'asset-management'], true)) {
             return $this->journalFinancialReport($request, $report);
         }
         $entriesQuery = BusinessEntry::with(['party', 'broker'])
@@ -669,7 +670,7 @@ class AccountsReportController extends Controller
         if ($from->gt($to)) {
             [$from, $to] = [$to, $from];
         }
-        $methods = ['Cash' => 'cash_in_hand', 'Bank' => 'cash_at_bank', 'Cheque on Hand' => 'cheque_on_hand'];
+        $methods = ['Cash' => 'cash_in_hand', 'Cheque' => 'cheque_on_hand', 'Bank' => 'cash_at_bank'];
         $method = array_key_exists((string) $request->query('method'), $methods) ? $request->query('method') : '';
         $posted = in_array($request->query('posted'), ['yes', 'no'], true) ? $request->query('posted') : 'all';
         $partyId = $request->integer('party_id') ?: null;
@@ -682,7 +683,8 @@ class AccountsReportController extends Controller
             ->when($posted !== 'all', fn ($query) => $query->where('posted', $posted === 'yes'))
             ->when($search !== '', fn ($query) => $query->where(fn ($sub) => $sub->where('voucher_number', 'like', '%'.$search.'%')
                 ->orWhere('cheque_number', 'like', '%'.$search.'%')->orWhere('notes', 'like', '%'.$search.'%')))
-            ->with('party')->orderBy('entry_date')->orderBy('id')->get();
+            ->with(['party', 'bankAccount'])->orderBy('entry_date')->orderBy('id')->get();
+        $methodLabel = fn (BusinessEntry $row): string => $row->bankAccount ? 'Bank · '.$row->bankAccount->name : ($row->payment_method ?: 'Not set');
 
         return view('reports.cash-vouchers', [
             'title' => self::REPORTS[$report],
@@ -698,7 +700,8 @@ class AccountsReportController extends Controller
             'rows' => $rows,
             'methodAccountIds' => ChartAccount::query()->whereIn('posting_role', $methods)->pluck('id', 'posting_role')
                 ->mapWithKeys(fn (int $id, string $role): array => [array_search($role, $methods, true) => $id]),
-            'methodTotals' => $rows->groupBy(fn (BusinessEntry $row): string => $row->payment_method ?: 'Not set')
+            'methodLabel' => $methodLabel,
+            'methodTotals' => $rows->groupBy($methodLabel)
                 ->map(fn (Collection $lines): float => round((float) $lines->sum('amount'), 2)),
             'total' => round((float) $rows->sum('amount'), 2),
             'preview' => $request->boolean('preview'),
@@ -1042,7 +1045,7 @@ class AccountsReportController extends Controller
         $to = $request->date('to') ?? now();
         $balances = JournalLine::totalsByAccount(JournalLine::query()
             ->whereHas('journalEntry', function ($query) use ($from, $to, $report): void {
-                if ($report !== 'balance-sheet' && $from) {
+                if (! in_array($report, ['balance-sheet', 'asset-management'], true) && $from) {
                     $query->whereDate('entry_date', '>=', $from->toDateString());
                 }
                 $query->whereDate('entry_date', '<=', $to->toDateString());
@@ -1050,7 +1053,7 @@ class AccountsReportController extends Controller
 
         $accounts = ChartAccount::query()
             ->whereDoesntHave('children')
-            ->with('party')
+            ->with(['party', 'parent'])
             ->orderByCode()
             ->get()
             ->map(function (ChartAccount $account) use ($balances): ChartAccount {
@@ -1116,6 +1119,10 @@ class AccountsReportController extends Controller
                 'expenses' => $totalExpenses,
                 'net_income' => round($totalIncome - $totalExpenses, 2),
             ];
+        } elseif ($report === 'asset-management') {
+            $rows = $accounts->where('category', 'assets')
+                ->each(fn (ChartAccount $account): ChartAccount => $account->setAttribute('statement_amount', $account->report_net))->values();
+            $totals = $this->assetTotals($rows);
         } else {
             $balanceSheetCategories = ['assets', 'liabilities', 'taxes_statutory', 'equity'];
             $rows = $accounts
@@ -1169,6 +1176,26 @@ class AccountsReportController extends Controller
             'selectedAccount' => $selectedAccount,
             'accountOptions' => $accountOptions,
         ]);
+    }
+
+    /**
+     * The total of the assets, with cash, cheques and banks shown on their own.
+     *
+     * @param  Collection<int, ChartAccount>  $assets
+     * @return array<string, float>
+     */
+    private function assetTotals(Collection $assets): array
+    {
+        $bankIds = app(ChartAccountService::class)->bankAccounts()->pluck('id');
+        $sum = fn (Collection $accounts): float => round((float) $accounts->sum('statement_amount'), 2);
+        $hand = $assets->whereIn('posting_role', ['cash_in_hand', 'cheque_on_hand']);
+
+        return [
+            ...$hand->mapWithKeys(fn (ChartAccount $account): array => [$account->name => (float) $account->statement_amount])->all(),
+            'Banks' => $sum($assets->whereIn('id', $bankIds)),
+            'Other assets' => $sum($assets->whereNotIn('id', [...$bankIds, ...$hand->pluck('id')])),
+            'Total assets' => $sum($assets),
+        ];
     }
 
     /**

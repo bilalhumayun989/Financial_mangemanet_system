@@ -39,7 +39,14 @@
 .cv-table input[readonly]{background:#f8fafc;color:#64748b}
 .cv-table .del-col{width:52px}
 .cv-payment-table{min-width:560px}
-.cv-payment-table .method-col{width:34%}.cv-payment-table .cheque-col{width:32%}
+.cv-payment-table .method-col{width:28%}.cv-payment-table .cheque-col{width:40%}
+.cv-line-detail{display:flex;gap:6px;align-items:center;min-height:42px}
+.cv-line-detail>[hidden]{display:none!important}
+.cv-bank-box{position:relative;display:flex;flex:1;gap:6px;min-width:0}
+.cv-bank-box .ss-input{flex:1;min-width:0}
+.cv-bank-add{flex:0 0 42px;height:42px;border:1px solid #00a99f;border-radius:8px;background:#effdfb;color:#087e78;font-size:19px;line-height:1;cursor:pointer}
+.cv-bank-add:hover{background:#d9fbf5}
+.cv-bank-add:disabled{opacity:.45;cursor:default}
 .cv-remove-row{border:0;background:transparent;color:#dc2626;font-size:16px;cursor:pointer;width:100%;height:42px;display:grid;place-items:center;border-radius:5px}
 .cv-remove-row:hover{background:#fef2f2}
 .cv-accounting{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
@@ -106,7 +113,7 @@
         <table class="cv-table cv-payment-table">
           <thead><tr>
             <th class="method-col">{{ $pageKey==='cash-payment'?'Payment Method':'Receipt Method' }}</th>
-            <th class="cheque-col">Cheque No.</th>
+            <th class="cheque-col">Bank / Cheque No.</th>
             <th class="amount-col">Amount (Rs)</th>
             <th class="del-col"></th>
           </tr></thead>
@@ -128,7 +135,18 @@
       <div class="cv-hint">Enter moves to the next field; Shift+Enter starts a new line in Remarks; Enter on the last amount saves. Debit and credit accounts are posted automatically.</div>
     </div>
   </form>
-  <x-entry-history :entries="$cashVouchers->map(fn ($voucher) => [...$voucher['header']->toArray(), 'lines' => $voucher['lines']->map(fn ($line) => $line->only(['id', 'payment_method', 'cheque_number', 'amount']))->values()])" form="cash-form" save-button="cash-save" delete-button="cash-delete" />
+  <x-entry-history :entries="$cashVouchers->map(fn ($voucher) => [...$voucher['header']->toArray(), 'lines' => $voucher['lines']->map(fn ($line) => $line->only(['id', 'payment_method', 'bank_account_id', 'cheque_number', 'amount']))->values()])" form="cash-form" save-button="cash-save" delete-button="cash-delete" />
+  @if(auth()->user()->hasAccess('parties', 'add'))
+  <dialog class="pqa-dialog" id="bank-dialog" aria-labelledby="bank-dialog-title">
+    <form method="dialog" id="bank-form">
+      <h2 id="bank-dialog-title">Add Bank</h2>
+      <div><label for="bank-name">Bank name *</label><input id="bank-name" maxlength="100" required autocomplete="off" placeholder="Bank name"></div>
+      <p class="pqa-help">Its own ledger opens automatically under Cash &amp; Bank.</p>
+      <p class="pqa-error" id="bank-error" role="alert" hidden></p>
+      <div class="pqa-actions"><button type="button" id="bank-cancel">Cancel</button><button type="submit" class="pqa-save" id="bank-save">Add</button></div>
+    </form>
+  </dialog>
+  @endif
   @if(auth()->user()->hasAccess('parties', 'add'))<x-party-quick-add :fields="[['input'=>'cash-party-search','hidden'=>'cash-party-id','type'=>$pageKey==='cash-payment'?'Supplier':'Buyer']]" :codes="$newAccountCodes" :parties="$parties" />@endif
   <form id="cash-delete-form" method="post" hidden>@csrf @method('DELETE')</form>
 </div>
@@ -148,7 +166,7 @@
           <td>{{ $voucher['header']->voucher_number }}</td>
           <td>{{ $voucher['header']->entry_date->format('d/m/Y') }}</td>
           <td>{{ $voucher['header']->party?->name ?: '—' }}</td>
-          <td>{{ $voucher['lines']->map(fn ($line) => $line->payment_method.($line->cheque_number ? ' (Cheque '.$line->cheque_number.')' : ''))->filter()->unique()->join(', ') ?: '—' }}</td>
+          <td>{{ $voucher['lines']->map(fn ($line) => $line->paymentMethodText())->filter()->unique()->join(', ') ?: '—' }}</td>
           <td>{{ $voucher['header']->notes ?: '—' }}</td>
           <td>{{ $voucher['lines']->count() }}</td>
           <td>Rs {{ number_format($voucher['total'],2) }}</td>
@@ -170,11 +188,16 @@
   const form=document.getElementById('cash-form'),tbody=document.getElementById('cash-lines'),method=document.getElementById('cash-method'),save=document.getElementById('cash-save'),removeButton=document.getElementById('cash-delete'),deleteForm=document.getElementById('cash-delete-form');
   const cashPaymentMode=@json($pageKey==='cash-payment');
   const parties={{ Illuminate\Support\Js::from($parties->map(fn($p)=>['id'=>$p->id,'code'=>$p->account_code,'name'=>$p->name,'type'=>$p->type])->values()) }};
+  const banks={{ Illuminate\Support\Js::from($bankAccounts->map(fn ($bank) => ['id' => $bank->id, 'code' => $bank->code, 'name' => $bank->name])->values()) }};
+  // Lines saved before banks were listed belong to the general "Cash at Bank" account.
+  const generalBankId=@json($bankAccounts->firstWhere('posting_role', 'cash_at_bank')?->id);
+  const chequeAccountName=@json($chequeAccountName);
   const partySearch=document.getElementById('cash-party-search');
   const partyId=document.getElementById('cash-party-id');
   const partyOptions=document.getElementById('cash-party-options');
   const methodWord=cashPaymentMode?'payment':'receipt';
-  let selected=null,lineNumber=0;
+  const bankDialog=document.getElementById('bank-dialog');
+  let selected=null,lineNumber=0,bankTarget=null;
   let partyMatches=[],partyHighlight=-1;
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -241,40 +264,95 @@
     partyId.value=p?p.id:'';
     partySearch.setCustomValidity('');
   }
-  function paymentMethodOptions(value=''){return '<option value="">Select method</option>'+['Bank','Cash'].map(option=>`<option value="${esc(option)}" ${String(value)===option?'selected':''}>${esc(option)}</option>`).join('')}
+  function paymentMethodOptions(value=''){return '<option value="">Select method</option>'+['Cash','Cheque','Bank'].map(option=>`<option value="${esc(option)}" ${String(value)===option?'selected':''}>${esc(option)}</option>`).join('')}
+
+  const bankLabel=bank=>bank.name; // No A/C code: the form is also printed.
+  function bankOptions(value){return '<option value="">Select bank</option>'+banks.map(bank=>`<option value="${esc(bank.id)}" ${String(value??'')===String(bank.id)?'selected':''}>${esc(bankLabel(bank))}</option>`).join('')}
 
   function addLine(data={}){
     const i=lineNumber++,row=document.createElement('tr');row.className='cash-line';
-    row.innerHTML=`<td><select class="cash-focus payment-method" name="lines[${i}][payment_method]" required aria-label="${cashPaymentMode?'Payment method':'Receipt method'}">${paymentMethodOptions(data.payment_method)}</select></td><td><input class="cash-focus cash-cheque" name="lines[${i}][cheque_number]" maxlength="100" value="${esc(data.cheque_number??'')}" placeholder="Cheque number" aria-label="Cheque number" autocomplete="off" hidden disabled></td><td><input class="cash-focus cash-credit" name="lines[${i}][amount]" type="number" min="0.01" step="0.01" inputmode="decimal" data-money required value="${esc(data.amount??'')}" aria-label="Amount" placeholder="Amount"></td><td><button type="button" class="cv-remove-row" aria-label="Remove ${methodWord} method">×</button></td>`;
+    row.innerHTML=`<td><select class="cash-focus payment-method" name="lines[${i}][payment_method]" required aria-label="${cashPaymentMode?'Payment method':'Receipt method'}">${paymentMethodOptions(data.payment_method)}</select></td><td><div class="cv-line-detail"><span class="cv-bank-box" hidden><select class="cash-focus cash-bank" id="cash-bank-${i}" name="lines[${i}][bank_account_id]" required disabled aria-label="Bank">${bankOptions(data.bank_account_id)}</select>${bankDialog?'<button type="button" class="cv-bank-add" title="Add a new bank" aria-label="Add a new bank">+</button>':''}</span><input class="cash-focus cash-cheque" name="lines[${i}][cheque_number]" maxlength="100" value="${esc(data.cheque_number??'')}" placeholder="Cheque number" aria-label="Cheque number" autocomplete="off" hidden disabled></div></td><td><input class="cash-focus cash-credit" name="lines[${i}][amount]" type="number" min="0.01" step="0.01" inputmode="decimal" data-money required value="${esc(data.amount??'')}" aria-label="Amount" placeholder="Amount"></td><td><button type="button" class="cv-remove-row" aria-label="Remove ${methodWord} method">×</button></td>`;
     tbody.append(row);
-    // The cheque number belongs to Bank only.
+    // Cheque asks for its number, Bank for the bank. An old Bank line keeps the cheque number it was saved with.
     const methodSelect=row.querySelector('.payment-method'),cheque=row.querySelector('.cash-cheque');
-    const syncCheque=()=>{const show=methodSelect.value==='Bank';cheque.hidden=!show;cheque.disabled=!show};
-    syncCheque();
-    methodSelect.addEventListener('change',()=>{syncCheque();calc()});
+    const bankBox=row.querySelector('.cv-bank-box'),bankSelect=row.querySelector('.cash-bank');
+    const keepsCheque=data.payment_method==='Bank'&&!!data.cheque_number;
+    const syncDetail=()=>{
+      const isBank=methodSelect.value==='Bank',isCheque=methodSelect.value==='Cheque',showCheque=isCheque||(isBank&&keepsCheque);
+      bankBox.hidden=!isBank;bankSelect.disabled=!isBank;
+      bankSelect.value=bankSelect.value; // Opens its search box now, so Enter can go straight into it.
+      cheque.hidden=!showCheque;cheque.disabled=!showCheque;cheque.required=isCheque;
+    };
+    syncDetail();
+    methodSelect.addEventListener('change',()=>{syncDetail();calc()});
+    bankSelect.addEventListener('change',calc);
+    const addBank=row.querySelector('.cv-bank-add');
+    addBank?.addEventListener('mousedown',event=>event.preventDefault());
+    addBank?.addEventListener('click',()=>openBankDialog(bankSelect));
     row.querySelector('.cash-credit').addEventListener('input',calc);
     row.querySelector('.cv-remove-row').addEventListener('click',()=>{row.remove();if(!tbody.children.length)addLine();calc()});
     calc();return row;
   }
-  function currentLines(){return [...tbody.querySelectorAll('.cash-line')].map(row=>({payment_method:row.querySelector('.payment-method').value,cheque_number:row.querySelector('.cash-cheque').disabled?'':row.querySelector('.cash-cheque').value,amount:row.querySelector('.cash-credit').value}))}
+  function currentLines(){return [...tbody.querySelectorAll('.cash-line')].map(row=>({payment_method:row.querySelector('.payment-method').value,bank_account_id:row.querySelector('.cash-bank').value,cheque_number:row.querySelector('.cash-cheque').disabled?'':row.querySelector('.cash-cheque').value,amount:row.querySelector('.cash-credit').value}))}
   function setLines(lines){tbody.innerHTML='';lineNumber=0;(lines?.length?lines:[{}]).forEach(line=>addLine(line));calc()}
 
   function calc(){
     const amounts=[...tbody.querySelectorAll('.cash-credit')],hasAmount=amounts.some(inp=>inp.value.trim()!=='');
     if(!hasAmount){document.getElementById('cash-total-text').textContent='—'}
     else{const total=amounts.reduce((s,inp)=>s+(Number(inp.value)||0),0);document.getElementById('cash-total-text').textContent='Rs '+total.toFixed(2)}
-    const methods=[...tbody.querySelectorAll('.payment-method')].map(select=>select.value).filter(Boolean);
+    const methods=[...new Set(currentLines().map(line=>({
+      Bank:banks.find(bank=>String(bank.id)===line.bank_account_id)?.name||'Bank',
+      Cheque:chequeAccountName,
+    })[line.payment_method]||line.payment_method).filter(Boolean))];
     const selectedParty=parties.find(p=>String(p.id)===partyId.value);
     const methodText=methods.length?methods.join(' + '):`Select ${methodWord} method`;
     const partyText=selectedParty?selectedParty.name:'Select party';
     document.getElementById('cash-debit-account').textContent=cashPaymentMode?partyText:methodText;
     document.getElementById('cash-credit-account').textContent=cashPaymentMode?methodText:partyText;
   }
+  function openBankDialog(select){
+    bankTarget=select;
+    const typed=document.getElementById(`${select.id}-search`)?.value.trim()||'';
+    const nameInput=document.getElementById('bank-name');
+    nameInput.value=banks.some(bank=>bankLabel(bank)===typed)?'':typed;
+    document.getElementById('bank-error').hidden=true;
+    bankDialog.showModal();
+    nameInput.focus();
+  }
+  if(bankDialog){
+    const bankError=document.getElementById('bank-error'),bankSave=document.getElementById('bank-save');
+    document.getElementById('bank-cancel').addEventListener('click',()=>bankDialog.close());
+    document.getElementById('bank-form').addEventListener('submit',async event=>{
+      event.preventDefault();
+      if(bankSave.disabled)return;
+      bankError.hidden=true;bankSave.disabled=true;
+      try{
+        const body=new FormData();
+        body.append('_token',form.querySelector('[name=_token]').value);
+        body.append('name',document.getElementById('bank-name').value);
+        const response=await fetch(@json(route('banks.store')),{method:'POST',headers:{'Accept':'application/json','X-Requested-With':'XMLHttpRequest'},body});
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok)throw new Error(Object.values(result.errors||{}).flat().join(' ')||result.message||'Unable to add this bank.');
+        const bank=result.bank;
+        banks.push(bank);
+        // The new bank can also be the party, e.g. when cash is put into it.
+        parties.push({id:`account-${bank.id}`,code:bank.code,name:bank.name,type:bank.type});
+        tbody.querySelectorAll('.cash-bank').forEach(select=>select.add(new Option(bankLabel(bank),bank.id)));
+        bankTarget.value=String(bank.id);
+        bankTarget.dispatchEvent(new Event('change',{bubbles:true}));
+        bankDialog.close();
+        window.fmFocusNext(bankTarget);
+      }catch(problem){
+        bankError.textContent=problem instanceof Error?problem.message:'Unable to add this bank.';
+        bankError.hidden=false;
+      }finally{bankSave.disabled=false}
+    });
+  }
   function focusables(){return [...form.querySelectorAll('.cash-focus')].filter(e=>!e.disabled&&!e.readOnly)}
 
   function clearForm(){selected=null;form.action='{{ route('business.store',$pageKey) }}';method.value='POST';save.textContent='Save {{ $pageKey==='cash-receipt'?'Receipt':'Payment' }} Voucher';removeButton.hidden=true;form.reset();document.getElementById('cash-voucher-number').value=@json($suggestedVoucherNumber);document.getElementById('cash-date').value='{{ now()->toDateString() }}';setParty(null);setLines([]);form.dataset.dirty='false';focusables()[0]?.focus()}
 
-  document.getElementById('add-cash-line').addEventListener('click',()=>{const row=addLine();row.querySelector('.payment-method').focus();form.dataset.dirty='true'});
+  document.getElementById('add-cash-line').addEventListener('click',()=>{const row=addLine();setTimeout(()=>row.querySelector('.payment-method').focus());form.dataset.dirty='true'});
   document.getElementById('new-cash-bottom').addEventListener('click',clearForm);
   partySearch.addEventListener('input',()=>{
     const exact=findParty(partySearch.value);
@@ -309,7 +387,7 @@
     form.action=`{{ url('/business/'.$pageKey) }}/${header.id}`;method.value='PUT';save.textContent='Update Voucher';removeButton.hidden=false;
     document.getElementById('cash-voucher-number').value=header.voucher_number;document.getElementById('cash-date').value=String(header.entry_date).slice(0,10);document.getElementById('cash-remarks').value=header.notes??'';
     setParty(parties.find(p=>String(p.id)===String(header.party_id))||null);
-    setLines(lines.map(line=>({payment_method:line.payment_method||'Cash',cheque_number:line.cheque_number,amount:line.amount})));
+    setLines(lines.map(line=>({payment_method:line.payment_method||'Cash',bank_account_id:line.bank_account_id||(line.payment_method==='Bank'?generalBankId:''),cheque_number:line.cheque_number,amount:line.amount})));
     form.dataset.dirty='false';focusables()[0]?.focus();
   }
   document.querySelectorAll('.cash-edit').forEach(button=>button.addEventListener('click',()=>{
