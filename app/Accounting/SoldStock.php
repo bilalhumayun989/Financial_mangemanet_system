@@ -9,7 +9,8 @@ class SoldStock
 {
     /**
      * Bags purchased and sold per yarn quality, counting every saved purchase and every saved D.O.
-     * Bags sold above the purchased bags are oversold; the rest was sold from stock.
+     * Bags sold above the purchased bags are oversold; the rest was sold from stock. Direct deals
+     * (Invoice Sold To) never touch the stock.
      *
      * @return Collection<string, array{type: string, code: ?string, purchased: float, sold: float, from_stock: float, oversold: float}>
      */
@@ -18,6 +19,7 @@ class SoldStock
         return BusinessEntry::query()
             ->whereIn('page', ['purchase-voucher', 'sale-voucher', 'delivery-order'])
             ->where(fn ($query) => $query->where('page', '!=', 'delivery-order')->orWhereNotNull('contract_number'))
+            ->ownTrade()
             ->when($yarnType !== null, fn ($query) => $query->where('yarn_type', $yarnType))
             ->orderBy('id')
             ->get(['id', 'page', 'reference', 'yarn_type', 'quality_code', 'description', 'quantity'])

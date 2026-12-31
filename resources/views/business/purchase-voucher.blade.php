@@ -101,7 +101,7 @@
         </div>
         <div class="pv-field"><label>Invoice Number</label><input class="purchase-focus" id="inventory_number" name="inventory_number" maxlength="60" value="{{ old('inventory_number') }}" placeholder="Invoice number"><small class="pv-help">Supplier's invoice reference number.</small></div>
         <div class="pv-field pv-autocomplete"><label for="invoice_name">Invoice Name (party)</label><input class="purchase-focus" id="invoice_name" name="invoice_name" role="combobox" aria-autocomplete="list" aria-controls="invoice-name-options" aria-expanded="false" value="{{ old('invoice_name') }}" placeholder="Party name" autocomplete="off"><div class="pv-options" id="invoice-name-options" role="listbox" hidden></div><input type="hidden" id="invoice_party_id" name="invoice_party_id" value="{{ old('invoice_party_id') }}"><small class="pv-help">Name on the invoice. New name? Press +.</small></div>
-        <div class="pv-field pv-autocomplete"><label for="sold_to">Invoice Sold To (party)</label><input class="purchase-focus" id="sold_to" name="sold_to" role="combobox" aria-autocomplete="list" aria-controls="sold-to-options" aria-expanded="false" value="{{ old('sold_to') }}" placeholder="Party name" autocomplete="off"><div class="pv-options" id="sold-to-options" role="listbox" hidden></div><input type="hidden" id="sold_to_party_id" name="sold_to_party_id" value="{{ old('sold_to_party_id') }}"><small class="pv-help">New name? Press +.</small></div>
+        <div class="pv-field pv-autocomplete"><label for="sold_to">Invoice Sold To (party)</label><input class="purchase-focus" id="sold_to" name="sold_to" role="combobox" aria-autocomplete="list" aria-controls="sold-to-options" aria-expanded="false" value="{{ old('sold_to') }}" placeholder="Party name" autocomplete="off"><div class="pv-options" id="sold-to-options" role="listbox" hidden></div><input type="hidden" id="sold_to_party_id" name="sold_to_party_id" value="{{ old('sold_to_party_id') }}"><small class="pv-help">This party buys: its khata is debited and the supplier's credited.</small></div>
       </div>
     </div>
 
@@ -138,7 +138,7 @@
 
 <section class="pv-print-sheet" id="purchase-print-sheet" aria-label="Purchase voucher printout">
   <header class="pv-print-header">
-    <div class="pv-print-brand"><strong>SMI SOFTWARES</strong><span>0321,0300-9664258</span></div>
+    <div class="pv-print-brand"><strong>Developed by BroshTech</strong><span>+92 300 3662818</span></div>
     <h1>GODOWN INWARD</h1>
   </header>
   <div class="pv-print-grid">

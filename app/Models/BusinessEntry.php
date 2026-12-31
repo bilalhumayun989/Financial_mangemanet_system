@@ -34,6 +34,38 @@ class BusinessEntry extends Model
             ->sort(SORT_NATURAL | SORT_FLAG_CASE)->values();
     }
 
+    /**
+     * A purchase or sale voucher with an Invoice Sold To party passes straight between two parties.
+     * On a purchase that party buys from the supplier; on a sale it supplies the buyer. The bags are
+     * never our own stock, and the amount is neither our purchase nor our sale.
+     */
+    public function isDirectDeal(): bool
+    {
+        return in_array($this->page, ['purchase-voucher', 'sale-voucher'], true)
+            && $this->sold_to_party_id !== null
+            && (int) $this->sold_to_party_id !== (int) $this->party_id;
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     */
+    public function scopeDirectDeals(Builder $query): void
+    {
+        $query->whereIn('page', ['purchase-voucher', 'sale-voucher'])->whereNotNull('sold_to_party_id')
+            ->where(fn (Builder $party) => $party->whereNull('party_id')->orWhereColumn('sold_to_party_id', '!=', 'party_id'));
+    }
+
+    /**
+     * Everything except direct deals.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeOwnTrade(Builder $query): void
+    {
+        $query->where(fn (Builder $own) => $own->whereNotIn('page', ['purchase-voucher', 'sale-voucher'])
+            ->orWhereNull('sold_to_party_id')->orWhereColumn('sold_to_party_id', 'party_id'));
+    }
+
     public function party(): BelongsTo
     {
         return $this->belongsTo(Party::class);
@@ -45,7 +77,7 @@ class BusinessEntry extends Model
     }
 
     /**
-     * The party whose name is on the invoice. It is a reference only: the amount is owed by `party`.
+     * The party whose name is on the invoice. It is a reference only and never changes a balance.
      */
     public function invoiceParty(): BelongsTo
     {
@@ -53,7 +85,7 @@ class BusinessEntry extends Model
     }
 
     /**
-     * The party the invoice is sold to. A reference only, like invoiceParty().
+     * The other side of a direct deal: the buyer on a purchase voucher, the supplier on a sale voucher.
      */
     public function soldToParty(): BelongsTo
     {

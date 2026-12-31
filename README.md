@@ -242,6 +242,7 @@ F7 / F8 work on: Sale Contract, Sale Voucher, Purchase Contract, Purchase Vouche
 | | Purchase Paper | Alt+N | |
 | | Not Lifted D.O.'s (Set) | Alt+M | |
 | | Stock Not Lifted | Alt+, | |
+| | Invoice Report | Alt+- | [18](#18-reports) |
 | *Not in a menu* | Cash Detail / Capital Tracking / Search Entries | Alt+. / Alt+/ / Alt+; | [16](#16-other-entry-pages) |
 
 ---
@@ -458,7 +459,9 @@ Sale → Sale Voucher / D.O. (Alt+U).
 
 - **Broker**: with a contract, the broker and brokerage rate come from the contract and are locked. Without a contract, pick the broker yourself (name, code or `b.ali`; **+** adds a new one) and type the brokerage per bag. A rate without a broker is refused.
 - **Tax %** is optional. Blank = no tax. With tax, Amount = bags × rate + tax; the tax goes to *Sales Tax Payable*, not to sales. A contract's tax % is filled in for you and can be changed.
-- **Invoice Name / Sold To** are parties: search any party by name, A/C code or type, or press **+** to add a new one. Both are optional. They are a reference only: the amount is always owed by the *Buyer*, and the invoice also appears under the Main Ledger of the party named here, with its quality, bags, rate, amount and the total purchases and sales in that name.
+- **Invoice Name / Sold To** are parties: search any party by name, A/C code or type, or press **+** to add a new one. Both are optional. 
+  - **Invoice Name** is a reference only: it never changes a khata. The invoice also appears under that party's Main Ledger.
+  - **Invoice Sold To** acts as the **supplier** of this sale: when the D.O. is confirmed, the **Buyer is debited** and the **Sold To party is credited** with the full amount. The bags go straight from that party to the buyer, so they do not leave your stock and no sale or profit is booked. It must be a saved party and cannot be the buyer.
 - **Due Date** (optional) is the date the buyer should pay. It shows in the saved list, Dashboard, Day Book, Main Ledger, Daily Sale Paper and Recovery Report, but it is **not printed** on the D.O. Without it, the invoice is due on its own date.
 - **Credit limit**: for a buyer with a limit, a line shows the limit, the balance now, the balance with this voucher and what is left. It turns red above the limit. The D.O. can still be saved, but the Dashboard will not confirm it until the buyer pays, the limit is raised in Add Party, or the override PIN is entered. The balance is the buyer's whole ledger balance, less cash receipts not posted yet.
 - **Remarks** print on the D.O. directly below the party's address.
@@ -511,7 +514,9 @@ Purchase → Purchase Voucher (Alt+Q). Goods received from a supplier.
 - The description is taken automatically from the yarn quality.
 - **Broker**: with a contract it comes from the contract and is locked; without one, pick it yourself (or leave it blank). It is shown in the Purchase Paper; purchases do not post brokerage.
 - **Tax %** is optional. With tax, Amount = quantity × rate + tax, and the tax goes to *Tax Receivables*, not to stock cost.
-- **Invoice Name / Sold To** are parties, chosen the same way as on the Sale Voucher. They are a reference only: the amount is always owed to the *Supplier*.
+- **Invoice Name / Sold To** are parties, chosen the same way as on the Sale Voucher. 
+  - **Invoice Name** is a reference only: it never changes a khata.
+  - **Invoice Sold To** is the party that **buys** these bags: when the voucher is posted, the **Sold To party is debited** and the **Supplier is credited** with the full amount. The bags go straight from the supplier to that party, so they do not enter your stock and no sale or profit is booked. It must be a saved party and cannot be the supplier.
 - **Supplier box**: a new supplier? Click the **+** in the box.
 
 | Button | What it does |
@@ -633,9 +638,11 @@ All money reports read the **posted journals**, so they always agree with each o
 
 **Blue text is a link** in every report: click a party or account to open its ledger, then click a voucher in the ledger to open the original entry. Use the browser's Back button to return. Links print as normal text.
 
+Every print and PDF carries **Developed by BroshTech +92 300 3662818**.
+
 | Report | What it shows / buttons |
 |---|---|
-| **Main Ledger** (Alt+J) | Choose an account and dates → statement with Debit, Credit and running Balance (Dr/Cr). The box lists **every party and every chart account**: type `expense`, `loan`, `capital`, a name or a code. A *whole group* line (e.g. *Administrative Exp Office*) shows all accounts under it together. Choosing a party shows its **main account and its B.&lt;name&gt; brokerage account together**, with an *Account* column saying which one each line belongs to. Opening balance = everything before the start date. Below the ledger, *Invoices in the name of …* lists posted purchases and confirmed sales where this party is the Invoice Name or Sold To but another party owes the money; it never changes the balance. **Print / PDF** and **Change filters** are in the toolbar. |
+| **Main Ledger** (Alt+J) | Choose an account and dates → statement with Debit, Credit and running Balance (Dr/Cr). The box lists **every party and every chart account**: type `expense`, `loan`, `capital`, a name or a code. A *whole group* line (e.g. *Administrative Exp Office*) shows all accounts under it together. Choosing a party shows its **main account and its B.&lt;name&gt; brokerage account together**, with an *Account* column saying which one each line belongs to. Opening balance = everything before the start date. Below the ledger, *Invoices in the name of …* lists posted purchases and confirmed sales where this party is the Invoice Name but another party owes the money; it never changes the balance. (Invoice Sold To amounts are real debit / credit lines in the ledger above.) **Print / PDF** and **Change filters** are in the toolbar. |
 | **Main Ledger (Cash Flow)** (Alt+K) | Same, but only cash lines. |
 | **Expense Ledger** (Expense menu) | Every business and home expense line by line, with Debit, Credit and a running total. Choose **one expense account** or **All expenses**, and the dates (default: this year). *All expenses* also lists the total of each expense at the bottom. Click a voucher to open the saved entry, or an expense name to see only that one. New expense accounts from the Chart of Accounts appear by themselves. Only posted entries are counted. |
 | **Trial Balance** (Alt+G) | Every account's debit/credit balance; totals must match (*Difference 0*). Accounts are listed under their **header** (e.g. *18000 Administrative Exp Office*, then its accounts). In **Account or header**, type a code or a name: an account shows only itself, a header shows every account under it, with a **Net balance**. **See all entries** opens the ledger behind it; so does clicking any code or name. Opened from a party's link it shows **only that party** (main + brokerage) with a **Net balance**; **Show all accounts** returns to the full report. |
@@ -645,8 +652,9 @@ All money reports read the **posted journals**, so they always agree with each o
 | **Balance Sheet** (Alt+P) | Assets, liabilities, equity (including accumulated profit) and the balance difference. |
 | **Asset Management** (Alt+A) | Asset accounts. |
 | **Stock Report** (Alt+I) | Per quality/SKU for a **From – To** range: **Opening, Bags In, Bags Out, In Stock**, bags not lifted, and optional average rate (without tax). Filters: From, To, Yarn SKU or name, Lifted, Show Rate. **Search:** type a full SKU (`1001`) to see only that quality with its in/out history, or a part (`100`, `panda`) to list every SKU that starts with it and every name that contains it. A SKU that is not in stock shows nothing and says so. On the report itself, the **All / Lifted / Not Lifted** buttons switch between everything, qualities with bags that left the godown, and **only the D.O.s still to be lifted**, whatever their date up to the To date. |
-| **Not Lifted D.O.'s (Set)** (Alt+M) / **Stock Not Lifted** (Alt+,) | D.O.s whose goods have not left the godown yet, with the same SKU / name search. **Mark Lifted** beside a confirmed D.O. does the same as *Mark work complete* in the Day Book: the bags leave the stock (asks first; cannot be undone; needs Edit on *Day Book*). A D.O. that is not posted or confirmed yet shows **Post first** or **Confirm first**. |
+| **Not Lifted D.O.'s (Set)** (Alt+M) / **Stock Not Lifted** (Alt+,) | Bags that have not been lifted yet, with the same SKU / name search. Each quality is listed **once**, with its number of parties and total bags. **Click the bags** to open a box with every party that must lift them: D.O., date, contract, bags and status. **Mark Lifted** beside a confirmed D.O. does the same as *Mark work complete* in the Day Book: the bags leave the stock (asks first; cannot be undone; needs Edit on *Day Book*). A D.O. that is not posted or confirmed yet shows **Post first** or **Confirm first**. |
 | **Daily Sale Paper** (Alt+B) / **Purchase Paper** (Alt+N) | Confirmed sales / purchases for dates, filterable by quality, buyer/supplier, rate and **invoice** (name, number or sold to). Shows tax, broker, Invoice Name, Invoice # and Sold To. |
+| **Invoice Report** (Alt+-) | Only the purchases and sales that have an Invoice Name, Invoice # or Invoice Sold To, with quality, bags, rate, tax, amount, which party is **debited** and which is **credited**, and whether it is in the khata yet. Filters: From, To, Purchase / Sale, and **Party** (invoices where that party is the Invoice Name or Sold To). |
 | **Cash Payment Report** / **Cash Receipt Report** | Every payment / receipt line for the dates, with party, method, cheque no., remarks and status, a total per method and a grand total. Filters: From, To, party, method, posted, and a search on voucher, cheque no. or remarks. |
 | **Recovery Report** (Alt+C) | Buyers' unpaid confirmed sales as on a date (receipts applied oldest first). Filter: overdue only / all outstanding. The boxes on top also show **Total Receivable** (all parties who owe us) and **Total Payable** (all parties we owe) on that date, taken from the party ledgers, so they match the Ledger Summary. Every buyer has a total row, and the last row totals all bags, invoices and amounts to recover. |
 | **Total Receivable** (Alt+[) / **Total Payable** (Alt+]) | Every party that owes us / every party we owe on a date, with A/C code, phone, city and balance, and the grand total. Click a party to open its ledger. |
@@ -682,7 +690,9 @@ Choose **Period from / to** → **Show period**. Tabs: **Trading A/C** (sales �
 | Entry | Debit | Credit | When |
 |---|---|---|---|
 | Purchase Voucher | Inventory (+ Tax Receivable if taxed) | Supplier | Posted in Day Book |
+| Purchase Voucher with **Invoice Sold To** | Sold To party (full amount with tax) | Supplier | Posted in Day Book |
 | Sale Voucher / D.O. | Buyer | Sales Revenue (+ Sales Tax Payable if taxed) | **Confirmed** on Dashboard |
+| Sale Voucher / D.O. with **Invoice Sold To** | Buyer (full amount with tax) | Sold To party | **Confirmed** on Dashboard. *Work complete* then posts only the brokerage, no cost. |
 | D.O. work complete | Cost of Goods Sold | Inventory (average cost, also for oversold bags; no cost if the quality was never purchased) | Mark work complete |
 | D.O. work complete (contract, or voucher without a contract, has a broker) | Brokerage Commission Expense | Broker / B.&lt;name&gt; account (bags × brokerage rate) | Mark work complete |
 | Cash Receipt | Cash in Hand / Cash at Bank | Buyer | Posted |
@@ -706,6 +716,8 @@ Contracts (sale and purchase) post nothing.
 - A D.O. cannot exceed the contract's remaining bags, checked when saving **and again when confirming**.
 - A D.O. may exceed the stock in hand; the extra bags are shown as oversold.
 - A Purchase Voucher needs a supplier (or a contract that has one).
+- **Invoice Sold To** must be a saved party, different from the buyer or supplier of the voucher.
+- A voucher with **Invoice Sold To** never touches your stock, sales, purchases or profit: only the two parties' khatas.
 - A buyer over their **credit limit** cannot be confirmed without the override PIN.
 - Confirmed D.O.s are locked: no edit, delete or unpost.
 - Dates inside a **closed year-end period** cannot be posted, edited or deleted until the period is reopened.

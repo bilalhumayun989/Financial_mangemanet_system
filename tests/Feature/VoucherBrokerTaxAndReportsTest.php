@@ -97,6 +97,7 @@ class VoucherBrokerTaxAndReportsTest extends TestCase
     public function test_purchase_without_a_contract_keeps_its_broker_tax_and_invoice_and_the_paper_filters_by_invoice(): void
     {
         [$supplier, $broker] = [$this->party('Supplier', 'Tax Supplier'), $this->party('Broker', 'Buying Broker')];
+        $this->party('Buyer', 'Beta Mills');
         $purchase = fn (array $extra): array => ['entry_date' => '2026-12-05', 'party_id' => $supplier->id, 'yarn_type' => 'Direct 30s', 'quality_code' => '3030', 'quantity' => 10, 'unit_price' => 100, ...$extra];
 
         $this->post(route('business.store', 'purchase-voucher'), $purchase(['broker_id' => $broker->id, 'tax_percent' => 10, 'invoice_name' => 'Alpha Traders', 'inventory_number' => 'INV-77', 'sold_to' => 'Beta Mills']))->assertSessionHasNoErrors();
@@ -128,13 +129,13 @@ class VoucherBrokerTaxAndReportsTest extends TestCase
         $ledger($invoiceFirm)->assertDontSee('PV-0001');
         $this->post(route('reports.day-book.toggle-posted', $entry))->assertSessionHasNoErrors();
 
-        // Only the supplier is owed the money; the other two see the invoice for reference.
-        $this->assertSame([0.0, 1000.0], $this->journalLines($entry)[$this->partyAccount($supplier)]);
+        // Sold To buys from the supplier; the firm named on the invoice sees it for reference only.
+        $this->assertEquals([$this->partyAccount($customer) => [1000.0, 0.0], $this->partyAccount($supplier) => [0.0, 1000.0]], $this->journalLines($entry));
         $this->assertArrayNotHasKey($this->partyAccount($invoiceFirm), $this->journalLines($entry));
         $ledger($invoiceFirm)->assertViewHas('openingBalance', 0.0)->assertViewHas('ledgerEntries', fn ($rows): bool => $rows->isEmpty())
             ->assertSee('Invoices in the name of Invoice Firm')->assertSee('PV-0001')->assertSee('INV-9')
             ->assertSeeInOrder(['Direct 30s · 3030', 'Total Purchases (1)', '1,000.00'])->assertDontSee('Total Sales (');
-        $ledger($customer)->assertSee('Invoices in the name of Final Customer')->assertSee('PV-0001');
+        $ledger($customer)->assertDontSee('Invoices in the name of')->assertSee('PV-0001')->assertSee('Invoice bought: Direct 30s');
         $ledger($supplier)->assertDontSee('Invoices in the name of');
 
         $this->get(route('accounts.report', ['report' => 'purchase-paper', 'from' => '2026-12-01', 'to' => '2026-12-31', 'preview' => 1]))
@@ -148,6 +149,67 @@ class VoucherBrokerTaxAndReportsTest extends TestCase
 
         $this->put(route('business.update', ['page' => 'purchase-voucher', 'entry' => $entry]), [...$purchase, 'voucher_number' => 'PV-0001', 'invoice_party_id' => '', 'invoice_name' => '', 'sold_to_party_id' => '', 'sold_to' => ''])->assertSessionHasNoErrors();
         $this->assertSame([null, null, null, null], array_values($entry->fresh()->only(['invoice_name', 'invoice_party_id', 'sold_to', 'sold_to_party_id'])));
+    }
+
+    public function test_invoice_sold_to_supplies_the_buyer_on_a_sale_and_no_stock_or_profit_moves(): void
+    {
+        [$buyer, $soldTo, $broker] = [$this->party('Buyer', 'Paying Buyer'), $this->party('Supplier', 'Sold To Firm'), $this->party('Broker', 'Deal Broker')];
+        $this->stock(20);
+        $sale = $this->sale($buyer, ['tax_percent' => 5, 'broker_id' => $broker->id, 'brokerage' => 2]);
+
+        $this->post(route('business.store', 'sale-voucher'), [...$sale, 'sold_to' => 'Nobody Saved'])->assertSessionHasErrors('sold_to');
+        $this->post(route('business.store', 'sale-voucher'), [...$sale, 'sold_to_party_id' => $buyer->id])->assertSessionHasErrors('sold_to');
+        $this->post(route('business.store', 'sale-voucher'), [...$sale, 'sold_to_party_id' => $soldTo->id])->assertSessionHasNoErrors();
+        $entry = BusinessEntry::where('page', 'sale-voucher')->sole();
+        $this->get(route('accounts.report', 'stock-not-lifted'))->assertOk()->assertSee('Supplied by Sold To Firm');
+        $this->completeSale($entry);
+
+        $this->assertEquals([
+            $this->partyAccount($buyer) => [1050.0, 0.0],
+            $this->partyAccount($soldTo) => [0.0, 1050.0],
+            $this->roleAccount('brokerage_expense') => [20.0, 0.0],
+            $this->partyAccount($broker) => [0.0, 20.0],
+        ], $this->journalLines($entry));
+        $this->get(route('accounts.report', ['report' => 'stock-report', 'to' => '2026-12-31', 'preview' => 1]))
+            ->assertViewHas('stockSummary', fn ($rows): bool => $rows->sole()['in_stock'] === 20.0);
+        $this->get(route('accounts.report', ['report' => 'recovery-report', 'as_of' => '2026-12-31', 'preview' => 1]))
+            ->assertViewHas('totalReceivable', 1050.0)->assertViewHas('totalPayable', 1070.0);
+    }
+
+    public function test_a_purchase_sold_to_a_party_is_recovered_from_it_and_does_not_change_the_cost_of_our_stock(): void
+    {
+        [$supplier, $soldTo, $buyer] = [$this->party('Supplier', 'Yarn Supplier'), $this->party('Buyer', 'Sold To Firm'), $this->party('Buyer', 'Stock Buyer')];
+        $this->stock(20);
+        $this->post(route('business.store', 'purchase-voucher'), [...$this->sale($supplier), 'unit_price' => 500, 'sold_to_party_id' => $soldTo->id])->assertSessionHasNoErrors();
+        $purchase = BusinessEntry::where('page', 'purchase-voucher')->latest('id')->first();
+        $this->post(route('reports.day-book.toggle-posted', $purchase))->assertSessionHasNoErrors();
+
+        $this->post(route('business.store', 'sale-voucher'), $this->sale($buyer))->assertSessionHasNoErrors();
+        $sale = BusinessEntry::where('page', 'sale-voucher')->sole();
+        $this->completeSale($sale);
+        $this->assertSame([800.0, 0.0], $this->journalLines($sale)[$this->roleAccount('cost_of_goods_sold')]);
+
+        $recovery = $this->get(route('accounts.report', ['report' => 'recovery-report', 'as_of' => '2026-12-31', 'status' => 'all', 'preview' => 1]))->assertOk();
+        $this->assertSame(['Sold To Firm' => 5000.0, 'Stock Buyer' => 1000.0], $recovery->viewData('recoveryRows')->mapWithKeys(fn ($row): array => [$row->party->name => (float) $row->recovery_outstanding])->sortKeys()->all());
+    }
+
+    public function test_invoice_report_lists_only_invoices_with_both_khatas(): void
+    {
+        [$supplier, $soldTo, $buyer] = [$this->party('Supplier', 'Yarn Supplier'), $this->party('Buyer', 'Sold To Firm'), $this->party('Buyer', 'Plain Buyer')];
+        $this->post(route('business.store', 'purchase-voucher'), [...$this->sale($supplier), 'inventory_number' => 'INV-5', 'sold_to_party_id' => $soldTo->id])->assertSessionHasNoErrors();
+        $this->post(route('business.store', 'purchase-voucher'), $this->sale($supplier))->assertSessionHasNoErrors();
+        $this->post(route('business.store', 'sale-voucher'), [...$this->sale($buyer), 'quantity' => 4, 'sold_to_party_id' => $soldTo->id])->assertSessionHasNoErrors();
+        $report = fn (array $filters = []) => $this->get(route('accounts.report', ['report' => 'invoice-report', 'from' => '2026-12-01', 'to' => '2026-12-31', 'preview' => 1, ...$filters]))->assertOk();
+
+        $report()->assertSee('INV-5')->assertDontSee('PV-0002')->assertSee('Not posted')->assertSee('Total Purchases (1)')->assertSee('Total Sales (1)');
+        $report(['type' => 'sale'])->assertDontSee('INV-5')->assertSee('SV-0001');
+        $report(['party_id' => $soldTo->id])->assertViewHas('partyDebit', 0.0);
+
+        $this->post(route('reports.day-book.toggle-posted', BusinessEntry::where('voucher_number', 'PV-0001')->sole()))->assertSessionHasNoErrors();
+        $this->stock(20);
+        $this->completeSale(BusinessEntry::where('page', 'sale-voucher')->sole());
+        $report(['party_id' => $soldTo->id])->assertViewHas('partyDebit', 1000.0)->assertViewHas('partyCredit', 400.0)
+            ->assertSeeInOrder(['Net of these invoices', 'Rs 600.00 Dr', 'In khata']);
     }
 
     public function test_every_party_box_accepts_any_party_type(): void
@@ -297,6 +359,11 @@ class VoucherBrokerTaxAndReportsTest extends TestCase
         $url = route('accounts.report', ['report' => 'stock-report', 'lifted' => 'no', 'quality' => '3030', 'to' => '2026-12-31', 'preview' => 1]);
         $button = fn (BusinessEntry $entry): string => route('reports.day-book.complete', $entry);
 
+        // The quality is listed once; its bags open the box with each party's D.O.
+        $html = $this->get($url)->assertOk()->assertSee('These parties must lift them')->getContent();
+        $this->assertSame(1, substr_count($html, 'data-lift-box role='));
+        $this->assertGreaterThan(strpos($html, '<dialog class="nl-box"'), strrpos($html, 'DO-B'));
+        $this->assertStringNotContainsString('DO-C', substr($html, 0, strpos($html, '<dialog class="nl-box"')));
         $this->get($url)->assertOk()->assertSee('DO-B')->assertSee('DO-C')->assertSee('Post first')
             ->assertDontSee('DO-A')->assertDontSee('Bags In')
             ->assertSee($button($waiting), false)->assertDontSee($button($draft), false);

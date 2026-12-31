@@ -24,10 +24,10 @@ class DashboardController extends Controller
             ->whereDate('entry_date', '<=', $to->toDateString());
         $salePages = ['sale-voucher'];
         $purchasePages = ['purchase-voucher'];
-        $sale = (float) $filtered()->whereIn('page', $salePages)->whereNotNull('confirmed_at')->sum('amount');
-        $purchase = (float) $filtered()->whereIn('page', $purchasePages)->sum('amount');
-        $hasSale = $filtered()->whereIn('page', $salePages)->whereNotNull('confirmed_at')->exists();
-        $hasPurchase = $filtered()->whereIn('page', $purchasePages)->exists();
+        $sale = (float) $filtered()->whereIn('page', $salePages)->ownTrade()->whereNotNull('confirmed_at')->sum('amount');
+        $purchase = (float) $filtered()->whereIn('page', $purchasePages)->ownTrade()->sum('amount');
+        $hasSale = $filtered()->whereIn('page', $salePages)->ownTrade()->whereNotNull('confirmed_at')->exists();
+        $hasPurchase = $filtered()->whereIn('page', $purchasePages)->ownTrade()->exists();
         $cashEntries = $filtered()->whereIn('page', ['cash-detail', 'cash-payment', 'cash-receipt'])->get();
         $cashBalance = (float) $cashEntries->sum(fn ($e) => (in_array($e->page, ['cash-payment']) || in_array(strtolower((string) $e->entry_type), ['cash out', 'withdrawal', 'payment'], true) ? -1 : 1) * (float) $e->amount);
         $movements = BusinessEntry::whereIn('page', ['purchase-voucher', 'sale-voucher', 'delivery-order'])
@@ -35,7 +35,7 @@ class DashboardController extends Controller
             ->where(fn ($query) => $query->where('page', '!=', 'delivery-order')->orWhereNotNull('contract_number'))
             ->whereDate('entry_date', '>=', $from->toDateString())
             ->whereDate('entry_date', '<=', $to->toDateString())
-            ->orderBy('id')->get();
+            ->ownTrade()->orderBy('id')->get();
         $movementGroups = $movements->groupBy(fn ($entry) => $entry->reference ? 'ref:'.$entry->reference : 'entry:'.$entry->id);
         $effective = $movementGroups->map(function ($group) {
             return $group->first(fn ($row) => $row->page === 'delivery-order') ?? $group->first();
@@ -57,12 +57,15 @@ class DashboardController extends Controller
         $pendingDos = $filtered()->whereIn('page', ['delivery-order', 'sale-voucher'])->where(fn ($query) => $query->where('page', '!=', 'delivery-order')->orWhereNotNull('contract_number'))->whereNotNull('confirmed_at')->where('lifted', false)->with('party')->get()
             ->unique(fn ($entry) => $entry->delivery_order_number ?: $entry->reference ?: 'entry:'.$entry->id)->values();
         $pendingAmount = (float) $pendingDos->sum('amount');
-        $receivable = (float) $filtered()->where('page', 'sale-voucher')->whereNotNull('confirmed_at')->sum('amount');
-        $payable = (float) $filtered()->where('page', 'purchase-voucher')->sum('amount');
+        // In a direct deal the Invoice Sold To party owes us a purchase, and we owe it a sale.
+        $directPurchases = (float) $filtered()->where('page', 'purchase-voucher')->directDeals()->sum('amount');
+        $directSales = (float) $filtered()->where('page', 'sale-voucher')->directDeals()->whereNotNull('confirmed_at')->sum('amount');
+        $receivable = $sale + $directSales + $directPurchases;
+        $payable = $purchase + $directPurchases + $directSales;
 
         $year = $now->year;
         $yearEntries = BusinessEntry::whereDate('entry_date', '>=', $now->copy()->startOfYear()->toDateString())
-            ->whereDate('entry_date', '<=', $now->copy()->endOfYear()->toDateString())->get();
+            ->whereDate('entry_date', '<=', $now->copy()->endOfYear()->toDateString())->ownTrade()->get();
         $months = collect(range(1, 12))->map(fn ($month) => Carbon::create($year, $month, 1)->format('M'));
         $monthlySale = collect(range(1, 12))->map(fn ($month) => (float) $yearEntries->where('page', 'sale-voucher')->whereNotNull('confirmed_at')->filter(fn ($e) => $e->entry_date->month === $month)->sum('amount'));
         $monthlyPurchase = collect(range(1, 12))->map(fn ($month) => (float) $yearEntries->where('page', 'purchase-voucher')->filter(fn ($e) => $e->entry_date->month === $month)->sum('amount'));
@@ -74,8 +77,8 @@ class DashboardController extends Controller
         $duePayments = $filtered()->where(fn ($query) => $query->where('page', 'purchase-voucher')->orWhere(fn ($sale) => $sale->where('page', 'sale-voucher')->whereNotNull('confirmed_at')))->whereNotNull('party_id')->with('party')->latest('entry_date')->limit(8)->get();
 
         $oversoldStock = $soldStock->byQuality()->where('oversold', '>', 0)->sortByDesc('oversold')->values();
-        $hasReceivable = $filtered()->where('page', 'sale-voucher')->whereNotNull('confirmed_at')->exists();
-        $hasPayable = $filtered()->where('page', 'purchase-voucher')->exists();
+        $hasReceivable = $receivable > 0;
+        $hasPayable = $payable > 0;
 
         return view('dashboard', compact('range', 'sale', 'purchase', 'cashBalance', 'stock', 'stockTypes', 'draftDos', 'unpostedDoCount', 'dayBookEntries', 'dayBookPages', 'overridePinConfigured', 'pendingDos', 'pendingAmount', 'receivable', 'payable', 'months', 'monthlySale', 'monthlyPurchase', 'monthlyProfit', 'topBuyers', 'recent', 'duePayments', 'yearEntries', 'hasSale', 'hasPurchase', 'cashEntries', 'hasReceivable', 'hasPayable', 'effective', 'oversoldStock'));
     }

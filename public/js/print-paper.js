@@ -28,14 +28,27 @@
       *{box-sizing:border-box;margin:0;padding:0}html,body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
       .page{position:relative;width:${width}mm;margin:0 auto;height:${height-.3}mm;padding:${paper.padding};overflow:hidden;break-after:page;color:#111;font-family:Arial,Helvetica,sans-serif}.page:last-child{break-after:auto}
       .page-number{position:absolute;right:10mm;bottom:6mm;font:8pt Arial,Helvetica,sans-serif;color:#555}
+      .paper-credit{position:absolute;left:10mm;bottom:6mm;font:8pt Arial,Helvetica,sans-serif;color:#555}
       ${paper.css}
       </style></head><body>${(paper.pages||[paper.flow]).map(html=>`<section class="page">${withoutDemoCodes(html)}</section>`).join('')}</body></html>`;
     return new Promise(resolve=>{
       frame.addEventListener('load',()=>{
         if(paper.flow!==undefined)splitPages(frame.contentDocument);
+        addCredit(frame.contentDocument);
         resolve(frame);
       },{once:true});
       document.body.append(frame);
+    });
+  }
+
+  /** Who made the software, at the bottom of every page. Godown Inward has it at the top already. */
+  function addCredit(doc){
+    doc.querySelectorAll('.page').forEach(page=>{
+      if(page.querySelector('.pv-print-brand'))return;
+      const credit=doc.createElement('div');
+      credit.className='paper-credit';
+      credit.textContent='Developed by BroshTech · +92 300 3662818';
+      page.append(credit);
     });
   }
 

@@ -197,6 +197,10 @@ class JournalPostingService
         }
         $payable = $party ? $this->accounts->activePartyAccount($party) : $this->role('unassigned_purchase_payable');
         $this->accounts->assertNotAutomaticSide($payable, ['inventory', 'input_tax']);
+        if ($entry->isDirectDeal()) {
+            // Invoice Sold To buys these bags from the supplier, so they never enter our stock.
+            return $this->directDealLines($entry, $this->soldToAccount($entry), $payable, $amount);
+        }
 
         $lines = [[
             'chart_account_id' => $this->role('inventory')->id,
@@ -234,6 +238,16 @@ class JournalPostingService
             throw ValidationException::withMessages(['sales_tax' => 'Tax cannot exceed the sale amount.']);
         }
 
+        if ($entry->isDirectDeal()) {
+            // Invoice Sold To supplies these bags to the buyer, so they never leave our stock.
+            $lines = $this->directDealLines($entry, $this->accounts->activePartyAccount($party), $this->soldToAccount($entry), $amount);
+            if ($entry->lifted) {
+                $this->appendBrokerageCommission($lines, $entry);
+            }
+
+            return $lines;
+        }
+
         $lines = $this->pair(
             $this->accounts->activePartyAccount($party),
             $this->role('sales_revenue'),
@@ -255,6 +269,25 @@ class JournalPostingService
             $this->appendCostOfGoodsSold($lines, $entry);
             $this->appendBrokerageCommission($lines, $entry);
         }
+
+        return $lines;
+    }
+
+    private function soldToAccount(BusinessEntry $entry): ChartAccount
+    {
+        return $this->accounts->activePartyAccount(Party::query()->findOrFail($entry->sold_to_party_id));
+    }
+
+    /**
+     * The party that takes the bags owes the full amount to the party that gives them.
+     *
+     * @return array<int, array{chart_account_id: int, description: string, debit: float, credit: float}>
+     */
+    private function directDealLines(BusinessEntry $entry, ChartAccount $buyer, ChartAccount $seller, float $amount): array
+    {
+        $lines = $this->pair($buyer, $seller, $amount, $entry->description);
+        $soldToLine = $entry->page === 'purchase-voucher' ? 0 : 1;
+        $lines[$soldToLine]['description'] = ($soldToLine === 0 ? 'Invoice bought: ' : 'Invoice sold: ').$entry->description;
 
         return $lines;
     }
@@ -303,6 +336,7 @@ class JournalPostingService
 
         $purchases = BusinessEntry::query()
             ->whereIn('page', ['purchase-voucher', 'bags-purchase'])
+            ->ownTrade()
             ->where('posted', true)
             ->where('yarn_type', $entry->yarn_type)
             ->whereDate('entry_date', '<=', $entry->entry_date->toDateString())

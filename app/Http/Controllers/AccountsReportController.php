@@ -40,6 +40,7 @@ class AccountsReportController extends Controller
         'stock-not-lifted' => 'Stock Not Lifted (Report)',
         'daily-sale-paper' => 'Daily Sale Paper',
         'purchase-paper' => 'Purchase Paper',
+        'invoice-report' => 'Invoice Report',
         'cash-payment-report' => 'Cash Payment Report',
         'cash-receipt-report' => 'Cash Receipt Report',
         'recovery-report' => 'Recovery Report',
@@ -383,7 +384,7 @@ class AccountsReportController extends Controller
             $movements = BusinessEntry::whereIn('page', ['purchase-voucher', 'sale-voucher', 'delivery-order'])
                 ->where(fn ($query) => $query->where('page', 'purchase-voucher')->orWhere(fn ($sale) => $sale->whereIn('page', ['sale-voucher', 'delivery-order'])->where('lifted', true)))
                 ->where(fn ($query) => $query->where('page', '!=', 'delivery-order')->orWhereNotNull('contract_number'))
-                ->whereDate('entry_date', '<=', $upTo->toDateString())->with('party')->orderBy('id')->get();
+                ->ownTrade()->whereDate('entry_date', '<=', $upTo->toDateString())->with('party')->orderBy('id')->get();
             $movementGroups = $movements->groupBy(fn ($entry) => $entry->reference ? 'ref:'.$entry->reference : 'entry:'.$entry->id);
             $stockRows = $movementGroups->map(function ($group) {
                 $entry = $group->first(fn ($row) => $row->page === 'delivery-order') ?? $group->first();
@@ -393,7 +394,7 @@ class AccountsReportController extends Controller
                 return $entry;
             })->values();
             $pendingDos = BusinessEntry::whereIn('page', ['delivery-order', 'sale-voucher'])->where(fn ($query) => $query->where('page', '!=', 'delivery-order')->orWhereNotNull('contract_number'))
-                ->whereDate('entry_date', '<=', $upTo->toDateString())->where('lifted', false)->with('party')->orderBy('entry_date')->get()->unique(fn ($entry) => $entry->delivery_order_number ?: $entry->reference ?: 'entry:'.$entry->id)->values();
+                ->whereDate('entry_date', '<=', $upTo->toDateString())->where('lifted', false)->with(['party', 'soldToParty'])->orderBy('entry_date')->get()->unique(fn ($entry) => $entry->delivery_order_number ?: $entry->reference ?: 'entry:'.$entry->id)->values();
             $stockSummary = $stockRows->groupBy(fn ($entry) => $entry->yarn_type ?: $entry->description ?: 'Unspecified')->map(function ($rows, $type) use ($pendingDos, $beforePeriod) {
                 $signedBags = fn ($row) => ($row->stock_direction === 'IN' ? 1 : -1) * (float) $row->quantity;
                 $inStock = (float) $rows->sum($signedBags);
@@ -473,12 +474,21 @@ class AccountsReportController extends Controller
         if (in_array($report, ['cash-payment-report', 'cash-receipt-report'], true)) {
             return $this->cashVoucherReport($request, $report, $from, $to, $allParties);
         }
+        if ($report === 'invoice-report') {
+            return $this->invoiceReport($request, $from, $to, $allParties);
+        }
         if ($report === 'recovery-report') {
             $asOf = $request->date('as_of') ?? now();
             $ledgerFrom = $asOf->copy()->subYear()->endOfYear();
             $status = in_array($request->query('status'), ['all', 'overdue'], true) ? $request->query('status') : 'overdue';
             $buyers = Party::where('type', 'Buyer')->orderBy('name')->get();
             $sales = BusinessEntry::where('page', 'sale-voucher')->whereNotNull('confirmed_at')->whereDate('entry_date', '<=', $asOf->toDateString())->with(['party', 'broker'])->orderBy('party_id')->orderBy('entry_date')->orderBy('id')->get();
+            // Invoice Sold To owes us the purchases it took over from the supplier.
+            $directPurchases = BusinessEntry::where('page', 'purchase-voucher')->directDeals()->where('posted', true)
+                ->whereDate('entry_date', '<=', $asOf->toDateString())->with(['soldToParty', 'broker'])->get()
+                ->each(fn (BusinessEntry $entry) => $entry->setAttribute('party_id', $entry->sold_to_party_id)->setRelation('party', $entry->soldToParty));
+            $sales = $sales->toBase()->concat($directPurchases)
+                ->sortBy(fn (BusinessEntry $entry): array => [$entry->party_id, $entry->entry_date->format('Y-m-d'), $entry->id])->values();
             $receipts = BusinessEntry::where('page', 'cash-receipt')->whereDate('entry_date', '<=', $asOf->toDateString())->get()->groupBy('party_id')->map(fn ($rows) => (float) $rows->sum('amount'));
             $recoveryRows = $sales->groupBy('party_id')->flatMap(function ($invoices, $partyId) use ($receipts, $asOf, $status) {
                 $availableCredit = (float) ($receipts[$partyId] ?? 0);
@@ -595,15 +605,16 @@ class AccountsReportController extends Controller
         }
 
         $cashNet = (float) $entries->whereIn('page', ['cash-detail', 'cash-payment', 'cash-receipt'])->sum(fn ($entry) => $entry->page === 'cash-payment' || in_array(strtolower((string) $entry->entry_type), ['cash out', 'payment', 'withdrawal'], true) ? -(float) $entry->amount : (float) $entry->amount);
-        $sales = (float) $entries->where('page', 'sale-voucher')->sum('amount');
-        $purchases = (float) $entries->where('page', 'purchase-voucher')->sum('amount');
+        $ownTrade = $entries->reject(fn (BusinessEntry $entry): bool => $entry->isDirectDeal());
+        $sales = (float) $ownTrade->where('page', 'sale-voucher')->sum('amount');
+        $purchases = (float) $ownTrade->where('page', 'purchase-voucher')->sum('amount');
         $expenses = (float) $entries->where('page', 'expenses')->sum('amount');
         $receivables = (float) $partyRows->where('party.type', 'Buyer')->sum('debit');
         $payables = (float) $partyRows->where('party.type', 'Supplier')->sum('credit');
         $capital = (float) $entries->where('page', 'capital-tracking')->sum('amount')
             - (float) $entries->whereIn('page', ['home-expenses', 'drawings'])->sum('amount');
         $assets = (float) $entries->where('page', 'asset-management')->sum('amount');
-        $stockGroups = $entries->whereIn('page', ['purchase-voucher', 'sale-voucher', 'delivery-order'])
+        $stockGroups = $ownTrade->whereIn('page', ['purchase-voucher', 'sale-voucher', 'delivery-order'])
             ->filter(fn ($entry) => $entry->page === 'purchase-voucher' || $entry->lifted)
             ->filter(fn ($entry) => $entry->page !== 'delivery-order' || $entry->contract_number !== null)
             ->groupBy(fn ($entry) => $entry->reference ? 'ref:'.$entry->reference : 'entry:'.$entry->id);
@@ -823,15 +834,58 @@ class AccountsReportController extends Controller
     }
 
     /**
-     * Posted purchases and confirmed sales whose Invoice Name or Sold To is this party while another
-     * party owes the amount. Shown under the ledger for reference; they never change its balance.
+     * Every purchase and sale voucher that carries an invoice, with the khata it cuts and the khata it adds to.
+     *
+     * @param  Collection<int, Party>  $parties
+     */
+    private function invoiceReport(Request $request, ?CarbonInterface $from, ?CarbonInterface $to, Collection $parties): View
+    {
+        $from ??= now()->startOfYear();
+        $to ??= now();
+        if ($from->gt($to)) {
+            [$from, $to] = [$to, $from];
+        }
+        $type = in_array($request->query('type'), ['purchase', 'sale'], true) ? $request->query('type') : 'all';
+        $party = $request->filled('party_id') ? $parties->firstWhere('id', $request->integer('party_id')) : null;
+        $invoices = BusinessEntry::query()->whereIn('page', ['purchase-voucher', 'sale-voucher']);
+        $namedPartyIds = (clone $invoices)->whereNotNull('invoice_party_id')->pluck('invoice_party_id')
+            ->merge((clone $invoices)->whereNotNull('sold_to_party_id')->pluck('sold_to_party_id'))->unique();
+        $rows = $invoices
+            ->when($type !== 'all', fn ($query) => $query->where('page', $type.'-voucher'))
+            ->where(fn ($query) => $query->whereNotNull('invoice_name')->orWhereNotNull('sold_to')->orWhereNotNull('inventory_number'))
+            ->when($party, fn ($query) => $query->where(fn ($named) => $named->where('invoice_party_id', $party->id)->orWhere('sold_to_party_id', $party->id)))
+            ->whereDate('entry_date', '>=', $from->toDateString())->whereDate('entry_date', '<=', $to->toDateString())
+            ->with(['party', 'soldToParty'])->orderBy('entry_date')->orderBy('id')->get()
+            ->each(function (BusinessEntry $entry): void {
+                $isPurchase = $entry->page === 'purchase-voucher';
+                $soldTo = $entry->isDirectDeal() ? $entry->soldToParty : null;
+                $entry->setAttribute('is_booked', $isPurchase ? $entry->posted : $entry->confirmed_at !== null);
+                $entry->setRelation('debitParty', $isPurchase ? $soldTo : $entry->party);
+                $entry->setRelation('creditParty', $isPurchase ? $entry->party : $soldTo);
+            });
+        $booked = $rows->where('is_booked', true);
+
+        return view('reports.invoices', [
+            'title' => self::REPORTS['invoice-report'], 'from' => $from, 'to' => $to, 'type' => $type, 'party' => $party,
+            'parties' => $parties->whereIn('id', $namedPartyIds)->sortBy('name')->values(), 'rows' => $rows,
+            'partyDebit' => $party ? round((float) $booked->filter(fn (BusinessEntry $entry): bool => $entry->debitParty?->id === $party->id)->sum('amount'), 2) : 0.0,
+            'partyCredit' => $party ? round((float) $booked->filter(fn (BusinessEntry $entry): bool => $entry->creditParty?->id === $party->id)->sum('amount'), 2) : 0.0,
+            'preview' => $request->boolean('preview'),
+        ]);
+    }
+
+    /**
+     * Posted purchases and confirmed sales whose Invoice Name is this party while others owe the
+     * amount. Shown under the ledger for reference; they never change its balance. Invoices sold to
+     * the party are ledger lines of their own.
      *
      * @return Collection<int, BusinessEntry>
      */
     private function invoicesNamingParty(int $partyId, ?CarbonInterface $from, ?CarbonInterface $to): Collection
     {
         return BusinessEntry::query()
-            ->where(fn ($query) => $query->where('invoice_party_id', $partyId)->orWhere('sold_to_party_id', $partyId))
+            ->where('invoice_party_id', $partyId)
+            ->where(fn ($query) => $query->whereNull('sold_to_party_id')->orWhere('sold_to_party_id', '!=', $partyId))
             ->where(fn ($query) => $query->whereNull('party_id')->orWhere('party_id', '!=', $partyId))
             ->where(fn ($query) => $query
                 ->where(fn ($purchase) => $purchase->where('page', 'purchase-voucher')->where('posted', true))

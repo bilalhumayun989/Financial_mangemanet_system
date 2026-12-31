@@ -81,6 +81,7 @@ return [
         'purchase-paper' => 'N',
         'not-lifted-dos-setup' => 'M',
         'stock-not-lifted' => ',',
+        'invoice-report' => '-',
         // Not in a menu; the keys still open them
         'cash-detail' => '.',
         'capital-tracking' => '/',

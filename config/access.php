@@ -81,6 +81,7 @@ return [
             'monthly-brokerage' => ['Monthly Brokerage', 'accounts.report', ['report' => 'monthly-brokerage'], $report],
             'daily-sale-paper' => ['Daily Sale Paper', 'accounts.report', ['report' => 'daily-sale-paper'], $report],
             'purchase-paper' => ['Purchase Paper', 'accounts.report', ['report' => 'purchase-paper'], $report],
+            'invoice-report' => ['Invoice Report', 'accounts.report', ['report' => 'invoice-report'], $report],
         ],
         'Stock' => [
             'stock-report' => ['Stock Report', 'accounts.report', ['report' => 'stock-report'], $report],

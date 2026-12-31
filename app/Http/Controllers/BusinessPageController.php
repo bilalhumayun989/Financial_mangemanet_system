@@ -54,7 +54,7 @@ class BusinessPageController extends Controller
         $movements = BusinessEntry::whereIn('page', ['purchase-voucher', 'sale-voucher', 'delivery-order'])
             ->where(fn ($query) => $query->where('page', 'purchase-voucher')->orWhere(fn ($sale) => $sale->whereIn('page', ['sale-voucher', 'delivery-order'])->where('lifted', true)))
             ->where(fn ($query) => $query->where('page', '!=', 'delivery-order')->orWhereNotNull('contract_number'))
-            ->orderBy('id')->get();
+            ->ownTrade()->orderBy('id')->get();
         $groups = $movements->groupBy(fn ($entry) => $entry->reference ? 'ref:'.$entry->reference : 'entry:'.$entry->id);
         $inventory = $groups->sum(function ($group) {
             $entry = $group->first(fn ($row) => $row->page === 'delivery-order') ?? $group->first();
@@ -454,6 +454,9 @@ class BusinessPageController extends Controller
                 in_array($page, ['purchase-contract', 'purchase-voucher'], true) ? ['inventory', 'input_tax'] : ['sales_revenue', 'output_tax'],
             );
         }
+        if (in_array($page, ['purchase-voucher', 'sale-voucher'], true)) {
+            $this->validateSoldTo($data, $page, $accounts);
+        }
         if (in_array($page, ['cash-detail', 'capital-tracking'], true) && ! empty($data['party_id'])) {
             $accounts->assertNotAutomaticSide($accounts->activePartyAccount(Party::query()->findOrFail($data['party_id'])), ['cash_in_hand']);
         }
@@ -465,6 +468,25 @@ class BusinessPageController extends Controller
                 'broker_id',
             );
         }
+    }
+
+    /**
+     * Invoice Sold To is debited or credited, so it must be a saved party other than the supplier or buyer.
+     */
+    private function validateSoldTo(array $data, string $page, ChartAccountService $accounts): void
+    {
+        if (empty($data['sold_to_party_id'])) {
+            if (filled($data['sold_to'] ?? null)) {
+                throw ValidationException::withMessages(['sold_to' => 'Choose the Invoice Sold To party from the list, or press + to add it. Its khata is used for this voucher.']);
+            }
+
+            return;
+        }
+        if ((int) $data['sold_to_party_id'] === (int) ($data['party_id'] ?? 0)) {
+            throw ValidationException::withMessages(['sold_to' => 'Invoice Sold To cannot be the same party as the '.($page === 'purchase-voucher' ? 'supplier' : 'buyer').'. Choose another party or leave it empty.']);
+        }
+
+        $accounts->activePartyAccount(Party::query()->findOrFail($data['sold_to_party_id']));
     }
 
     private function prepareVoucher(array $data, string $page): array
@@ -708,7 +730,7 @@ class BusinessPageController extends Controller
         }
 
         $warnings = [];
-        $stock = $entry->yarn_type ? app(SoldStock::class)->byQuality($entry->yarn_type)->first() : null;
+        $stock = $entry->yarn_type && ! $entry->isDirectDeal() ? app(SoldStock::class)->byQuality($entry->yarn_type)->first() : null;
         if ($stock && $stock['oversold'] > 0) {
             $warnings[] = "Oversold: {$stock['type']} is sold ".number_format($stock['sold']).' bags but only '
                 .number_format($stock['purchased']).' are purchased, so '.number_format($stock['oversold']).' bags are oversold.';

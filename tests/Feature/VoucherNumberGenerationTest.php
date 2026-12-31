@@ -634,6 +634,7 @@ class VoucherNumberGenerationTest extends TestCase
     public function test_sale_voucher_store_keeps_invoice_details_and_uses_contract_details_without_tax(): void
     {
         [$contract, $buyer] = $this->createSaleContractWithStock();
+        Party::create(['type' => 'Supplier', 'name' => 'Customer Company']);
 
         $response = $this->post(route('business.store', 'sale-voucher'), [
             'entry_date' => '2026-12-18',
