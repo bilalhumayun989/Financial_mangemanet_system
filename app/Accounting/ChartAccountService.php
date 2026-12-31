@@ -410,12 +410,27 @@ class ChartAccountService
     }
 
     /**
-     * Opens the ledger of a new bank next to "Cash at Bank".
+     * The code a new bank gets when no other code is typed.
      */
-    public function openBankAccount(string $name): ChartAccount
+    public function nextBankCode(): ?string
     {
-        return DB::transaction(function () use ($name): ChartAccount {
-            $header = ChartAccount::query()->where('posting_role', 'cash_at_bank')->first()?->parent;
+        $header = $this->bankHeader();
+
+        return $header ? $this->blocks()->peekNextCode($this->blocks()->ownerOf($header)) : null;
+    }
+
+    private function bankHeader(): ?ChartAccount
+    {
+        return ChartAccount::query()->where('posting_role', 'cash_at_bank')->first()?->parent;
+    }
+
+    /**
+     * Opens the ledger of a new bank next to "Cash at Bank", with the typed code or the next free one.
+     */
+    public function openBankAccount(string $name, ?string $code = null): ChartAccount
+    {
+        return DB::transaction(function () use ($name, $code): ChartAccount {
+            $header = $this->bankHeader();
             if (! $header) {
                 throw ValidationException::withMessages(['name' => 'Put the Cash at Bank account under a header in the Chart of Accounts first.']);
             }
@@ -425,7 +440,7 @@ class ChartAccountService
                 throw ValidationException::withMessages(['name' => "“{$name}” is already saved. Choose it from the list."]);
             }
 
-            return $this->openAccountUnder($header, $name);
+            return $this->openAccountUnder($header, $name, $code);
         });
     }
 

@@ -37,7 +37,7 @@ class EncryptedColumns
         'chart_account_code_backups' => ['original'],
         'yarn_quality_code_backups' => ['original_quality_code'],
         'yarn_quality_sku_backups' => ['original_sku'],
-        'cash_reconciliations' => ['notes'],
+        'cash_reconciliations' => ['notes', 'banks'],
     ];
 
     /**

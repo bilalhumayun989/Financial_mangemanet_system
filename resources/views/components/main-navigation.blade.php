@@ -112,10 +112,12 @@
   transition:all .12s;
 }
 .nav-dashboard-link:hover{background:#EEF2F8;border-color:#c7d4e8;color:#0a0f1a}
-.nav-user{max-width:130px;overflow:hidden;color:#475569;font-size:12px;font-weight:600;text-overflow:ellipsis;white-space:nowrap}
+.nav-user{max-width:160px;overflow:hidden;color:#0f766e;font-size:13.5px;font-weight:800;text-overflow:ellipsis;white-space:nowrap}
 .nav-right form{margin:0}
 .nav-right button.nav-dashboard-link{background:#fff;font-family:inherit;cursor:pointer;white-space:nowrap}
 .nav-right .nav-dashboard-link{white-space:nowrap}
+.nav-right button.nav-logout{color:#dc2626}
+.nav-right button.nav-logout:hover{border-color:#fca5a5;background:#fef2f2;color:#b91c1c}
 .nav-drop-item.active{background:#EEF2F8;color:#0a0f1a;font-weight:600}
 
 @media(max-width:1240px){.nav-user,.nav-brand span{display:none}}
@@ -332,7 +334,7 @@ a.fm-closed-link{color:inherit!important;text-decoration:none!important;cursor:d
         <a class="nav-dashboard-link" href="{{ route('users.index') }}">Users &amp; Roles</a>
       @endif
       <span class="nav-user" title="{{ $navUser->name }} · {{ $navUser->email }} · {{ $navUser->is_owner ? 'Owner' : $navUser->role?->name }}">{{ $navUser->name }}</span>
-      <form method="post" action="{{ route('logout') }}">@csrf<button class="nav-dashboard-link" type="submit">Log out</button></form>
+      <form method="post" action="{{ route('logout') }}">@csrf<button class="nav-dashboard-link nav-logout" type="submit">Log out</button></form>
     </div>
   </div>
 </nav>

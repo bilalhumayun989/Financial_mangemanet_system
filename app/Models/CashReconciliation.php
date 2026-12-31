@@ -18,6 +18,7 @@ class CashReconciliation extends Model
         'counted_cash',
         'system_cheque',
         'counted_cheque',
+        'banks',
         'notes',
         'user_id',
         'journal_entry_id',
@@ -32,6 +33,7 @@ class CashReconciliation extends Model
             'counted_cash' => 'decimal:2',
             'system_cheque' => 'decimal:2',
             'counted_cheque' => 'decimal:2',
+            'banks' => 'array',
         ];
     }
 
@@ -46,15 +48,30 @@ class CashReconciliation extends Model
     }
 
     /**
-     * Counted minus books: below zero is short, above zero is extra.
+     * Everything that was checked: cash, cheques, then each bank. The difference is counted minus
+     * books: below zero is short, above zero is extra.
+     *
+     * @return list<array{name: string, system: float, counted: float, difference: float}>
      */
-    public function cashDifference(): float
+    public function results(): array
     {
-        return round((float) $this->counted_cash - (float) $this->system_cash, 2);
+        return array_map(fn (array $line): array => [
+            'name' => $line['name'],
+            'system' => (float) $line['system'],
+            'counted' => (float) $line['counted'],
+            'difference' => round((float) $line['counted'] - (float) $line['system'], 2),
+        ], [
+            ['name' => 'Cash in hand', 'system' => $this->system_cash, 'counted' => $this->counted_cash],
+            ['name' => 'Cheques in hand', 'system' => $this->system_cheque, 'counted' => $this->counted_cheque],
+            ...$this->banks ?? [],
+        ]);
     }
 
-    public function chequeDifference(): float
+    /**
+     * @return array<int, string> The typed bank balances by account id.
+     */
+    public function countedBanks(): array
     {
-        return round((float) $this->counted_cheque - (float) $this->system_cheque, 2);
+        return array_column($this->banks ?? [], 'counted', 'id');
     }
 }

@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Cash in hand and cheques in hand: the opening balance, what the books say, and the log of counts.
+ * Cash in hand, cheques in hand and the banks: the opening balance, what the books say, and the log of counts.
  */
 class CashReconciler
 {
@@ -51,7 +51,19 @@ class CashReconciler
      */
     public function bookBalances(CarbonInterface $date): array
     {
-        return $this->balances(fn ($journal) => $journal->whereDate('entry_date', '<=', $date->toDateString()));
+        return $this->inHand($this->balancesUntil($date));
+    }
+
+    /**
+     * What the books say is in each bank at the end of a date.
+     *
+     * @return array<int, float>
+     */
+    public function bankBalances(CarbonInterface $date): array
+    {
+        $balances = $this->balancesUntil($date);
+
+        return $this->accounts->bankAccounts()->mapWithKeys(fn (ChartAccount $bank): array => [$bank->id => $balances[$bank->id] ?? 0.0])->all();
     }
 
     /**
@@ -68,10 +80,13 @@ class CashReconciler
     /**
      * Makes the books start the given day with the typed amounts. The difference with what the books
      * had before that day goes against Owner Capital, the same as a party's opening balance.
+     * A bank that is left out keeps the balance the books already have.
+     *
+     * @param  array<int, float>  $banks  balance by bank account id
      */
-    public function saveOpening(CarbonInterface $date, float $cash, float $cheque, ?string $notes, User $user): CashReconciliation
+    public function saveOpening(CarbonInterface $date, float $cash, float $cheque, array $banks, ?string $notes, User $user): CashReconciliation
     {
-        return DB::transaction(function () use ($date, $cash, $cheque, $notes, $user): CashReconciliation {
+        return DB::transaction(function () use ($date, $cash, $cheque, $banks, $notes, $user): CashReconciliation {
             $cashAccount = ChartAccount::query()->lockForUpdate()->findOrFail($this->accounts->activePostingAccount('cash_in_hand')->id);
             $chequeAccount = $this->accounts->activePostingAccount('cheque_on_hand');
             $previous = $this->opening();
@@ -81,13 +96,24 @@ class CashReconciler
                 $this->assertDateOpen($journal->entry_date);
             }
 
+            // A bank that is switched off is not on the form any more; its opening balance stays.
+            $listedIds = $this->accounts->bankAccounts()->pluck('id')->all();
+            $banks += array_map(floatval(...), array_diff_key($previous?->countedBanks() ?? [], array_flip($listedIds)));
+
             $before = $this->balances(fn ($query) => $query->whereDate('entry_date', '<', $date->toDateString())
                 ->when($journal, fn ($query) => $query->whereKeyNot($journal->id)));
             $capital = $this->accounts->activePostingAccount('owner_capital');
-            $lines = collect([[$cashAccount, round($cash - $before['cash'], 2)], [$chequeAccount, round($cheque - $before['cheque'], 2)]])
-                ->filter(fn (array $change): bool => $change[1] !== 0.0)
-                ->flatMap(function (array $change) use ($capital): array {
-                    [$account, $amount] = $change;
+            $lines = ChartAccount::query()->whereKey([$cashAccount->id, $chequeAccount->id, ...array_keys($banks)])->orderByCode()->get()->toBase()
+                ->flatMap(function (ChartAccount $account) use ($capital, $before, $cashAccount, $chequeAccount, $cash, $cheque, $banks): array {
+                    $opening = match ($account->id) {
+                        $cashAccount->id => $cash,
+                        $chequeAccount->id => $cheque,
+                        default => $banks[$account->id],
+                    };
+                    $amount = round($opening - ($before[$account->id] ?? 0.0), 2);
+                    if ($amount === 0.0) {
+                        return [];
+                    }
                     [$debit, $credit] = [max(0, $amount), max(0, -$amount)];
 
                     return [
@@ -105,43 +131,51 @@ class CashReconciler
                 $journal->fill([
                     'entry_date' => $date->toDateString(),
                     'reference' => 'OPENING-CASH',
-                    'description' => 'Cash and cheques in hand opening balance',
+                    'description' => 'Cash, cheques and bank opening balance',
                     'posted_at' => now(),
                 ])->save();
                 $journal->lines()->delete();
                 $journal->lines()->createMany($lines->all());
             }
 
-            return CashReconciliation::query()->create([
-                'reconciled_on' => $date->toDateString(),
-                'is_opening' => true,
-                'system_cash' => $before['cash'],
-                'counted_cash' => $cash,
-                'system_cheque' => $before['cheque'],
-                'counted_cheque' => $cheque,
-                'notes' => $notes,
-                'user_id' => $user->id,
-                'journal_entry_id' => $journal?->id,
-            ]);
+            return $this->log($date, $before, $cash, $cheque, $banks, $notes, $user, ['is_opening' => true, 'journal_entry_id' => $journal?->id]);
         });
     }
 
     /**
      * Writes one count into the log. A difference is only noted; it never changes the books.
+     *
+     * @param  array<int, float>  $banks  balance by bank account id; a bank left out was not checked
      */
-    public function record(CarbonInterface $date, float $cash, float $cheque, ?string $notes, User $user): CashReconciliation
+    public function record(CarbonInterface $date, float $cash, float $cheque, array $banks, ?string $notes, User $user): CashReconciliation
     {
-        $books = $this->bookBalances($date);
+        return $this->log($date, $this->balancesUntil($date), $cash, $cheque, $banks, $notes, $user);
+    }
+
+    /**
+     * @param  array<int, float>  $books
+     * @param  array<int, float>  $banks
+     * @param  array<string, mixed>  $values
+     */
+    private function log(CarbonInterface $date, array $books, float $cash, float $cheque, array $banks, ?string $notes, User $user, array $values = []): CashReconciliation
+    {
+        $inHand = $this->inHand($books);
+        $names = ChartAccount::query()->whereKey(array_keys($banks))->orderByCode()->get()->pluck('name', 'id');
 
         return CashReconciliation::query()->create([
             'reconciled_on' => $date->toDateString(),
             'is_opening' => false,
-            'system_cash' => $books['cash'],
+            'system_cash' => $inHand['cash'],
             'counted_cash' => $cash,
-            'system_cheque' => $books['cheque'],
+            'system_cheque' => $inHand['cheque'],
             'counted_cheque' => $cheque,
+            // The name is kept too, so the log reads the same after a bank is renamed.
+            'banks' => $names->isEmpty() ? null : $names->map(fn (string $name, int $id): array => [
+                'id' => $id, 'name' => $name, 'system' => $books[$id] ?? 0.0, 'counted' => $banks[$id],
+            ])->values()->all(),
             'notes' => $notes,
             'user_id' => $user->id,
+            ...$values,
         ]);
     }
 
@@ -157,20 +191,38 @@ class CashReconciler
     }
 
     /**
+     * @return array<int, float>
+     */
+    private function balancesUntil(CarbonInterface $date): array
+    {
+        return $this->balances(fn ($journal) => $journal->whereDate('entry_date', '<=', $date->toDateString()));
+    }
+
+    /**
      * @param  callable  $journals  limits the journal entries that are counted
-     * @return array{cash: float, cheque: float}
+     * @return array<int, float> Balance of cash, cheques and every account beside them, by account id.
      */
     private function balances(callable $journals): array
     {
         $accounts = $this->handAccounts();
-        $totals = JournalLine::totalsByAccount(JournalLine::query()
-            ->whereIn('chart_account_id', $accounts->pluck('id'))->whereHas('journalEntry', $journals));
-        $balance = function (string $role) use ($accounts, $totals): float {
-            $total = $totals->get($accounts->get($role)?->id);
+        $accountIds = ChartAccount::query()->whereIn('id', $accounts->pluck('id'))
+            ->orWhereIn('parent_id', $accounts->pluck('parent_id')->filter())->pluck('id');
 
-            return round((float) $total?->debit_total - (float) $total?->credit_total, 2);
-        };
+        return JournalLine::totalsByAccount(JournalLine::query()->whereIn('chart_account_id', $accountIds)->whereHas('journalEntry', $journals))
+            ->map(fn (JournalLine $total): float => round((float) $total->debit_total - (float) $total->credit_total, 2))->all();
+    }
 
-        return ['cash' => $balance('cash_in_hand'), 'cheque' => $balance('cheque_on_hand')];
+    /**
+     * @param  array<int, float>  $balances
+     * @return array{cash: float, cheque: float}
+     */
+    private function inHand(array $balances): array
+    {
+        $accounts = $this->handAccounts();
+
+        return [
+            'cash' => $balances[$accounts->get('cash_in_hand')?->id] ?? 0.0,
+            'cheque' => $balances[$accounts->get('cheque_on_hand')?->id] ?? 0.0,
+        ];
     }
 }

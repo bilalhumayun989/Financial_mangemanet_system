@@ -141,7 +141,8 @@
     <form method="dialog" id="bank-form">
       <h2 id="bank-dialog-title">Add Bank</h2>
       <div><label for="bank-name">Bank name *</label><input id="bank-name" maxlength="100" required autocomplete="off" placeholder="Bank name"></div>
-      <p class="pqa-help">Its own ledger opens automatically under Cash &amp; Bank.</p>
+      <div><label for="bank-code">A/C code</label><input id="bank-code" inputmode="numeric" maxlength="5" pattern="[1-9][0-9]{3,4}" title="4 or 5 digits" autocomplete="off" placeholder="Automatic"></div>
+      <p class="pqa-help">The next free code is filled in for you. You can type your own. The bank gets its own ledger under Cash &amp; Bank.</p>
       <p class="pqa-error" id="bank-error" role="alert" hidden></p>
       <div class="pqa-actions"><button type="button" id="bank-cancel">Cancel</button><button type="submit" class="pqa-save" id="bank-save">Add</button></div>
     </form>
@@ -197,6 +198,7 @@
   const partyOptions=document.getElementById('cash-party-options');
   const methodWord=cashPaymentMode?'payment':'receipt';
   const bankDialog=document.getElementById('bank-dialog');
+  let nextBankCode=@json($nextBankCode);
   let selected=null,lineNumber=0,bankTarget=null;
   let partyMatches=[],partyHighlight=-1;
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -315,6 +317,7 @@
     const typed=document.getElementById(`${select.id}-search`)?.value.trim()||'';
     const nameInput=document.getElementById('bank-name');
     nameInput.value=banks.some(bank=>bankLabel(bank)===typed)?'':typed;
+    document.getElementById('bank-code').value=nextBankCode??'';
     document.getElementById('bank-error').hidden=true;
     bankDialog.showModal();
     nameInput.focus();
@@ -330,10 +333,14 @@
         const body=new FormData();
         body.append('_token',form.querySelector('[name=_token]').value);
         body.append('name',document.getElementById('bank-name').value);
+        // The filled-in code is only a suggestion: the server gives the next free one, also if someone just used it.
+        const code=document.getElementById('bank-code').value.trim();
+        if(code!==String(nextBankCode??''))body.append('account_code',code);
         const response=await fetch(@json(route('banks.store')),{method:'POST',headers:{'Accept':'application/json','X-Requested-With':'XMLHttpRequest'},body});
         const result=await response.json().catch(()=>({}));
         if(!response.ok)throw new Error(Object.values(result.errors||{}).flat().join(' ')||result.message||'Unable to add this bank.');
         const bank=result.bank;
+        nextBankCode=result.next_code;
         banks.push(bank);
         // The new bank can also be the party, e.g. when cash is put into it.
         parties.push({id:`account-${bank.id}`,code:bank.code,name:bank.name,type:bank.type});
