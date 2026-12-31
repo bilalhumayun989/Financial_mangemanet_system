@@ -28,8 +28,8 @@ class YearEndProfitDistributionController extends Controller
     public function index(Request $request, YearEndProfitDistributionService $distribution, JournalPostingService $posting): View|RedirectResponse
     {
         $validated = $request->validate([
-            'from' => ['nullable', 'date'],
-            'to' => ['nullable', 'date'],
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d'],
             'statement' => ['nullable', Rule::in(array_keys(self::STATEMENTS))],
         ]);
         $to = isset($validated['to']) ? $request->date('to') : now();
@@ -139,8 +139,8 @@ class YearEndProfitDistributionController extends Controller
     public function close(Request $request, YearEndProfitDistributionService $distribution): RedirectResponse
     {
         $validated = $request->validate([
-            'from' => ['required', 'date'],
-            'to' => ['required', 'date', 'after_or_equal:from'],
+            'from' => ['required', 'date_format:Y-m-d'],
+            'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
             'statement' => ['nullable', Rule::in(array_keys(self::STATEMENTS))],
         ]);
         $close = $distribution->close(

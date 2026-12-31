@@ -318,7 +318,7 @@ class BusinessPageController extends Controller
         }
         $this->useInvoicePartyNames($request, $page);
         $data = $request->validate([
-            'entry_date' => ['required', 'date'], 'reference' => $referenceRules,
+            'entry_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:2099-12-31'], 'reference' => $referenceRules,
             'party_id' => [$partyRequired ? 'required' : 'nullable', Rule::exists('parties', 'id')],
             'broker_id' => ['nullable', Rule::exists('parties', 'id')], 'entry_type' => ['nullable', 'string', 'max:60'],
             'description' => [in_array($page, ['sale-voucher', 'purchase-voucher', ...self::CONTRACT_PAGES], true) ? 'nullable' : 'required', 'string', 'max:200'],
@@ -332,14 +332,14 @@ class BusinessPageController extends Controller
             'debit_account_id' => [Rule::requiredIf($request->route('page') === 'journal-voucher'), 'nullable', 'integer', Rule::exists('chart_accounts', 'id')->where('is_active', true)],
             'credit_account_id' => [Rule::requiredIf($request->route('page') === 'journal-voucher'), 'nullable', 'integer', Rule::exists('chart_accounts', 'id')->where('is_active', true)],
             'voucher_number' => ['nullable', 'string', 'max:60'], 'contract_number' => ['nullable', 'string', 'max:60'], 'delivery_order_number' => [in_array($request->route('page'), ['sale-voucher', 'delivery-order'], true) ? 'required' : 'nullable', 'string', 'max:60', $deliveryOrderUnique],
-            'due_date' => ['nullable', 'date', ...($page === 'sale-voucher' ? ['after_or_equal:entry_date'] : [])], 'booking_ref' => ['nullable', 'string', 'max:60'], 'inventory_number' => ['nullable', 'string', 'max:60'],
+            'due_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:2099-12-31', ...($page === 'sale-voucher' ? ['after_or_equal:entry_date'] : [])], 'booking_ref' => ['nullable', 'string', 'max:60'], 'inventory_number' => ['nullable', 'string', 'max:60'],
             'quality_code' => ['nullable', 'regex:/^\d{4}$/'], 'line_narration' => ['nullable', 'string', 'max:200'],
             'tax_percent' => ['nullable', 'numeric', 'min:0', 'max:100', 'decimal:0,2'], 'tax_rate' => ['nullable', 'numeric', 'min:0'], 'sales_tax' => ['nullable', 'numeric', 'min:0'],
             'commission_account' => ['nullable', 'string', 'max:100'], 'commission_pb' => ['nullable', 'string', 'max:100'], 'invoice_name' => ['nullable', 'string', 'max:150'], 'sold_to' => ['nullable', 'string', 'max:150'],
             'invoice_party_id' => ['nullable', 'integer', Rule::exists('parties', 'id')],
             'sold_to_party_id' => ['nullable', 'integer', Rule::exists('parties', 'id')],
             'invoice_sold' => ['nullable', 'boolean'], 'invoice_rate_percent' => ['nullable', 'numeric', 'min:0', 'max:100'], 'it_amount' => ['nullable', 'numeric', 'min:0'], 'it_received_amount' => ['nullable', 'numeric', 'min:0'], 'freight' => ['nullable', 'boolean'],
-            'invoice_rate' => ['nullable', 'numeric', 'min:0'], 'invoice_received_amount' => ['nullable', 'numeric', 'min:0'], 'invoice_sale_date' => ['nullable', 'date'], 'remarks' => ['nullable', 'string', 'max:2000'], 'bilty_amount' => ['nullable', 'numeric', 'min:0'],
+            'invoice_rate' => ['nullable', 'numeric', 'min:0'], 'invoice_received_amount' => ['nullable', 'numeric', 'min:0'], 'invoice_sale_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:2099-12-31'], 'remarks' => ['nullable', 'string', 'max:2000'], 'bilty_amount' => ['nullable', 'numeric', 'min:0'],
             'delivery_schedule' => ['nullable', 'string', 'max:5000'], 'brokerage' => ['nullable', 'numeric', 'min:0', 'decimal:0,2'],
             'payment_terms' => ['nullable', 'string', 'max:100'],
             'contract_number' => $request->route('page') === 'sale-contract'
@@ -597,7 +597,7 @@ class BusinessPageController extends Controller
             $request->merge(['voucher_number' => $this->nextVoucherNumber($page)]);
         }
         $data = $request->validate([
-            'voucher_number' => ['required', 'string', 'max:60'], 'entry_date' => ['required', 'date'],
+            'voucher_number' => ['required', 'string', 'max:60'], 'entry_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:2099-12-31'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'party_id' => ['required', Rule::exists('parties', 'id')],
             'lines' => ['required', 'array', 'min:1'],

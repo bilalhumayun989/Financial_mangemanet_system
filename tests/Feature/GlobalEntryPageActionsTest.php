@@ -35,6 +35,19 @@ class GlobalEntryPageActionsTest extends TestCase
         }
     }
 
+    public function test_a_date_with_a_wrong_year_is_refused(): void
+    {
+        $entry = ['description' => 'Stock receipt', 'yarn_type' => '30/1 Cotton'];
+
+        foreach (['020261-01-01', '2612-08-15', '0026-08-15'] as $date) {
+            $this->post(route('business.store', 'stock-inventory'), [...$entry, 'entry_date' => $date])->assertSessionHasErrors('entry_date');
+        }
+        $this->assertDatabaseCount('business_entries', 0);
+
+        $this->post(route('business.store', 'stock-inventory'), [...$entry, 'entry_date' => '2026-01-01'])->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('business_entries', 1);
+    }
+
     public function test_all_reports_render_global_export_actions(): void
     {
         foreach ([

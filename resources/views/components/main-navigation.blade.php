@@ -482,6 +482,12 @@ if(!CSS.supports('field-sizing','content')){
     if(field instanceof HTMLInputElement&&field.type==='number'&&document.activeElement===field)field.blur();
   },{capture:true,passive:true});
 
+  // Without a limit the browser lets a date have a six-digit year. Every date box takes four
+  // digits, and a year outside 2000-2099 (an extra digit typed by mistake) is not saved.
+  document.addEventListener('DOMContentLoaded',()=>{
+    document.querySelectorAll('input[type="date"]').forEach(field=>{field.min=field.min||'2000-01-01';field.max=field.max||'2099-12-31'});
+  });
+
   // Money fields (data-money): at most two decimals. Bag fields (data-whole-number): whole numbers only.
   // Delegated, so rows added later (voucher lines) follow the same rules.
   document.addEventListener('keydown',e=>{

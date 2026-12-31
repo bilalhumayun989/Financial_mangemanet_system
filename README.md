@@ -32,7 +32,8 @@ Every money screen follows one rule: **you save an entry → it waits in the Day
 20. [What each entry posts (debit / credit)](#20-what-each-entry-posts-debit--credit)
 21. [Rules the system enforces](#21-rules-the-system-enforces)
 22. [Logins, users and roles](#22-logins-users-and-roles)
-23. [For developers](#23-for-developers)
+23. [Encryption](#23-encryption)
+24. [For developers](#24-for-developers)
 
 ---
 
@@ -200,6 +201,7 @@ F7 / F8 work on: Sale Contract, Sale Voucher, Purchase Contract, Purchase Vouche
 
 - **Bags / quantity** on every page: whole numbers only (10, not 10.5). The `.` key is blocked in bag fields and the server rejects decimals too.
 - **Money** (rate, amount, brokerage, tax %): at most **2 decimals**. Typing `12.345` becomes `12.34`.
+- **Dates**: the year has 4 digits in every date box (2026, not 202600) and must be from 2000 to 2099; the server refuses any other year too.
 - **Mouse wheel** never changes a number field: scrolling the page over a focused number field leaves its value alone.
 
 ---
@@ -743,7 +745,66 @@ php artisan app:make-owner you@example.com
 
 ---
 
-## 23. For developers
+## 23. Encryption
+
+| What | How it is protected |
+|---|---|
+| Parties, vouchers, contracts, balances, credit limits, ledgers, everything in the database | Every table is encrypted on the disk (AES-256) by the database server, **after the setup below** |
+| Login passwords | One-way hash (bcrypt); nobody can read them back |
+| Login sessions and cookies | Encrypted with `APP_KEY` (`SESSION_ENCRYPT=true` in `.env`) |
+| Data between the browser and the server | Encrypted only when the site opens with `https://` |
+
+The software works exactly the same with encrypted tables: totals, search and reports do not change.
+
+**What it protects:** a stolen disk, copied database files or a hosting snapshot cannot be read without the key. **What it does not:** a person who logs in to the software or to the database itself still sees normal data, so keep strong passwords. A backup made with `mysqldump` is also normal text: encrypt it (step 6).
+
+> **The key file is as important as the data.** Without it the database does not start and **nobody can recover the data**. Keep a copy in a safe place away from the server, never in git and never beside the backups.
+
+**Setup on the server** (Ubuntu / Debian, once, as root). First see which database it is: `mysql -e "select version()"`.
+
+1. Make a backup and check that the file is not empty: `mysqldump --single-transaction --routines YOUR_DATABASE > /root/before-encryption.sql`
+2. Create the key.
+   - **MariaDB:**
+     ```bash
+     mkdir -p /etc/mysql/encryption
+     [ -e /etc/mysql/encryption/keyfile ] || echo "1;$(openssl rand -hex 32)" > /etc/mysql/encryption/keyfile
+     chown -R mysql:mysql /etc/mysql/encryption && chmod 700 /etc/mysql/encryption && chmod 600 /etc/mysql/encryption/keyfile
+     ```
+   - **MySQL 8.0:** the server creates its own key at `/var/lib/mysql-keyring/keyring`; only make the folder: `install -d -o mysql -g mysql -m 750 /var/lib/mysql-keyring`
+3. Add the settings.
+   - **MariaDB:** new file `/etc/mysql/mariadb.conf.d/99-encryption.cnf`
+     ```ini
+     [mysqld]
+     plugin_load_add = file_key_management
+     file_key_management_filename = /etc/mysql/encryption/keyfile
+     file_key_management_encryption_algorithm = AES_CBC
+     innodb_encrypt_tables = ON
+     innodb_encrypt_log = ON
+     encrypt_tmp_files = ON
+     encrypt_binlog = ON
+     ```
+   - **MySQL 8.0:** new file `/etc/mysql/mysql.conf.d/99-encryption.cnf`
+     ```ini
+     [mysqld]
+     early-plugin-load = keyring_file.so
+     keyring_file_data = /var/lib/mysql-keyring/keyring
+     default_table_encryption = ON
+     innodb_redo_log_encrypt = ON
+     innodb_undo_log_encrypt = ON
+     binlog_encryption = ON
+     ```
+4. Restart the database: `systemctl restart mariadb` (or `mysql`). If it does not start, remove the new settings file and restart again; nothing is encrypted yet.
+5. In the project folder run `php artisan app:encrypt-database`. It encrypts every table and prints the result. Then **copy the key file to a safe place**, and delete `/root/before-encryption.sql` when everything works. Binary logs written before the setup are still readable: if `show binary logs` lists old ones and you have no replica, remove them with `flush binary logs; purge binary logs before now();`.
+6. Encrypted backups from now on (asks for a password; keep it safe too):
+   ```bash
+   mysqldump --single-transaction --routines YOUR_DATABASE | openssl enc -aes-256-cbc -pbkdf2 -salt -out backup.sql.enc
+   openssl enc -d -aes-256-cbc -pbkdf2 -in backup.sql.enc -out backup.sql   # to open it again
+   ```
+
+`php artisan app:encrypt-database --check` shows at any time what is encrypted and changes nothing. New tables are encrypted automatically. **XAMPP** on Windows does not include the encryption plugin, so there the command stops and changes nothing.
+
+---
+## 24. For developers
 
 | Area | Where |
 |---|---|
@@ -766,6 +827,7 @@ php artisan app:make-owner you@example.com
 | Page list (titles, menu groups, shortcuts) | `config/business.php` |
 | Pages and actions a role can have (a new page must be added here) | `config/access.php` |
 | Access check on every request (a new route must be added here, or only the owner can use it) | `app/Http/Middleware/CheckPageAccess.php` |
+| Table encryption command | `app/Console/Commands/EncryptDatabase.php` |
 | Login, users, roles | `LoginController`, `UserController`, `RoleController` in `app/Http/Controllers/`, views in `resources/views/auth/` and `resources/views/users/` |
 | Hiding buttons and links a role cannot use | `resources/views/components/main-navigation.blade.php`, `public/js/page-access.js`, `public/js/page-toolbar.js` |
 
