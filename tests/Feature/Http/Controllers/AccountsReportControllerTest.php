@@ -220,6 +220,7 @@ class AccountsReportControllerTest extends TestCase
 
     public function test_selected_ledger_combines_main_and_brokerage_accounts_from_posted_journals(): void
     {
+        $this->travelTo('2026-12-31 09:00:00');
         $this->post(route('parties.store'), ['name' => 'Hassan', 'account_code' => '17001', 'opening_balance' => '100', 'set_as_broker' => '1'])->assertRedirect();
         $mainParty = Party::query()->where('name', 'Hassan')->sole();
         $brokerAccount = $mainParty->brokerAccount;

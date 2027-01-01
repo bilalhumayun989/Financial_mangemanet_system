@@ -354,9 +354,9 @@ One place to open **any account**: Buyers, Suppliers and Brokers, and also capit
 The box finds **everything in the Chart of Accounts**: type `capital`, `loan`, `expense`, `rent` or a code like `18003`. If you pick an account (e.g. *18003 Rent and Utilities*), its header is chosen, so the new account goes beside it.
 Accounts that are not parties are not shown in *Saved Parties*: after saving, the message links to their ledger and to the Chart of A/C, where they are edited. Give them an opening balance with a Journal Voucher.
 
-You can also pick another free code of that header. Typing a code directly in **A/C Code** when no header is chosen picks its header for you. On the Supplier, Broker or Buyer tab the header is already chosen. The header and code of a saved party cannot be changed.
+**A/C Code** lists the free codes with their header name (`6008 · Suppliers`): the chosen header's next 3 codes first, then the next free code of every other header, then the rest. Type a code or a header name to search. Picking a code of another header changes **Under header** to match. On the Supplier, Broker or Buyer tab the header is already chosen. The header and code of a saved party cannot be changed.
 
-**Fields**: Name\*, Under header\*, A/C Code\* (only free codes of that header are offered), Phone, City, Address, Opening Balance, Credit Limit (0 = no limit), Set as Broker, Notes.
+**Fields**: Name\*, Under header\*, A/C Code\* (free codes of every header), Phone, City, Address, Opening Balance, Credit Limit (0 = no limit), Set as Broker, Notes.
 
 | Button / link | What it does |
 |---|---|

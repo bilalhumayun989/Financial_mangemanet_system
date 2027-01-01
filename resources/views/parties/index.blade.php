@@ -161,12 +161,13 @@
                   <option value="">Select an available code</option>
                   @foreach($accountHeaders->whereNull('party_type')->unique('code_owner_id') as $header)
                     @foreach($header->free_codes as $code)
-                      <option value="{{ $code }}" data-owner="{{ $header->code_owner_id }}" @selected(old('account_code') === $code)>{{ $code }}</option>
+                      <option value="{{ $code }}" data-owner="{{ $header->code_owner_id }}" @selected(old('account_code') === $code)>{{ $code }} · {{ $header->name }}</option>
                     @endforeach
                   @endforeach
                   @foreach($availablePartyCodes as $partyType => $codes)
+                    @php($codeHeader = $accountHeaders->firstWhere('party_type', $partyType))
                     @foreach($codes as $code)
-                      <option value="{{ $code }}" data-party-type="{{ $partyType }}" data-owner="{{ $accountHeaders->firstWhere('party_type',$partyType)?->id }}" @selected(old('account_code') === $code)>{{ $code }}</option>
+                      <option value="{{ $code }}" data-party-type="{{ $partyType }}" data-owner="{{ $codeHeader?->id }}" @selected(old('account_code') === $code)>{{ $code }} · {{ $codeHeader?->name ?? $partyType }}</option>
                     @endforeach
                   @endforeach
                 </select>
@@ -278,13 +279,24 @@ function syncContactFields(){
   const share=document.getElementById('profit_share_percentage');share.disabled=!isPartner;share.required=isPartner;
 }
 function syncPartyType(){const type=headerType();partyType.value=type==='Brokerage'?'Broker':type;brokerField.hidden=!type||partyType.value==='Broker';if(partyType.value==='Broker')brokerCheckbox.checked=false}
-// The header decides what kind of party is opened, and gives its next free code. Only that header's codes stay in the code list.
+// The code list starts with the chosen header's next 3 codes, then the next code of every other header, then the rest.
+const nextCodes=new Map();
+[...accountCode.options].forEach(option=>{const owner=option.dataset.owner;if(owner&&(!nextCodes.has(owner)||Number(option.value)<Number(nextCodes.get(owner))))nextCodes.set(owner,option.value)});
+function sortCodes(owner){
+  const chosen=accountCode.value,options=[...accountCode.options].sort((a,b)=>Number(a.value)-Number(b.value));
+  const own=options.filter(option=>owner&&option.dataset.owner===owner),first=new Set(own.slice(0,3));
+  const rank=option=>!option.value?0:first.has(option)?1:nextCodes.get(option.dataset.owner)===option.value?2:own.includes(option)?3:4;
+  const ranks=new Map(options.map(option=>[option,rank(option)]));
+  accountCode.append(...options.sort((a,b)=>ranks.get(a)-ranks.get(b)));
+  accountCode.value=chosen;
+}
+// The header decides what kind of party is opened, and gives its next free code.
 function syncHeader(){
   if(selectedParty)return;
   accountHeader.value=accountHeader.value; // An account picked from the list becomes the header it is under.
   const type=headerType(),brokerage=type==='Brokerage',owner=accountHeader.selectedOptions[0]?.dataset.owner||'';
-  [...accountCode.options].forEach(option=>{option.hidden=Boolean(owner&&option.value&&option.dataset.owner!==owner&&!option.dataset.automatic)});
   accountCode.querySelector('[data-automatic]')?.remove();
+  sortCodes(owner);
   if(brokerage){
     const option=new Option(`${accountHeader.selectedOptions[0].dataset.nextCode} (automatic)`,'automatic');
     option.dataset.automatic='true';option.dataset.partyType=type;accountCode.add(option);accountCode.value='automatic';
@@ -293,7 +305,7 @@ function syncHeader(){
   accountCode.disabled=brokerage;accountCode.required=!brokerage;
   syncPartyType();syncContactFields();
 }
-// Typing a code directly picks its header.
+// Picking a code of another header changes the header too.
 function syncCode(){const owner=accountCode.selectedOptions[0]?.dataset.owner;if(owner&&accountHeader.selectedOptions[0]?.dataset.owner!==owner)accountHeader.value=owner;syncHeader()}
 function showPartyHeader(p){const parent=String(p.chart_account?.parent_id??'');accountHeader.value=[...accountHeader.options].some(option=>option.value===parent)?parent:headerOfType(p.type);accountHeader.disabled=true;syncContactFields()}
 function clearParty(){selectedParty=null;form.action='{{ route('parties.store') }}';methodField.value='POST';partyId.value='';saveButton.textContent='Save Party';deleteButton.hidden=true;[...accountCode.options].filter(option=>option.dataset.existingCode).forEach(option=>option.remove());accountHeader.disabled=false;fields.forEach(f=>f.value='');brokerCheckbox.checked=false;accountHeader.value=defaultHeader;headerBeforeShortcut=null;syncHeader();document.querySelectorAll('.pt-party').forEach(b=>b.classList.remove('selected'));fields[0].focus()}

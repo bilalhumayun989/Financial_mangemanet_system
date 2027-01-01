@@ -102,6 +102,8 @@ class PartyControllerTest extends TestCase
             ->assertSee('<select class="pt-input" id="account_code" name="account_code" required>', false)
             ->assertSee('<option value="17001" data-party-type="Buyer"', false)
             ->assertSee('<option value="6001" data-party-type="Supplier"', false)
+            ->assertSee('>6001 · Suppliers</option>', false)
+            ->assertSee('>1006 · Capital A/C</option>', false)
             ->assertSee('name="type" id="party-type"', false)
             ->assertSee('partyType.value=type', false)
             ->assertDontSee('Party Type', false)
