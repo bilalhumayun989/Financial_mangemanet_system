@@ -1,25 +1,25 @@
 <style>
 /* ===== PAGE TOOLBAR ===== */
-.page-toolbar{background:#fff;border-bottom:1px solid #e2e8f0;position:relative;z-index:50}
+.page-toolbar{background:#fff;border-bottom:1px solid var(--line);position:relative;z-index:50}
 .ptb-row{position:relative;display:flex;align-items:center;gap:7px;height:42px;padding:0 max(16px,calc((100vw - 1600px)/2));overflow-x:auto;scrollbar-width:none}
 .ptb-row::-webkit-scrollbar{display:none}
 .ptb-group{display:flex;align-items:center;gap:1px;flex-shrink:0}
-.ptb-group+.ptb-group:not(.end){padding-left:8px;border-left:1px solid #e2e8f0}
+.ptb-group+.ptb-group:not(.end){padding-left:8px;border-left:1px solid var(--line)}
 .ptb-group.end{margin-left:auto}
-.ptb-btn{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 8px;border:0;border-radius:6px;background:transparent;color:#475569;font:500 12px Inter,Arial,sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer;flex-shrink:0;transition:background .12s,color .12s}
-.ptb-btn:hover{background:#f1f5f9;color:#0a0f1a}
-.ptb-btn:focus-visible{outline:2px solid #00C9C0;outline-offset:-2px}
-.ptb-btn.primary{margin:0 3px;padding:0 11px;background:#0a0f1a;color:#8DFFF9;font-weight:600}
-.ptb-btn.primary:hover{background:#1e293b;color:#8DFFF9}
+.ptb-btn{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 8px;border:0;border-radius:6px;background:transparent;color:var(--text);font:500 12px Inter,Arial,sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer;flex-shrink:0;transition:background .12s,color .12s}
+.ptb-btn:hover{background:var(--mist);color:var(--ink)}
+.ptb-btn:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.ptb-btn.primary{margin:0 3px;padding:0 11px;background:var(--strong);color:var(--on-strong);font-weight:600}
+.ptb-btn.primary:hover{background:var(--deep);color:var(--on-strong)}
 .ptb-btn.danger:not(:disabled){color:#b91c1c}
 .ptb-btn.danger:not(:disabled):hover{background:#fef2f2}
-.ptb-btn:disabled,.ptb-btn.primary:disabled{background:transparent;color:#b6c0cd;cursor:default}
+.ptb-btn:disabled,.ptb-btn.primary:disabled{background:transparent;color:var(--off);cursor:default}
 .ptb-btn svg{width:15px;height:15px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 /* Arrows everybody knows: icon only, the name shows on hover and is read by screen readers. */
 .ptb-btn.icon{justify-content:center;width:30px;padding:0}
 .ptb-btn.icon span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.ptb-shortcut-hint{max-width:1600px;margin:12px auto 16px;padding:9px 14px;color:#64748b;font-size:11.5px;text-align:center}
-.ptb-shortcut-hint kbd{padding:2px 6px;border:1px solid #cbd5e1;border-radius:4px;background:#f8fafc;color:#334155;font:600 10.5px ui-monospace,monospace}
+.ptb-shortcut-hint{max-width:1600px;margin:12px auto 16px;padding:9px 14px;color:var(--muted);font-size:11.5px;text-align:center}
+.ptb-shortcut-hint kbd{padding:2px 6px;border:1px solid var(--line-strong);border-radius:4px;background:var(--surface);color:var(--text);font:600 10.5px ui-monospace,monospace}
 @media print{.app-nav,.page-toolbar,.ptb-shortcut-hint{display:none!important}}
 </style>
 @php
@@ -114,12 +114,12 @@
 </div>
 <footer class="ptb-shortcut-hint" data-tool-hint hidden></footer>
 
-<dialog id="page-tool-help" style="max-width:420px;border:1px solid #e2e8f0;padding:28px;border-radius:12px;color:#0a0f1a;box-shadow:0 20px 60px rgba(0,0,0,.18)">
+<dialog id="page-tool-help" style="max-width:420px;border:1px solid var(--line);padding:28px;border-radius:12px;color:var(--ink);box-shadow:0 20px 60px rgba(31,68,121,.18)">
   <h2 style="margin:0 0 12px;font-size:18px;font-weight:800">Keyboard &amp; Button Help</h2>
-  <p style="font-size:13px;color:#64748b;margin-bottom:10px"><strong>Buttons on top:</strong> a grey button has nothing to do right now. <strong>New</strong> starts a fresh entry. <strong>Clear</strong> empties what you typed. <strong>Cancel</strong> leaves a saved record without changing it. <strong>Undo</strong> (Ctrl+Z) and <strong>Redo</strong> (Ctrl+Y) work on the form until you save.</p>
-  <p style="font-size:13px;color:#64748b;margin-bottom:10px"><strong>Enter</strong> goes to the next field, also from notes, narration and remarks, and saves from the last one. <strong>Shift+Enter</strong> starts a new line there. <strong>Esc</strong> leaves a field or closes a menu.</p>
-  <p style="font-size:13px;color:#64748b"><strong>F7</strong> (or Alt+Shift+7; on a Mac Option+Shift+7, or fn+F7) clears the form. <strong>F8</strong> (or Alt+Shift+8; on a Mac Option+Shift+8, or fn+F8) shows the last saved record on every entry page: ↑ older, ↓ newer, Enter edits, Esc returns to your entry. On Parties and Yarn SKU, F8 goes to the saved list.</p>
-  <form method="dialog" style="text-align:right;margin-top:16px"><button style="padding:8px 18px;border:1px solid #e2e8f0;border-radius:7px;background:#0a0f1a;color:#fff;cursor:pointer;font-weight:600">Close</button></form>
+  <p style="font-size:13px;color:var(--muted);margin-bottom:10px"><strong>Buttons on top:</strong> a grey button has nothing to do right now. <strong>New</strong> starts a fresh entry. <strong>Clear</strong> empties what you typed. <strong>Cancel</strong> leaves a saved record without changing it. <strong>Undo</strong> (Ctrl+Z) and <strong>Redo</strong> (Ctrl+Y) work on the form until you save.</p>
+  <p style="font-size:13px;color:var(--muted);margin-bottom:10px"><strong>Enter</strong> goes to the next field, also from notes, narration and remarks, and saves from the last one. <strong>Shift+Enter</strong> starts a new line there. <strong>Esc</strong> leaves a field or closes a menu.</p>
+  <p style="font-size:13px;color:var(--muted)"><strong>F7</strong> (or Alt+Shift+7; on a Mac Option+Shift+7, or fn+F7) clears the form. <strong>F8</strong> (or Alt+Shift+8; on a Mac Option+Shift+8, or fn+F8) shows the last saved record on every entry page: ↑ older, ↓ newer, Enter edits, Esc returns to your entry. On Parties and Yarn SKU, F8 goes to the saved list.</p>
+  <form method="dialog" style="text-align:right;margin-top:16px"><button style="padding:8px 18px;border:1px solid var(--line);border-radius:7px;background:var(--strong);color:#fff;cursor:pointer;font-weight:600">Close</button></form>
 </dialog>
 <script src="{{ asset('js/print-paper.js') }}?v={{ filemtime(public_path('js/print-paper.js')) }}" defer></script>
 <script src="{{ asset('js/page-toolbar.js') }}?v={{ filemtime(public_path('js/page-toolbar.js')) }}" defer></script>

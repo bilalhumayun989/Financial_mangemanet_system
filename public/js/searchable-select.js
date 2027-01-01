@@ -20,13 +20,13 @@
     select.ss-source{position:absolute!important;left:0;bottom:0;width:1px!important;height:1px!important;min-width:0!important;opacity:0!important;pointer-events:none!important;padding:0!important;border:0!important}
     input.ss-input{cursor:text;padding-right:28px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2364748b' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 10px center!important}
     input.ss-input:disabled{cursor:default}
-    .ss-menu{position:fixed;z-index:2000;max-height:260px;overflow-y:auto;padding:5px;border:1px solid #d1d9e0;border-radius:8px;background:#fff;box-shadow:0 10px 28px rgba(15,23,42,.18);font:12.5px Inter,Arial,sans-serif}
+    .ss-menu{position:fixed;z-index:2000;max-height:260px;overflow-y:auto;padding:5px;border:1px solid var(--line-strong);border-radius:8px;background:#fff;box-shadow:0 10px 28px rgba(31,68,121,.18);font:12.5px Inter,Arial,sans-serif}
     .ss-menu[hidden]{display:none!important}
-    .ss-option{display:block;width:100%;padding:8px 10px;border:0;border-radius:6px;background:#fff;color:#0a0f1a;text-align:left;font:inherit;cursor:pointer;white-space:normal}
-    .ss-option:hover,.ss-option.active{background:#f0fdfc;color:#087e78}
+    .ss-option{display:block;width:100%;padding:8px 10px;border:0;border-radius:6px;background:#fff;color:var(--ink);text-align:left;font:inherit;cursor:pointer;white-space:normal}
+    .ss-option:hover,.ss-option.active{background:var(--tint);color:var(--strong)}
     .ss-option.current{font-weight:700}
-    .ss-option.placeholder{color:#64748b;font-style:italic}
-    .ss-empty{padding:10px;color:#94a3b8;text-align:center}
+    .ss-option.placeholder{color:var(--muted);font-style:italic}
+    .ss-empty{padding:10px;color:var(--faint);text-align:center}
     @media print{input.ss-input{background-image:none!important}.ss-menu{display:none!important}}
   `;
   document.head.append(style);
@@ -48,10 +48,10 @@
 
     const input=document.createElement('input');
     input.type='text';
-    // Copy only styling classes (…-input / …-select). Classes that page scripts use to find
+    // Copy only styling classes (…-input / …-select, and "fi" of Users & Roles). Classes that page scripts use to find
     // fields (e.g. "payment-method", "cash-focus") must stay on the real select only.
     const styleClasses=[...select.classList]
-      .filter(name=>/(^|-)(input|select)$/.test(name))
+      .filter(name=>/(^|-)(input|select)$|^fi$/.test(name))
       .map(name=>name==='bp-select'?'bp-input':name);
     input.className=[...styleClasses,'ss-input'].join(' ');
     input.autocomplete='off';

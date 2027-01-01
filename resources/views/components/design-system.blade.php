@@ -1,32 +1,29 @@
 <style>
 /* ============================================================
    DESIGN SYSTEM — Financial Management System
-   Colors: #000 text · #fff bg · #8DFFF9 accent (cyan)
-   Style: Glass morphism + clean modern
+   Colors: components/theme.blade.php
    ============================================================ */
 :root {
-  --accent: #8DFFF9;
-  --accent-dark: #00C9C0;
-  --accent-glow: rgba(141,255,249,0.18);
-  --accent-border: rgba(141,255,249,0.35);
+  --accent-dark: var(--accent);
+  --accent-glow: var(--glow);
+  --accent-border: var(--accent-soft);
   --bg: #ffffff;
-  --bg-subtle: #f7f9fc;
+  --bg-subtle: var(--surface);
   --bg-glass: rgba(255,255,255,0.72);
-  --border: #e2e8f0;
-  --border-strong: #c8d4e0;
-  --text: #0a0f1a;
-  --text-muted: #64748b;
-  --text-light: #94a3b8;
-  --shadow-sm: 0 1px 4px rgba(0,0,0,0.06);
-  --shadow: 0 4px 16px rgba(0,0,0,0.08);
-  --shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+  --border: var(--line);
+  --border-strong: var(--line-strong);
+  --text-muted: var(--muted);
+  --text-light: var(--faint);
+  --shadow-sm: 0 1px 4px rgba(31,68,121,0.06);
+  --shadow: 0 4px 16px rgba(31,68,121,0.07);
+  --shadow-lg: 0 8px 32px rgba(31,68,121,0.12);
   --radius: 12px;
   --radius-sm: 8px;
   --radius-xs: 5px;
   --font: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:var(--font);color:var(--text);background:var(--bg);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+body{font-family:var(--font);color:var(--ink);background:var(--bg);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
 button,input,select,textarea{font:inherit}
 /* ---- GLASS CARD ---- */
@@ -52,10 +49,10 @@ button,input,select,textarea{font:inherit}
 }
 .ds-btn:hover{background:var(--bg-subtle);border-color:var(--accent-dark)}
 .ds-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.ds-btn.primary{background:var(--text);color:#fff;border-color:var(--text)}
-.ds-btn.primary:hover{background:#1e293b}
+.ds-btn.primary{background:var(--strong);color:#fff;border-color:var(--strong)}
+.ds-btn.primary:hover{background:var(--deep)}
 .ds-btn.accent{background:var(--accent);color:var(--text);border-color:var(--accent-dark)}
-.ds-btn.accent:hover{background:#6bf5ef}
+.ds-btn.accent:hover{background:var(--accent-soft)}
 .ds-btn.danger{color:#dc2626;border-color:#fca5a5}
 .ds-btn.danger:hover{background:#fef2f2}
 .ds-btn.sm{height:32px;padding:0 12px;font-size:11.5px}
@@ -95,12 +92,12 @@ button,input,select,textarea{font:inherit}
 .ds-table{width:100%;border-collapse:collapse;font-size:12.5px;white-space:nowrap}
 .ds-table th{text-align:left;padding:10px 12px;background:var(--bg-subtle);color:var(--text-muted);font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid var(--border)}
 .ds-table td{padding:10px 12px;border-bottom:1px solid var(--border);color:var(--text)}
-.ds-table tbody tr:hover{background:rgba(141,255,249,.06)}
+.ds-table tbody tr:hover{background:var(--glow)}
 .ds-table .num{text-align:right;font-variant-numeric:tabular-nums}
 .ds-table .empty-row td{text-align:center;padding:32px;color:var(--text-light);font-style:italic}
 /* ---- BADGE ---- */
 .ds-badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;background:var(--bg-subtle);color:var(--text-muted);border:1px solid var(--border)}
-.ds-badge.accent{background:rgba(141,255,249,.18);color:#007a75;border-color:var(--accent-border)}
+.ds-badge.accent{background:var(--glow);color:var(--strong);border-color:var(--accent-border)}
 .ds-badge.success{background:#f0fdf4;color:#166534;border-color:#bbf7d0}
 .ds-badge.warn{background:#fffbeb;color:#92400e;border-color:#fde68a}
 .ds-badge.danger{background:#fef2f2;color:#991b1b;border-color:#fecaca}
@@ -137,7 +134,7 @@ button,input,select,textarea{font:inherit}
 .ds-chips{display:flex;gap:8px;flex-wrap:wrap}
 .ds-chip input{position:absolute;opacity:0;width:0;height:0}
 .ds-chip span{display:block;padding:7px 16px;border:1px solid var(--border-strong);border-radius:20px;font-size:13px;font-weight:500;cursor:pointer;transition:all .12s}
-.ds-chip input:checked+span{background:var(--text);color:#fff;border-color:var(--text)}
+.ds-chip input:checked+span{background:var(--strong);color:#fff;border-color:var(--strong)}
 .ds-chip input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
 /* ---- PAGE WRAP ---- */
 .ds-wrap{max-width:1600px;margin:0 auto;padding:28px clamp(14px,2.5vw,48px) 54px}
@@ -148,11 +145,7 @@ button,input,select,textarea{font:inherit}
 .ds-page-header .sub{font-size:13px;color:var(--text-muted);margin-top:3px}
 /* ---- VOUCHER HEAD PANEL ---- */
 .ds-voucher-panel{border-radius:var(--radius);overflow:hidden;border:1px solid var(--border);box-shadow:var(--shadow);margin-bottom:18px}
-.ds-voucher-head{padding:20px 24px;background:linear-gradient(135deg,var(--bg-subtle),#edfffe)}
-.ds-voucher-head.sale{background:linear-gradient(135deg,#f8f4ff,#edfffe)}
-.ds-voucher-head.purchase{background:linear-gradient(135deg,#f4f8ff,#edfffe)}
-.ds-voucher-head.cash{background:linear-gradient(135deg,#f4fff8,#edfffe)}
-.ds-voucher-head.contract{background:linear-gradient(135deg,#fffbf4,#edfffe)}
+.ds-voucher-head{padding:20px 24px;background:#fff}
 .ds-voucher-head-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
 .ds-voucher-title{font-size:20px;font-weight:800;letter-spacing:.3px;display:flex;align-items:center;gap:10px}
 .ds-voucher-title::before{content:'';display:block;width:4px;height:24px;background:var(--accent);border-radius:2px}
@@ -160,7 +153,7 @@ button,input,select,textarea{font:inherit}
 /* ---- LINE TABLE ---- */
 .ds-line-table-wrap{border:1px solid var(--border);border-radius:var(--radius-xs);overflow:hidden;overflow-x:auto}
 .ds-line-table{width:100%;border-collapse:collapse;font-size:12px}
-.ds-line-table th{padding:9px 10px;background:#f1f5f9;color:var(--text-muted);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border);text-align:left}
+.ds-line-table th{padding:9px 10px;background:var(--mist);color:var(--text-muted);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border);text-align:left}
 .ds-line-table td{padding:5px 6px;border-bottom:1px solid var(--border)}
 .ds-line-table tr:last-child td{border-bottom:0}
 .ds-line-table input,.ds-line-table select{width:100%;height:32px;padding:0 8px;border:1px solid var(--border);border-radius:4px;font-size:12px;background:#fff}

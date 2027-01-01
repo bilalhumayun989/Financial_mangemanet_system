@@ -77,7 +77,7 @@
 <!-- Ledger -->
 <div class="sc-ledger" id="contract-ledger">
   <div class="sc-ledger-header">
-    <div style="font-size:14px;font-weight:700;color:#0a0f1a">Sale Contract Ledger · Remaining Quantities</div>
+    <div style="font-size:14px;font-weight:700;color:var(--ink)">Sale Contract Ledger · Remaining Quantities</div>
     <x-list-filter list="#contract-ledger" placeholder="Buyer or broker name, contract, yarn" />
   </div>
   <div class="sc-table-scroll">

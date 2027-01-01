@@ -1,58 +1,58 @@
 <style>
 /* ===== SALE VOUCHER ===== */
 
-.sv-panel{background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.07);margin-bottom:20px}
-.sv-head{padding:20px 26px;background:linear-gradient(135deg,#f8f4ff 0%,#edfffe 100%);border-bottom:1px solid #e2e8f0}
+.sv-panel{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 4px 16px rgba(31,68,121,.07);margin-bottom:20px}
+.sv-head{padding:20px 26px;background:linear-gradient(135deg,var(--surface) 0%,var(--tint) 100%);border-bottom:1px solid var(--line)}
 .sv-head-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
-.sv-title{font-size:19px;font-weight:800;letter-spacing:.3px;color:#0a0f1a;display:flex;align-items:center;gap:10px}
-.sv-title::before{content:'';display:block;width:4px;height:22px;background:#8DFFF9;border-radius:2px}
+.sv-title{font-size:19px;font-weight:800;letter-spacing:.3px;color:var(--ink);display:flex;align-items:center;gap:10px}
+.sv-title::before{content:'';display:block;width:4px;height:22px;background:var(--accent);border-radius:2px}
 
 .sv-field{display:flex;flex-direction:column;gap:4px}
-.sv-field label{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#64748b}
-.sv-field input,.sv-field select{width:100%;height:38px;padding:0 10px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:12.5px;transition:all .15s}
-.sv-field input:focus,.sv-field select:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
-.sv-field input[readonly]{background:#f8fafc;color:#64748b}
+.sv-field label{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
+.sv-field input,.sv-field select{width:100%;height:38px;padding:0 10px;border:1px solid var(--line-strong);border-radius:7px;background:#fff;color:var(--ink);font-size:12.5px;transition:all .15s}
+.sv-field input:focus,.sv-field select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+.sv-field input[readonly]{background:var(--surface);color:var(--muted)}
 .sv-autocomplete{position:relative}
-.sv-options{position:absolute;z-index:20;top:calc(100% + 4px);left:0;right:0;max-height:220px;overflow-y:auto;padding:5px;border:1px solid #d1d9e0;border-radius:8px;background:#fff;box-shadow:0 10px 28px rgba(15,23,42,.16)}
+.sv-options{position:absolute;z-index:20;top:calc(100% + 4px);left:0;right:0;max-height:220px;overflow-y:auto;padding:5px;border:1px solid var(--line-strong);border-radius:8px;background:#fff;box-shadow:0 10px 28px rgba(31,68,121,.16)}
 .sv-options[hidden]{display:none}
-.sv-option{display:block;width:100%;padding:9px 10px;border:0;border-radius:6px;background:#fff;color:#0a0f1a;text-align:left;font-size:12.5px;cursor:pointer}
-.sv-option:hover,.sv-option.active{background:#f0fdfc;color:#087e78}
+.sv-option{display:block;width:100%;padding:9px 10px;border:0;border-radius:6px;background:#fff;color:var(--ink);text-align:left;font-size:12.5px;cursor:pointer}
+.sv-option:hover,.sv-option.active{background:var(--tint);color:var(--strong)}
 .sv-option strong{display:block;font-size:12.5px}
-.sv-option small{display:block;margin-top:2px;color:#64748b;font-size:11px}
-.sv-empty{padding:10px;color:#94a3b8;font-size:12px;text-align:center}
+.sv-option small{display:block;margin-top:2px;color:var(--muted);font-size:11px}
+.sv-empty{padding:10px;color:var(--faint);font-size:12px;text-align:center}
 
-.sv-body{padding:18px 26px;background:#f8fafc}
+.sv-body{padding:18px 26px;background:var(--surface)}
 /* Line header */
 
-.sv-lifted-row{display:flex;align-items:center;gap:8px;padding:10px 4px;font-size:12.5px;color:#374151}
-.sv-lifted-row input{width:17px;height:17px;accent-color:#00C9C0}
-.sv-total-box{padding:12px 16px;background:#0a0f1a;color:#fff;border-radius:9px;border-left:3px solid #8DFFF9}
-.sv-total-box .label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:#8DFFF9}
+.sv-lifted-row{display:flex;align-items:center;gap:8px;padding:10px 4px;font-size:12.5px;color:var(--text)}
+.sv-lifted-row input{width:17px;height:17px;accent-color:var(--accent)}
+.sv-total-box{padding:12px 16px;background:var(--strong);color:#fff;border-radius:9px;border-left:3px solid var(--accent)}
+.sv-total-box .label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--on-strong)}
 .sv-total-box .amount{font-size:20px;font-weight:800;margin-top:5px}
-.sv-contract-bags{margin-top:12px;padding:9px 13px;border:1px solid #b6e4df;border-radius:8px;background:#f3fcfb;color:#0f5f5a;font-size:12.5px;line-height:1.6}
+.sv-contract-bags{margin-top:12px;padding:9px 13px;border:1px solid var(--line-strong);border-radius:8px;background:var(--tint);color:var(--strong);font-size:12.5px;line-height:1.6}
 .sv-contract-bags.over{border-color:#fca5a5;background:#fef2f2;color:#991b1b}
 .sv-contract-bags[hidden]{display:none}
-.sv-tax-note{margin-top:4px;color:#cbd5e1;font-size:11.5px}
+.sv-tax-note{margin-top:4px;color:var(--line-strong);font-size:11.5px}
 
 .sv-actions{display:flex;gap:9px;margin-top:16px;flex-wrap:wrap}
-.sv-btn{height:40px;padding:0 18px;border:1px solid #d1d9e0;border-radius:8px;background:#fff;color:#0a0f1a;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;white-space:nowrap}
-.sv-btn:hover{background:#f7f9fc;border-color:#00C9C0}
-.sv-btn:focus-visible{outline:2px solid #8DFFF9;outline-offset:2px}
-.sv-btn.primary{background:#0a0f1a;color:#8DFFF9;border-color:#0a0f1a}
-.sv-btn.primary:hover{background:#1e293b}
+.sv-btn{height:40px;padding:0 18px;border:1px solid var(--line-strong);border-radius:8px;background:#fff;color:var(--ink);font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;white-space:nowrap}
+.sv-btn:hover{background:var(--surface);border-color:var(--accent)}
+.sv-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sv-btn.primary{background:var(--strong);color:var(--on-strong);border-color:var(--strong)}
+.sv-btn.primary:hover{background:var(--deep)}
 .sv-btn.danger{color:#dc2626;border-color:#fca5a5}
 
 /* Ledger section */
-.sv-ledger{background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.04)}
-.sv-ledger-header{padding:16px 22px;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.sv-ledger-title{font-size:14px;font-weight:700;color:#0a0f1a}
+.sv-ledger{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 2px 8px rgba(31,68,121,.04)}
+.sv-ledger-header{padding:16px 22px;border-bottom:1px solid var(--line-soft);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.sv-ledger-title{font-size:14px;font-weight:700;color:var(--ink)}
 .sv-table-scroll{overflow:auto}
 .sv-table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}
-.sv-table th{padding:9px 13px;background:#f8fafc;color:#94a3b8;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid #f1f5f9;text-align:left}
-.sv-table td{padding:10px 13px;border-bottom:1px solid #f8fafc;color:#374151}
-.sv-table tbody tr:hover{background:#fafcff}
-.sv-table .empty-row td{text-align:center;padding:28px;color:#94a3b8;font-style:italic}
-.sv-rowbtn{border:0;background:transparent;color:#00C9C0;font-size:12px;font-weight:600;cursor:pointer;text-decoration:underline;padding:0}
+.sv-table th{padding:9px 13px;background:var(--surface);color:var(--faint);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--line-soft);text-align:left}
+.sv-table td{padding:10px 13px;border-bottom:1px solid var(--line-soft);color:var(--text)}
+.sv-table tbody tr:hover{background:var(--surface)}
+.sv-table .empty-row td{text-align:center;padding:28px;color:var(--faint);font-style:italic}
+.sv-rowbtn{border:0;background:transparent;color:var(--strong);font-size:12px;font-weight:600;cursor:pointer;text-decoration:underline;padding:0}
 .sv-rowbtn.del{color:#dc2626}
 .sv-print-sheet{display:none}
 @media print{
@@ -102,7 +102,7 @@
         <div class="sv-field"><label for="brokerage">Brokerage (Rs / bag)</label><input class="voucher-focus" id="brokerage" name="brokerage" type="number" min="0" step="0.01" inputmode="decimal" data-money value="{{ old('brokerage') }}" placeholder="Optional"></div>
         <div class="sv-field sv-autocomplete"><label for="invoice_name">Invoice Name (party)</label><input class="voucher-focus" id="invoice_name" name="invoice_name" role="combobox" aria-autocomplete="list" aria-controls="invoice-name-options" aria-expanded="false" value="{{ old('invoice_name') }}" placeholder="Party name" autocomplete="off"><div class="sv-options" id="invoice-name-options" role="listbox" hidden></div><input type="hidden" id="invoice_party_id" name="invoice_party_id" value="{{ old('invoice_party_id') }}"></div>
         <div class="sv-field"><label for="inventory_number">Invoice Number</label><input class="voucher-focus" id="inventory_number" name="inventory_number" maxlength="60" value="{{ old('inventory_number') }}" placeholder="Invoice number"></div>
-        <div class="sv-field sv-autocomplete"><label for="sold_to">Invoice Sold To (party)</label><input class="voucher-focus" id="sold_to" name="sold_to" role="combobox" aria-autocomplete="list" aria-controls="sold-to-options" aria-expanded="false" value="{{ old('sold_to') }}" placeholder="Party name" autocomplete="off"><div class="sv-options" id="sold-to-options" role="listbox" hidden></div><input type="hidden" id="sold_to_party_id" name="sold_to_party_id" value="{{ old('sold_to_party_id') }}"><small style="font-size:11px;color:#94a3b8">This party supplies: its khata is credited and the buyer's debited.</small></div>
+        <div class="sv-field sv-autocomplete"><label for="sold_to">Invoice Sold To (party)</label><input class="voucher-focus" id="sold_to" name="sold_to" role="combobox" aria-autocomplete="list" aria-controls="sold-to-options" aria-expanded="false" value="{{ old('sold_to') }}" placeholder="Party name" autocomplete="off"><div class="sv-options" id="sold-to-options" role="listbox" hidden></div><input type="hidden" id="sold_to_party_id" name="sold_to_party_id" value="{{ old('sold_to_party_id') }}"><small style="font-size:11px;color:var(--faint)">This party supplies: its khata is credited and the buyer's debited.</small></div>
         <div class="sv-field"><label for="due_date">Due Date (optional)</label><input class="voucher-focus" id="due_date" name="due_date" type="date" value="{{ old('due_date') }}"></div>
         <div class="sv-field"><label for="remarks">Remarks</label><textarea class="voucher-focus fm-grow" id="remarks" name="remarks" maxlength="2000" rows="1" placeholder="Printed on the D.O. below the address">{{ old('remarks') }}</textarea></div>
       </div>

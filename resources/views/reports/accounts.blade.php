@@ -8,46 +8,46 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
-  body{background:#f7f9fc}
+  body{background:var(--surface)}
   .rp-wrap{max-width:1600px;margin:0 auto;padding:26px clamp(14px,2.5vw,52px) 54px}
   .rp-header{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:22px;flex-wrap:wrap}
-  .rp-header h1{font-size:24px;font-weight:800;letter-spacing:-.5px;color:#0a0f1a}
-  .rp-header p{font-size:12.5px;color:#64748b;margin-top:3px}
+  .rp-header h1{font-size:24px;font-weight:800;letter-spacing:-.5px;color:var(--ink)}
+  .rp-header p{font-size:12.5px;color:var(--muted);margin-top:3px}
   .rp-actions{display:flex;gap:8px;flex-wrap:wrap}
-  .rp-btn{height:38px;padding:0 16px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;transition:all .12s;white-space:nowrap}
-  .rp-btn:hover{border-color:#8DFFF9;background:#f7fcfc}
+  .rp-btn{height:38px;padding:0 16px;border:1px solid var(--line-strong);border-radius:7px;background:#fff;color:var(--ink);font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;transition:all .12s;white-space:nowrap}
+  .rp-btn:hover{border-color:var(--accent);background:var(--surface)}
 
   /* Filter */
-  .rp-filter{display:flex;align-items:flex-end;gap:12px;padding:16px 20px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:18px;flex-wrap:wrap;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+  .rp-filter{display:flex;align-items:flex-end;gap:12px;padding:16px 20px;background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:18px;flex-wrap:wrap;box-shadow:0 2px 8px rgba(31,68,121,.04)}
   .rp-filter-field{display:flex;flex-direction:column;gap:4px}
-  .rp-filter-field label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#64748b}
-  .rp-filter-field input,.rp-filter-field select{height:38px;padding:0 10px;border:1px solid #d1d9e0;border-radius:7px;min-width:160px;font-size:13px;color:#0a0f1a;background:#fff}
-  .rp-filter-field input:focus,.rp-filter-field select:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
+  .rp-filter-field label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
+  .rp-filter-field input,.rp-filter-field select{height:38px;padding:0 10px;border:1px solid var(--line-strong);border-radius:7px;min-width:160px;font-size:13px;color:var(--ink);background:#fff}
+  .rp-filter-field input:focus,.rp-filter-field select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
 
   /* Stat cards */
   .rp-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px}
-  .rp-stat{padding:18px 20px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;border-left:3px solid #8DFFF9;box-shadow:0 2px 8px rgba(0,0,0,.04)}
-  .rp-stat span{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#64748b}
-  .rp-stat strong{display:block;font-size:20px;font-weight:800;letter-spacing:-.4px;color:#0a0f1a;margin-top:7px}
+  .rp-stat{padding:18px 20px;background:#fff;border:1px solid var(--line);border-radius:12px;border-left:3px solid var(--accent);box-shadow:0 2px 8px rgba(31,68,121,.04)}
+  .rp-stat span{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
+  .rp-stat strong{display:block;font-size:20px;font-weight:800;letter-spacing:-.4px;color:var(--ink);margin-top:7px}
 
   /* Table card */
-  .rp-card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.04);margin-bottom:18px}
+  .rp-card{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(31,68,121,.04);margin-bottom:18px}
   .rp-card-inner{padding:20px 22px}
-  .rp-card-title{font-size:15px;font-weight:700;color:#0a0f1a;margin-bottom:14px}
+  .rp-card-title{font-size:15px;font-weight:700;color:var(--ink);margin-bottom:14px}
   .rp-table-scroll{overflow:auto}
   .rp-table{width:100%;border-collapse:collapse;font-size:12.5px;white-space:nowrap}
-  .rp-table th{text-align:left;padding:10px 14px;background:#f8fafc;color:#94a3b8;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid #f1f5f9}
-  .rp-table td{padding:10px 14px;border-bottom:1px solid #f8fafc;color:#374151}
-  .rp-table tbody tr:hover{background:#fafcff}
+  .rp-table th{text-align:left;padding:10px 14px;background:var(--surface);color:var(--faint);font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--line-soft)}
+  .rp-table td{padding:10px 14px;border-bottom:1px solid var(--line-soft);color:var(--text)}
+  .rp-table tbody tr:hover{background:var(--surface)}
   .rp-table .num{text-align:right;font-variant-numeric:tabular-nums}
   .rp-table .positive{color:#166534}
   .rp-table .negative{color:#dc2626}
-  .rp-table .empty-row td{text-align:center;padding:32px;color:#94a3b8;font-style:italic}
-  .rp-table tfoot td{font-weight:700;background:#f1f5f9;border-top:2px solid #e2e8f0}
+  .rp-table .empty-row td{text-align:center;padding:32px;color:var(--faint);font-style:italic}
+  .rp-table tfoot td{font-weight:700;background:var(--mist);border-top:2px solid var(--line)}
 
   /* Selected ledger */
-  .rp-party-title{font-size:15px;font-weight:700;color:#0a0f1a;margin-bottom:14px;padding:12px 16px;background:#f0fdfc;border:1px solid rgba(141,255,249,.4);border-radius:8px}
-  .rp-hint{font-size:11.5px;color:#94a3b8;margin-top:12px;padding:10px 14px;background:#f8fafc;border-radius:7px}
+  .rp-party-title{font-size:15px;font-weight:700;color:var(--ink);margin-bottom:14px;padding:12px 16px;background:var(--tint);border:1px solid var(--accent-soft);border-radius:8px}
+  .rp-hint{font-size:11.5px;color:var(--faint);margin-top:12px;padding:10px 14px;background:var(--surface);border-radius:7px}
 
   @media(max-width:900px){.rp-stats{grid-template-columns:1fr}.rp-filter{flex-direction:column;align-items:stretch}.rp-filter-field input,.rp-filter-field select{min-width:0}}
   @media(max-width:650px){.rp-wrap{padding:18px 14px 36px}.rp-header{flex-direction:column;align-items:flex-start}}
@@ -85,7 +85,7 @@
     @endif
     <div class="rp-filter-field" style="justify-content:flex-end">
       <label>&nbsp;</label>
-      <button class="rp-btn" style="background:#0a0f1a;color:#8DFFF9;border-color:#0a0f1a">Show Report</button>
+      <button class="rp-btn" style="background:var(--strong);color:var(--on-strong);border-color:var(--strong)">Show Report</button>
     </div>
   </form>
 
@@ -214,7 +214,7 @@
       </table></div>
     </div>
     @else
-    <div class="rp-card"><div class="rp-card-inner" style="text-align:center;color:#94a3b8;font-style:italic;padding:40px">Select a party above to view its ledger.</div></div>
+    <div class="rp-card"><div class="rp-card-inner" style="text-align:center;color:var(--faint);font-style:italic;padding:40px">Select a party above to view its ledger.</div></div>
     @endif
 
   @else

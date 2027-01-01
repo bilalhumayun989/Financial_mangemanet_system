@@ -11,10 +11,10 @@
 <style>
 /* ================================================================
    DASHBOARD — Financial Management System
-   Colors: #000/#0a0f1a text · #fff bg · #8DFFF9 accent cyan
+   Colors: components/theme.blade.php
 ================================================================ */
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Inter',system-ui,sans-serif;background:#f0f2f5;color:#0a0f1a;-webkit-font-smoothing:antialiased}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--mist);color:var(--ink);-webkit-font-smoothing:antialiased}
 a{text-decoration:none;color:inherit}
 button{font:inherit}
 
@@ -29,27 +29,27 @@ button{font:inherit}
 .dash-title-group{display:flex;align-items:center;gap:14px}
 .dash-logo{
   width:46px;height:46px;border-radius:13px;
-  background:#0a0f1a;color:#8DFFF9;
+  background:var(--strong);color:var(--on-strong);
   display:grid;place-items:center;
   font-size:13px;font-weight:900;letter-spacing:-1px;flex-shrink:0;
-  box-shadow:0 4px 12px rgba(10,15,26,.25);
+  box-shadow:0 4px 12px rgba(31,68,121,.25);
 }
 .dash-title h1{font-size:19px;font-weight:800;letter-spacing:-.4px;line-height:1.2}
-.dash-title p{font-size:11.5px;color:#64748b;margin-top:2px}
+.dash-title p{font-size:11.5px;color:var(--muted);margin-top:2px}
 .dash-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .dash-date-chip{
   display:flex;align-items:center;gap:6px;
-  padding:7px 12px;background:#fff;border:1px solid #e2e8f0;
-  border-radius:8px;font-size:12px;color:#64748b;
+  padding:7px 12px;background:#fff;border:1px solid var(--line);
+  border-radius:8px;font-size:12px;color:var(--muted);
 }
 .range-btn{
   height:34px;padding:0 14px;border-radius:8px;
-  border:1px solid #e2e8f0;background:#fff;
-  color:#374151;font-size:12px;font-weight:600;
+  border:1px solid var(--line);background:#fff;
+  color:var(--text);font-size:12px;font-weight:600;
   display:inline-flex;align-items:center;transition:all .15s;
 }
-.range-btn:hover{border-color:#8DFFF9;color:#0a0f1a}
-.range-btn.active{background:#0a0f1a;color:#8DFFF9;border-color:#0a0f1a}
+.range-btn:hover{border-color:var(--accent);color:var(--ink)}
+.range-btn.active{background:var(--soft);color:var(--deep);border-color:var(--accent-soft)}
 
 /* ── METRIC CARDS ROW ── */
 .metrics-row{
@@ -66,24 +66,15 @@ button{font:inherit}
 /* ── NEW KPI CARD STYLE (image-matched) ── */
 .metric-card{
   background:#fff;border-radius:18px;padding:20px 20px 16px;
-  border:1px solid rgba(0,0,0,.06);
-  box-shadow:0 2px 8px rgba(0,0,0,.06);
+  border:1px solid rgba(31,68,121,.06);
+  box-shadow:0 2px 8px rgba(31,68,121,.06);
   text-decoration:none;display:flex;flex-direction:column;
   position:relative;overflow:hidden;
   transition:transform .2s,box-shadow .2s;
   min-height:148px;
 }
-.metric-card:hover{transform:translateY(-4px);box-shadow:0 12px 32px rgba(0,0,0,.12)}
+.metric-card:hover{transform:translateY(-4px);box-shadow:0 12px 32px rgba(31,68,121,.12)}
 
-/* gradient accent backgrounds per color */
-.metric-card.mc-blue{background:linear-gradient(135deg,#eef4ff 0%,#f8f9ff 60%,#ffffff 100%)}
-.metric-card.mc-teal{background:linear-gradient(135deg,#e6fdf9 0%,#f0fffe 60%,#ffffff 100%)}
-.metric-card.mc-purple{background:linear-gradient(135deg,#f3eeff 0%,#f9f5ff 60%,#ffffff 100%)}
-.metric-card.mc-green{background:linear-gradient(135deg,#e8fdf0 0%,#f4fff8 60%,#ffffff 100%)}
-.metric-card.mc-dark{background:linear-gradient(135deg,#eef2f8 0%,#f5f7fc 60%,#ffffff 100%)}
-.metric-card.mc-red{background:linear-gradient(135deg,#fff0f0 0%,#fff5f5 60%,#ffffff 100%)}
-.metric-card.mc-cyan{background:linear-gradient(135deg,#e6fffe 0%,#f0ffff 60%,#ffffff 100%)}
-.metric-card.mc-orange{background:linear-gradient(135deg,#fff4e6 0%,#fff9f2 60%,#ffffff 100%)}
 
 /* icon circle */
 .metric-icon{
@@ -92,21 +83,15 @@ button{font:inherit}
 }
 .metric-icon svg{width:20px;height:20px;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 
-.mc-blue   .metric-icon{background:rgba(99,130,255,.14)} .mc-blue   .metric-icon svg{stroke:#4f6ef7}
-.mc-teal   .metric-icon{background:rgba(0,201,192,.14)}  .mc-teal   .metric-icon svg{stroke:#00C9C0}
-.mc-purple .metric-icon{background:rgba(140,100,255,.14)}.mc-purple .metric-icon svg{stroke:#8c64ff}
-.mc-green  .metric-icon{background:rgba(34,197,94,.14)}  .mc-green  .metric-icon svg{stroke:#16a34a}
-.mc-dark   .metric-icon{background:rgba(10,15,26,.10)}   .mc-dark   .metric-icon svg{stroke:#0a0f1a}
-.mc-red    .metric-icon{background:rgba(239,68,68,.12)}  .mc-red    .metric-icon svg{stroke:#ef4444}
-.mc-cyan   .metric-icon{background:rgba(6,182,212,.14)}  .mc-cyan   .metric-icon svg{stroke:#06b6d4}
-.mc-orange .metric-icon{background:rgba(249,115,22,.12)} .mc-orange .metric-icon svg{stroke:#ea580c}
+.metric-icon{background:var(--tint);border:1px solid var(--line)} .metric-icon svg{stroke:var(--strong)}
+.mc-red .metric-icon{background:#fef2f2;border-color:#fecaca} .mc-red .metric-icon svg{stroke:#dc2626}
 
 /* text */
-.metric-label{font-size:15px;font-weight:700;color:#0a0f1a;margin-bottom:4px;line-height:1.3}
-.metric-value{font-size:13px;font-weight:500;color:#64748b;line-height:1.4;flex:1}
-.metric-nodata{font-size:13px;color:#94a3b8;font-weight:500}
-.metric-unit{font-size:11px;font-weight:600;color:#94a3b8;margin-left:3px}
-.metric-amt{font-size:13px;color:#0a0f1a;font-weight:700}
+.metric-label{font-size:15px;font-weight:700;color:var(--ink);margin-bottom:4px;line-height:1.3}
+.metric-value{font-size:13px;font-weight:500;color:var(--muted);line-height:1.4;flex:1}
+.metric-nodata{font-size:13px;color:var(--faint);font-weight:500}
+.metric-unit{font-size:11px;font-weight:600;color:var(--faint);margin-left:3px}
+.metric-amt{font-size:13px;color:var(--ink);font-weight:700}
 .metric-amt.red-val{color:#dc2626}
 
 /* bottom row: sub-label + arrow */
@@ -114,16 +99,16 @@ button{font:inherit}
   margin-top:12px;display:flex;align-items:center;
   justify-content:space-between;
 }
-.metric-footer .sub-label{font-size:11px;color:#94a3b8;font-weight:500}
+.metric-footer .sub-label{font-size:11px;color:var(--faint);font-weight:500}
 .metric-arrow{
   width:30px;height:30px;border-radius:50%;
-  background:rgba(255,255,255,.8);border:1px solid rgba(0,0,0,.08);
+  background:rgba(255,255,255,.8);border:1px solid rgba(31,68,121,.08);
   display:grid;place-items:center;
-  box-shadow:0 1px 4px rgba(0,0,0,.06);
+  box-shadow:0 1px 4px rgba(31,68,121,.06);
   transition:background .15s,box-shadow .15s;
 }
-.metric-card:hover .metric-arrow{background:#fff;box-shadow:0 3px 10px rgba(0,0,0,.12)}
-.metric-arrow svg{width:13px;height:13px;stroke:#374151;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.metric-card:hover .metric-arrow{background:#fff;box-shadow:0 3px 10px rgba(31,68,121,.12)}
+.metric-arrow svg{width:13px;height:13px;stroke:var(--text);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 
 /* ── MAIN BODY: LEFT (charts) + RIGHT (actions + table) ── */
 .dash-body{
@@ -135,19 +120,19 @@ button{font:inherit}
 /* ── CHART SECTION (left column) ── */
 .charts-col{display:flex;flex-direction:column;gap:14px}
 .chart-card{
-  background:#fff;border-radius:16px;border:1px solid #e8ecf0;
-  box-shadow:0 1px 4px rgba(0,0,0,.05);overflow:hidden;
+  background:#fff;border-radius:16px;border:1px solid var(--line);
+  box-shadow:0 1px 4px rgba(31,68,121,.05);overflow:hidden;
 }
 .chart-card-head{
   padding:16px 20px 0;display:flex;justify-content:space-between;align-items:flex-start;
 }
-.chart-card-head h3{font-size:13.5px;font-weight:700;color:#0a0f1a}
-.chart-card-head p{font-size:11.5px;color:#94a3b8;margin-top:2px}
+.chart-card-head h3{font-size:13.5px;font-weight:700;color:var(--ink)}
+.chart-card-head p{font-size:11.5px;color:var(--faint);margin-top:2px}
 .chart-legend{display:flex;gap:14px}
-.chart-legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:#64748b}
+.chart-legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)}
 .chart-legend-dot{width:8px;height:8px;border-radius:2px}
 .chart-body{padding:12px 18px 16px}
-.chart-empty{height:180px;display:grid;place-items:center;color:#94a3b8;font-size:13px;font-style:italic}
+.chart-empty{height:180px;display:grid;place-items:center;color:var(--faint);font-size:13px;font-style:italic}
 .svg-chart{width:100%;display:block}
 /* ensure chart divs have width before JS measures */
 #chart-sales,#chart-profit,#chart-buyers{width:100%;min-height:180px}
@@ -158,12 +143,12 @@ button{font:inherit}
 .donut-ring{width:120px;height:120px;border-radius:50%;position:relative;flex-shrink:0}
 .donut-ring::after{content:'';position:absolute;inset:28px;border-radius:50%;background:#fff}
 .donut-center{position:absolute;inset:0;display:grid;place-items:center;z-index:1}
-.donut-center span{font-size:11px;font-weight:700;color:#0a0f1a;text-align:center;line-height:1.3}
+.donut-center span{font-size:11px;font-weight:700;color:var(--ink);text-align:center;line-height:1.3}
 .donut-legend{flex:1;display:flex;flex-direction:column;gap:7px}
 .donut-legend-row{display:flex;align-items:center;justify-content:space-between;font-size:12px}
-.donut-legend-left{display:flex;align-items:center;gap:7px;color:#374151}
+.donut-legend-left{display:flex;align-items:center;gap:7px;color:var(--text)}
 .donut-legend-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
-.donut-legend-val{font-weight:700;color:#0a0f1a;font-size:12px}
+.donut-legend-val{font-weight:700;color:var(--ink);font-size:12px}
 
 /* 2-column charts grid */
 .charts-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -173,96 +158,96 @@ button{font:inherit}
 
 /* Quick Actions */
 .qa-card{
-  background:#EEF2F8;
+  background:var(--mist);
   border-radius:16px;padding:18px 18px 16px;
-  border:1px solid rgba(99,130,255,.18);
-  box-shadow:0 4px 20px rgba(99,130,255,.12),0 1px 4px rgba(10,15,26,.06);
+  border:1px solid rgba(31,68,121,.18);
+  box-shadow:0 4px 20px rgba(31,68,121,.12),0 1px 4px rgba(31,68,121,.06);
 }
 .qa-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
-.qa-title{font-size:13px;font-weight:700;color:#0a0f1a}
-.qa-sub{font-size:11px;color:#6482c0;opacity:.8}
+.qa-title{font-size:13px;font-weight:700;color:var(--ink)}
+.qa-sub{font-size:11px;color:var(--strong);opacity:.8}
 .qa-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .qa-btn{
   display:flex;align-items:center;justify-content:space-between;gap:6px;
   padding:9px 11px;border-radius:9px;
   border:1px solid rgba(255,255,255,.9);
   background:rgba(255,255,255,.7);
-  color:#0a0f1a;
+  color:var(--ink);
   font-size:11.5px;font-weight:600;transition:all .15s;
-  box-shadow:0 1px 3px rgba(10,15,26,.07);
+  box-shadow:0 1px 3px rgba(31,68,121,.07);
 }
 .qa-btn:hover{
   background:#fff;
-  border-color:rgba(141,255,249,.5);
-  box-shadow:0 4px 12px rgba(141,255,249,.25),0 1px 3px rgba(10,15,26,.08);
-  color:#0a0f1a;
+  border-color:var(--accent-soft);
+  box-shadow:0 4px 12px var(--glow),0 1px 3px rgba(31,68,121,.08);
+  color:var(--ink);
 }
 .qa-btn kbd{
   font:9.5px inherit;padding:2px 6px;border-radius:4px;
-  background:rgba(10,15,26,.07);color:#64748b;
-  border:1px solid rgba(10,15,26,.1);white-space:nowrap;
+  background:rgba(31,68,121,.07);color:var(--muted);
+  border:1px solid rgba(31,68,121,.1);white-space:nowrap;
 }
 
 /* Recent table card */
-.recent-card{background:#fff;border-radius:16px;border:1px solid #e8ecf0;box-shadow:0 1px 4px rgba(0,0,0,.05);overflow:hidden;flex:1}
-.recent-head{padding:14px 18px 12px;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center}
-.recent-head h3{font-size:13px;font-weight:700;color:#0a0f1a}
-.recent-badge{font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:20px;background:#f0fdfc;color:#00C9C0;border:1px solid rgba(141,255,249,.4)}
+.recent-card{background:#fff;border-radius:16px;border:1px solid var(--line);box-shadow:0 1px 4px rgba(31,68,121,.05);overflow:hidden;flex:1}
+.recent-head{padding:14px 18px 12px;border-bottom:1px solid var(--line-soft);display:flex;justify-content:space-between;align-items:center}
+.recent-head h3{font-size:13px;font-weight:700;color:var(--ink)}
+.recent-badge{font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:20px;background:var(--tint);color:var(--strong);border:1px solid var(--accent-soft)}
 .recent-scroll{overflow:auto;max-height:280px}
 .rt{width:100%;border-collapse:collapse;font-size:12px}
-.rt th{text-align:left;padding:7px 14px;background:#f8fafc;color:#94a3b8;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid #f1f5f9;white-space:nowrap}
-.rt td{padding:9px 14px;border-bottom:1px solid #f8fafc;color:#374151;white-space:nowrap}
+.rt th{text-align:left;padding:7px 14px;background:var(--surface);color:var(--faint);font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--line-soft);white-space:nowrap}
+.rt td{padding:9px 14px;border-bottom:1px solid var(--line-soft);color:var(--text);white-space:nowrap}
 .rt tbody tr:last-child td{border-bottom:0}
-.rt tbody tr:hover{background:#fafcff}
-.rt .empty td{text-align:center;padding:24px;color:#94a3b8;font-style:italic}
+.rt tbody tr:hover{background:var(--surface)}
+.rt .empty td{text-align:center;padding:24px;color:var(--faint);font-style:italic}
 .type-pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700}
 .type-sale{background:#f0fdf4;color:#166534}
 .type-purchase{background:#fef9f0;color:#92400e}
 
 /* Pending DOs card */
-.dos-card{background:#fff;border-radius:16px;border:1px solid #e8ecf0;box-shadow:0 1px 4px rgba(0,0,0,.05);overflow:hidden}
-.dos-head{padding:14px 18px 12px;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center}
-.dos-head h3{font-size:13px;font-weight:700;color:#0a0f1a}
+.dos-card{background:#fff;border-radius:16px;border:1px solid var(--line);box-shadow:0 1px 4px rgba(31,68,121,.05);overflow:hidden}
+.dos-head{padding:14px 18px 12px;border-bottom:1px solid var(--line-soft);display:flex;justify-content:space-between;align-items:center}
+.dos-head h3{font-size:13px;font-weight:700;color:var(--ink)}
 .dos-count{font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:20px;background:#fef2f2;color:#dc2626;border:1px solid #fecaca}
 .dos-scroll{overflow:auto;max-height:200px}
 .dash-day-book{padding:14px 18px 18px}
 .dash-day-book .db-scroll{max-height:420px}
 .dash-day-book .db-table thead th{position:sticky;top:0;z-index:1}
-.dash-day-book-empty{padding:18px;color:#64748b;font-size:12.5px}
+.dash-day-book-empty{padding:18px;color:var(--muted);font-size:12.5px}
 
 /* ── BOTTOM ROW: payments + notes ── */
 .dash-bottom{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:14px;margin-bottom:22px}
 
 /* Payments due */
-.pay-card{background:#fff;border-radius:16px;border:1px solid #e8ecf0;box-shadow:0 1px 4px rgba(0,0,0,.05);overflow:hidden}
-.pay-head{padding:14px 18px 12px;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center}
-.pay-head h3{font-size:13px;font-weight:700;color:#0a0f1a}
+.pay-card{background:#fff;border-radius:16px;border:1px solid var(--line);box-shadow:0 1px 4px rgba(31,68,121,.05);overflow:hidden}
+.pay-head{padding:14px 18px 12px;border-bottom:1px solid var(--line-soft);display:flex;justify-content:space-between;align-items:center}
+.pay-head h3{font-size:13px;font-weight:700;color:var(--ink)}
 
 /* At a glance card */
 .glance-card{
-  background:#EEF2F8;
+  background:var(--mist);
   border-radius:16px;padding:20px 20px 18px;
-  border:1px solid rgba(99,130,255,.18);
-  box-shadow:0 4px 20px rgba(99,130,255,.12),0 1px 4px rgba(10,15,26,.06);
+  border:1px solid rgba(31,68,121,.18);
+  box-shadow:0 4px 20px rgba(31,68,121,.12),0 1px 4px rgba(31,68,121,.06);
 }
-.glance-card h3{font-size:13px;font-weight:700;color:#0a0f1a;margin-bottom:10px}
-.glance-card p{font-size:11.5px;color:#64748b;line-height:1.65;margin-bottom:8px}
+.glance-card h3{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:10px}
+.glance-card p{font-size:11.5px;color:var(--muted);line-height:1.65;margin-bottom:8px}
 .glance-card p:last-child{margin-bottom:0}
 
 /* Notes card */
-.notes-card{background:#fff;border-radius:16px;border:1px solid #e8ecf0;box-shadow:0 1px 4px rgba(0,0,0,.05);padding:18px 18px 14px}
-.notes-card h3{font-size:13px;font-weight:700;color:#0a0f1a;margin-bottom:12px}
+.notes-card{background:#fff;border-radius:16px;border:1px solid var(--line);box-shadow:0 1px 4px rgba(31,68,121,.05);padding:18px 18px 14px}
+.notes-card h3{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:12px}
 .notes-textarea{
-  width:100%;border:1px solid #e2e8f0;border-radius:9px;
+  width:100%;border:1px solid var(--line);border-radius:9px;
   padding:11px;min-height:112px;resize:vertical;
-  font:13px/1.5 inherit;color:#0a0f1a;
+  font:13px/1.5 inherit;color:var(--ink);
   transition:border-color .15s,box-shadow .15s;
 }
-.notes-textarea:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
-.notes-status{font-size:10.5px;color:#94a3b8;margin-top:6px}
+.notes-textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+.notes-status{font-size:10.5px;color:var(--faint);margin-top:6px}
 
 /* ── FOOTER ── */
-.dash-footer{text-align:right;font-size:11px;color:#94a3b8;margin-top:4px}
+.dash-footer{text-align:right;font-size:11px;color:var(--faint);margin-top:4px}
 
 /* ── RESPONSIVE ── */
 @media(max-width:1280px){
@@ -294,11 +279,11 @@ button{font:inherit}
 .dash-flash.warn{border-color:#fcd34d;background:#fffbeb;color:#92400e}
 .dash-flash.error{border-color:#fca5a5;background:#fef2f2;color:#991b1b}
 .do-confirm-form{display:inline-flex;gap:5px;align-items:center;margin:0}
-.do-confirm-form input{width:96px;height:26px;padding:0 7px;border:1px solid #d1d9e0;border-radius:5px;font-size:11px}
-.do-confirm-btn{height:26px;padding:0 10px;border:1px solid #0a0f1a;border-radius:5px;background:#0a0f1a;color:#8DFFF9;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
-.do-confirm-btn:hover{background:#1e293b}
-.do-row-btn{display:inline-flex;align-items:center;height:26px;padding:0 9px;border:1px solid #d1d9e0;border-radius:5px;background:#fff;color:#0a0f1a;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;text-decoration:none;vertical-align:middle}
-.do-row-btn:hover{background:#f1f5f9}
+.do-confirm-form input{width:96px;height:26px;padding:0 7px;border:1px solid var(--line-strong);border-radius:5px;font-size:11px}
+.do-confirm-btn{height:26px;padding:0 10px;border:1px solid var(--strong);border-radius:5px;background:var(--strong);color:var(--on-strong);font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
+.do-confirm-btn:hover{background:var(--deep)}
+.do-row-btn{display:inline-flex;align-items:center;height:26px;padding:0 9px;border:1px solid var(--line-strong);border-radius:5px;background:#fff;color:var(--ink);font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;text-decoration:none;vertical-align:middle}
+.do-row-btn:hover{background:var(--mist)}
 .do-row-btn.danger{border-color:#fecaca;color:#dc2626}
 .do-row-btn.danger:hover{background:#fef2f2}
 </style>
@@ -441,10 +426,10 @@ button{font:inherit}
           </div>
           <div class="chart-legend">
             <div class="chart-legend-item">
-              <span class="chart-legend-dot" style="background:#0a0f1a"></span>Sales
+              <span class="chart-legend-dot" style="background:var(--strong)"></span>Sales
             </div>
             <div class="chart-legend-item">
-              <span class="chart-legend-dot" style="background:#8DFFF9"></span>Purchase
+              <span class="chart-legend-dot" style="background:var(--accent-soft)"></span>Purchase
             </div>
           </div>
         </div>
@@ -733,7 +718,7 @@ button{font:inherit}
     <div class="glance-card">
       <h3>At a Glance</h3>
       <p>Figures reflect the selected range (Today / Month / Year). Graphs show the full calendar year.</p>
-      <p>Net profit = Sale vouchers âˆ’ Purchase vouchers. Stock is in bags, not rupees.</p>
+      <p>Net profit = Sale vouchers − Purchase vouchers. Stock is in bags, not rupees.</p>
       <p>Use Alt + key shortcuts to jump to any screen instantly.</p>
     </div>
 
@@ -757,8 +742,8 @@ const profits  = @json($monthlyProfit);
 const stockTypes= @json($stockTypes);
 const buyers   = {{ Illuminate\Support\Js::from($topBuyers->map(fn($b)=>['name'=>$b->party?->name??'Buyer','total'=>(float)$b->total,'url'=>route('accounts.report',['report'=>'selected-ledger','party_id'=>$b->party_id,'preview'=>1])])->values()) }};
 
-const DARK='#0a0f1a', CYAN='#8DFFF9', TEAL='#00C9C0', SLATE='#334155';
-const PAL=[DARK,CYAN,'#1e293b','#6bf5ef','#475569','#a7f3ef'];
+const DARK='var(--strong)', LIGHT='var(--accent-soft)', LINE='var(--accent)';
+const PAL=[DARK,LIGHT,LINE,'var(--soft)','var(--deep)','var(--line-strong)'];
 
 /* ── BAR CHART (Sale vs Purchase) ── */
 function barChart(el,a,b){
@@ -772,15 +757,15 @@ function barChart(el,a,b){
   let s=`<svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Monthly bar chart">`;
   for(let j=0;j<4;j++){
     const y=T+plot*j/3;
-    s+=`<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="#f1f5f9" stroke-width="1"/>`;
-    s+=`<text x="${L-6}" y="${y+4}" text-anchor="end" font-size="9" fill="#94a3b8">${(max*(1-j/3)/1000).toFixed(0)}k</text>`;
+    s+=`<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="var(--line-soft)" stroke-width="1"/>`;
+    s+=`<text x="${L-6}" y="${y+4}" text-anchor="end" font-size="9" fill="var(--faint)">${(max*(1-j/3)/1000).toFixed(0)}k</text>`;
   }
   a.forEach((v,i)=>{
     const cx=L+i*step+step/2;
     const ha=Math.max(v/max*plot,0), hb=Math.max((b[i]||0)/max*plot,0);
     s+=`<rect x="${cx-bw-2}" y="${T+plot-ha}" width="${bw}" height="${ha}" rx="3" fill="${DARK}"/>`;
-    s+=`<rect x="${cx+2}" y="${T+plot-hb}" width="${bw}" height="${hb}" rx="3" fill="${CYAN}"/>`;
-    s+=`<text x="${cx}" y="${H-7}" text-anchor="middle" font-size="9" fill="#94a3b8">${months[i]}</text>`;
+    s+=`<rect x="${cx+2}" y="${T+plot-hb}" width="${bw}" height="${hb}" rx="3" fill="${LIGHT}"/>`;
+    s+=`<text x="${cx}" y="${H-7}" text-anchor="middle" font-size="9" fill="var(--faint)">${months[i]}</text>`;
   });
   el.innerHTML=s+'</svg>';
 }
@@ -798,17 +783,17 @@ function lineChart(el,data){
   let s=`<svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Monthly profit">
     <defs>
       <linearGradient id="lg1" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="${TEAL}" stop-opacity=".22"/>
-        <stop offset="100%" stop-color="${TEAL}" stop-opacity="0"/>
+        <stop offset="0%" stop-color="${LINE}" stop-opacity=".22"/>
+        <stop offset="100%" stop-color="${LINE}" stop-opacity="0"/>
       </linearGradient>
     </defs>
     <polygon points="${fillPts}" fill="url(#lg1)"/>
-    <line x1="${L}" y1="${zero}" x2="${W-R}" y2="${zero}" stroke="#e2e8f0" stroke-width="1"/>
-    <polyline points="${pts}" fill="none" stroke="${TEAL}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+    <line x1="${L}" y1="${zero}" x2="${W-R}" y2="${zero}" stroke="var(--line-soft)" stroke-width="1"/>
+    <polyline points="${pts}" fill="none" stroke="${LINE}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
   data.forEach((v,i)=>{
     const x=L+i*step, y=zero-v/max*plot*.46;
-    s+=`<circle cx="${x}" cy="${y}" r="3" fill="${TEAL}"/>`;
-    s+=`<text x="${x}" y="${H-7}" text-anchor="middle" font-size="9" fill="#94a3b8">${months[i]}</text>`;
+    s+=`<circle cx="${x}" cy="${y}" r="3" fill="${LINE}"/>`;
+    s+=`<text x="${x}" y="${H-7}" text-anchor="middle" font-size="9" fill="var(--faint)">${months[i]}</text>`;
   });
   el.innerHTML=s+'</svg>';
 }
@@ -848,9 +833,9 @@ function buyersChart(el,data){
     const y=T+i*rowH;
     const w=Math.max(4,(W-L-R)*x.total/max);
     const name=x.name.slice(0,20).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-    s+=`<a href="${x.url.replace(/&/g,'&amp;')}" aria-label="Open ledger of ${name}"><text x="${L-10}" y="${y+18}" text-anchor="end" font-size="11.5" fill="#0e7490" text-decoration="underline">${name}</text></a>`;
-    s+=`<rect x="${L}" y="${y+2}" width="${w}" height="20" rx="4" fill="${i%2===0?DARK:CYAN}"/>`;
-    s+=`<text x="${L+w+8}" y="${y+16}" font-size="10" fill="#64748b">${x.total>=1000?(x.total/1000).toFixed(1)+'k':x.total}</text>`;
+    s+=`<a href="${x.url.replace(/&/g,'&amp;')}" aria-label="Open ledger of ${name}"><text x="${L-10}" y="${y+18}" text-anchor="end" font-size="11.5" fill="var(--strong)" text-decoration="underline">${name}</text></a>`;
+    s+=`<rect x="${L}" y="${y+2}" width="${w}" height="20" rx="4" fill="${i%2===0?DARK:LIGHT}"/>`;
+    s+=`<text x="${L+w+8}" y="${y+16}" font-size="10" fill="var(--muted)">${x.total>=1000?(x.total/1000).toFixed(1)+'k':x.total}</text>`;
   });
   el.innerHTML=s+'</svg>';
 }
@@ -875,7 +860,7 @@ let t;
 notesEl.addEventListener('input',()=>{
   statusEl.textContent='Saving…';
   clearTimeout(t);
-  t=setTimeout(()=>{localStorage.setItem('fm-dash-notes',notesEl.value);statusEl.textContent='Saved âœ“'},300);
+  t=setTimeout(()=>{localStorage.setItem('fm-dash-notes',notesEl.value);statusEl.textContent='Saved ✓'},300);
 });
 </script>
 </body>

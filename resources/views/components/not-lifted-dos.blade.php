@@ -5,11 +5,11 @@
 @php($bags = fn ($value) => rtrim(rtrim(number_format((float) $value, 3), '0'), '.'))
 @php($qualities = $entries->groupBy(fn ($entry) => $entry->yarn_type ?: $entry->description ?: 'Unspecified')->sortKeys(SORT_NATURAL | SORT_FLAG_CASE))
 <style>
-.nl-box{width:min(980px,calc(100vw - 32px));max-width:none;padding:22px;border:1px solid #d1d9e0;border-radius:12px;background:#fff;color:#0a0f1a}
-.nl-box::backdrop{background:rgba(15,23,42,.48)}
+.nl-box{width:min(980px,calc(100vw - 32px));max-width:none;padding:22px;border:1px solid var(--line-strong);border-radius:12px;background:#fff;color:var(--ink)}
+.nl-box::backdrop{background:rgba(31,68,121,.48)}
 .nl-box header{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:14px}
 .nl-box h2{font-size:18px;font-weight:800}
-.nl-box header p{margin-top:3px;font-size:12.5px;color:#64748b}
+.nl-box header p{margin-top:3px;font-size:12.5px;color:var(--muted)}
 .nl-box .rp-table{min-width:700px}
 </style>
 <div class="rp-paper">

@@ -10,23 +10,23 @@
   A plain <select> works too: name it as "input" and leave "hidden" out.
 --}}
 <style>
-  .pqa-add{position:absolute;z-index:5;width:28px;height:28px;border:1px solid #00a99f;border-radius:6px;background:#effdfb;color:#087e78;font-size:19px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}
-  .pqa-add:hover{background:#d9fbf5}
+  .pqa-add{position:absolute;z-index:5;width:28px;height:28px;border:1px solid var(--accent);border-radius:6px;background:var(--tint);color:var(--strong);font-size:19px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}
+  .pqa-add:hover{background:var(--tint)}
   .pqa-add[hidden]{display:none!important}
-  .pqa-dialog{width:min(460px,calc(100vw - 32px));max-width:none;padding:0;border:1px solid #d1d9e0;border-radius:12px;background:#fff;color:#0a0f1a;box-shadow:0 20px 60px rgba(15,23,42,.25)}
-  .pqa-dialog::backdrop{background:rgba(15,23,42,.48)}
+  .pqa-dialog{width:min(460px,calc(100vw - 32px));max-width:none;padding:0;border:1px solid var(--line-strong);border-radius:12px;background:#fff;color:var(--ink);box-shadow:0 20px 60px rgba(31,68,121,.25)}
+  .pqa-dialog::backdrop{background:rgba(31,68,121,.48)}
   .pqa-dialog form{padding:22px;display:grid;gap:12px}
   .pqa-dialog h2{margin:0 0 4px;font-size:18px}
-  .pqa-dialog label{display:block;margin-bottom:4px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#64748b}
-  .pqa-dialog input,.pqa-dialog select{width:100%;height:38px;padding:0 10px;border:1px solid #d1d9e0;border-radius:7px;font-size:13px;background:#fff;color:#0a0f1a}
-  .pqa-dialog input:focus,.pqa-dialog select:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
-  .pqa-auto{padding:9px 11px;border:1px dashed #b6e4df;border-radius:7px;background:#f3fcfb;color:#0f5f5a;font-size:12.5px}
-  .pqa-help{margin:0;color:#64748b;font-size:11.5px;line-height:1.5}
+  .pqa-dialog label{display:block;margin-bottom:4px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
+  .pqa-dialog input,.pqa-dialog select{width:100%;height:38px;padding:0 10px;border:1px solid var(--line-strong);border-radius:7px;font-size:13px;background:#fff;color:var(--ink)}
+  .pqa-dialog input:focus,.pqa-dialog select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+  .pqa-auto{padding:9px 11px;border:1px dashed var(--line-strong);border-radius:7px;background:var(--tint);color:var(--strong);font-size:12.5px}
+  .pqa-help{margin:0;color:var(--muted);font-size:11.5px;line-height:1.5}
   .pqa-error{margin:0;padding:9px 11px;border:1px solid #fca5a5;border-radius:7px;background:#fef2f2;color:#991b1b;font-size:12px}
   .pqa-error[hidden],.pqa-row[hidden]{display:none!important}
   .pqa-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
-  .pqa-actions button{height:38px;padding:0 14px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#334155;font-size:12px;font-weight:650;cursor:pointer}
-  .pqa-actions .pqa-save{border-color:#0a0f1a;background:#0a0f1a;color:#8DFFF9}
+  .pqa-actions button{height:38px;padding:0 14px;border:1px solid var(--line-strong);border-radius:7px;background:#fff;color:var(--text);font-size:12px;font-weight:650;cursor:pointer}
+  .pqa-actions .pqa-save{border-color:var(--strong);background:var(--strong);color:var(--on-strong)}
 </style>
 <dialog class="pqa-dialog" id="pqa-dialog" aria-labelledby="pqa-title">
   <form method="dialog" id="pqa-form">

@@ -5,15 +5,15 @@
 --}}
 <style>
   .lf{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}
-  .lf label{display:flex;flex-direction:column;gap:4px;color:#64748b;font:700 10px Inter,Arial,sans-serif;letter-spacing:.05em;text-transform:uppercase}
-  .lf input{height:34px;padding:0 10px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font:400 12.5px Inter,Arial,sans-serif}
+  .lf label{display:flex;flex-direction:column;gap:4px;color:var(--muted);font:700 10px Inter,Arial,sans-serif;letter-spacing:.05em;text-transform:uppercase}
+  .lf input{height:34px;padding:0 10px;border:1px solid var(--line-strong);border-radius:7px;background:#fff;color:var(--ink);font:400 12.5px Inter,Arial,sans-serif}
   .lf input[type=search]{width:260px;max-width:100%}
   .lf input[type=date]{width:138px}
-  .lf input:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.25)}
-  .lf-clear{height:34px;padding:0 12px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#334155;font:600 12px Inter,Arial,sans-serif;cursor:pointer}
-  .lf-clear:hover:not(:disabled){border-color:#00C9C0;background:#f0fdfc}
-  .lf-clear:disabled{color:#b6c0cd;cursor:default}
-  .lf-result{flex:none;width:0;min-width:100%;margin:0;color:#475569;font:500 12px Inter,Arial,sans-serif}
+  .lf input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+  .lf-clear{height:34px;padding:0 12px;border:1px solid var(--line-strong);border-radius:7px;background:#fff;color:var(--text);font:600 12px Inter,Arial,sans-serif;cursor:pointer}
+  .lf-clear:hover:not(:disabled){border-color:var(--accent);background:var(--tint)}
+  .lf-clear:disabled{color:var(--off);cursor:default}
+  .lf-result{flex:none;width:0;min-width:100%;margin:0;color:var(--text);font:500 12px Inter,Arial,sans-serif}
   .lf-result.none{color:#b45309;font-weight:600}
   .lf [hidden],[data-list-row][hidden]{display:none!important}
   @media(max-width:620px){.lf,.lf label.lf-text,.lf input[type=search]{width:100%}.lf label:not(.lf-text){flex:1}.lf input[type=date]{width:100%}}

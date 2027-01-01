@@ -1,11 +1,12 @@
+@include('components.theme')
 @include('components.design-system')
 <style>
 /* ===== TOP NAV ===== */
 .app-nav{
   position:sticky;top:0;z-index:100;
   background:#fff;
-  border-bottom:1px solid #e2e8f0;
-  box-shadow:0 1px 6px rgba(0,0,0,0.07);
+  border-bottom:1px solid var(--line);
+  box-shadow:0 1px 6px rgba(31,68,121,0.07);
 }
 .app-nav-inner{
   display:flex;align-items:stretch;
@@ -17,8 +18,8 @@
 .nav-brand{
   display:flex;align-items:center;gap:9px;
   padding:0 18px 0 0;margin-right:4px;
-  border-right:1px solid #e2e8f0;
-  color:#0a0f1a;font-weight:800;font-size:13.5px;
+  border-right:1px solid var(--line);
+  color:var(--ink);font-weight:800;font-size:13.5px;
   white-space:nowrap;text-decoration:none;flex-shrink:0;
 }
 .nav-brand .logo{
@@ -31,14 +32,14 @@
 .nav-menu-btn{
   display:flex;align-items:center;gap:4px;
   padding:0 12px;border:0;background:transparent;
-  color:#374151;font-size:12px;font-weight:600;cursor:pointer;
+  color:var(--text);font-size:12px;font-weight:600;cursor:pointer;
   transition:color .12s;white-space:nowrap;
 }
 .nav-direct{text-decoration:none}
-.nav-direct:hover,.nav-direct:focus-visible{background:#f1f5f9;color:#0a0f1a;outline:none}
-.nav-menu-btn .chevron{font-size:8px;color:#94a3b8;transition:transform .15s}
+.nav-direct:hover,.nav-direct:focus-visible{background:var(--mist);color:var(--ink);outline:none}
+.nav-menu-btn .chevron{font-size:8px;color:var(--faint);transition:transform .15s}
 .nav-menu:hover>.nav-menu-btn,
-.nav-menu.open>.nav-menu-btn{color:#0a0f1a}
+.nav-menu.open>.nav-menu-btn{background:var(--tint);color:var(--strong)}
 .nav-menu:hover>.nav-menu-btn .chevron,
 .nav-menu.open>.nav-menu-btn .chevron{transform:rotate(180deg)}
 
@@ -48,9 +49,9 @@
   left:0;top:52px;
   min-width:260px;
   background:#fff;
-  border:1px solid #e2e8f0;
+  border:1px solid var(--line);
   border-radius:12px;
-  box-shadow:0 8px 32px rgba(0,0,0,0.11);
+  box-shadow:0 8px 32px rgba(31,68,121,0.11);
   padding:6px;z-index:102;
   animation:dropIn .14s ease;
   max-height:calc(100vh - 60px);
@@ -65,8 +66,8 @@
   padding:6px 10px 4px;
   font-size:9px;font-weight:800;
   text-transform:uppercase;letter-spacing:.8px;
-  color:#b0bac9;
-  border-bottom:1px solid #f1f5f9;
+  color:var(--faint);
+  border-bottom:1px solid var(--line-soft);
   margin-bottom:2px;
 }
 
@@ -75,26 +76,26 @@
   display:flex;align-items:center;justify-content:space-between;gap:10px;
   padding:7px 10px;
   border-radius:7px;
-  color:#374151;font-size:12px;font-weight:400;
+  color:var(--text);font-size:12px;font-weight:400;
   text-decoration:none;transition:background .1s;
   white-space:nowrap;
 }
 .nav-drop-item:hover,.nav-drop-item:focus-visible{
-  background:#EEF2F8;color:#0a0f1a;outline:none;
+  background:var(--mist);color:var(--ink);outline:none;
 }
 .nav-drop-shortcut{
-  font-size:10px;color:#94a3b8;white-space:nowrap;
-  background:#f1f5f9;border-radius:4px;
+  font-size:10px;color:var(--faint);white-space:nowrap;
+  background:var(--mist);border-radius:4px;
   padding:1px 6px;font-weight:500;flex-shrink:0;
 }
-.nav-drop-divider{border:0;border-top:1px solid #f1f5f9;margin:4px 0}
+.nav-drop-divider{border:0;border-top:1px solid var(--line-soft);margin:4px 0}
 
 /* Sub-section label (no fly-out, inline) */
 .nav-sub-heading{
   padding:8px 10px 4px;
   font-size:9px;font-weight:800;
   text-transform:uppercase;letter-spacing:.8px;
-  color:#b0bac9;
+  color:var(--faint);
   margin-top:2px;
 }
 
@@ -105,18 +106,18 @@
 .nav-right{display:flex;align-items:center;gap:8px;margin-left:auto;padding-left:12px;flex-shrink:0}
 .nav-dashboard-link{
   display:flex;align-items:center;gap:5px;
-  padding:6px 12px;border:1px solid #e2e8f0;
-  border-radius:7px;font-size:12px;font-weight:600;color:#374151;
+  padding:6px 12px;border:1px solid var(--line);
+  border-radius:7px;font-size:12px;font-weight:600;color:var(--text);
   transition:all .12s;
 }
-.nav-dashboard-link:hover{background:#EEF2F8;border-color:#c7d4e8;color:#0a0f1a}
-.nav-user{max-width:160px;overflow:hidden;color:#0f766e;font-size:13.5px;font-weight:800;text-overflow:ellipsis;white-space:nowrap}
+.nav-dashboard-link:hover{background:var(--mist);border-color:var(--line-strong);color:var(--ink)}
+.nav-user{max-width:160px;overflow:hidden;color:var(--strong);font-size:13.5px;font-weight:800;text-overflow:ellipsis;white-space:nowrap}
 .nav-right form{margin:0}
 .nav-right button.nav-dashboard-link{background:#fff;font-family:inherit;cursor:pointer;white-space:nowrap}
 .nav-right .nav-dashboard-link{white-space:nowrap}
 .nav-right button.nav-logout{color:#dc2626}
 .nav-right button.nav-logout:hover{border-color:#fca5a5;background:#fef2f2;color:#b91c1c}
-.nav-drop-item.active{background:#EEF2F8;color:#0a0f1a;font-weight:600}
+.nav-drop-item.active{background:var(--mist);color:var(--ink);font-weight:600}
 
 @media(max-width:1240px){.nav-user{display:none}}
 @media(max-width:900px){
@@ -127,7 +128,7 @@
   .app-nav-inner{flex-wrap:wrap;height:auto;padding:0 10px}
   .nav-brand{height:46px;margin-right:auto;border-right:0}
   .nav-right{order:1}
-  .nav-menus{order:2;flex:1 0 100%;flex-wrap:wrap;border-top:1px solid #eef2f6}
+  .nav-menus{order:2;flex:1 0 100%;flex-wrap:wrap;border-top:1px solid var(--line-soft)}
   .nav-menu{position:static}
   .nav-menu-btn{height:38px}
   .nav-dropdown{top:100%;left:0;right:0;min-width:0;max-width:420px;max-height:calc(100vh - 150px)}
@@ -135,9 +136,9 @@
 /* Popups (dialogs) always open in the middle of the screen; the design-system reset removes the browser's own centring. */
 dialog:modal{position:fixed;inset:0;margin:auto!important;height:fit-content;max-height:calc(100vh - 32px);overflow:auto}
 /* Names, vouchers and accounts in reports that open their ledger or saved entry. */
-.r-link{color:#0e7490;font-weight:600;text-decoration:underline;text-decoration-color:#9bd3dd;text-underline-offset:2px}
-.r-link:hover{color:#0a0f1a;text-decoration-color:currentColor}
-.r-link:focus-visible{outline:2px solid #00C9C0;outline-offset:2px;border-radius:2px}
+.r-link{color:var(--strong);font-weight:600;text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:2px}
+.r-link:hover{color:var(--ink);text-decoration-color:currentColor}
+.r-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
 @media print{.r-link{color:inherit;font-weight:inherit;text-decoration:none}}
 </style>
 
@@ -154,7 +155,7 @@ dialog:modal{position:fixed;inset:0;margin:auto!important;height:fit-content;max
 @unless($pageRights['print']).print-entry,.purchase-print,[data-print-record]{display:none!important}
 @media print{body{display:none!important}}@endunless
 .fm-no-form #entry-form,.fm-no-form #cash-form,.fm-no-form #party-form{display:none!important}
-.fm-access-note{margin:0;padding:14px 18px;color:#475569;font-size:13px}
+.fm-access-note{margin:0;padding:14px 18px;color:var(--text);font-size:13px}
 .fm-access-note[hidden]{display:none}
 a.fm-closed-link{color:inherit!important;text-decoration:none!important;cursor:default}
 </style>
@@ -336,6 +337,7 @@ a.fm-closed-link{color:inherit!important;text-decoration:none!important;cursor:d
 </nav>
 
 @include('components.form-standard')
+@include('components.theme-finish')
 @include('components.page-toolbar')
 <script src="{{ asset('js/page-access.js') }}?v={{ filemtime(public_path('js/page-access.js')) }}" defer></script>
 <script src="{{ asset('js/searchable-select.js') }}?v={{ filemtime(public_path('js/searchable-select.js')) }}"></script>

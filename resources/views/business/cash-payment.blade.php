@@ -1,42 +1,42 @@
 <style>
 /* ===== CASH PAYMENT / RECEIPT VOUCHER ===== */
 
-.cv-panel{background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.07);margin-bottom:20px}
-.cv-head{padding:20px 26px;background:linear-gradient(135deg,#f4fff8 0%,#edfffe 100%);border-bottom:1px solid #e2e8f0}
+.cv-panel{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 4px 16px rgba(31,68,121,.07);margin-bottom:20px}
+.cv-head{padding:20px 26px;background:linear-gradient(135deg,#f4fff8 0%,var(--tint) 100%);border-bottom:1px solid var(--line)}
 .cv-head-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
-.cv-title{font-size:19px;font-weight:800;letter-spacing:.3px;color:#0a0f1a;display:flex;align-items:center;gap:10px}
-.cv-title::before{content:'';display:block;width:4px;height:22px;background:#8DFFF9;border-radius:2px}
+.cv-title{font-size:19px;font-weight:800;letter-spacing:.3px;color:var(--ink);display:flex;align-items:center;gap:10px}
+.cv-title::before{content:'';display:block;width:4px;height:22px;background:var(--accent);border-radius:2px}
 
 .cv-field{display:flex;flex-direction:column;gap:4px}
-.cv-field label{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#64748b}
-.cv-field input,.cv-field select{width:100%;height:38px;padding:0 10px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:12.5px;transition:all .15s}
-.cv-field input:focus,.cv-field select:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
-.cv-field input[readonly]{background:#f8fafc;color:#64748b}
+.cv-field label{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
+.cv-field input,.cv-field select{width:100%;height:38px;padding:0 10px;border:1px solid var(--line-strong);border-radius:7px;background:#fff;color:var(--ink);font-size:12.5px;transition:all .15s}
+.cv-field input:focus,.cv-field select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+.cv-field input[readonly]{background:var(--surface);color:var(--muted)}
 .cv-party-autocomplete{position:relative}
 .cv-party-input-row{display:flex;align-items:stretch;gap:6px}
 .cv-party-input-row input{min-width:0;flex:1}
-.cv-party-options{position:absolute;z-index:20;top:calc(100% + 4px);left:0;right:0;max-height:220px;overflow-y:auto;padding:5px;border:1px solid #d1d9e0;border-radius:8px;background:#fff;box-shadow:0 10px 28px rgba(15,23,42,.16)}
+.cv-party-options{position:absolute;z-index:20;top:calc(100% + 4px);left:0;right:0;max-height:220px;overflow-y:auto;padding:5px;border:1px solid var(--line-strong);border-radius:8px;background:#fff;box-shadow:0 10px 28px rgba(31,68,121,.16)}
 .cv-party-options[hidden]{display:none}
-.cv-party-option{display:block;width:100%;padding:9px 10px;border:0;border-radius:6px;background:#fff;color:#0a0f1a;text-align:left;font-size:12.5px;cursor:pointer}
-.cv-party-option:hover,.cv-party-option.active{background:#f0fdfc;color:#087e78}
+.cv-party-option{display:block;width:100%;padding:9px 10px;border:0;border-radius:6px;background:#fff;color:var(--ink);text-align:left;font-size:12.5px;cursor:pointer}
+.cv-party-option:hover,.cv-party-option.active{background:var(--tint);color:var(--strong)}
 .cv-party-option strong{display:block;font-size:12.5px}
-.cv-party-option small{display:block;margin-top:2px;color:#64748b;font-size:11px}
-.cv-party-empty{padding:10px;color:#94a3b8;font-size:12px;text-align:center}
+.cv-party-option small{display:block;margin-top:2px;color:var(--muted);font-size:11px}
+.cv-party-empty{padding:10px;color:var(--faint);font-size:12px;text-align:center}
 
-.cv-lines{padding:18px 26px;background:#f8fafc}
+.cv-lines{padding:18px 26px;background:var(--surface)}
 .cv-lines-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
-.cv-lines-label{font-size:12.5px;font-weight:700;color:#0a0f1a}
-.cv-add-btn{height:38px;padding:0 14px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:12px;font-weight:600;cursor:pointer;transition:all .12s;display:inline-flex;align-items:center;gap:5px}
-.cv-add-btn:hover{border-color:#8DFFF9;background:#f7fcfc}
+.cv-lines-label{font-size:12.5px;font-weight:700;color:var(--ink)}
+.cv-add-btn{height:38px;padding:0 14px;border:1px solid var(--line-strong);border-radius:7px;background:#fff;color:var(--ink);font-size:12px;font-weight:600;cursor:pointer;transition:all .12s;display:inline-flex;align-items:center;gap:5px}
+.cv-add-btn:hover{border-color:var(--accent);background:var(--surface)}
 
-.cv-table-wrap{border:1px solid #e2e8f0;border-radius:9px;overflow:hidden;overflow-x:auto}
+.cv-table-wrap{border:1px solid var(--line);border-radius:9px;overflow:hidden;overflow-x:auto}
 .cv-table{width:100%;min-width:960px;border-collapse:collapse;table-layout:fixed;font-size:12px}
-.cv-table th{height:38px;padding:0 14px;background:#f1f5f9;border-right:1px solid #e2e8f0;color:#64748b;text-align:left;font-size:12.5px;font-weight:600}
-.cv-table td{padding:7px 8px;border-top:1px solid #e2e8f0;border-right:1px solid #f1f5f9}
+.cv-table th{height:38px;padding:0 14px;background:var(--mist);border-right:1px solid var(--line);color:var(--muted);text-align:left;font-size:12.5px;font-weight:600}
+.cv-table td{padding:7px 8px;border-top:1px solid var(--line);border-right:1px solid var(--line-soft)}
 .cv-table td:last-child,.cv-table th:last-child{border-right:0}
-.cv-table input,.cv-table select{width:100%;height:42px;border:1px solid #cbd5e1;border-radius:8px;padding:0 12px;color:#0a0f1a;font-size:14px;background:#fff}
-.cv-table input:focus,.cv-table select:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 2px rgba(141,255,249,.18)}
-.cv-table input[readonly]{background:#f8fafc;color:#64748b}
+.cv-table input,.cv-table select{width:100%;height:42px;border:1px solid var(--line-strong);border-radius:8px;padding:0 12px;color:var(--ink);font-size:14px;background:#fff}
+.cv-table input:focus,.cv-table select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px var(--glow)}
+.cv-table input[readonly]{background:var(--surface);color:var(--muted)}
 .cv-table .del-col{width:52px}
 .cv-payment-table{min-width:560px}
 .cv-payment-table .method-col{width:28%}.cv-payment-table .cheque-col{width:40%}
@@ -44,38 +44,38 @@
 .cv-line-detail>[hidden]{display:none!important}
 .cv-bank-box{position:relative;display:flex;flex:1;gap:6px;min-width:0}
 .cv-bank-box .ss-input{flex:1;min-width:0}
-.cv-bank-add{flex:0 0 42px;height:42px;border:1px solid #00a99f;border-radius:8px;background:#effdfb;color:#087e78;font-size:19px;line-height:1;cursor:pointer}
-.cv-bank-add:hover{background:#d9fbf5}
+.cv-bank-add{flex:0 0 42px;height:42px;border:1px solid var(--accent);border-radius:8px;background:var(--tint);color:var(--strong);font-size:19px;line-height:1;cursor:pointer}
+.cv-bank-add:hover{background:var(--tint)}
 .cv-bank-add:disabled{opacity:.45;cursor:default}
 .cv-remove-row{border:0;background:transparent;color:#dc2626;font-size:16px;cursor:pointer;width:100%;height:42px;display:grid;place-items:center;border-radius:5px}
 .cv-remove-row:hover{background:#fef2f2}
 .cv-accounting{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
-.cv-accounting-item{flex:1;min-width:210px;padding:10px 12px;border:1px solid #dbeafe;border-radius:8px;background:#eff6ff;color:#475569;font-size:11.5px}
-.cv-accounting-item strong{display:block;margin-top:3px;color:#0a0f1a;font-size:12.5px}
+.cv-accounting-item{flex:1;min-width:210px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);font-size:11.5px}
+.cv-accounting-item strong{display:block;margin-top:3px;color:var(--ink);font-size:12.5px}
 
-.cv-total-box{padding:12px 18px;background:#0a0f1a;color:#fff;border-radius:9px;border-left:3px solid #8DFFF9}
-.cv-total-box .label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:#8DFFF9}
+.cv-total-box{padding:12px 18px;background:var(--strong);color:#fff;border-radius:9px;border-left:3px solid var(--accent)}
+.cv-total-box .label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--on-strong)}
 .cv-total-box .amount{font-size:20px;font-weight:800;margin-top:4px}
 
 .cv-actions{display:flex;gap:9px;margin-top:16px;flex-wrap:wrap}
-.cv-btn{height:40px;padding:0 18px;border:1px solid #d1d9e0;border-radius:8px;background:#fff;color:#0a0f1a;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;white-space:nowrap}
-.cv-btn:hover{background:#f7f9fc;border-color:#00C9C0}
-.cv-btn:focus-visible{outline:2px solid #8DFFF9;outline-offset:2px}
-.cv-btn.primary{background:#0a0f1a;color:#8DFFF9;border-color:#0a0f1a}
-.cv-btn.primary:hover{background:#1e293b}
+.cv-btn{height:40px;padding:0 18px;border:1px solid var(--line-strong);border-radius:8px;background:#fff;color:var(--ink);font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;white-space:nowrap}
+.cv-btn:hover{background:var(--surface);border-color:var(--accent)}
+.cv-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cv-btn.primary{background:var(--strong);color:var(--on-strong);border-color:var(--strong)}
+.cv-btn.primary:hover{background:var(--deep)}
 .cv-btn.danger{color:#dc2626;border-color:#fca5a5}
-.cv-hint{font-size:11.5px;color:#94a3b8;margin-top:12px;padding:10px 14px;background:#fff;border-radius:7px;border:1px solid #f1f5f9}
+.cv-hint{font-size:11.5px;color:var(--faint);margin-top:12px;padding:10px 14px;background:#fff;border-radius:7px;border:1px solid var(--line-soft)}
 
 /* Ledger */
-.cv-ledger{background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.04)}
-.cv-ledger-header{padding:16px 22px;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.cv-ledger{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 2px 8px rgba(31,68,121,.04)}
+.cv-ledger-header{padding:16px 22px;border-bottom:1px solid var(--line-soft);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .cv-table-scroll{overflow:auto}
 .cv-ledger-table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}
-.cv-ledger-table th{padding:9px 13px;background:#f8fafc;color:#94a3b8;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid #f1f5f9;text-align:left}
-.cv-ledger-table td{padding:10px 13px;border-bottom:1px solid #f8fafc;color:#374151}
-.cv-ledger-table tbody tr:hover{background:#fafcff}
-.cv-ledger-table .empty-row td{text-align:center;padding:28px;color:#94a3b8;font-style:italic}
-.cv-rowbtn{border:0;background:transparent;color:#00C9C0;font-size:12px;font-weight:600;cursor:pointer;text-decoration:underline;padding:0}
+.cv-ledger-table th{padding:9px 13px;background:var(--surface);color:var(--faint);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--line-soft);text-align:left}
+.cv-ledger-table td{padding:10px 13px;border-bottom:1px solid var(--line-soft);color:var(--text)}
+.cv-ledger-table tbody tr:hover{background:var(--surface)}
+.cv-ledger-table .empty-row td{text-align:center;padding:28px;color:var(--faint);font-style:italic}
+.cv-rowbtn{border:0;background:transparent;color:var(--strong);font-size:12px;font-weight:600;cursor:pointer;text-decoration:underline;padding:0}
 .cv-rowbtn.del{color:#dc2626}
 
 @media(max-width:620px){.cv-head-row{flex-direction:column;align-items:flex-start}.cv-head{padding:16px}.cv-lines{padding:14px 16px}}
@@ -155,7 +155,7 @@
 <!-- Ledger -->
 <div class="cv-ledger" id="cash-ledger">
   <div class="cv-ledger-header">
-    <div style="font-size:14px;font-weight:700;color:#0a0f1a">Saved {{ $pageKey==='cash-receipt'?'Cash Receipt':'Cash Payment' }} Vouchers ({{ $cashVouchers->count() }})</div>
+    <div style="font-size:14px;font-weight:700;color:var(--ink)">Saved {{ $pageKey==='cash-receipt'?'Cash Receipt':'Cash Payment' }} Vouchers ({{ $cashVouchers->count() }})</div>
     <x-list-filter list="#cash-ledger" placeholder="Name, voucher, method, remarks" />
   </div>
   <div class="cv-table-scroll">

@@ -3,10 +3,10 @@
   and a full SKU says whether it is free. A SKU or name that is already saved cannot be submitted.
 --}}
 <style>
-  .ysc-menu{position:fixed;z-index:1000;max-height:220px;overflow:auto;background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 10px 28px rgba(15,23,42,.16);padding:4px;font:13px Inter,Arial,sans-serif;text-align:left}
+  .ysc-menu{position:fixed;z-index:1000;max-height:220px;overflow:auto;background:#fff;border:1px solid var(--line-strong);border-radius:8px;box-shadow:0 10px 28px rgba(31,68,121,.16);padding:4px;font:13px Inter,Arial,sans-serif;text-align:left}
   .ysc-title{padding:6px 10px;color:#991b1b;font-size:11.5px;font-weight:650}
-  .ysc-row{display:flex;gap:10px;padding:6px 10px;color:#334155}
-  .ysc-row b{flex:none;min-width:42px;color:#0e7490;font-variant-numeric:tabular-nums}
+  .ysc-row{display:flex;gap:10px;padding:6px 10px;color:var(--text)}
+  .ysc-row b{flex:none;min-width:42px;color:var(--strong);font-variant-numeric:tabular-nums}
   .ysc-note{margin:4px 0 0;font-size:11.5px;line-height:1.35;color:#166534}
   .ysc-note.taken{color:#991b1b}
   .ysc-note[hidden],.ysc-menu[hidden]{display:none!important}

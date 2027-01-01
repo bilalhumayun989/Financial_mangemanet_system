@@ -6,14 +6,14 @@
   .eh-banner strong{color:#451a03}
   .eh-banner kbd,.eh-hint kbd{padding:1px 6px;border:1px solid #d6c08a;border-radius:4px;background:#fff;font:600 10.5px ui-monospace,monospace;color:#451a03}
   .eh-banner .eh-message{flex-basis:100%;color:#b45309;font-weight:600}
-  .eh-hint{margin:10px 0 0;color:#64748b;font-size:11.5px}
-  .eh-hint kbd{border-color:#cbd5e1;background:#f8fafc;color:#334155}
-  .eh-btn{display:inline-flex;align-items:center;gap:5px;margin:2px 4px 2px 0;padding:4px 9px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#334155;font:600 11.5px Inter,Arial,sans-serif;cursor:pointer}
-  .eh-btn:hover{border-color:#00C9C0;background:#f0fdfc}
+  .eh-hint{margin:10px 0 0;color:var(--muted);font-size:11.5px}
+  .eh-hint kbd{border-color:var(--line-strong);background:var(--surface);color:var(--text)}
+  .eh-btn{display:inline-flex;align-items:center;gap:5px;margin:2px 4px 2px 0;padding:4px 9px;border:1px solid var(--line-strong);border-radius:6px;background:#fff;color:var(--text);font:600 11.5px Inter,Arial,sans-serif;cursor:pointer}
+  .eh-btn:hover{border-color:var(--accent);background:var(--tint)}
   .eh-banner .eh-btn{border-color:#e7c873;color:#78350f}
   .eh-mac{display:block;margin-top:5px}
   @media print{.eh-banner,.eh-hint{display:none!important}}
-  form.eh-viewing input,form.eh-viewing select,form.eh-viewing textarea{background:#fffdf5!important;color:#475569!important}
+  form.eh-viewing input,form.eh-viewing select,form.eh-viewing textarea{background:#fffdf5!important;color:var(--text)!important}
 </style>
 <script>
 (()=>{

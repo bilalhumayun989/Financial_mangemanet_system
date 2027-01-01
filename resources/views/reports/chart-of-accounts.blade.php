@@ -4,62 +4,64 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <x-favicon />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <title>Chart of Accounts · QYH</title>
   <style>
-    :root{font-family:Inter,Arial,sans-serif;color:#18324f;background:#fff}*{box-sizing:border-box}body{margin:0;background:#fff}
+    :root{font-family:Inter,Arial,sans-serif;color:var(--ink);background:#fff}*{box-sizing:border-box}body{margin:0;background:#fff}
     .coa-wrap{max-width:1740px;margin:auto;padding:18px clamp(16px,5.3vw,100px) 48px}
     .coa-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:22px}
-    .coa-head h1{margin:0 0 7px;font-size:29px;line-height:1.15;color:#173b63;letter-spacing:-.4px}
-    .coa-head p{margin:0;color:#647a97;font-size:13px}
+    .coa-head h1{margin:0 0 7px;font-size:29px;line-height:1.15;color:var(--ink);letter-spacing:-.4px}
+    .coa-head p{margin:0;color:var(--muted);font-size:13px}
     .coa-head-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-    .coa-btn{min-height:42px;padding:10px 16px;border:1px solid #d2dce8;border-radius:7px;background:#fff;color:#294a70;text-decoration:none;font:500 13px Inter,Arial,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
-    .coa-btn:hover{border-color:#8ba3c1;background:#f9fbfe}
+    .coa-btn{min-height:42px;padding:10px 16px;border:1px solid var(--line-strong);border-radius:7px;background:#fff;color:var(--ink);text-decoration:none;font:500 13px Inter,Arial,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+    .coa-btn:hover{border-color:var(--accent);background:var(--surface)}
     .coa-alert{padding:11px 14px;border:1px solid #86efac;border-radius:6px;background:#f0fdf4;color:#166534;margin-bottom:14px}
     .coa-error{padding:11px 14px;border:1px solid #fca5a5;border-radius:6px;background:#fef2f2;color:#991b1b;margin-bottom:14px}
     .coa-range{position:relative}.coa-range>summary,.coa-management>summary{list-style:none;cursor:pointer}
     .coa-range>summary::-webkit-details-marker,.coa-management>summary::-webkit-details-marker{display:none}
-    .coa-range[open] .coa-range-form{position:absolute;right:0;top:50px;z-index:5;width:min(470px,calc(100vw - 32px));padding:16px;background:#fff;border:1px solid #d7e0eb;border-radius:8px;box-shadow:0 12px 30px #17324f1a}
+    .coa-range[open] .coa-range-form{position:absolute;right:0;top:50px;z-index:5;width:min(470px,calc(100vw - 32px));padding:16px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 30px rgba(31,68,121,.10)}
     .coa-range-form{display:flex;align-items:end;gap:10px;flex-wrap:wrap}
-    .coa-document{border:1px solid #d7e0eb;background:#fff;padding:42px clamp(20px,3.2vw,42px);min-height:560px}
+    .coa-document{border:1px solid var(--line);background:#fff;padding:42px clamp(20px,3.2vw,42px);min-height:560px}
     .page-toolbar{max-width:100%;overflow-x:auto}
-    .coa-document-head{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;padding-bottom:18px;border-bottom:1px solid #d5deea}
-    .coa-document-head h2{margin:0;color:#173b63;font:700 32px/1.1 Georgia,'Times New Roman',serif}
-    .coa-document-meta{color:#58749b;text-align:right;font:14px/1.55 Inter,Arial,sans-serif}
+    .coa-document-head{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+    .coa-document-head h2{margin:0;color:var(--ink);font:800 26px/1.15 Inter,Arial,sans-serif}
+    .coa-document-meta{color:var(--muted);text-align:right;font:14px/1.55 Inter,Arial,sans-serif}
     .coa-ledger-table{width:100%;border-collapse:collapse;table-layout:fixed}
     .coa-ledger-table col:first-child{width:112px}.coa-ledger-table col:last-child{width:36%}
-    .coa-ledger-table thead th{padding:14px 10px 8px;text-align:left;color:#64748b;font:600 11px Inter,Arial,sans-serif;border-bottom:1px solid #d5deea}
-    .coa-ledger-table td{padding:8px 10px;border-bottom:1px solid #e8edf3;font:14px/1.45 Inter,Arial,sans-serif;color:#243955;overflow-wrap:anywhere}
-    .coa-ledger-table td:first-child{font-variant-numeric:tabular-nums;color:#234a78}
-    .coa-ledger-table td:last-child{color:#64748b;font-size:13px}
+    .coa-ledger-table thead th{padding:14px 10px 8px;text-align:left;color:var(--muted);font:600 11px Inter,Arial,sans-serif;border-bottom:1px solid var(--line)}
+    .coa-ledger-table td{padding:8px 10px;border-bottom:1px solid var(--line);font:14px/1.45 Inter,Arial,sans-serif;color:var(--ink);overflow-wrap:anywhere}
+    .coa-ledger-table td:first-child{font-variant-numeric:tabular-nums;color:var(--ink)}
+    .coa-ledger-table td:last-child{color:var(--muted);font-size:13px}
     .coa-ledger-table tbody::before{content:'';display:block;height:18px}
-    .coa-ledger-group td{padding:11px 10px;background:#e6edf6;border-bottom:1px solid #b9c8dc;color:#173b63;font-size:16px;font-weight:700}
-    .coa-ledger-group td:first-child{border-left:4px solid #173b63;color:#173b63}.coa-ledger-group td:last-child{color:#475d7a;font-weight:400}
-    .coa-ledger-table .coa-ledger-group .r-link{color:#173b63!important;font-weight:700!important;border-bottom:0!important;text-decoration:none!important}
+    .coa-ledger-group td{padding:11px 10px;background:var(--mist);border-bottom:1px solid var(--line-strong);color:var(--ink);font-size:16px;font-weight:700}
+    .coa-ledger-group td:first-child{border-left:4px solid var(--strong);color:var(--ink)}.coa-ledger-group td:last-child{color:var(--muted);font-weight:400}
+    .coa-ledger-table .coa-ledger-group .r-link{color:var(--ink)!important;font-weight:700!important;border-bottom:0!important;text-decoration:none!important}
     .coa-ledger-row td:first-child{padding-left:24px}.coa-ledger-row td:nth-child(2){padding-left:34px}
-    .coa-ledger-table .coa-ledger-row .r-link{color:#243955!important;font-weight:500!important;border-bottom:0!important;text-decoration:none!important}
+    .coa-ledger-table .coa-ledger-row .r-link{color:var(--ink)!important;font-weight:500!important;border-bottom:0!important;text-decoration:none!important}
     .coa-ledger-table .r-link:hover{text-decoration:underline!important}
-    .coa-unused{margin-left:8px;color:#94a3b8;font-size:12px}
-    .coa-empty{text-align:center;padding:32px!important;color:#64748b!important}
-    .coa-management{margin-top:22px;border:1px solid #d7e0eb;border-radius:7px;background:#fff}
-    .coa-management>summary{padding:14px 18px;color:#294a70;font-size:13px;font-weight:650}
-    .coa-management[open]>summary{border-bottom:1px solid #e3e9f0;background:#f8fafc}
-    .coa-admin-content{padding:18px}.coa-admin-content h2{margin:0 0 14px;font-size:17px;color:#243955}
+    .coa-unused{margin-left:8px;color:var(--faint);font-size:12px}
+    .coa-empty{text-align:center;padding:32px!important;color:var(--muted)!important}
+    .coa-management{margin-top:22px;border:1px solid var(--line);border-radius:7px;background:#fff}
+    .coa-management>summary{padding:14px 18px;color:var(--ink);font-size:13px;font-weight:650}
+    .coa-management[open]>summary{border-bottom:1px solid var(--line);background:var(--surface)}
+    .coa-admin-content{padding:18px}.coa-admin-content h2{margin:0 0 14px;font-size:17px;color:var(--ink)}
     .coa-form-grid{display:grid;grid-template-columns:repeat(4,minmax(130px,1fr));gap:12px}
-    .coa-field{display:flex;flex-direction:column;gap:5px}.coa-field label{font-size:10px;font-weight:750;color:#64748b;text-transform:uppercase;letter-spacing:.04em}
-    .coa-field input,.coa-field select{height:38px;min-width:0;padding:0 9px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#1f2937;font:13px Inter,Arial,sans-serif}
-    .coa-field input:focus,.coa-field select:focus{outline:2px solid #99f6e4;border-color:#0f766e}
-    .coa-inline{display:flex;align-items:center;gap:7px;font-size:12px;color:#475569;margin-top:12px}
+    .coa-field{display:flex;flex-direction:column;gap:5px}.coa-field label{font-size:10px;font-weight:750;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+    .coa-field input,.coa-field select{height:38px;min-width:0;padding:0 9px;border:1px solid var(--line-strong);border-radius:6px;background:#fff;color:var(--text);font:13px Inter,Arial,sans-serif}
+    .coa-field input:focus,.coa-field select:focus{outline:2px solid var(--line-strong);border-color:var(--strong)}
+    .coa-inline{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text);margin-top:12px}
     .coa-submit,.coa-actions{display:flex;justify-content:flex-end;margin-top:14px}
     .coa-admin-table-wrap{overflow:auto;margin-top:22px}.coa-admin-table{width:100%;border-collapse:collapse;min-width:980px;font-size:12px}
-    .coa-admin-table th{text-align:left;padding:10px;background:#f8fafc;color:#64748b;font-size:10px;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #dbe3ec}
-    .coa-admin-table td{padding:9px 10px;border-bottom:1px solid #edf1f5;vertical-align:middle}
-    .coa-admin-table tr:hover{background:#fbfdff}.coa-admin-table .num{text-align:right;font-variant-numeric:tabular-nums}
-    .coa-code{font-family:ui-monospace,Consolas,monospace;font-weight:700;color:#1d4ed8}
-    .coa-account-name{font-weight:650;color:#243955}.coa-party{display:block;color:#64748b;font-size:10px;margin-top:2px}
-    .coa-badge{display:inline-block;padding:3px 7px;border-radius:999px;background:#ecfeff;color:#155e75;font-size:10px;font-weight:700}
-    .coa-badge.inactive{background:#fef2f2;color:#991b1b}.coa-edit{min-width:720px;padding:16px;margin-top:8px;border:1px solid #dbe3ec;border-radius:8px;background:#f8fafc}
-    .coa-edit summary{cursor:pointer;color:#0f766e;font-weight:700}
-    .coa-help{margin:11px 0 0;color:#64748b;font-size:11px}
+    .coa-admin-table th{text-align:left;padding:10px;background:var(--surface);color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--line)}
+    .coa-admin-table td{padding:9px 10px;border-bottom:1px solid var(--line-soft);vertical-align:middle}
+    .coa-admin-table tr:hover{background:var(--surface)}.coa-admin-table .num{text-align:right;font-variant-numeric:tabular-nums}
+    .coa-code{font-family:ui-monospace,Consolas,monospace;font-weight:700;color:var(--strong)}
+    .coa-account-name{font-weight:650;color:var(--ink)}.coa-party{display:block;color:var(--muted);font-size:10px;margin-top:2px}
+    .coa-badge{display:inline-block;padding:3px 7px;border-radius:999px;background:var(--tint);color:var(--strong);font-size:10px;font-weight:700}
+    .coa-badge.inactive{background:#fef2f2;color:#991b1b}.coa-edit{min-width:720px;padding:16px;margin-top:8px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+    .coa-edit summary{cursor:pointer;color:var(--strong);font-weight:700}
+    .coa-help{margin:11px 0 0;color:var(--muted);font-size:11px}
     @media(max-width:850px){.coa-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.coa-document{padding:28px 22px}}
     @media(max-width:520px){.coa-wrap{padding:16px 12px 32px}.coa-head{align-items:flex-start;flex-direction:column}.coa-head-actions{width:100%}.coa-head-actions>.coa-btn,.coa-head-actions>.coa-range{flex:1}.coa-head-actions>.coa-range>.coa-btn{width:100%}.coa-form-grid{grid-template-columns:1fr}.coa-document{padding:22px 14px}.coa-document-head{align-items:flex-start;flex-direction:column}.coa-document-meta{text-align:left}.coa-document-head h2{font-size:27px}.coa-ledger-table col:first-child{width:70px}.coa-ledger-table td{padding:8px 6px}.coa-ledger-row td:first-child{padding-left:12px}.coa-ledger-row td:nth-child(2){padding-left:14px}}
     @media print{body{background:#fff}.app-nav,.page-toolbar,.coa-head,.coa-alert,.coa-error,.coa-range,.coa-management{display:none!important}.coa-wrap{max-width:none;padding:0}.coa-document{border:0;padding:0;min-height:0}.coa-document-head{padding-bottom:12px}.coa-document-head h2{font-size:24pt}.coa-document-meta{font-size:10pt}.coa-ledger-table td{padding:4px 6px;font-size:10pt}.coa-ledger-table tr{break-inside:avoid}.coa-ledger-table tbody::before{height:8px}.coa-ledger-group{break-after:avoid}.coa-ledger-group td{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
@@ -214,7 +216,7 @@
             </td>
           </tr>
         @empty
-          <tr><td colspan="10" style="text-align:center;padding:32px;color:#64748b">No accounts exist in this code range.</td></tr>
+          <tr><td colspan="10" style="text-align:center;padding:32px;color:var(--muted)">No accounts exist in this code range.</td></tr>
         @endforelse
         </tbody>
       </table>

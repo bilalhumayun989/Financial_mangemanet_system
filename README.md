@@ -888,6 +888,8 @@ This second layer protects a stolen disk, copied database files or a hosting sna
 | Searchable dropdowns (every `<select>`; opt out with `data-native-select`) | `public/js/searchable-select.js` |
 | Blue report links | `resources/views/components/ledger-link.blade.php`, `resources/views/components/record-link.blade.php` |
 | + quick-add party popup on entry pages | `resources/views/components/party-quick-add.blade.php` |
+| Colours of the whole software (base `#EFF5FF` and `#EFF3F9` with darker shades) | `resources/views/components/theme.blade.php` |
+| Same cards, tables, tabs and totals on every page | `resources/views/components/theme-finish.blade.php` |
 | Page toolbar, CSV export | `resources/views/components/page-toolbar.blade.php`, `public/js/page-toolbar.js` |
 | Print and PDF paper | `public/js/print-paper.js` |
 | Page list (titles, menu groups, shortcuts) | `config/business.php` |

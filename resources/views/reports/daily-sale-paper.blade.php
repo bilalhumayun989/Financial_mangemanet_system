@@ -7,38 +7,38 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
-  body{background:#f7f9fc;font-family:Inter,system-ui,sans-serif;color:#0a0f1a;margin:0}*{box-sizing:border-box}
+  body{background:var(--surface);font-family:Inter,system-ui,sans-serif;color:var(--ink);margin:0}*{box-sizing:border-box}
   .rp-wrap{max-width:1600px;margin:0 auto;padding:26px clamp(14px,2.5vw,52px) 54px}
   .rp-header{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:22px;flex-wrap:wrap}
   .rp-header h1{font-size:24px;font-weight:800;letter-spacing:-.5px}
-  .rp-header p{font-size:12.5px;color:#64748b;margin-top:3px}
+  .rp-header p{font-size:12.5px;color:var(--muted);margin-top:3px}
   .rp-actions{display:flex;gap:8px;flex-wrap:wrap}
-  .rp-btn{height:38px;padding:0 16px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;transition:all .12s;white-space:nowrap}
-  .rp-btn:hover{border-color:#8DFFF9;background:#f7fcfc}
-  .rp-btn.primary{background:#0a0f1a;color:#8DFFF9;border-color:#0a0f1a}
-  .rp-params{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:28px 32px;max-width:720px;box-shadow:0 4px 16px rgba(0,0,0,.07)}
+  .rp-btn{height:38px;padding:0 16px;border:1px solid var(--line-strong);border-radius:7px;background:#fff;color:var(--ink);font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;transition:all .12s;white-space:nowrap}
+  .rp-btn:hover{border-color:var(--accent);background:var(--surface)}
+  .rp-btn.primary{background:var(--strong);color:var(--on-strong);border-color:var(--strong)}
+  .rp-params{background:#fff;border:1px solid var(--line);border-radius:14px;padding:28px 32px;max-width:720px;box-shadow:0 4px 16px rgba(31,68,121,.07)}
   .rp-params h2{font-size:20px;font-weight:800;margin-bottom:5px}
-  .rp-params>p{font-size:13px;color:#64748b;margin-bottom:22px}
+  .rp-params>p{font-size:13px;color:var(--muted);margin-bottom:22px}
   .rp-p-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px}
   .rp-p-grid .full{grid-column:1/-1}
   .rp-p-field{display:flex;flex-direction:column;gap:5px}
-  .rp-p-field label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#64748b}
-  .rp-p-field input,.rp-p-field select{height:40px;padding:0 11px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;font-size:13px;transition:all .15s}
-  .rp-p-field input:focus,.rp-p-field select:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
+  .rp-p-field label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
+  .rp-p-field input,.rp-p-field select{height:40px;padding:0 11px;border:1px solid var(--line-strong);border-radius:7px;background:#fff;font-size:13px;transition:all .15s}
+  .rp-p-field input:focus,.rp-p-field select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
   .rp-params-submit{margin-top:22px;display:flex;justify-content:flex-end}
-  .rp-paper{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:26px clamp(14px,2.5vw,32px);box-shadow:0 4px 16px rgba(0,0,0,.07)}
+  .rp-paper{background:#fff;border:1px solid var(--line);border-radius:14px;padding:26px clamp(14px,2.5vw,32px);box-shadow:0 4px 16px rgba(31,68,121,.07)}
   .rp-paper-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:5px}
   .rp-paper-head h2{font-size:20px;font-weight:800;flex:1;text-align:center}
-  .rp-paper-head .meta{font-size:11.5px;color:#64748b;white-space:nowrap}
-  .rp-date-row{display:flex;justify-content:space-between;font-size:12px;color:#64748b;margin-bottom:16px}
-  .rp-divider{height:3px;background:linear-gradient(90deg,#8DFFF9,#0a0f1a);border-radius:2px;margin-bottom:16px}
+  .rp-paper-head .meta{font-size:11.5px;color:var(--muted);white-space:nowrap}
+  .rp-date-row{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:16px}
+  .rp-divider{height:3px;background:linear-gradient(var(--line-strong),var(--line-strong));border-radius:2px;margin-bottom:16px}
   .rp-scroll{overflow:auto}
   .rp-table{width:100%;min-width:1050px;border-collapse:collapse;font-size:12.5px}
-  .rp-table th{padding:10px 12px;text-align:left;background:#f8fafc;color:#94a3b8;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid #e2e8f0}
-  .rp-table td{padding:10px 12px;border-bottom:1px solid #f1f5f9;color:#374151}
+  .rp-table th{padding:10px 12px;text-align:left;background:var(--surface);color:var(--faint);font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid var(--line)}
+  .rp-table td{padding:10px 12px;border-bottom:1px solid var(--line-soft);color:var(--text)}
   .rp-table .num{text-align:right;font-variant-numeric:tabular-nums}
-  .rp-table tfoot td{font-weight:700;background:#f1f5f9;border-top:2px solid #e2e8f0}
-  .rp-table .empty-row td{text-align:center;padding:32px;color:#94a3b8;font-style:italic}
+  .rp-table tfoot td{font-weight:700;background:var(--mist);border-top:2px solid var(--line)}
+  .rp-table .empty-row td{text-align:center;padding:32px;color:var(--faint);font-style:italic}
   @media(max-width:650px){.rp-wrap{padding:18px 14px 36px}.rp-header{flex-direction:column;align-items:flex-start}.rp-params{padding:20px 16px}.rp-p-grid{grid-template-columns:1fr}.rp-p-grid .full{grid-column:auto}.rp-paper-head{flex-direction:column}.rp-paper-head h2{text-align:left}}
   @media print{body{background:#fff}.rp-header,.rp-params,.rp-actions,.app-nav,.page-toolbar{display:none!important}.rp-wrap{padding:5mm}.rp-paper{border:0;box-shadow:none}.rp-scroll{overflow:visible}.rp-table{min-width:0;font-size:9pt}.rp-table th,.rp-table td{padding:4px}}
   </style>
@@ -74,7 +74,7 @@
       <div class="meta">Page 1</div>
     </div>
     <div class="rp-date-row"><span>FROM {{ $from->format('d/m/Y') }}</span><span>TO {{ $to->format('d/m/Y') }}</span></div>
-    @if($invoice !== '')<p style="margin:0 0 12px;font-size:12.5px;color:#334155"><strong>Invoice:</strong> {{ $invoice }} · <a class="r-link" href="{{ route('accounts.report', ['report' => $isSalePaper ? 'daily-sale-paper' : 'purchase-paper', ...request()->except('invoice')]) }}">Show all invoices</a></p>@endif
+    @if($invoice !== '')<p style="margin:0 0 12px;font-size:12.5px;color:var(--text)"><strong>Invoice:</strong> {{ $invoice }} · <a class="r-link" href="{{ route('accounts.report', ['report' => $isSalePaper ? 'daily-sale-paper' : 'purchase-paper', ...request()->except('invoice')]) }}">Show all invoices</a></p>@endif
     <div class="rp-divider"></div>
     <div class="rp-scroll"><table class="rp-table">
       <thead><tr>

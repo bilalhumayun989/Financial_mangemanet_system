@@ -8,43 +8,43 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
-  body{background:#f7f9fc}
+  body{background:var(--surface)}
   .sl-wrap{max-width:1600px;margin:0 auto;padding:26px clamp(14px,2.5vw,52px) 54px}
   .sl-header{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:22px;flex-wrap:wrap}
-  .sl-header h1{font-size:24px;font-weight:800;letter-spacing:-.5px;color:#0a0f1a}
-  .sl-header p{font-size:12.5px;color:#64748b;margin-top:3px}
+  .sl-header h1{font-size:24px;font-weight:800;letter-spacing:-.5px;color:var(--ink)}
+  .sl-header p{font-size:12.5px;color:var(--muted);margin-top:3px}
   .sl-actions{display:flex;gap:8px;flex-wrap:wrap}
-  .sl-btn{height:38px;padding:0 16px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;transition:all .12s;white-space:nowrap}
-  .sl-btn:hover{border-color:#8DFFF9;background:#f7fcfc}
-  .sl-btn.primary{background:#0a0f1a;color:#8DFFF9;border-color:#0a0f1a}
+  .sl-btn{height:38px;padding:0 16px;border:1px solid var(--line-strong);border-radius:7px;background:#fff;color:var(--ink);font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;transition:all .12s;white-space:nowrap}
+  .sl-btn:hover{border-color:var(--accent);background:var(--surface)}
+  .sl-btn.primary{background:var(--strong);color:var(--on-strong);border-color:var(--strong)}
 
-  .sl-params{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:28px 32px;max-width:620px;box-shadow:0 4px 16px rgba(0,0,0,.07)}
-  .sl-params h2{font-size:20px;font-weight:800;color:#0a0f1a;margin-bottom:5px}
-  .sl-params>p{font-size:13px;color:#64748b;margin-bottom:22px}
+  .sl-params{background:#fff;border:1px solid var(--line);border-radius:14px;padding:28px 32px;max-width:620px;box-shadow:0 4px 16px rgba(31,68,121,.07)}
+  .sl-params h2{font-size:20px;font-weight:800;color:var(--ink);margin-bottom:5px}
+  .sl-params>p{font-size:13px;color:var(--muted);margin-bottom:22px}
   .sl-fields{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px}
   .sl-fields .full{grid-column:1/-1}
   .sl-field{display:flex;flex-direction:column;gap:5px}
-  .sl-field label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#64748b}
-  .sl-field input,.sl-field select{height:40px;padding:0 11px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:13px;transition:all .15s}
-  .sl-field input:focus,.sl-field select:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
+  .sl-field label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
+  .sl-field input,.sl-field select{height:40px;padding:0 11px;border:1px solid var(--line-strong);border-radius:7px;background:#fff;color:var(--ink);font-size:13px;transition:all .15s}
+  .sl-field input:focus,.sl-field select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
   .sl-submit{margin-top:22px;display:flex;justify-content:flex-end}
 
-  .sl-paper{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:26px clamp(14px,2.5vw,32px);box-shadow:0 4px 16px rgba(0,0,0,.07)}
-  .sl-paper-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding-bottom:14px;border-bottom:3px solid;border-image:linear-gradient(90deg,#8DFFF9,#0a0f1a) 1;margin-bottom:16px}
-  .sl-paper-head h2{font-size:20px;font-weight:800;color:#0a0f1a;text-align:center;flex:1}
-  .sl-paper-head .meta{font-size:11.5px;color:#64748b;text-align:right;white-space:nowrap}
-  .sl-party-row{font-size:14px;font-weight:700;color:#0a0f1a;padding:12px 16px;background:#f0fdfc;border:1px solid rgba(141,255,249,.4);border-radius:8px;margin-bottom:14px}
-  .sl-party-row span{font-weight:400;color:#64748b;margin-left:8px}
+  .sl-paper{background:#fff;border:1px solid var(--line);border-radius:14px;padding:26px clamp(14px,2.5vw,32px);box-shadow:0 4px 16px rgba(31,68,121,.07)}
+  .sl-paper-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding-bottom:14px;border-bottom:3px solid;border-image:linear-gradient(var(--line-strong),var(--line-strong)) 1;margin-bottom:16px}
+  .sl-paper-head h2{font-size:20px;font-weight:800;color:var(--ink);text-align:center;flex:1}
+  .sl-paper-head .meta{font-size:11.5px;color:var(--muted);text-align:right;white-space:nowrap}
+  .sl-party-row{font-size:14px;font-weight:700;color:var(--ink);padding:12px 16px;background:var(--tint);border:1px solid var(--accent-soft);border-radius:8px;margin-bottom:14px}
+  .sl-party-row span{font-weight:400;color:var(--muted);margin-left:8px}
   .sl-scroll{overflow:auto}
   .sl-table{width:100%;min-width:820px;border-collapse:collapse;font-size:12.5px}
-  .sl-table th{text-align:left;padding:10px 12px;background:#f8fafc;color:#94a3b8;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid #e2e8f0}
-  .sl-table td{padding:10px 12px;border-bottom:1px solid #f1f5f9;color:#374151}
+  .sl-table th{text-align:left;padding:10px 12px;background:var(--surface);color:var(--faint);font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid var(--line)}
+  .sl-table td{padding:10px 12px;border-bottom:1px solid var(--line-soft);color:var(--text)}
   .sl-table .num{text-align:right;font-variant-numeric:tabular-nums}
   .sl-table .positive{color:#166534}
   .sl-table .negative{color:#dc2626}
-  .sl-table .empty-row td{text-align:center;padding:32px;color:#94a3b8;font-style:italic}
-  .sl-table tfoot td{font-weight:700;background:#f1f5f9;border-top:2px solid #e2e8f0}
-  .sl-hint{font-size:11.5px;color:#94a3b8;margin-top:12px}
+  .sl-table .empty-row td{text-align:center;padding:32px;color:var(--faint);font-style:italic}
+  .sl-table tfoot td{font-weight:700;background:var(--mist);border-top:2px solid var(--line)}
+  .sl-hint{font-size:11.5px;color:var(--faint);margin-top:12px}
 
   @media(max-width:650px){.sl-wrap{padding:18px 14px 36px}.sl-header{flex-direction:column;align-items:flex-start}.sl-params{padding:20px 16px}.sl-fields{grid-template-columns:1fr}.sl-fields .full{grid-column:auto}.sl-paper-head{flex-direction:column}.sl-paper-head h2{text-align:left}.sl-paper-head .meta{text-align:left}}
   @media print{body{background:#fff}.sl-header,.sl-params,.sl-actions,.app-nav,.page-toolbar{display:none!important}.sl-wrap{padding:5mm}.sl-paper{border:0;box-shadow:none;border-radius:0}.sl-scroll{overflow:visible}.sl-table{min-width:0;font-size:9pt}.sl-table th,.sl-table td{padding:5px}}
@@ -95,7 +95,7 @@
   @else
   <div class="sl-paper">
     <div class="sl-paper-head">
-      <div style="font-size:11.5px;color:#64748b">Statement of Account<br>From {{ $from->format('d/m/Y') }} to {{ $to->format('d/m/Y') }}</div>
+      <div style="font-size:11.5px;color:var(--muted)">Statement of Account<br>From {{ $from->format('d/m/Y') }} to {{ $to->format('d/m/Y') }}</div>
       <h2>{{ strtoupper($reportKey==='selected-ledger-cash-flow'?'MAIN LEDGER – CASH FLOW':($invoicesOnly?'MAIN LEDGER – INVOICES':'MAIN LEDGER')) }}</h2>
       <div class="meta">Printed {{ now()->format('d/m/Y') }}</div>
     </div>
@@ -160,7 +160,7 @@
     @endif
     @if($invoiceEntries->isNotEmpty())
     <div style="margin-top:22px">
-      <h3 style="margin:0 0 4px;font-size:15px;color:#0a0f1a">Invoices in the name of {{ $invoiceParty->name }}</h3>
+      <h3 style="margin:0 0 4px;font-size:15px;color:var(--ink)">Invoices in the name of {{ $invoiceParty->name }}</h3>
       <p class="sl-hint" style="margin:0 0 10px">For information only. The amount belongs to the supplier or buyer shown on each line, so it does not change the balance above.</p>
       <div class="sl-scroll">
         <table class="sl-table">
@@ -192,7 +192,7 @@
     </div>
     @endif
     @else
-    <div style="text-align:center;color:#94a3b8;font-style:italic;padding:40px">Choose an account to show its ledger.</div>
+    <div style="text-align:center;color:var(--faint);font-style:italic;padding:40px">Choose an account to show its ledger.</div>
     @endif
   </div>
   @endif

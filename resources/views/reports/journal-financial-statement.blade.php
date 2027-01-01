@@ -4,29 +4,31 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <x-favicon />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <title>{{ $title }} · QYH</title>
   <style>
-    :root{font-family:Inter,Arial,sans-serif;color:#1f2937;background:#f3f6fa}*{box-sizing:border-box}body{margin:0}
+    :root{font-family:Inter,Arial,sans-serif;color:var(--text);background:var(--surface)}*{box-sizing:border-box}body{margin:0}
     .fs-wrap{max-width:1450px;margin:auto;padding:26px clamp(14px,3vw,44px) 48px}
     .fs-head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
-    .fs-head h1{margin:0 0 5px;font-size:26px;color:#17324f}.fs-head p{margin:0;color:#64748b;font-size:13px}
-    .fs-btn{min-height:38px;padding:8px 14px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#334155;text-decoration:none;font:600 12px Inter,Arial,sans-serif;cursor:pointer}
-    .fs-btn.primary{background:#17324f;border-color:#17324f;color:#fff}
-    .fs-card{background:#fff;border:1px solid #dce3eb;border-radius:12px;padding:20px;margin-bottom:16px;box-shadow:0 3px 14px #0f172a08}
+    .fs-head h1{margin:0 0 5px;font-size:26px;color:var(--ink)}.fs-head p{margin:0;color:var(--muted);font-size:13px}
+    .fs-btn{min-height:38px;padding:8px 14px;border:1px solid var(--line-strong);border-radius:7px;background:#fff;color:var(--text);text-decoration:none;font:600 12px Inter,Arial,sans-serif;cursor:pointer}
+    .fs-btn.primary{background:var(--strong);border-color:var(--strong);color:#fff}
+    .fs-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px;box-shadow:0 3px 14px rgba(31,68,121,.03)}
     .fs-filter{display:flex;align-items:end;gap:12px;flex-wrap:wrap}.fs-field{display:flex;flex-direction:column;gap:5px}
-    .fs-field label{font-size:10px;font-weight:750;color:#64748b;text-transform:uppercase;letter-spacing:.04em}
-    .fs-field input{height:38px;min-width:170px;padding:0 9px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#1f2937;font:13px Inter,Arial,sans-serif}
+    .fs-field label{font-size:10px;font-weight:750;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+    .fs-field input{height:38px;min-width:170px;padding:0 9px;border:1px solid var(--line-strong);border-radius:6px;background:#fff;color:var(--text);font:13px Inter,Arial,sans-serif}
     .fs-summary{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:15px}
-    .fs-stat{flex:1 1 190px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px}
-    .fs-stat span{display:block;color:#64748b;font-size:10px;font-weight:750;text-transform:uppercase}
-    .fs-stat strong{display:block;margin-top:5px;color:#17324f;font-size:18px;font-variant-numeric:tabular-nums}
+    .fs-stat{flex:1 1 190px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px}
+    .fs-stat span{display:block;color:var(--muted);font-size:10px;font-weight:750;text-transform:uppercase}
+    .fs-stat strong{display:block;margin-top:5px;color:var(--ink);font-size:18px;font-variant-numeric:tabular-nums}
     .fs-table-wrap{overflow:auto}.fs-table{width:100%;min-width:720px;border-collapse:collapse;font-size:12px}
-    .fs-table th{text-align:left;padding:10px;background:#f8fafc;color:#64748b;font-size:10px;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #dbe3ec}
-    .fs-table td{padding:9px 10px;border-bottom:1px solid #edf1f5}.fs-table .num{text-align:right;font-variant-numeric:tabular-nums}
-    .fs-code{font-family:ui-monospace,Consolas,monospace;font-weight:700;color:#1d4ed8}.fs-account{font-weight:650;color:#243955}
+    .fs-table th{text-align:left;padding:10px;background:var(--surface);color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--line)}
+    .fs-table td{padding:9px 10px;border-bottom:1px solid var(--line-soft)}.fs-table .num{text-align:right;font-variant-numeric:tabular-nums}
+    .fs-code{font-family:ui-monospace,Consolas,monospace;font-weight:700;color:var(--strong)}.fs-account{font-weight:650;color:var(--ink)}
     .fs-field select{height:38px}.fs-field.wide{flex:0 1 420px}.fs-field.wide input{width:100%}
-    .fs-table .group td{background:#e6edf5;border-top:2px solid #b9c7d6;border-bottom-color:#b9c7d6;padding-top:15px;padding-bottom:15px;color:#000;font-size:14px;font-weight:600}.fs-table .group .fs-code,.fs-table .group .fs-account{font-size:19px;font-weight:600;color:#000}.fs-table .group .r-link{color:#000;text-decoration:none;border-bottom:0}.fs-table .group .r-link:hover{text-decoration:underline}
-    .fs-note{margin:12px 0 0;color:#64748b;font-size:11px}.fs-empty{text-align:center;padding:30px;color:#64748b}
+    .fs-table .group td{background:var(--mist);border-top:2px solid var(--line-strong);border-bottom-color:var(--line-strong);padding-top:15px;padding-bottom:15px;color:var(--ink);font-size:14px;font-weight:600}.fs-table .group .fs-code,.fs-table .group .fs-account{font-size:19px;font-weight:600;color:var(--ink)}.fs-table .group .r-link{color:var(--ink);text-decoration:none;border-bottom:0}.fs-table .group .r-link:hover{text-decoration:underline}
+    .fs-note{margin:12px 0 0;color:var(--muted);font-size:11px}.fs-empty{text-align:center;padding:30px;color:var(--muted)}
     .positive{color:#166534}.negative{color:#b91c1c}
     @media(max-width:600px){.fs-wrap{padding:16px 10px}.fs-head{align-items:flex-start;flex-direction:column}}
     @media print{body{background:#fff}.app-nav,.page-toolbar,.fs-head,.fs-filter-card{display:none!important}.fs-wrap{max-width:none;padding:0}.fs-card{border:0;box-shadow:none;padding:0}.fs-table{min-width:0;font-size:9pt}.fs-table th,.fs-table td{padding:5px}}

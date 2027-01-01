@@ -3,40 +3,40 @@
 {{-- The Day Book table with its Post, Edit, Delete and Select all buttons. Used by the Day Book and the Dashboard. --}}
 @php($dayEntries = $entries)
 <style>
-  .db-btn{height:38px;padding:0 16px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;transition:all .12s;white-space:nowrap}
-  .db-btn:hover{border-color:#8DFFF9;background:#f7fcfc}
-  .db-btn.primary{background:#0a0f1a;color:#8DFFF9;border-color:#0a0f1a}
+  .db-btn{height:38px;padding:0 16px;border:1px solid var(--line-strong);border-radius:7px;background:#fff;color:var(--ink);font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;transition:all .12s;white-space:nowrap}
+  .db-btn:hover{border-color:var(--accent);background:var(--surface)}
+  .db-btn.primary{background:var(--strong);color:var(--on-strong);border-color:var(--strong)}
   .db-scroll{overflow:auto}
   .db-table{width:100%;min-width:960px;border-collapse:collapse;font-size:12.5px}
-  .db-table th{text-align:left;padding:10px 12px;background:#f8fafc;color:#94a3b8;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid #e2e8f0}
-  .db-table td{padding:10px 12px;border-bottom:1px solid #f1f5f9;color:#374151}
-  .db-table tbody tr:hover{background:#fafcff}
+  .db-table th{text-align:left;padding:10px 12px;background:var(--surface);color:var(--faint);font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid var(--line)}
+  .db-table td{padding:10px 12px;border-bottom:1px solid var(--line-soft);color:var(--text)}
+  .db-table tbody tr:hover{background:var(--surface)}
   .db-table .num{text-align:right;font-variant-numeric:tabular-nums}
-  .db-table tfoot td{font-weight:700;background:#f1f5f9;border-top:2px solid #e2e8f0}
-  .db-table .empty-row td{text-align:center;padding:32px;color:#94a3b8;font-style:italic}
+  .db-table tfoot td{font-weight:700;background:var(--mist);border-top:2px solid var(--line)}
+  .db-table .empty-row td{text-align:center;padding:32px;color:var(--faint);font-style:italic}
 
   /* Post status */
   .db-post-status{display:inline-flex;align-items:center;gap:7px}
   .db-posted-y{font-weight:700;color:#166534}
-  .db-posted-n{color:#94a3b8}
-  .db-post-btn{height:26px;padding:0 10px;border:1px solid #d1d9e0;border-radius:5px;background:#fff;color:#374151;font-size:11px;font-weight:600;cursor:pointer;transition:all .12s}
-  .db-post-btn:hover{border-color:#8DFFF9;background:#f7fcfc}
-  .db-link{font-size:11px;font-weight:600;color:#0e7490}
+  .db-posted-n{color:var(--faint)}
+  .db-post-btn{height:26px;padding:0 10px;border:1px solid var(--line-strong);border-radius:5px;background:#fff;color:var(--text);font-size:11px;font-weight:600;cursor:pointer;transition:all .12s}
+  .db-post-btn:hover{border-color:var(--accent);background:var(--surface)}
+  .db-link{font-size:11px;font-weight:600;color:var(--strong)}
   .db-actions{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-  .db-action{height:26px;padding:0 9px;border:1px solid #bce7e3;border-radius:5px;background:#f0fbf9;color:#087f78;font-size:11px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
-  .db-action:hover{background:#dcf5f1}
-  .db-action.danger{border-color:#f5cccc;background:#fff8f8;color:#c43d42}
+  .db-action{height:26px;padding:0 9px;border:1px solid var(--line-strong);border-radius:5px;background:var(--tint);color:var(--strong);font-size:11px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+  .db-action:hover{background:var(--tint)}
+  .db-action.danger{border-color:#f5cccc;background:var(--surface);color:#c43d42}
   .db-action.danger:hover{background:#ffebeb}
-  .db-locked{font-size:11px;color:#94a3b8}
-  .db-bulk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;padding:10px 12px;border:1px solid #e2e8f0;border-radius:9px;background:#f8fafc}
-  .db-bulk-count{margin-right:auto;padding-left:4px;color:#475569;font-size:12.5px}
+  .db-locked{font-size:11px;color:var(--faint)}
+  .db-bulk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface)}
+  .db-bulk-count{margin-right:auto;padding-left:4px;color:var(--text);font-size:12.5px}
   .db-bulk .db-btn{height:34px}
   .db-bulk .db-btn:disabled{opacity:.45;cursor:not-allowed}
   .db-bulk .db-btn.danger{border-color:#f5cccc;color:#c43d42}
   .db-select-col{width:34px;text-align:center!important}
-  .db-select-col input{width:16px;height:16px;accent-color:#087f78;cursor:pointer;vertical-align:middle}
+  .db-select-col input{width:16px;height:16px;accent-color:var(--strong);cursor:pointer;vertical-align:middle}
   .db-select-col span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .db-table tbody tr.is-selected{background:#effdfb}
+  .db-table tbody tr.is-selected{background:var(--tint)}
   @media print{.db-actions-col,.db-select-col,.db-bulk,.db-actions,.db-post-btn{display:none!important}.db-scroll{overflow:visible}.db-table{min-width:0;font-size:9pt}.db-table th,.db-table td{padding:5px}}
 </style>
     @php($mayPost = auth()->user()->hasAccess('day-book', 'edit'))

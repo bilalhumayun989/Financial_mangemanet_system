@@ -1,50 +1,50 @@
 <style>
 /* ===== PURCHASE VOUCHER ===== */
 
-.pv-panel{background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.07);margin-bottom:20px}
-.pv-head{padding:20px 26px;background:linear-gradient(135deg,#f4f8ff 0%,#edfffe 100%);border-bottom:1px solid #e2e8f0}
+.pv-panel{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 4px 16px rgba(31,68,121,.07);margin-bottom:20px}
+.pv-head{padding:20px 26px;background:linear-gradient(135deg,var(--surface) 0%,var(--tint) 100%);border-bottom:1px solid var(--line)}
 .pv-head-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
-.pv-title{font-size:19px;font-weight:800;letter-spacing:.3px;color:#0a0f1a;display:flex;align-items:center;gap:10px}
-.pv-title::before{content:'';display:block;width:4px;height:22px;background:#8DFFF9;border-radius:2px}
-.pv-subtitle{margin:6px 0 0 14px;color:#64748b;font-size:12px}
+.pv-title{font-size:19px;font-weight:800;letter-spacing:.3px;color:var(--ink);display:flex;align-items:center;gap:10px}
+.pv-title::before{content:'';display:block;width:4px;height:22px;background:var(--accent);border-radius:2px}
+.pv-subtitle{margin:6px 0 0 14px;color:var(--muted);font-size:12px}
 
 .pv-field{display:flex;flex-direction:column;gap:4px}
 .pv-field[hidden]{display:none!important}
-.pv-field label{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#64748b}
-.pv-help{color:#64748b;font-size:11.5px;line-height:1.4}
-.pv-field input,.pv-field select{width:100%;height:37px;padding:0 10px;border:1px solid #d1d9e0;border-radius:7px;background:#fff;color:#0a0f1a;font-size:12.5px;transition:all .15s}
-.pv-field input:focus,.pv-field select:focus{outline:none;border-color:#00C9C0;box-shadow:0 0 0 3px rgba(141,255,249,.18)}
-.pv-contract-bags{margin-top:12px;padding:9px 13px;border:1px solid #b6e4df;border-radius:8px;background:#f3fcfb;color:#0f5f5a;font-size:12.5px;line-height:1.6}
+.pv-field label{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
+.pv-help{color:var(--muted);font-size:11.5px;line-height:1.4}
+.pv-field input,.pv-field select{width:100%;height:37px;padding:0 10px;border:1px solid var(--line-strong);border-radius:7px;background:#fff;color:var(--ink);font-size:12.5px;transition:all .15s}
+.pv-field input:focus,.pv-field select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+.pv-contract-bags{margin-top:12px;padding:9px 13px;border:1px solid var(--line-strong);border-radius:8px;background:var(--tint);color:var(--strong);font-size:12.5px;line-height:1.6}
 .pv-contract-bags.over{border-color:#fca5a5;background:#fef2f2;color:#991b1b}
 .pv-contract-bags[hidden]{display:none}
 .pv-autocomplete{position:relative}
-.pv-options{position:absolute;z-index:20;top:calc(100% + 4px);left:0;right:0;max-height:220px;overflow-y:auto;padding:5px;border:1px solid #d1d9e0;border-radius:8px;background:#fff;box-shadow:0 10px 28px rgba(15,23,42,.16)}
+.pv-options{position:absolute;z-index:20;top:calc(100% + 4px);left:0;right:0;max-height:220px;overflow-y:auto;padding:5px;border:1px solid var(--line-strong);border-radius:8px;background:#fff;box-shadow:0 10px 28px rgba(31,68,121,.16)}
 .pv-options[hidden]{display:none}
-.pv-option{display:block;width:100%;padding:9px 10px;border:0;border-radius:6px;background:#fff;color:#0a0f1a;text-align:left;font-size:12.5px;cursor:pointer}
-.pv-option:hover,.pv-option.active{background:#f0fdfc;color:#087e78}
+.pv-option{display:block;width:100%;padding:9px 10px;border:0;border-radius:6px;background:#fff;color:var(--ink);text-align:left;font-size:12.5px;cursor:pointer}
+.pv-option:hover,.pv-option.active{background:var(--tint);color:var(--strong)}
 .pv-option strong,.pv-option small{display:block}
-.pv-option small{margin-top:2px;color:#64748b;font-size:11px}
-.pv-empty{padding:10px;color:#94a3b8;font-size:12px;text-align:center}
+.pv-option small{margin-top:2px;color:var(--muted);font-size:11px}
+.pv-empty{padding:10px;color:var(--faint);font-size:12px;text-align:center}
 
-.pv-body{padding:18px 26px;background:#f8fafc}
+.pv-body{padding:18px 26px;background:var(--surface)}
 
 .pv-actions{display:flex;gap:9px;margin-top:16px;flex-wrap:wrap}
-.pv-btn{height:40px;padding:0 18px;border:1px solid #d1d9e0;border-radius:8px;background:#fff;color:#0a0f1a;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;white-space:nowrap}
-.pv-btn:hover{background:#f7f9fc;border-color:#00C9C0}
-.pv-btn:focus-visible{outline:2px solid #8DFFF9;outline-offset:2px}
-.pv-btn.primary{background:#0a0f1a;color:#8DFFF9;border-color:#0a0f1a}
-.pv-btn.primary:hover{background:#1e293b}
+.pv-btn{height:40px;padding:0 18px;border:1px solid var(--line-strong);border-radius:8px;background:#fff;color:var(--ink);font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;white-space:nowrap}
+.pv-btn:hover{background:var(--surface);border-color:var(--accent)}
+.pv-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pv-btn.primary{background:var(--strong);color:var(--on-strong);border-color:var(--strong)}
+.pv-btn.primary:hover{background:var(--deep)}
 .pv-btn.danger{color:#dc2626;border-color:#fca5a5}
 
-.pv-ledger{background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.04)}
-.pv-ledger-header{padding:16px 22px;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.pv-ledger{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 2px 8px rgba(31,68,121,.04)}
+.pv-ledger-header{padding:16px 22px;border-bottom:1px solid var(--line-soft);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .pv-table-scroll{overflow:auto}
 .pv-table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}
-.pv-table th{padding:9px 13px;background:#f8fafc;color:#94a3b8;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid #f1f5f9;text-align:left}
-.pv-table td{padding:10px 13px;border-bottom:1px solid #f8fafc;color:#374151}
-.pv-table tbody tr:hover{background:#fafcff}
-.pv-table .empty-row td{text-align:center;padding:28px;color:#94a3b8;font-style:italic}
-.pv-rowbtn{border:0;background:transparent;color:#00C9C0;font-size:12px;font-weight:600;cursor:pointer;text-decoration:underline;padding:0}
+.pv-table th{padding:9px 13px;background:var(--surface);color:var(--faint);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--line-soft);text-align:left}
+.pv-table td{padding:10px 13px;border-bottom:1px solid var(--line-soft);color:var(--text)}
+.pv-table tbody tr:hover{background:var(--surface)}
+.pv-table .empty-row td{text-align:center;padding:28px;color:var(--faint);font-style:italic}
+.pv-rowbtn{border:0;background:transparent;color:var(--strong);font-size:12px;font-weight:600;cursor:pointer;text-decoration:underline;padding:0}
 .pv-rowbtn.del{color:#dc2626}
 .pv-print-sheet{display:none}
 @media print{
@@ -161,7 +161,7 @@
 
 <div class="pv-ledger" id="purchase-ledger">
   <div class="pv-ledger-header">
-    <div style="font-size:14px;font-weight:700;color:#0a0f1a">Saved Purchase Vouchers ({{ $entries->count() }})</div>
+    <div style="font-size:14px;font-weight:700;color:var(--ink)">Saved Purchase Vouchers ({{ $entries->count() }})</div>
     <x-list-filter list="#purchase-ledger" placeholder="Supplier name, voucher, invoice, yarn" />
   </div>
   <div class="pv-table-scroll">
