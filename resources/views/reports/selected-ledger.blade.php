@@ -109,11 +109,14 @@
       @else
       <b data-screen-only style="font:inherit">A/C {{ $selectedParty->account_code ?: $selectedParty->id }}</b>
       <span>{{ $selectedParty->name }}{{ $invoicesOnly ? ' - Invoice' : '' }} · {{ $selectedParty->type }} · Opening Balance Rs {{ number_format((float)$openingBalance,2) }}</span>
-      @if($selectedParty->brokerAccount)
+      @if($selectedParty->brokerAccount && ! $invoicesOnly)
       <span>Combined view includes brokerage A/C <b data-screen-only style="font:inherit">{{ $selectedParty->brokerAccount->account_code ?: $selectedParty->brokerAccount->id }}</b> ({{ $selectedParty->brokerAccount->name }}).</span>
       @endif
       @endif
     </div>
+    @if($invoicesOnly)
+    @include('reports.partials.invoice-ledger')
+    @else
     <div class="sl-scroll">
       <table class="sl-table">
         <thead><tr><th>Date</th><th>Voucher</th><th>{{ $showEntryParty ? 'Party' : 'Account' }}</th><th>Description</th><th class="num">Debit (Rs)</th><th class="num">Credit (Rs)</th><th class="num">Balance (Rs)</th></tr></thead>
@@ -153,9 +156,6 @@
         </tfoot>
       </table>
     </div>
-    @if($invoicesOnly)
-    <p class="sl-hint">Only the invoices with {{ $selectedParty->name }} as Invoice Name or Sold To. Cash and other entries are not included. <x-ledger-link :party="$selectedParty->id" :from="$from" :to="$to">Open the full ledger</x-ledger-link></p>
-    @else
     <p class="sl-hint">{{ $selectedParty ? 'Debit = amount owed by party · Credit = amount owed to party · ' : '' }}Dr/Cr indicates the closing position. Click a voucher to open the saved entry. Shows posted entries only (posted or confirmed in the Day Book), so it always matches the Trial Balance.</p>
     @endif
     @if($invoiceEntries->isNotEmpty())

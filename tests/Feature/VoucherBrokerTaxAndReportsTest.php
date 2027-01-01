@@ -230,6 +230,19 @@ class VoucherBrokerTaxAndReportsTest extends TestCase
         $effects = fn (array $amounts) => fn ($rows): bool => $rows->pluck('ledger_effect')->all() === $amounts;
         $ledger((string) $hassan->id)->assertViewHas('ledgerEntries', $effects([1000.0, 300.0]))->assertDontSee('Hassan - Invoice');
         $ledger('invoice-'.$hassan->id)->assertViewHas('ledgerEntries', $effects([1000.0]))->assertSee('Hassan - Invoice')->assertSee('Open the full ledger');
+
+        // An invoice that only carries the name is in the same table, without changing the balance.
+        $this->post(route('business.store', 'purchase-voucher'), [...$this->sale($supplier), 'entry_date' => '2026-12-20', 'quantity' => 5, 'invoice_party_id' => $hassan->id])->assertSessionHasNoErrors();
+        $named = BusinessEntry::where('invoice_party_id', $hassan->id)->sole();
+        $ledger('invoice-'.$hassan->id)->assertViewHas('ledgerEntries', $effects([1000.0]));
+        $this->post(route('reports.day-book.toggle-posted', $named))->assertSessionHasNoErrors();
+        $ledger('invoice-'.$hassan->id)->assertViewHas('ledgerEntries', $effects([1000.0, 0.0]))->assertDontSee('Invoices in the name of')
+            ->assertSeeInOrder(['Sold To', '1,000.00 Dr', $named->voucher_number, 'Invoice Name', '500.00', '1,000.00 Dr', 'Total (2 invoices)']);
+        $ledger((string) $hassan->id)->assertViewHas('ledgerEntries', $effects([1000.0, 300.0]))->assertSee('Invoices in the name of Hassan');
+
+        // Earlier invoices are brought forward.
+        $this->get(route('accounts.report', ['report' => 'selected-ledger', 'party_id' => 'invoice-'.$hassan->id, 'from' => '2026-12-15', 'to' => '2026-12-31', 'preview' => 1]))
+            ->assertViewHas('openingBalance', 1000.0)->assertViewHas('ledgerEntries', $effects([0.0]));
     }
 
     public function test_every_party_box_accepts_any_party_type(): void

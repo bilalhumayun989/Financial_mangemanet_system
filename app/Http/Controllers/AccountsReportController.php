@@ -586,10 +586,12 @@ class AccountsReportController extends Controller
                 default => collect(),
             };
             $invoicesOnly = $report === 'selected-ledger' && $selectedParty !== null && $request->boolean('invoice_only');
-            [$openingBalance, $ledgerEntries] = $this->journalLedger($ledgerAccounts, $from, $to, $report === 'selected-ledger-cash-flow', $invoicesOnly ? $selectedParty->id : null);
+            [$openingBalance, $ledgerEntries] = $invoicesOnly
+                ? $this->invoiceLedger($selectedParty->id, $from, $to)
+                : $this->journalLedger($ledgerAccounts, $from, $to, $report === 'selected-ledger-cash-flow');
 
             $invoiceParty = $selectedParty ?? $selectedAccount?->party ?? $selectedAccount?->accountParty;
-            $invoiceEntries = $invoiceParty && $report === 'selected-ledger'
+            $invoiceEntries = $invoiceParty && $report === 'selected-ledger' && ! $invoicesOnly
                 ? $this->invoicesNamingParty($invoiceParty->id, $from, $to)
                 : collect();
 
@@ -872,11 +874,8 @@ class AccountsReportController extends Controller
             ->whereDate('entry_date', '>=', $from->toDateString())->whereDate('entry_date', '<=', $to->toDateString())
             ->with(['party', 'soldToParty', 'broker'])->orderBy('entry_date')->orderBy('id')->get()
             ->each(function (BusinessEntry $entry): void {
-                $isPurchase = $entry->page === 'purchase-voucher';
-                $soldTo = $entry->isDirectDeal() ? $entry->soldToParty : null;
-                $entry->setAttribute('is_booked', $isPurchase ? $entry->posted : $entry->confirmed_at !== null);
-                $entry->setRelation('debitParty', $isPurchase ? $soldTo : $entry->party);
-                $entry->setRelation('creditParty', $isPurchase ? $entry->party : $soldTo);
+                $entry->setAttribute('is_booked', $entry->page === 'purchase-voucher' ? $entry->posted : $entry->confirmed_at !== null);
+                $this->setInvoiceSides($entry);
             });
         $booked = $rows->where('is_booked', true);
 
@@ -887,6 +886,45 @@ class AccountsReportController extends Controller
             'partyCredit' => $party ? round((float) $booked->filter(fn (BusinessEntry $entry): bool => $entry->creditParty?->id === $party->id)->sum('amount'), 2) : 0.0,
             'preview' => $request->boolean('preview'),
         ]);
+    }
+
+    /**
+     * The party that owes the amount of a voucher and the party it is owed to. Null is our own stock.
+     */
+    private function setInvoiceSides(BusinessEntry $entry): void
+    {
+        $isPurchase = $entry->page === 'purchase-voucher';
+        $soldTo = $entry->isDirectDeal() ? $entry->soldToParty : null;
+        $entry->setRelation('debitParty', $isPurchase ? $soldTo : $entry->party);
+        $entry->setRelation('creditParty', $isPurchase ? $entry->party : $soldTo);
+    }
+
+    /**
+     * Only the booked invoices with this party as Invoice Name or Sold To. An invoice another party
+     * owes is listed with its amount but has no effect on the balance.
+     *
+     * @return array{0: float, 1: Collection<int, BusinessEntry>}
+     */
+    private function invoiceLedger(int $partyId, CarbonInterface $from, CarbonInterface $to): array
+    {
+        $invoices = BusinessEntry::query()
+            ->where(fn ($query) => $query->where('invoice_party_id', $partyId)->orWhere('sold_to_party_id', $partyId))
+            ->where(fn ($query) => $query
+                ->where(fn ($purchase) => $purchase->where('page', 'purchase-voucher')->where('posted', true))
+                ->orWhere(fn ($sale) => $sale->where('page', 'sale-voucher')->whereNotNull('confirmed_at')))
+            ->whereDate('entry_date', '<=', $to->toDateString())
+            ->with(['party', 'soldToParty'])->orderBy('entry_date')->orderBy('id')->get()
+            ->each(function (BusinessEntry $entry) use ($partyId): void {
+                $this->setInvoiceSides($entry);
+                $entry->setAttribute('ledger_effect', round((float) $entry->amount * match ($partyId) {
+                    $entry->debitParty?->id => 1,
+                    $entry->creditParty?->id => -1,
+                    default => 0,
+                }, 2));
+            });
+        [$earlier, $rows] = $invoices->partition(fn (BusinessEntry $entry): bool => $entry->entry_date->lt($from->copy()->startOfDay()));
+
+        return [round((float) $earlier->sum('ledger_effect'), 2), $rows->values()];
     }
 
     /**
@@ -926,12 +964,11 @@ class AccountsReportController extends Controller
     /**
      * Ledger lines for the given accounts (a party's main and brokerage accounts, or any
      * account), read from posted journals so the ledger always agrees with the trial balance.
-     * With an invoice party, only the vouchers with that party as Invoice Name or Sold To are read.
      *
      * @param  Collection<int, ChartAccount>  $ledgerAccounts
      * @return array{0: float, 1: Collection<int, object>}
      */
-    private function journalLedger(Collection $ledgerAccounts, ?CarbonInterface $from, ?CarbonInterface $to, bool $cashOnly, ?int $invoicePartyId = null): array
+    private function journalLedger(Collection $ledgerAccounts, ?CarbonInterface $from, ?CarbonInterface $to, bool $cashOnly): array
     {
         $accounts = $ledgerAccounts->keyBy('id');
         $lines = JournalLine::query()
@@ -939,9 +976,6 @@ class AccountsReportController extends Controller
             ->leftJoin('business_entries', 'business_entries.id', '=', 'journal_entries.source_business_entry_id')
             ->leftJoin('parties as entry_parties', 'entry_parties.id', '=', 'business_entries.party_id')
             ->whereIn('journal_lines.chart_account_id', $accounts->keys())
-            ->when($invoicePartyId, fn ($query) => $query->where(fn ($invoice) => $invoice
-                ->where('business_entries.invoice_party_id', $invoicePartyId)
-                ->orWhere('business_entries.sold_to_party_id', $invoicePartyId)))
             ->when($to, fn ($query) => $query->whereDate('journal_entries.entry_date', '<=', $to->toDateString()))
             ->orderBy('journal_entries.entry_date')
             ->orderBy('journal_entries.id')
