@@ -33,6 +33,7 @@ class EncryptedColumns
         'journal_lines' => ['description'],
         'yarn_qualities' => ['name'],
         'users' => ['name'],
+        'roles' => ['permissions'],
         'year_end_closes' => ['reopen_reason', 'summary'],
         'chart_account_code_backups' => ['original'],
         'yarn_quality_code_backups' => ['original_quality_code'],

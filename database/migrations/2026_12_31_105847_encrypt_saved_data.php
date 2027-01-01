@@ -40,7 +40,7 @@ return new class extends Migration
         ],
         'yarn_qualities' => ['sku' => 'varchar(40) NOT NULL', 'name' => 'varchar(100) NOT NULL', 'name_key' => 'varchar(120) NOT NULL'],
         'users' => ['name' => 'varchar(255) NOT NULL', 'email' => 'varchar(255) NOT NULL'],
-        'roles' => ['name' => 'varchar(60) NOT NULL'],
+        'roles' => ['name' => 'varchar(60) NOT NULL', 'permissions' => 'json NOT NULL'],
         'year_end_closes' => ['reopen_reason' => 'text NULL', 'summary' => 'json NULL'],
         'chart_account_code_backups' => ['original' => 'json NOT NULL'],
         'yarn_quality_code_backups' => ['original_quality_code' => 'varchar(40) NULL'],

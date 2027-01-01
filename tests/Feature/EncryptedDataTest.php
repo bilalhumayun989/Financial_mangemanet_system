@@ -6,11 +6,13 @@ use App\Database\EncryptedColumns;
 use App\Database\FieldCipher;
 use App\Models\BusinessEntry;
 use App\Models\Party;
+use App\Models\Role;
 use App\Models\User;
 use App\Models\YarnQuality;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use LogicException;
 use RuntimeException;
 use Tests\TestCase;
@@ -146,6 +148,52 @@ class EncryptedDataTest extends TestCase
         $this->assertStringStartsWith(FieldCipher::PREFIX, $this->stored('parties', 'name', $party->id));
         $this->assertSame(1, DB::table(EncryptedColumns::MARKER_TABLE)->count());
         $this->assertEquals($before, [DB::table('parties')->get()->all(), DB::table('business_entries')->get()->all()]);
+    }
+
+    public function test_role_permissions_are_locked_and_the_migration_can_be_undone(): void
+    {
+        $role = Role::query()->create(['name' => 'Cashier', 'permissions' => ['cash-payment' => ['see', 'add']]]);
+        $this->assertStringStartsWith(FieldCipher::PREFIX, $this->stored('roles', 'permissions', $role->id));
+        $this->assertTrue($role->fresh()->allows('cash-payment', 'add'));
+        $migration = require glob(database_path('migrations/*_encrypt_role_permissions.php'))[0];
+
+        $migration->down();
+        $this->assertSame('{"cash-payment":["see","add"]}', $this->stored('roles', 'permissions', $role->id));
+
+        $migration->up();
+        $this->assertStringStartsWith(FieldCipher::PREFIX, $this->stored('roles', 'permissions', $role->id));
+        $this->assertSame(['cash-payment' => ['see', 'add']], $role->fresh()->permissions);
+    }
+
+    /**
+     * A new column must be added to EncryptedColumns. Only what the database itself needs to find,
+     * sort and connect records may stay readable, and has to be named here on purpose.
+     */
+    public function test_every_column_is_encrypted_or_readable_on_purpose(): void
+    {
+        $frameworkTables = ['cache', 'cache_locks', 'failed_jobs', 'job_batches', 'jobs', 'migrations', 'password_reset_tokens', 'sessions', EncryptedColumns::MARKER_TABLE];
+        $readable = [
+            'business_entries' => ['page', 'entry_date', 'due_date', 'invoice_sale_date', 'confirmed_at', 'lifted', 'posted', 'invoice_sold', 'freight', 'confirmation_override'],
+            'cash_reconciliations' => ['reconciled_on', 'is_opening'],
+            'chart_accounts' => ['code', 'category', 'normal_balance', 'party_type', 'party_code_start', 'party_code_end', 'subaccount_code_start', 'subaccount_code_end', 'extra_code_blocks', 'posting_role', 'is_active', 'is_system', 'sort_order'],
+            'journal_entries' => ['entry_date', 'posted_at'],
+            'parties' => ['type', 'account_code', 'legacy_account_code'],
+            'users' => ['email_verified_at', 'password', 'remember_token', 'is_owner', 'is_active'],
+            'yarn_qualities' => ['is_active'],
+            'year_end_closes' => ['from_date', 'to_date', 'status', 'closed_by', 'reopened_by', 'closed_at', 'reopened_at'],
+        ];
+
+        $forgotten = [];
+        foreach (array_diff(Schema::getTableListing(schemaQualified: false), $frameworkTables) as $table) {
+            foreach (Schema::getColumnListing($table) as $column) {
+                $isLink = $column === 'id' || str_ends_with($column, '_id') || in_array($column, ['created_at', 'updated_at'], true);
+                if (! $isLink && ! EncryptedColumns::has($table, $column) && ! in_array($column, $readable[$table] ?? [], true)) {
+                    $forgotten[] = "{$table}.{$column}";
+                }
+            }
+        }
+
+        $this->assertSame([], $forgotten, 'These columns would be saved readable. Add them to EncryptedColumns and lock their saved values in a migration.');
     }
 
     public function test_another_app_key_cannot_open_the_data(): void

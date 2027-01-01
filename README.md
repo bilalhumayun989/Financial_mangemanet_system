@@ -797,7 +797,7 @@ php artisan app:make-owner you@example.com
 
 | What | How it is protected |
 |---|---|
-| What you enter: names, phones, addresses, voucher / contract / D.O. / cheque numbers, bags, rates, amounts, credit limits, balances, ledger debit and credit, notes, yarn SKUs, user names and emails | Each value is locked by the software (AES-256) before it is saved. In phpMyAdmin or a backup it looks like `enc1::Zk3x…` |
+| What you enter: names, phones, addresses, voucher / contract / D.O. / cheque numbers, bags, rates, amounts, credit limits, balances, ledger debit and credit, notes, yarn SKUs, user names and emails, role permissions | Each value is locked by the software (AES-256) before it is saved. In phpMyAdmin or a backup it looks like `enc1::Zk3x…` |
 | The database files themselves | Also encrypted on the disk by the database server, **after the server setup below** |
 | Login passwords | One-way hash (bcrypt); nobody can read them back |
 | Login sessions and cookies | Encrypted with `APP_KEY` (`SESSION_ENCRYPT=true` in `.env`) |
@@ -812,7 +812,7 @@ The software works exactly the same: it opens the values when it reads them, so 
 > **`APP_KEY` in `.env` is the key to all data. If it is lost or changed, nobody can recover the data.** Keep a copy of `.env` in a safe place away from the server and away from the backups. Never run `php artisan key:generate` on a system that has data.
 
 - **A backup needs its key.** To open a backup on another computer, that computer's `.env` must have the same `APP_KEY`.
-- **Still readable in the tables:** dates, record numbers (ids) and the links between records, account codes, the page a record belongs to, the party / account type, and flags such as posted or confirmed. The database needs these to find and connect records.
+- **Still readable in the tables:** dates, record numbers (ids) and the links between records, account codes, the page a record belongs to, the party / account type, and flags such as posted or confirmed. The database needs these to find and connect records. A test (`EncryptedDataTest`) fails when a new column is neither encrypted nor on this list.
 - **Equal values can be recognised** in the columns the software looks up exactly (party name, yarn quality and SKU, voucher, contract, D.O. and reference numbers, payment method, email): two rows with the same yarn have the same text, but what it says cannot be read.
 - **Do not type values by hand in phpMyAdmin**, and do not calculate totals there; use the software.
 - **To go back to readable tables:** `php artisan migrate:rollback --step=1` opens everything again. Use it only while the migration that locks the data is still the last one.
