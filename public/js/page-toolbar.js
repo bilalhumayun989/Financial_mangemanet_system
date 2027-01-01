@@ -310,6 +310,10 @@
     const columns=Math.max(1,...report.sections.map(({headers})=>headers.length));
     const landscape=columns>7;
     const size=columns>11?7:columns>7?8:9.5;
+    // The dates of the report go to the top right corner, above the printed date; any other note stays below the title.
+    const parts=report.period.flatMap(part=>part.split(' · '));
+    const isDates=part=>part.length<=45&&/\d{2}(?:\/\d{2}\/| [A-Z][a-z]{2} )\d{4}/.test(part);
+    const notes=parts.filter(part=>!isDates(part));
     const table=({title,headers,rows,emptyText})=>{
       const body=rows.map(({kind,cells})=>{
         let column=0;
@@ -325,15 +329,16 @@
     return {
       title:report.title,
       landscape,
+      corner:parts.filter(isDates),
       padding:'20mm 10mm 15mm',
       css:`.page{font-size:${size}pt;line-height:1.35}
-      header{text-align:center;padding-bottom:3mm;margin-bottom:4mm;border-bottom:1.5pt solid #111}h1{margin-bottom:1.5mm;font-size:17pt}.period{font-size:10pt}.printed{margin-top:1mm;font-size:8.5pt;color:#555}
+      header{text-align:center;padding-bottom:3mm;margin-bottom:4mm;border-bottom:1.5pt solid #111}h1{margin-bottom:1.5mm;font-size:17pt}.period{font-size:10pt}
       .account{margin-bottom:4mm;font-size:10.5pt;font-weight:700}
       .totals{display:flex;flex-wrap:wrap;gap:2mm;margin-bottom:4mm}.totals div{flex:1 1 38mm;padding:2mm 3mm;border:.5pt solid #999}.totals span{display:block;font-size:8pt;color:#555}.totals strong{font-size:10.5pt;white-space:nowrap}
       h2{padding:5mm 0 2mm;font-size:12pt}
       table{width:100%;border-collapse:collapse}th,td{padding:${landscape?'1.1mm 1.2mm':'1.5mm 1.8mm'};border:.5pt solid #999;text-align:left;vertical-align:top;overflow-wrap:break-word}th{background:#e8ebef;font-weight:700;vertical-align:bottom}.num{text-align:right}.short{white-space:nowrap}
       .group td{background:#f4f5f7;font-weight:700}.total td{font-weight:700;border-top:1pt solid #111;background:#fafafa}td.none{padding:5mm;text-align:center;color:#555}`,
-      flow:`<header><h1>${escapeHtml(report.title)}</h1>${report.period.length?`<div class="period">${escapeHtml(report.period.join(' · '))}</div>`:''}<div class="printed">Printed ${escapeHtml(printedOn())}</div></header>${report.account?`<div class="account">${escapeHtml(report.account)}</div>`:''}${report.totals.length?`<section class="totals">${report.totals.map(([label,value])=>`<div><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join('')}</section>`:''}${report.sections.map(table).join('')}`,
+      flow:`<header><h1>${escapeHtml(report.title)}</h1>${notes.length?`<div class="period">${escapeHtml(notes.join(' · '))}</div>`:''}</header>${report.account?`<div class="account">${escapeHtml(report.account)}</div>`:''}${report.totals.length?`<section class="totals">${report.totals.map(([label,value])=>`<div><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join('')}</section>`:''}${report.sections.map(table).join('')}`,
     };
   }
 

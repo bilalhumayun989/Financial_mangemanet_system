@@ -53,8 +53,8 @@
   #purchase-print-sheet,#purchase-print-sheet *{visibility:visible!important}
   #purchase-print-sheet{display:block!important;position:absolute!important;top:0;left:0;width:100%;padding:0;margin:0;background:#fff;color:#333;font-family:Arial,sans-serif}
   .pv-print-header{position:relative;height:55px;color:#454545}
-  .pv-print-brand{position:absolute;top:0;left:0;display:flex;flex-direction:column;font-size:10pt;line-height:1.35}
-  .pv-print-brand strong{font-size:11pt;font-weight:500}
+  .pv-print-brand{position:absolute;top:0;left:0;display:flex;flex-direction:column;font-size:5.5pt;line-height:1.35;color:#bbb}
+  .pv-print-brand strong{font-weight:400}
   .pv-print-header h1{position:absolute;top:4px;left:50%;transform:translateX(-50%);margin:0;font-size:20pt;font-weight:400;letter-spacing:1px;white-space:nowrap}
   .pv-print-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));column-gap:14px;row-gap:19px;margin-top:54px;font-size:11pt;color:#454545}
   .pv-print-item{display:flex;align-items:baseline;gap:10px;min-width:0;min-height:25px}

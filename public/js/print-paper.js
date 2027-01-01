@@ -1,9 +1,10 @@
 /**
  * Clean A4 paper for the Print and Download PDF buttons. Both use exactly the same pages.
  *
- * A paper is {title, css, landscape, padding, flow} or {title, css, padding, pages}:
+ * A paper is {title, css, landscape, padding, corner, flow} or {title, css, padding, pages}:
  *  - flow:  HTML that is split over as many A4 pages as needed; table headings repeat on every page.
  *  - pages: a list of HTML strings, one for each A4 page.
+ *  - corner: lines above the printed date in the top right corner of every page, such as the dates of a report.
  */
 (()=>{
   const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -28,13 +29,15 @@
       *{box-sizing:border-box;margin:0;padding:0}html,body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
       .page{position:relative;width:${width}mm;margin:0 auto;height:${height-.3}mm;padding:${paper.padding};overflow:hidden;break-after:page;color:#111;font-family:Arial,Helvetica,sans-serif}.page:last-child{break-after:auto}
       .page-number{position:absolute;right:10mm;bottom:6mm;font:8pt Arial,Helvetica,sans-serif;color:#555}
-      .paper-credit{position:absolute;left:${paper.pages?'12mm':'10mm'};top:${paper.pages?'12mm':'7mm'};font:10pt/1.35 Arial,Helvetica,sans-serif;color:#454545}.paper-credit div:first-child{font-size:11pt}
+      .paper-credit{position:absolute;left:${paper.pages?'12mm':'10mm'};top:${paper.pages?'12mm':'7mm'};font:5.5pt/1.35 Arial,Helvetica,sans-serif;color:#bbb}
+      .paper-corner{position:absolute;right:${paper.pages?'12mm':'10mm'};top:${paper.pages?'12mm':'7mm'};font:10pt/1.485 Arial,Helvetica,sans-serif;text-align:right;color:#111}
       ${paper.css}
       </style></head><body>${(paper.pages||[paper.flow]).map(html=>`<section class="page">${withoutDemoCodes(html)}</section>`).join('')}</body></html>`;
     return new Promise(resolve=>{
       frame.addEventListener('load',()=>{
         if(paper.flow!==undefined)splitPages(frame.contentDocument);
         addCredit(frame.contentDocument);
+        addCorner(frame.contentDocument,[...(paper.corner||[]),`Printed on ${today()}`]);
         resolve(frame);
       },{once:true});
       document.body.append(frame);
@@ -49,6 +52,22 @@
       credit.className='paper-credit';
       ['Software by BroshTech','+92 300 3662818'].forEach(text=>{const line=doc.createElement('div');line.textContent=text;credit.append(line)});
       page.append(credit);
+    });
+  }
+
+  /** Today as 01/01/2027, from the clock of this computer. */
+  function today(){
+    const now=new Date();
+    return [now.getDate(),now.getMonth()+1].map(part=>String(part).padStart(2,'0')).concat(now.getFullYear()).join('/');
+  }
+
+  /** The dates of a report, and below them the printed date, in the top right corner of every page. */
+  function addCorner(doc,lines){
+    doc.querySelectorAll('.page').forEach(page=>{
+      const corner=doc.createElement('div');
+      corner.className='paper-corner';
+      lines.forEach(text=>{const line=doc.createElement('div');line.textContent=text;corner.append(line)});
+      page.append(corner);
     });
   }
 
