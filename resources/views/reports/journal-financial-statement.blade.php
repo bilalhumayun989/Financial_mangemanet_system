@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>{{ $title }} · Financial Management System</title>
+  <x-favicon />
+  <title>{{ $title }} · QYH</title>
   <style>
     :root{font-family:Inter,Arial,sans-serif;color:#1f2937;background:#f3f6fa}*{box-sizing:border-box}body{margin:0}
     .fs-wrap{max-width:1450px;margin:auto;padding:26px clamp(14px,3vw,44px) 48px}

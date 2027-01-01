@@ -22,9 +22,7 @@
   white-space:nowrap;text-decoration:none;flex-shrink:0;
 }
 .nav-brand .logo{
-  width:28px;height:28px;background:#0a0f1a;color:#8DFFF9;
-  border-radius:7px;display:grid;place-items:center;
-  font-size:11px;font-weight:900;letter-spacing:-.5px;
+  display:block;width:auto;height:25px;
 }
 
 /* Menu groups */
@@ -120,9 +118,8 @@
 .nav-right button.nav-logout:hover{border-color:#fca5a5;background:#fef2f2;color:#b91c1c}
 .nav-drop-item.active{background:#EEF2F8;color:#0a0f1a;font-weight:600}
 
-@media(max-width:1240px){.nav-user,.nav-brand span{display:none}}
+@media(max-width:1240px){.nav-user{display:none}}
 @media(max-width:900px){
-  .nav-brand span{display:none}
   .nav-menu-btn{padding:0 8px;font-size:11.5px}
 }
 /* Small screens: logo and account buttons on the first row, the menus wrap below them. */
@@ -164,8 +161,7 @@ a.fm-closed-link{color:inherit!important;text-decoration:none!important;cursor:d
 <nav class="app-nav" aria-label="Main navigation">
   <div class="app-nav-inner">
     <a class="nav-brand" href="{{ route('dashboard') }}" aria-label="Home">
-      <div class="logo" aria-hidden="true">FM</div>
-      <span>Fin Manager</span>
+      <img class="logo" src="{{ asset('logo.svg') }}?v={{ filemtime(public_path('logo.svg')) }}" alt="QYH">
     </a>
 
     @php($reportSlugs = ['income-statement','balance-sheet','asset-management','chart-of-accounts','account-index','trial-balance','ledger-summary','selected-ledger','selected-ledger-cash-flow','expense-ledger','day-book','stock-report','not-lifted-dos-setup','stock-not-lifted','daily-sale-paper','purchase-paper','invoice-report','cash-payment-report','cash-receipt-report','recovery-report','total-receivable','total-payable','monthly-brokerage'])

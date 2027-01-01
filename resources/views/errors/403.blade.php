@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Not allowed · Financial Management System</title>
+  <x-favicon />
+  <title>Not allowed · QYH</title>
   <style>
     *{box-sizing:border-box;margin:0;padding:0}
     body{min-height:100vh;display:grid;place-items:center;padding:24px;background:#f0f2f5;color:#0a0f1a;font-family:Inter,system-ui,Arial,sans-serif}

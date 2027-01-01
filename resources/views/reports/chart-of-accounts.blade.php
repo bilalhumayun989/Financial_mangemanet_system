@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Chart of Accounts · Financial Management System</title>
+  <x-favicon />
+  <title>Chart of Accounts · QYH</title>
   <style>
     :root{font-family:Inter,Arial,sans-serif;color:#18324f;background:#fff}*{box-sizing:border-box}body{margin:0;background:#fff}
     .coa-wrap{max-width:1740px;margin:auto;padding:18px clamp(16px,5.3vw,100px) 48px}

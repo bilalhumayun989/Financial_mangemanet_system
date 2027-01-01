@@ -1,4 +1,4 @@
-# Financial Management System
+# QYH · Financial Management System
 
 A yarn-trading accounts system: contracts, D.O.s / sale vouchers, purchases, cash, journals, brokerage, stock, ledgers, trial balance and year-end profit distribution.
 

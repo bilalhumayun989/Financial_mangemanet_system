@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Log in · Financial Management System</title>
+  <x-favicon />
+  <title>Log in · QYH</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -11,9 +12,8 @@
     *{box-sizing:border-box;margin:0;padding:0}
     body{min-height:100vh;display:grid;place-items:center;padding:24px;background:#f0f2f5;color:#0a0f1a;font-family:Inter,system-ui,Arial,sans-serif;-webkit-font-smoothing:antialiased}
     .lg-card{width:100%;max-width:400px;padding:34px 32px 30px;border:1px solid #e2e8f0;border-radius:16px;background:#fff;box-shadow:0 12px 40px rgba(10,15,26,.08)}
-    .lg-brand{display:flex;align-items:center;gap:11px;margin-bottom:26px}
-    .lg-logo{display:grid;place-items:center;width:42px;height:42px;border-radius:11px;background:#0a0f1a;color:#8DFFF9;font-size:15px;font-weight:800}
-    .lg-brand strong{display:block;font-size:15px;font-weight:700}
+    .lg-brand{margin-bottom:26px}
+    .lg-logo{display:block;width:auto;height:54px;margin-bottom:12px}
     .lg-brand span{color:#64748b;font-size:12px}
     h1{margin-bottom:20px;font-size:22px;font-weight:800;letter-spacing:-.3px}
     label{display:block;margin-bottom:6px;font-size:12.5px;font-weight:600;color:#334155}
@@ -33,8 +33,8 @@
 <body>
 <main class="lg-card">
   <div class="lg-brand">
-    <div class="lg-logo" aria-hidden="true">FM</div>
-    <div><strong>Fin Manager</strong><span>Financial Management System</span></div>
+    <img class="lg-logo" src="{{ asset('logo.svg') }}?v={{ filemtime(public_path('logo.svg')) }}" alt="QYH">
+    <span>Financial Management System</span>
   </div>
   <h1>Log in</h1>
   @if($errors->any())<div class="lg-error" role="alert">{{ $errors->first() }}</div>@endif
