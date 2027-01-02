@@ -136,7 +136,7 @@ button{font:inherit}
 .svg-chart{width:100%;display:block}
 /* ensure chart divs have width before JS measures */
 #chart-sales,#chart-profit{width:100%;min-height:220px}
-#chart-buyers{width:100%;min-height:180px}
+#chart-buyers{width:100%}
 #chart-stock{width:100%}
 
 /* month charts */
@@ -167,6 +167,15 @@ button{font:inherit}
 .donut-legend-left span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .donut-legend-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0}
 .donut-legend-val{font-weight:700;color:var(--ink);font-size:12px;font-variant-numeric:tabular-nums}
+
+/* top buyers */
+.buyer-chart{display:flex;flex-direction:column;gap:4px;padding:4px 0}
+.buyer-row{display:grid;grid-template-columns:minmax(90px,190px) minmax(0,1fr) 52px;align-items:center;gap:12px;padding:5px 6px;border-radius:7px;font-size:12px}
+.buyer-row:hover{background:var(--tint)}
+.buyer-row a{overflow:hidden;color:var(--strong);font-weight:600;text-overflow:ellipsis;white-space:nowrap}
+.buyer-row a:hover{text-decoration:underline}
+.buyer-track span{display:block;height:20px;border-radius:0 5px 5px 0}
+.buyer-row strong{color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
 
 /* 2-column charts grid */
 .charts-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -291,6 +300,7 @@ button{font:inherit}
   .metrics-row,.metrics-row-2{grid-template-columns:1fr 1fr}
   .metric-value{font-size:18px}
   .qa-grid{grid-template-columns:1fr}
+  .buyer-row{grid-template-columns:100px minmax(0,1fr) 44px;gap:8px;padding:5px 0}
 }
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .dash-flash{margin:0 0 14px;padding:11px 15px;border:1px solid #86efac;border-radius:9px;background:#f0fdf4;color:#166534;font-size:13px}
@@ -764,7 +774,6 @@ const profits  = @json($monthlyProfit);
 const stockTypes= @json($stockTypes);
 const buyers   = {{ Illuminate\Support\Js::from($topBuyers->map(fn($b)=>['name'=>$b->party?->name??'Buyer','total'=>(float)$b->total,'url'=>route('accounts.report',['report'=>'selected-ledger','party_id'=>$b->party_id,'preview'=>1])])->values()) }};
 
-const DARK='var(--strong)', LIGHT='var(--accent-soft)';
 const SALE='var(--chart-sale)', PURCHASE='var(--chart-purchase)', PROFIT='var(--chart-profit)', LOSS='var(--chart-loss)';
 const YARN=[SALE,PURCHASE,'var(--chart-3)','var(--chart-4)','var(--chart-5)'], OTHER='var(--chart-other)';
 const esc=text=>String(text).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -869,23 +878,17 @@ function donutChart(el,data){
   tips(el,i=>({title:parts[i][0],rows:[[parts[i][2],percent(parts[i][1]),count(parts[i][1])+' bags']]}));
 }
 
-/* ── BUYERS HORIZONTAL BAR ── */
+/* ── BUYERS HORIZONTAL BAR: every buyer in a colour of their own ── */
 function buyersChart(el,data){
   if(!data.length||!data.some(x=>x.total)){el.innerHTML='<div class="chart-empty">No data</div>';return}
-  const W=el.clientWidth||el.offsetWidth||600;
-  const rowH=30,L=140,R=60,T=6;
-  const H=T+data.length*rowH+10;
   const max=Math.max(...data.map(x=>x.total),1);
-  let s=`<svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Top buyers">`;
-  data.forEach((x,i)=>{
-    const y=T+i*rowH;
-    const w=Math.max(4,(W-L-R)*x.total/max);
-    const name=x.name.slice(0,20).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-    s+=`<a href="${x.url.replace(/&/g,'&amp;')}" aria-label="Open ledger of ${name}"><text x="${L-10}" y="${y+18}" text-anchor="end" font-size="11.5" fill="var(--strong)" text-decoration="underline">${name}</text></a>`;
-    s+=`<rect x="${L}" y="${y+2}" width="${w}" height="20" rx="4" fill="${i%2===0?DARK:LIGHT}"/>`;
-    s+=`<text x="${L+w+8}" y="${y+16}" font-size="10" fill="var(--muted)">${x.total>=1000?(x.total/1000).toFixed(1)+'k':x.total}</text>`;
-  });
-  el.innerHTML=s+'</svg>';
+  el.innerHTML=`<div class="buyer-chart">${data.map((x,i)=>`
+    <div class="buyer-row" data-i="${i}">
+      <a href="${esc(x.url)}" title="${esc(x.name)}" aria-label="Open ledger of ${esc(x.name)}">${esc(x.name)}</a>
+      <div class="buyer-track"><span style="width:${Math.max(x.total/max*100,1)}%;background:${YARN[i%YARN.length]}"></span></div>
+      <strong>${short(x.total)}</strong>
+    </div>`).join('')}</div>`;
+  tips(el,i=>({title:data[i].name,rows:[[YARN[i%YARN.length],'Sales',rupees(data[i].total)]]}));
 }
 
 /* ── RENDER — wait for layout then draw ── */
