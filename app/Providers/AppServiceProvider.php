@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Database\EncryptedMariaDbConnection;
 use App\Database\EncryptedMySqlConnection;
 use App\Database\EncryptedSQLiteConnection;
+use App\Demo\DemoSite;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Database\Connection;
@@ -18,6 +19,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->singleton(DemoSite::class);
         Connection::resolverFor('mysql', fn (...$arguments) => new EncryptedMySqlConnection(...$arguments));
         Connection::resolverFor('mariadb', fn (...$arguments) => new EncryptedMariaDbConnection(...$arguments));
         Connection::resolverFor('sqlite', fn (...$arguments) => new EncryptedSQLiteConnection(...$arguments));

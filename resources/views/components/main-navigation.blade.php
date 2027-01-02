@@ -159,6 +159,14 @@ dialog:modal{position:fixed;inset:0;margin:auto!important;height:fit-content;max
 .fm-access-note[hidden]{display:none}
 a.fm-closed-link{color:inherit!important;text-decoration:none!important;cursor:default}
 </style>
+@php($demo = app(App\Demo\DemoSite::class))
+@if($demo->isOn())
+<style>
+.demo-strip{padding:7px 16px;background:var(--soft);color:var(--ink);font-size:12.5px;line-height:1.45;text-align:center}
+@media print{.demo-strip{display:none!important}}
+</style>
+<div class="demo-strip" role="note"><strong>Demo</strong> · Sample data only. What you enter shows only in this browser and is deleted on {{ $demo->endsAt()->format('d/m/Y') }}.</div>
+@endif
 <nav class="app-nav" aria-label="Main navigation">
   <div class="app-nav-inner">
     <a class="nav-brand" href="{{ route('dashboard') }}" aria-label="Home">
@@ -331,7 +339,7 @@ a.fm-closed-link{color:inherit!important;text-decoration:none!important;cursor:d
         <a class="nav-dashboard-link" href="{{ route('users.index') }}">Users &amp; Roles</a>
       @endif
       <span class="nav-user" title="{{ $navUser->name }} · {{ $navUser->email }} · {{ $navUser->is_owner ? 'Owner' : $navUser->role?->name }}">{{ $navUser->name }}</span>
-      <form method="post" action="{{ route('logout') }}">@csrf<button class="nav-dashboard-link nav-logout" type="submit">Log out</button></form>
+      @unless($demo->isOn())<form method="post" action="{{ route('logout') }}">@csrf<button class="nav-dashboard-link nav-logout" type="submit">Log out</button></form>@endunless
     </div>
   </div>
 </nav>

@@ -80,10 +80,10 @@
   document.querySelectorAll('.nl-box').forEach(box=>{
     box.addEventListener('click',event=>{if(event.target===box)box.close()});
     // After Mark Lifted the page loads again; the same box opens while bags of that quality still wait.
-    box.addEventListener('submit',event=>{if(event.target.matches('[data-lift-form]')&&!event.defaultPrevented)sessionStorage.setItem('open-lift-box',box.id)});
+    box.addEventListener('submit',event=>{if(event.target.matches('[data-lift-form]')&&!event.defaultPrevented)sessionStorage.setItem('{{ app(App\Demo\DemoSite::class)->browserKey('open-lift-box') }}',box.id)});
   });
-  const reopen=sessionStorage.getItem('open-lift-box');
-  sessionStorage.removeItem('open-lift-box');
+  const reopen=sessionStorage.getItem('{{ app(App\Demo\DemoSite::class)->browserKey('open-lift-box') }}');
+  sessionStorage.removeItem('{{ app(App\Demo\DemoSite::class)->browserKey('open-lift-box') }}');
   if(reopen)document.getElementById(reopen)?.showModal();
 })();
 </script>

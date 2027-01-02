@@ -399,7 +399,7 @@ const contractQty=document.getElementById('quantity'),contractRate=document.getE
 const updateContractAmount=()=>{if(!['purchase-contract','delivery-order'].includes('{{ $pageKey }}')||!contractAmount||!contractQty||!contractRate)return;const quantity=contractQty.value.trim(),rate=contractRate.value.trim();contractAmount.value=quantity&&rate?((Number(quantity)||0)*(Number(rate)||0)).toFixed(2):'';const total=document.getElementById('contract-total-text');if(total)total.textContent=contractAmount.value?`Rs ${contractAmount.value}`:'—'};
 if(['purchase-contract','delivery-order'].includes('{{ $pageKey }}')){contractQty?.addEventListener('input',updateContractAmount);contractRate?.addEventListener('input',updateContractAmount);updateContractAmount()}
 window.addEventListener('storage',event=>{
-  if(event.key!=='fm-party-updated'||!event.newValue)return;
+  if(event.key!=='{{ app(App\Demo\DemoSite::class)->browserKey('fm-party-updated') }}'||!event.newValue)return;
   let party;try{party=JSON.parse(event.newValue)}catch{return}
   for(const select of [document.getElementById('party_id'),document.getElementById('broker_id')].filter(element=>element instanceof HTMLSelectElement)){
     const expectedType=select.id==='broker_id'?'Broker':('{{ $pageKey }}'==='purchase-contract'?'Supplier':'Buyer');

@@ -202,7 +202,7 @@
   calcFields.forEach(f=>f.addEventListener('input',calc));
   function clear(){selected=null;form.action='{{ route('business.store',$pageKey) }}';method.value='POST';save.textContent='Save Contract';del.hidden=true;form.reset();document.getElementById('contract_number').value='{{ $suggestedVoucherNumber }}';document.getElementById('entry_date').value='{{ now()->toDateString() }}';document.getElementById('tax_percent').value='';buyerAutocomplete.setSelected(null);brokerAutocomplete.setSelected(null);calc();form.dataset.dirty='false';focusFields[0]?.focus()}
   window.addEventListener('storage',event=>{
-    if(event.key!=='fm-party-updated'||!event.newValue)return;
+    if(event.key!=='{{ app(App\Demo\DemoSite::class)->browserKey('fm-party-updated') }}'||!event.newValue)return;
     let party;try{party=JSON.parse(event.newValue)}catch{return}
     const partyList=party.type==='Buyer'?buyers:party.type==='Broker'?brokers:null;
     const autocomplete=party.type==='Buyer'?buyerAutocomplete:party.type==='Broker'?brokerAutocomplete:null;

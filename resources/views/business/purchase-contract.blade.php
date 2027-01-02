@@ -194,7 +194,7 @@
     },
   };
   window.addEventListener('storage',event=>{
-    if(event.key!=='fm-party-updated'||!event.newValue)return;
+    if(event.key!=='{{ app(App\Demo\DemoSite::class)->browserKey('fm-party-updated') }}'||!event.newValue)return;
     let party;
     try{party=JSON.parse(event.newValue)}catch{return}
     const list=party.type==='Supplier'?suppliers:party.type==='Broker'?brokers:null;

@@ -982,12 +982,12 @@ let _rt;window.addEventListener('resize',()=>{clearTimeout(_rt);_rt=setTimeout(r
 /* ── NOTES ── */
 const notesEl=document.getElementById('dash-notes');
 const statusEl=document.getElementById('notes-status');
-notesEl.value=localStorage.getItem('fm-dash-notes')||'';
+notesEl.value=localStorage.getItem('{{ app(App\Demo\DemoSite::class)->browserKey('fm-dash-notes') }}')||'';
 let t;
 notesEl.addEventListener('input',()=>{
   statusEl.textContent='Saving…';
   clearTimeout(t);
-  t=setTimeout(()=>{localStorage.setItem('fm-dash-notes',notesEl.value);statusEl.textContent='Saved ✓'},300);
+  t=setTimeout(()=>{localStorage.setItem('{{ app(App\Demo\DemoSite::class)->browserKey('fm-dash-notes') }}',notesEl.value);statusEl.textContent='Saved ✓'},300);
 });
 </script>
 </body>

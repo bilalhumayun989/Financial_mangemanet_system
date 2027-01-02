@@ -825,6 +825,18 @@ Lost the owner password and email does not work? Run this on the computer that h
 php artisan app:make-owner you@example.com
 ```
 
+### Demo for visitors
+
+Open **/demo** after the address of the software, for example `https://your-address.com/demo`. It is the whole software with made-up data (Demo_Buyer_1, Demo_Supplier_1, DEMO_YARN_1…) and needs no login.
+
+- **Nothing in the demo touches the real data.** Every browser gets its own database file in `storage/app/private/demo`; the real database is not read or changed.
+- **What a visitor enters shows only in that browser.** Another browser or computer starts with the clean sample data. A private (incognito) window also counts as another browser.
+- **After 7 days it is over.** The seven days count from the first visit; the blue line on top shows the date. Then that browser starts again with the clean sample data. Old files are deleted when the next new visitor opens the demo.
+- Every entry page starts with 7 to 13 entries. They are made again each day, so their dates stay recent; the first new visitor of a day waits a few seconds longer.
+- The demo sends no emails and has no login, logout or override PIN.
+- At most 500 demos are open at once, and 20 new ones an hour from one internet connection.
+- The server needs the PHP extension `pdo_sqlite` (`sudo apt install php8.4-sqlite3`).
+
 ---
 
 ## 23. Encryption
@@ -933,6 +945,7 @@ This second layer protects a stolen disk, copied database files or a hosting sna
 | Locked values: the list of encrypted columns (add a new column here **and** lock its saved values in a migration) | `app/Database/EncryptedColumns.php` |
 | Locking / opening, and search, sort and totals on locked columns (raw SQL such as `SUM(amount)` cannot be used on them) | `app/Database/FieldCipher.php`, `app/Database/EncryptedQueryBuilder.php`, `app/Database/EncryptsColumns.php` |
 | Login, users, roles | `LoginController`, `UserController`, `RoleController` in `app/Http/Controllers/`, views in `resources/views/auth/` and `resources/views/users/` |
+| Demo at `/demo` | `app/Demo/DemoSite.php` (files, seven days, switching the database), `app/Demo/DemoData.php` (sample data; a new entry page needs entries here), `ServeDemo` and `LogInToDemo` in `app/Http/Middleware/` |
 | Forgot password | `PasswordResetController`; the email is in `resources/views/emails/`, its subject and link in `AppServiceProvider`; the frame of the pages is `resources/views/components/auth-page.blade.php` |
 | Hiding buttons and links a role cannot use | `resources/views/components/main-navigation.blade.php`, `public/js/page-access.js`, `public/js/page-toolbar.js` |
 

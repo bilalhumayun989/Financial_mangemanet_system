@@ -370,7 +370,7 @@ form.addEventListener('input',()=>form.dataset.dirty='true');form.addEventListen
 document.getElementById('party-search').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.target.blur();suppressEscape=true;setTimeout(()=>suppressEscape=false,900)}});
 if(accountCode.value)syncCode();else syncBrokerageShortcut();
 const selectedId={{ (int) session('selected_party', 0) }};
-if(selectedId){const sel=[...document.querySelectorAll('.pt-party')].find(b=>JSON.parse(b.dataset.party).id===selectedId);if(sel){sel.click();try{localStorage.setItem('fm-party-updated',JSON.stringify({...JSON.parse(sel.dataset.party),sentAt:Date.now()}))}catch{}}form.dataset.dirty='false'}else fields[0].focus();
+if(selectedId){const sel=[...document.querySelectorAll('.pt-party')].find(b=>JSON.parse(b.dataset.party).id===selectedId);if(sel){sel.click();try{localStorage.setItem('{{ app(App\Demo\DemoSite::class)->browserKey('fm-party-updated') }}',JSON.stringify({...JSON.parse(sel.dataset.party),sentAt:Date.now()}))}catch{}}form.dataset.dirty='false'}else fields[0].focus();
 </script>
 </body>
 </html>
