@@ -83,7 +83,7 @@ class ChartAccountController extends Controller
                 $data['fixed_distribution_amount'] = null;
                 $data['posting_role'] = null;
             }
-
+ 
             $chartAccount->update([
                 ...$data,
                 'is_active' => $request->boolean('is_active'),

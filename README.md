@@ -334,7 +334,7 @@ Opens at `/`. Choose **Today / This month / This year** to change the cards' per
 - **Oversold Stock** (shown only when it happens): every quality sold above its purchased bags, with Purchased, Total Sold, **Sold from Stock** and **Oversold**. For example 50 purchased and 60 sold shows 50 from stock and 10 oversold. It counts all saved D.O.s and purchases of all dates and goes away when you purchase the missing bags. The *Stock in Hand* card shows the oversold bags too.
 - **Pending DOs**: confirmed D.O.s whose work is not yet complete.
 - **Quick actions**: Add Party, Purchase Voucher, Sale Voucher, Cash Payment, Cash Receipt, Day Book, Search Entries.
-- Charts (Sale vs Purchase, Monthly Profit, Stock by Type), Top 5 Buyers, Recent Transactions, Payments Due.
+- Charts, Top 5 Buyers, Recent Transactions, Payments Due. **Sale vs Purchase**: sales blue, purchase orange. **Monthly Profit**: a green bar going up is profit, a red bar going down is loss. **Stock by Type**: the five biggest yarns each in their own colour, the rest together as *Other*. Put the mouse on a chart for the full amount.
 
 ---
 

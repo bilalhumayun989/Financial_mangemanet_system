@@ -21,6 +21,14 @@
   --muted:#586A87;
   --faint:#6F819E;
   --off:#B4C1D5;         /* buttons that cannot be pressed now */
+  --chart-sale:#257DE0;      /* Dashboard charts */
+  --chart-purchase:#F47230;
+  --chart-profit:#16A34A;
+  --chart-loss:#DC2626;
+  --chart-3:#00B894;         /* yarn kinds: sale blue, purchase orange, then these */
+  --chart-4:#F2A600;
+  --chart-5:#EE7FAC;
+  --chart-other:#AEBBCD;
   --on-strong:#FFFFFF;
   --glow:rgba(91,138,204,.22);
   --shadow-card:0 1px 2px rgba(31,68,121,.05),0 6px 20px rgba(31,68,121,.05);

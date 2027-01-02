@@ -130,25 +130,43 @@ button{font:inherit}
 .chart-card-head p{font-size:11.5px;color:var(--faint);margin-top:2px}
 .chart-legend{display:flex;gap:14px}
 .chart-legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)}
-.chart-legend-dot{width:8px;height:8px;border-radius:2px}
+.chart-legend-dot{width:10px;height:10px;border-radius:3px}
 .chart-body{padding:12px 18px 16px}
 .chart-empty{height:180px;display:grid;place-items:center;color:var(--faint);font-size:13px;font-style:italic}
 .svg-chart{width:100%;display:block}
 /* ensure chart divs have width before JS measures */
-#chart-sales,#chart-profit,#chart-buyers{width:100%;min-height:180px}
+#chart-sales,#chart-profit{width:100%;min-height:220px}
+#chart-buyers{width:100%;min-height:180px}
 #chart-stock{width:100%}
+
+/* month charts */
+.month-chart text{fill:var(--muted);font:500 10px Inter,Arial,sans-serif}
+.month-chart .bar-value{fill:var(--ink);font-weight:700}
+.month-chart .grid{stroke:var(--line-soft)}
+.month-chart .zero{stroke:var(--line-strong)}
+.month-chart .hit{fill:transparent}
+.month-chart g:hover>.hit{fill:var(--tint)}
+.chart-tip{position:fixed;z-index:90;min-width:150px;padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:#fff;box-shadow:var(--shadow-pop);color:var(--muted);font-size:12px;pointer-events:none}
+.chart-tip[hidden]{display:none}
+.chart-tip b{display:block;margin-bottom:4px;color:var(--ink)}
+.chart-tip div{display:flex;align-items:center;gap:7px;line-height:1.7}
+.chart-tip strong{margin-left:auto;padding-left:14px;color:var(--ink);font-variant-numeric:tabular-nums}
 
 /* donut chart */
 .donut-layout{display:flex;align-items:center;gap:22px;padding:16px 20px 18px}
-.donut-ring{width:120px;height:120px;border-radius:50%;position:relative;flex-shrink:0}
-.donut-ring::after{content:'';position:absolute;inset:28px;border-radius:50%;background:#fff}
-.donut-center{position:absolute;inset:0;display:grid;place-items:center;z-index:1}
-.donut-center span{font-size:11px;font-weight:700;color:var(--ink);text-align:center;line-height:1.3}
-.donut-legend{flex:1;display:flex;flex-direction:column;gap:7px}
-.donut-legend-row{display:flex;align-items:center;justify-content:space-between;font-size:12px}
-.donut-legend-left{display:flex;align-items:center;gap:7px;color:var(--text)}
-.donut-legend-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
-.donut-legend-val{font-weight:700;color:var(--ink);font-size:12px}
+.donut-ring{width:140px;height:140px;position:relative;flex-shrink:0}
+.donut-ring svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}
+.donut-ring circle{fill:none;stroke-width:22;transition:stroke-width .15s}
+.donut-ring circle:hover{stroke-width:26}
+.donut-center{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.donut-center span{font-size:11px;font-weight:500;color:var(--muted);text-align:center;line-height:1.35}
+.donut-center strong{display:block;color:var(--ink);font-size:17px;font-weight:800}
+.donut-legend{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
+.donut-legend-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px}
+.donut-legend-left{display:flex;align-items:center;gap:7px;min-width:0;color:var(--text)}
+.donut-legend-left span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.donut-legend-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+.donut-legend-val{font-weight:700;color:var(--ink);font-size:12px;font-variant-numeric:tabular-nums}
 
 /* 2-column charts grid */
 .charts-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -426,10 +444,10 @@ button{font:inherit}
           </div>
           <div class="chart-legend">
             <div class="chart-legend-item">
-              <span class="chart-legend-dot" style="background:var(--strong)"></span>Sales
+              <span class="chart-legend-dot" style="background:var(--chart-sale)"></span>Sales
             </div>
             <div class="chart-legend-item">
-              <span class="chart-legend-dot" style="background:var(--accent-soft)"></span>Purchase
+              <span class="chart-legend-dot" style="background:var(--chart-purchase)"></span>Purchase
             </div>
           </div>
         </div>
@@ -443,6 +461,10 @@ button{font:inherit}
         <div class="chart-card">
           <div class="chart-card-head">
             <div><h3>Monthly Profit</h3><p>Sale less purchase</p></div>
+            <div class="chart-legend">
+              <div class="chart-legend-item"><span class="chart-legend-dot" style="background:var(--chart-profit)"></span>Profit</div>
+              <div class="chart-legend-item"><span class="chart-legend-dot" style="background:var(--chart-loss)"></span>Loss</div>
+            </div>
           </div>
           <div class="chart-body">
             <div id="chart-profit"></div>
@@ -742,83 +764,109 @@ const profits  = @json($monthlyProfit);
 const stockTypes= @json($stockTypes);
 const buyers   = {{ Illuminate\Support\Js::from($topBuyers->map(fn($b)=>['name'=>$b->party?->name??'Buyer','total'=>(float)$b->total,'url'=>route('accounts.report',['report'=>'selected-ledger','party_id'=>$b->party_id,'preview'=>1])])->values()) }};
 
-const DARK='var(--strong)', LIGHT='var(--accent-soft)', LINE='var(--accent)';
-const PAL=[DARK,LIGHT,LINE,'var(--soft)','var(--deep)','var(--line-strong)'];
+const DARK='var(--strong)', LIGHT='var(--accent-soft)';
+const SALE='var(--chart-sale)', PURCHASE='var(--chart-purchase)', PROFIT='var(--chart-profit)', LOSS='var(--chart-loss)';
+const YARN=[SALE,PURCHASE,'var(--chart-3)','var(--chart-4)','var(--chart-5)'], OTHER='var(--chart-other)';
+const esc=text=>String(text).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const rupees=v=>'Rs '+Number(v).toLocaleString('en-US',{maximumFractionDigits:2});
+/* 78,819,125 is written 78.8M on the charts; the full amount shows under the mouse. */
+const short=v=>{const n=Math.abs(v);const cut=(x,unit)=>(x<10?x.toFixed(1):x.toFixed(x<100&&unit==='M'?1:0)).replace(/\.0$/,'')+unit;return (v<0?'−':'')+(n>=999500?cut(n/1e6,'M'):n>=1000?cut(n/1e3,'k'):String(Math.round(n)))};
+/* A round number for one step of the scale: 1, 2, 2.5 or 5 and zeros. */
+const niceStep=rough=>{const power=10**Math.floor(Math.log10(rough));return [1,2,2.5,5,10].find(n=>n*power>=rough*.9999)*power};
+
+/* ── BOX UNDER THE MOUSE ── */
+const tip=document.createElement('div');
+tip.className='chart-tip';tip.hidden=true;document.body.append(tip);
+function tips(el,rowsOf){
+  el.onpointermove=event=>{
+    const mark=event.target.closest('[data-i]');
+    if(!mark){tip.hidden=true;return}
+    const {title,rows}=rowsOf(Number(mark.dataset.i));
+    tip.innerHTML=`<b>${esc(title)}</b>`+rows.map(([color,label,value])=>`<div><span class="chart-legend-dot" style="background:${color}"></span>${esc(label)}<strong>${esc(value)}</strong></div>`).join('');
+    tip.hidden=false;
+    const x=event.clientX+14,y=event.clientY+14;
+    tip.style.left=Math.max(6,x+tip.offsetWidth>innerWidth-6?event.clientX-tip.offsetWidth-14:x)+'px';
+    tip.style.top=(y+tip.offsetHeight>innerHeight-6?event.clientY-tip.offsetHeight-14:y)+'px';
+  };
+  el.onpointerleave=()=>{tip.hidden=true};
+}
+/* A bar with round corners on its far end; it stands on (or hangs from) the zero line. */
+function bar(x,zero,width,height,color,down=false){
+  if(height<=0)return '';
+  const h=Math.max(height,2),r=Math.min(4,width/2,h),d=down?1:-1;
+  return `<path d="M${x},${zero}V${zero+d*(h-r)}Q${x},${zero+d*h} ${x+r},${zero+d*h}H${x+width-r}Q${x+width},${zero+d*h} ${x+width},${zero+d*(h-r)}V${zero}Z" fill="${color}"/>`;
+}
 
 /* ── BAR CHART (Sale vs Purchase) ── */
 function barChart(el,a,b){
-  const hasData=a.some(Number)||b.some(Number);
-  if(!hasData){el.innerHTML='<div class="chart-empty">No data yet</div>';return}
-  const W=el.clientWidth||el.offsetWidth||600;
-  const H=180,L=46,R=12,T=8,B=28,plot=H-T-B;
-  const max=Math.max(...a,...b,1);
-  const step=(W-L-R)/a.length;
-  const bw=Math.min(14,step*.28);
-  let s=`<svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Monthly bar chart">`;
-  for(let j=0;j<4;j++){
-    const y=T+plot*j/3;
-    s+=`<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="var(--line-soft)" stroke-width="1"/>`;
-    s+=`<text x="${L-6}" y="${y+4}" text-anchor="end" font-size="9" fill="var(--faint)">${(max*(1-j/3)/1000).toFixed(0)}k</text>`;
+  if(!a.some(Number)&&!b.some(Number)){el.innerHTML='<div class="chart-empty">No data yet</div>';return}
+  const W=el.clientWidth||600,H=220,L=46,R=6,T=18,B=26,plot=H-T-B,zero=T+plot;
+  const tick=niceStep(Math.max(...a,...b)/4),top=tick*Math.ceil(Math.max(...a,...b)/tick-1e-9);
+  const step=(W-L-R)/a.length,bw=Math.min(18,step*.34),size=v=>v/top*plot;
+  let s=`<svg class="month-chart" width="100%" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Sales and purchase of each month. ${months.map((m,i)=>a[i]||b[i]?`${m}: sales ${rupees(a[i])}, purchase ${rupees(b[i])}.`:'').join(' ')}">`;
+  for(let v=0;v<=top+tick/2;v+=tick){
+    const y=zero-size(v);
+    s+=`<line class="${v?'grid':'zero'}" x1="${L}" y1="${y}" x2="${W-R}" y2="${y}"/><text x="${L-8}" y="${y+3.5}" text-anchor="end">${short(v)}</text>`;
   }
-  a.forEach((v,i)=>{
+  months.forEach((month,i)=>{
     const cx=L+i*step+step/2;
-    const ha=Math.max(v/max*plot,0), hb=Math.max((b[i]||0)/max*plot,0);
-    s+=`<rect x="${cx-bw-2}" y="${T+plot-ha}" width="${bw}" height="${ha}" rx="3" fill="${DARK}"/>`;
-    s+=`<rect x="${cx+2}" y="${T+plot-hb}" width="${bw}" height="${hb}" rx="3" fill="${LIGHT}"/>`;
-    s+=`<text x="${cx}" y="${H-7}" text-anchor="middle" font-size="9" fill="var(--faint)">${months[i]}</text>`;
+    s+=`<g data-i="${i}"><rect class="hit" x="${L+i*step}" y="${T}" width="${step}" height="${plot}"/>${bar(cx-bw-1,zero,bw,size(a[i]),SALE)}${bar(cx+1,zero,bw,size(b[i]),PURCHASE)}<text x="${cx}" y="${H-7}" text-anchor="middle">${month}</text></g>`;
   });
   el.innerHTML=s+'</svg>';
+  tips(el,i=>({title:months[i],rows:[[SALE,'Sales',rupees(a[i])],[PURCHASE,'Purchase',rupees(b[i])]]}));
 }
 
-/* ── LINE CHART (Profit) ── */
-function lineChart(el,data){
-  if(!data.some(v=>v!==0)){el.innerHTML='<div class="chart-empty">No data</div>';return}
-  const W=el.clientWidth||el.offsetWidth||400;
-  const H=180,L=42,R=10,T=12,B=28,plot=H-T-B;
-  const max=Math.max(...data.map(Math.abs),1);
-  const step=(W-L-R)/(data.length-1||1);
-  const zero=T+plot/2;
-  const pts=data.map((v,i)=>`${L+i*step},${zero-v/max*plot*.46}`).join(' ');
-  const fillPts=`${L},${zero} ${pts} ${L+(data.length-1)*step},${zero}`;
-  let s=`<svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Monthly profit">
-    <defs>
-      <linearGradient id="lg1" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="${LINE}" stop-opacity=".22"/>
-        <stop offset="100%" stop-color="${LINE}" stop-opacity="0"/>
-      </linearGradient>
-    </defs>
-    <polygon points="${fillPts}" fill="url(#lg1)"/>
-    <line x1="${L}" y1="${zero}" x2="${W-R}" y2="${zero}" stroke="var(--line-soft)" stroke-width="1"/>
-    <polyline points="${pts}" fill="none" stroke="${LINE}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+/* ── PROFIT CHART: green up is profit, red down is loss ── */
+function profitChart(el,data){
+  if(!data.some(Number)){el.innerHTML='<div class="chart-empty">No data</div>';return}
+  const W=el.clientWidth||400,H=220,L=46,R=6,T=18,B=26,plot=H-T-B;
+  const high=Math.max(...data,0),low=Math.min(...data,0),tick=niceStep((high-low)/4);
+  const top=tick*Math.ceil(high/tick-1e-9),bottom=tick*Math.floor(low/tick+1e-9);
+  /* Room for the amount at the end of a bar. */
+  const pad=14,scale=(plot-pad*2)/(top-bottom),zero=T+pad+top*scale;
+  const step=(W-L-R)/data.length,bw=Math.min(22,step*.6);
+  let s=`<svg class="month-chart" width="100%" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Profit or loss of each month. ${months.map((m,i)=>data[i]?`${m}: ${data[i]>0?'profit':'loss'} ${rupees(Math.abs(data[i]))}.`:'').join(' ')}">`;
+  for(let v=bottom;v<=top+tick/2;v+=tick){
+    const y=zero-v*scale,isZero=Math.abs(v)<tick/2;
+    s+=`<line class="${isZero?'zero':'grid'}" x1="${L}" y1="${y}" x2="${W-R}" y2="${y}"/><text x="${L-8}" y="${y+3.5}" text-anchor="end">${short(isZero?0:v)}</text>`;
+  }
+  const named=data.filter(Number).length<=6||step>=38;
   data.forEach((v,i)=>{
-    const x=L+i*step, y=zero-v/max*plot*.46;
-    s+=`<circle cx="${x}" cy="${y}" r="3" fill="${LINE}"/>`;
-    s+=`<text x="${x}" y="${H-7}" text-anchor="middle" font-size="9" fill="var(--faint)">${months[i]}</text>`;
+    const cx=L+i*step+step/2,end=zero-v*scale;
+    s+=`<g data-i="${i}"><rect class="hit" x="${L+i*step}" y="${T}" width="${step}" height="${plot}"/>${bar(cx-bw/2,zero,bw,Math.abs(v)*scale,v<0?LOSS:PROFIT,v<0)}`;
+    if(v&&named)s+=`<text class="bar-value" x="${Math.max(cx,L+18)}" y="${v<0?end+12:end-5}" text-anchor="middle">${short(v)}</text>`;
+    s+=`<text x="${cx}" y="${H-7}" text-anchor="middle">${months[i]}</text></g>`;
   });
   el.innerHTML=s+'</svg>';
+  tips(el,i=>({title:months[i],rows:[[data[i]<0?LOSS:data[i]>0?PROFIT:OTHER,data[i]<0?'Loss':'Profit',rupees(Math.abs(data[i]))]]}));
 }
 
-/* ── DONUT CHART (Stock) ── */
+/* ── DONUT CHART (Stock): the five biggest yarns, the rest together ── */
 function donutChart(el,data){
-  const entries=Object.entries(data).filter(([,v])=>Number(v)>0);
-  if(!entries.length){el.innerHTML='<div class="chart-empty" style="padding:30px 0">No stock data</div>';return}
-  const total=entries.reduce((s,[,v])=>s+Number(v),0);
-  let angle=0;
-  const stops=entries.map(([,v],i)=>{const start=angle;angle+=Number(v)/total*360;return `${PAL[i%PAL.length]} ${start}deg ${angle}deg`}).join(',');
-  const rows=entries.slice(0,5).map(([name,v],i)=>`
-    <div class="donut-legend-row">
-      <div class="donut-legend-left">
-        <span class="donut-legend-dot" style="background:${PAL[i%PAL.length]}"></span>
-        <span>${name.length>14?name.slice(0,14)+'…':name}</span>
-      </div>
-      <span class="donut-legend-val">${Number(v).toLocaleString()}</span>
-    </div>`).join('');
+  const entries=Object.entries(data).map(([name,v])=>[name,Number(v)]).filter(([,v])=>v>0).sort((x,y)=>y[1]-x[1]);
+  if(!entries.length){el.innerHTML='<div class="chart-empty">No stock data</div>';return}
+  const total=entries.reduce((sum,[,v])=>sum+v,0),rest=entries.slice(5);
+  const parts=entries.slice(0,5).map(([name,v],i)=>[name,v,YARN[i]]);
+  if(rest.length)parts.push([`Other (${rest.length})`,rest.reduce((sum,[,v])=>sum+v,0),OTHER]);
+  const count=v=>v.toLocaleString('en-US',{maximumFractionDigits:2}),percent=v=>(v/total*100).toFixed(v/total<.1?1:0)+'%';
+  const around=2*Math.PI*56,gap=parts.length>1?2:0;
+  let from=0;
+  const rings=parts.map(([,v,color],i)=>{
+    const length=v/total*around,ring=`<circle data-i="${i}" cx="70" cy="70" r="56" stroke="${color}" stroke-dasharray="${Math.max(length-gap,1)} ${around}" stroke-dashoffset="${-from}"/>`;
+    from+=length;
+    return ring;
+  }).join('');
   el.innerHTML=`<div class="donut-layout">
-    <div class="donut-ring" style="background:conic-gradient(${stops})" aria-hidden="true">
-      <div class="donut-center"><span>${total.toLocaleString()}<br>bags</span></div>
+    <div class="donut-ring"><svg viewBox="0 0 140 140" role="img" aria-label="Bags in hand by yarn">${rings}</svg>
+      <div class="donut-center"><span><strong>${count(total)}</strong>bags</span></div>
     </div>
-    <div class="donut-legend">${rows}</div>
+    <div class="donut-legend">${parts.map(([name,v,color])=>`
+      <div class="donut-legend-row" title="${esc(name)}">
+        <div class="donut-legend-left"><span class="donut-legend-dot" style="background:${color}"></span><span>${esc(name)}</span></div>
+        <span class="donut-legend-val">${count(v)}</span>
+      </div>`).join('')}</div>
   </div>`;
+  tips(el,i=>({title:parts[i][0],rows:[[parts[i][2],percent(parts[i][1]),count(parts[i][1])+' bags']]}));
 }
 
 /* ── BUYERS HORIZONTAL BAR ── */
@@ -843,7 +891,7 @@ function buyersChart(el,data){
 /* ── RENDER — wait for layout then draw ── */
 function renderAll(){
   barChart(document.getElementById('chart-sales'),sales,purchases);
-  lineChart(document.getElementById('chart-profit'),profits);
+  profitChart(document.getElementById('chart-profit'),profits);
   donutChart(document.getElementById('chart-stock'),stockTypes);
   buyersChart(document.getElementById('chart-buyers'),buyers);
 }
