@@ -144,8 +144,9 @@ return new class extends Migration
     private function rewriteRows(Closure $stored): void
     {
         foreach (EncryptedColumns::all() as $table => $columns) {
-            // A table that a later update adds does not exist yet on a new installation.
-            if (! Schema::hasTable($table)) {
+            // A table that a later update adds does not exist yet on a new installation. Reset links have
+            // their own later migration and live for an hour only.
+            if (! Schema::hasTable($table) || $table === 'password_reset_tokens') {
                 continue;
             }
             $key = self::ROW_KEYS[$table] ?? 'id';

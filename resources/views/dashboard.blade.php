@@ -137,7 +137,6 @@ button{font:inherit}
 /* ensure chart divs have width before JS measures */
 #chart-sales,#chart-profit{width:100%;min-height:220px}
 #chart-buyers{width:100%}
-#chart-stock{width:100%}
 
 /* month charts */
 .month-chart text{fill:var(--muted);font:500 10px Inter,Arial,sans-serif}
@@ -152,7 +151,7 @@ button{font:inherit}
 .chart-tip div{display:flex;align-items:center;gap:7px;line-height:1.7}
 .chart-tip strong{margin-left:auto;padding-left:14px;color:var(--ink);font-variant-numeric:tabular-nums}
 
-/* donut chart */
+/* donut chart (buyers) */
 .donut-layout{display:flex;align-items:center;gap:22px;padding:16px 20px 18px}
 .donut-ring{width:140px;height:140px;position:relative;flex-shrink:0}
 .donut-ring svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}
@@ -164,18 +163,44 @@ button{font:inherit}
 .donut-legend{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
 .donut-legend-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px}
 .donut-legend-left{display:flex;align-items:center;gap:7px;min-width:0;color:var(--text)}
-.donut-legend-left span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.donut-legend-left a{color:var(--strong);font-weight:600}
+.donut-legend-left a:hover{text-decoration:underline}
+.donut-legend-left>:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .donut-legend-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0}
 .donut-legend-val{font-weight:700;color:var(--ink);font-size:12px;font-variant-numeric:tabular-nums}
 
-/* top buyers */
-.buyer-chart{display:flex;flex-direction:column;gap:4px;padding:4px 0}
-.buyer-row{display:grid;grid-template-columns:minmax(90px,190px) minmax(0,1fr) 52px;align-items:center;gap:12px;padding:5px 6px;border-radius:7px;font-size:12px}
-.buyer-row:hover{background:var(--tint)}
-.buyer-row a{overflow:hidden;color:var(--strong);font-weight:600;text-overflow:ellipsis;white-space:nowrap}
-.buyer-row a:hover{text-decoration:underline}
-.buyer-track span{display:block;height:20px;border-radius:0 5px 5px 0}
-.buyer-row strong{color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
+/* stock by type */
+.stock-chips{display:flex;flex-wrap:wrap;gap:10px;padding:14px 20px 0}
+.stock-chip{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:8px;background:var(--mist);color:var(--text);font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.stock-chip.total{background:var(--soft);color:var(--strong)}
+.stock-chip.low{background:#fef2f2;color:#b91c1c}
+.stock-chip.low::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--chart-loss)}
+.stock-tools{display:flex;gap:12px;padding:14px 20px 0}
+.stock-search,.stock-sort{position:relative;display:flex;align-items:center}
+.stock-search{flex:1;min-width:0}
+.stock-search svg,.stock-sort svg{position:absolute;width:16px;height:16px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.stock-search svg,.stock-sort svg:first-child{left:12px}
+.stock-sort svg:last-child{right:11px;width:14px;height:14px}
+.stock-search input,.stock-sort select{width:100%;height:38px;border:1px solid var(--line-strong);border-radius:8px;background:#fff;color:var(--ink);font:500 12.5px Inter,Arial,sans-serif;outline:0}
+.stock-search input{padding:0 12px 0 36px}
+.stock-search input::placeholder{color:var(--faint)}
+.stock-sort select{padding:0 32px 0 36px;appearance:none;cursor:pointer}
+.stock-search input:focus,.stock-sort select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+.stock-box{position:relative;padding:8px 20px 16px}
+.stock-list{max-height:330px;margin:0;padding:0 6px 0 0;overflow-y:auto;list-style:none;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+.stock-list:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.stock-row{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr) 92px 58px;align-items:center;gap:12px;min-height:42px;padding:0 8px;border-bottom:1px solid var(--line-soft);font-size:12.5px}
+.stock-row:hover{background:var(--tint)}
+.stock-name{overflow:hidden;color:var(--ink);text-overflow:ellipsis;white-space:nowrap}
+.stock-track{display:flex;align-items:center;gap:10px;min-width:0}
+.stock-track i{display:block;flex:0 1 auto;min-width:8px;height:12px;border-radius:6px;background:var(--chart-sale)}
+.stock-row.top .stock-track i{background:var(--strong)}
+.stock-row.low .stock-track i{background:var(--chart-loss)}
+.stock-low{flex:none;padding:3px 9px;border-radius:99px;background:#fef2f2;color:#b91c1c;font-size:11px;font-weight:600}
+.stock-row strong{color:var(--ink);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.stock-row small{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;text-align:right}
+.stock-more{position:absolute;right:30px;bottom:16px;left:20px;padding:20px 0 4px;background:linear-gradient(transparent,#fff 65%);color:var(--muted);font-size:12px;text-align:center;pointer-events:none}
+.stock-more[hidden]{display:none}
 
 /* 2-column charts grid */
 .charts-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -300,7 +325,11 @@ button{font:inherit}
   .metrics-row,.metrics-row-2{grid-template-columns:1fr 1fr}
   .metric-value{font-size:18px}
   .qa-grid{grid-template-columns:1fr}
-  .buyer-row{grid-template-columns:100px minmax(0,1fr) 44px;gap:8px;padding:5px 0}
+  .donut-layout{flex-direction:column;align-items:stretch}
+  .donut-ring{align-self:center}
+  .stock-tools{flex-direction:column}
+  .stock-row{grid-template-columns:minmax(0,1fr) auto auto;gap:5px 8px;padding:8px 4px}
+  .stock-track{grid-row:2;grid-column:1/-1}
 }
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .dash-flash{margin:0 0 14px;padding:11px 15px;border:1px solid #86efac;border-radius:9px;background:#f0fdf4;color:#166534;font-size:13px}
@@ -466,7 +495,7 @@ button{font:inherit}
         </div>
       </div>
 
-      {{-- 2-col: Profit + Stock Donut --}}
+      {{-- 2-col: Profit + Top Buyers donut --}}
       <div class="charts-grid-2">
         <div class="chart-card">
           <div class="chart-card-head">
@@ -483,20 +512,46 @@ button{font:inherit}
 
         <div class="chart-card">
           <div class="chart-card-head">
-            <div><h3>Stock by Type</h3><p>Bags in hand</p></div>
+            <div><h3>Top 5 Buyers</h3><p>By total sale amount</p></div>
           </div>
-          <div id="chart-stock"></div>
+          <div id="chart-buyers"></div>
         </div>
       </div>
 
-      {{-- Top Buyers bar --}}
-      <div class="chart-card">
+      {{-- Stock of every yarn: search, sort and a bar each --}}
+      @php($lowStockTypes = $stockTypes->filter(fn ($bags) => $bags < 20)->count())
+      <div class="chart-card" id="stock-by-type">
         <div class="chart-card-head">
-          <div><h3>Top 5 Buyers</h3><p>By total sale amount</p></div>
+          <div><h3>Stock by Type</h3><p>Bags in hand</p></div>
         </div>
-        <div class="chart-body">
-          <div id="chart-buyers"></div>
+        @if($stockTypes->isEmpty())
+        <div class="chart-empty">No stock data</div>
+        @else
+        <div class="stock-chips">
+          <span class="stock-chip total">Total Stock: {{ number_format($stockTypes->sum()) }} bags</span>
+          <span class="stock-chip">Yarn Varieties: {{ $stockTypes->count() }}</span>
+          <span class="stock-chip {{ $lowStockTypes ? 'low' : '' }}">Low Stock (&lt;20): {{ $lowStockTypes }} {{ $lowStockTypes === 1 ? 'item' : 'items' }}</span>
         </div>
+        <div class="stock-tools">
+          <label class="stock-search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+            <input id="stock-search" type="search" placeholder="Search yarn code or name…" aria-label="Search yarn code or name" autocomplete="off">
+          </label>
+          <label class="stock-sort">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16m0 0-3-3m3 3 3-3M13 6h8M13 11h6M13 16h4"/></svg>
+            <select id="stock-sort" data-native-select aria-label="Sort the stock list">
+              <option value="high">Sort: Highest to Lowest</option>
+              <option value="low">Sort: Lowest to Highest</option>
+              <option value="name">Sort: Yarn code</option>
+            </select>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </label>
+        </div>
+        <div class="stock-box">
+          <ul class="stock-list" id="stock-list" tabindex="0" aria-label="Bags in hand by yarn"></ul>
+          <div class="stock-more" id="stock-more" hidden></div>
+        </div>
+        @endif
       </div>
     </div>
 
@@ -773,9 +828,10 @@ const purchases= @json($monthlyPurchase);
 const profits  = @json($monthlyProfit);
 const stockTypes= @json($stockTypes);
 const buyers   = {{ Illuminate\Support\Js::from($topBuyers->map(fn($b)=>['name'=>$b->party?->name??'Buyer','total'=>(float)$b->total,'url'=>route('accounts.report',['report'=>'selected-ledger','party_id'=>$b->party_id,'preview'=>1])])->values()) }};
+const otherBuyers= @json($otherBuyers);
 
 const SALE='var(--chart-sale)', PURCHASE='var(--chart-purchase)', PROFIT='var(--chart-profit)', LOSS='var(--chart-loss)';
-const YARN=[SALE,PURCHASE,'var(--chart-3)','var(--chart-4)','var(--chart-5)'], OTHER='var(--chart-other)';
+const COLORS=[SALE,PURCHASE,'var(--chart-3)','var(--chart-4)','var(--chart-5)'], OTHER='var(--chart-other)';
 const esc=text=>String(text).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const rupees=v=>'Rs '+Number(v).toLocaleString('en-US',{maximumFractionDigits:2});
 /* 78,819,125 is written 78.8M on the charts; the full amount shows under the mouse. */
@@ -850,56 +906,76 @@ function profitChart(el,data){
   tips(el,i=>({title:months[i],rows:[[data[i]<0?LOSS:data[i]>0?PROFIT:OTHER,data[i]<0?'Loss':'Profit',rupees(Math.abs(data[i]))]]}));
 }
 
-/* ── DONUT CHART (Stock): the five biggest yarns, the rest together ── */
-function donutChart(el,data){
-  const entries=Object.entries(data).map(([name,v])=>[name,Number(v)]).filter(([,v])=>v>0).sort((x,y)=>y[1]-x[1]);
-  if(!entries.length){el.innerHTML='<div class="chart-empty">No stock data</div>';return}
-  const total=entries.reduce((sum,[,v])=>sum+v,0),rest=entries.slice(5);
-  const parts=entries.slice(0,5).map(([name,v],i)=>[name,v,YARN[i]]);
-  if(rest.length)parts.push([`Other (${rest.length})`,rest.reduce((sum,[,v])=>sum+v,0),OTHER]);
-  const count=v=>v.toLocaleString('en-US',{maximumFractionDigits:2}),percent=v=>(v/total*100).toFixed(v/total<.1?1:0)+'%';
+/* ── DONUT CHART (Buyers): the five biggest buyers, the rest together ── */
+function buyersChart(el,data,others){
+  const parts=data.filter(x=>x.total>0).map((x,i)=>({...x,color:COLORS[i]}));
+  if(!parts.length){el.innerHTML='<div class="chart-empty">No data</div>';return}
+  if(others.total>0)parts.push({name:`Other (${others.count})`,total:others.total,color:OTHER});
+  const total=parts.reduce((sum,x)=>sum+x.total,0),percent=v=>(v/total*100).toFixed(v/total<.1?1:0)+'%';
   const around=2*Math.PI*56,gap=parts.length>1?2:0;
   let from=0;
-  const rings=parts.map(([,v,color],i)=>{
-    const length=v/total*around,ring=`<circle data-i="${i}" cx="70" cy="70" r="56" stroke="${color}" stroke-dasharray="${Math.max(length-gap,1)} ${around}" stroke-dashoffset="${-from}"/>`;
+  const rings=parts.map((x,i)=>{
+    const length=x.total/total*around,ring=`<circle data-i="${i}" cx="70" cy="70" r="56" stroke="${x.color}" stroke-dasharray="${Math.max(length-gap,1)} ${around}" stroke-dashoffset="${-from}"/>`;
     from+=length;
     return ring;
   }).join('');
   el.innerHTML=`<div class="donut-layout">
-    <div class="donut-ring"><svg viewBox="0 0 140 140" role="img" aria-label="Bags in hand by yarn">${rings}</svg>
-      <div class="donut-center"><span><strong>${count(total)}</strong>bags</span></div>
+    <div class="donut-ring"><svg viewBox="0 0 140 140" role="img" aria-label="Sale amount by buyer">${rings}</svg>
+      <div class="donut-center"><span><strong>${short(total)}</strong>rupees</span></div>
     </div>
-    <div class="donut-legend">${parts.map(([name,v,color])=>`
-      <div class="donut-legend-row" title="${esc(name)}">
-        <div class="donut-legend-left"><span class="donut-legend-dot" style="background:${color}"></span><span>${esc(name)}</span></div>
-        <span class="donut-legend-val">${count(v)}</span>
+    <div class="donut-legend">${parts.map((x,i)=>`
+      <div class="donut-legend-row" data-i="${i}">
+        <div class="donut-legend-left"><span class="donut-legend-dot" style="background:${x.color}"></span>${x.url?`<a href="${esc(x.url)}" aria-label="Open ledger of ${esc(x.name)}">${esc(x.name)}</a>`:`<span>${esc(x.name)}</span>`}</div>
+        <span class="donut-legend-val">${short(x.total)}</span>
       </div>`).join('')}</div>
   </div>`;
-  tips(el,i=>({title:parts[i][0],rows:[[parts[i][2],percent(parts[i][1]),count(parts[i][1])+' bags']]}));
+  tips(el,i=>({title:parts[i].name,rows:[[parts[i].color,percent(parts[i].total),rupees(parts[i].total)]]}));
 }
 
-/* ── BUYERS HORIZONTAL BAR: every buyer in a colour of their own ── */
-function buyersChart(el,data){
-  if(!data.length||!data.some(x=>x.total)){el.innerHTML='<div class="chart-empty">No data</div>';return}
-  const max=Math.max(...data.map(x=>x.total),1);
-  el.innerHTML=`<div class="buyer-chart">${data.map((x,i)=>`
-    <div class="buyer-row" data-i="${i}">
-      <a href="${esc(x.url)}" title="${esc(x.name)}" aria-label="Open ledger of ${esc(x.name)}">${esc(x.name)}</a>
-      <div class="buyer-track"><span style="width:${Math.max(x.total/max*100,1)}%;background:${YARN[i%YARN.length]}"></span></div>
-      <strong>${short(x.total)}</strong>
-    </div>`).join('')}</div>`;
-  tips(el,i=>({title:data[i].name,rows:[[YARN[i%YARN.length],'Sales',rupees(data[i].total)]]}));
+/* ── STOCK LIST: every yarn with its bar; red under 20 bags ── */
+function stockList(data){
+  const list=document.getElementById('stock-list');
+  if(!list)return;
+  const search=document.getElementById('stock-search'),sort=document.getElementById('stock-sort'),more=document.getElementById('stock-more');
+  const yarns=Object.entries(data).map(([name,v])=>({name,bags:Number(v),key:name.toLowerCase().replace(/\s+/g,'')}));
+  const total=yarns.reduce((sum,x)=>sum+x.bags,0),max=Math.max(...yarns.map(x=>x.bags));
+  const percent=v=>{const p=v/total*100;return p<.01?'<0.01%':p.toFixed(p<.1?2:1)+'%'};
+  const orders={high:(a,b)=>b.bags-a.bags,low:(a,b)=>a.bags-b.bags,name:(a,b)=>a.name.localeCompare(b.name,'en',{numeric:true})};
+  const showMore=()=>{
+    const end=list.getBoundingClientRect().bottom-20;
+    const hidden=[...list.querySelectorAll('.stock-row')].filter(row=>row.getBoundingClientRect().bottom>end+20).length;
+    const atEnd=list.scrollTop+list.clientHeight>=list.scrollHeight-2;
+    more.hidden=atEnd||!hidden;
+    more.textContent=`+ ${hidden} more ${hidden===1?'variety':'varieties'}`;
+  };
+  const draw=()=>{
+    const words=search.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const found=yarns.filter(x=>words.every(word=>x.key.includes(word))).sort(orders[sort.value]);
+    list.innerHTML=found.map(x=>`
+      <li class="stock-row${x.bags<20?' low':x.bags===max?' top':''}">
+        <span class="stock-name" title="${esc(x.name)}">${esc(x.name)}</span>
+        <span class="stock-track"><i style="width:${x.bags/max*100}%"></i>${x.bags<20?'<span class="stock-low">Low Stock</span>':''}</span>
+        <strong>${x.bags.toLocaleString('en-US',{maximumFractionDigits:2})} ${x.bags===1?'bag':'bags'}</strong><small>(${percent(x.bags)})</small>
+      </li>`).join('')||'<li class="chart-empty">No yarn found</li>';
+    list.scrollTop=0;
+    showMore();
+  };
+  search.addEventListener('input',draw);
+  sort.addEventListener('change',draw);
+  list.addEventListener('scroll',showMore,{passive:true});
+  window.addEventListener('resize',showMore);
+  draw();
 }
 
 /* ── RENDER — wait for layout then draw ── */
 function renderAll(){
   barChart(document.getElementById('chart-sales'),sales,purchases);
   profitChart(document.getElementById('chart-profit'),profits);
-  donutChart(document.getElementById('chart-stock'),stockTypes);
-  buyersChart(document.getElementById('chart-buyers'),buyers);
+  buyersChart(document.getElementById('chart-buyers'),buyers,otherBuyers);
 }
 /* render after paint so clientWidth is correct */
 requestAnimationFrame(()=>requestAnimationFrame(renderAll));
+stockList(stockTypes);
 /* re-render on resize */
 let _rt;window.addEventListener('resize',()=>{clearTimeout(_rt);_rt=setTimeout(renderAll,120)});
 

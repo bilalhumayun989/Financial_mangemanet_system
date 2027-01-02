@@ -19,6 +19,7 @@ class EncryptedColumns
         'journal_entries' => ['reference'],
         'yarn_qualities' => ['sku', 'name_key'],
         'users' => ['email'],
+        'password_reset_tokens' => ['email'],
         'roles' => ['name'],
     ];
 

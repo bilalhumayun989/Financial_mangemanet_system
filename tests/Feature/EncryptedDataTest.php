@@ -171,13 +171,14 @@ class EncryptedDataTest extends TestCase
      */
     public function test_every_column_is_encrypted_or_readable_on_purpose(): void
     {
-        $frameworkTables = ['cache', 'cache_locks', 'failed_jobs', 'job_batches', 'jobs', 'migrations', 'password_reset_tokens', 'sessions', EncryptedColumns::MARKER_TABLE];
+        $frameworkTables = ['cache', 'cache_locks', 'failed_jobs', 'job_batches', 'jobs', 'migrations', 'sessions', EncryptedColumns::MARKER_TABLE];
         $readable = [
             'business_entries' => ['page', 'entry_date', 'due_date', 'invoice_sale_date', 'confirmed_at', 'lifted', 'posted', 'invoice_sold', 'freight', 'confirmation_override'],
             'cash_reconciliations' => ['reconciled_on', 'is_opening'],
             'chart_accounts' => ['code', 'category', 'normal_balance', 'party_type', 'party_code_start', 'party_code_end', 'subaccount_code_start', 'subaccount_code_end', 'extra_code_blocks', 'posting_role', 'is_active', 'is_system', 'sort_order'],
             'journal_entries' => ['entry_date', 'posted_at'],
             'parties' => ['type', 'account_code', 'legacy_account_code'],
+            'password_reset_tokens' => ['token'],
             'users' => ['email_verified_at', 'password', 'remember_token', 'is_owner', 'is_active'],
             'yarn_qualities' => ['is_active'],
             'year_end_closes' => ['from_date', 'to_date', 'status', 'closed_by', 'reopened_by', 'closed_at', 'reopened_at'],

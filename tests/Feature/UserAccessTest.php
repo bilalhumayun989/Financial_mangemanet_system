@@ -37,7 +37,7 @@ class UserAccessTest extends TestCase
     {
         foreach (Route::getRoutes() as $route) {
             $name = (string) $route->getName();
-            if (! str_starts_with($route->getActionName(), 'App\\') || in_array($name, ['login', 'login.store'], true)) {
+            if (! str_starts_with($route->getActionName(), 'App\\') || in_array($name, ['login', 'login.store', 'password.request', 'password.email', 'password.reset', 'password.update'], true)) {
                 continue;
             }
             $this->assertContains('auth', $route->gatherMiddleware(), "{$name} can be opened without a login.");

@@ -27,7 +27,7 @@ class LoginController extends Controller
             'password' => ['required', 'string', 'max:255'],
         ]);
 
-        $throttleKey = 'login:'.hash('sha256', Str::lower($credentials['email']).'|'.$request->ip());
+        $throttleKey = self::throttleKey($credentials['email'], $request);
         if (RateLimiter::tooManyAttempts($throttleKey, self::MAX_ATTEMPTS)) {
             throw ValidationException::withMessages([
                 'email' => 'Too many wrong tries. Wait '.RateLimiter::availableIn($throttleKey).' seconds and try again.',
@@ -43,6 +43,14 @@ class LoginController extends Controller
         $request->session()->regenerate();
 
         return redirect()->intended(route('dashboard'));
+    }
+
+    /**
+     * Wrong passwords are counted for each email and computer.
+     */
+    public static function throttleKey(string $email, Request $request): string
+    {
+        return 'login:'.hash('sha256', Str::lower($email).'|'.$request->ip());
     }
 
     public function destroy(Request $request): RedirectResponse

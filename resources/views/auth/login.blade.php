@@ -1,43 +1,5 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <x-favicon />
-  <x-theme />
-  <title>Log in · QYH</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    *{box-sizing:border-box;margin:0;padding:0}
-    body{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--mist);color:var(--ink);font-family:Inter,system-ui,Arial,sans-serif;-webkit-font-smoothing:antialiased}
-    .lg-card{width:100%;max-width:400px;padding:34px 32px 30px;border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:0 12px 40px rgba(31,68,121,.08)}
-    .lg-brand{margin-bottom:26px}
-    .lg-logo{display:block;width:auto;height:54px;margin-bottom:12px}
-    .lg-brand span{color:var(--muted);font-size:12px}
-    h1{margin-bottom:20px;font-size:22px;font-weight:800;letter-spacing:-.3px}
-    label{display:block;margin-bottom:6px;font-size:12.5px;font-weight:600;color:var(--text)}
-    .lg-field{margin-bottom:16px}
-    .lg-input{width:100%;height:44px;padding:0 13px;border:1px solid var(--line-strong);border-radius:9px;background:#fff;color:var(--ink);font:500 14px Inter,Arial,sans-serif}
-    .lg-input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
-    .lg-password{position:relative}
-    .lg-password .lg-input{padding-right:64px}
-    .lg-show{position:absolute;top:7px;right:7px;height:30px;padding:0 10px;border:0;border-radius:6px;background:var(--mist);color:var(--text);font:600 11.5px Inter,Arial,sans-serif;cursor:pointer}
-    .lg-submit{width:100%;height:46px;border:0;border-radius:9px;background:var(--strong);color:var(--on-strong);font:700 14px Inter,Arial,sans-serif;cursor:pointer}
-    .lg-submit:hover{background:var(--deep)}
-    .lg-submit:focus-visible,.lg-show:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-    .lg-error{margin-bottom:18px;padding:11px 13px;border:1px solid #fecaca;border-radius:9px;background:#fef2f2;color:#991b1b;font-size:13px;line-height:1.45}
-    .lg-help{margin-top:18px;color:var(--muted);font-size:12px;text-align:center}
-  </style>
-</head>
-<body>
-<main class="lg-card">
-  <div class="lg-brand">
-    <img class="lg-logo" src="{{ asset('logo.svg') }}?v={{ filemtime(public_path('logo.svg')) }}" alt="QYH">
-    <span>Financial Management System</span>
-  </div>
-  <h1>Log in</h1>
+<x-auth-page title="Log in">
+  @if(session('status'))<div class="lg-ok" role="status">{{ session('status') }}</div>@endif
   @if($errors->any())<div class="lg-error" role="alert">{{ $errors->first() }}</div>@endif
   <form method="post" action="{{ route('login.store') }}">
     @csrf
@@ -46,7 +8,10 @@
       <input class="lg-input" id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="username" maxlength="255" required @if(! old('email')) autofocus @endif placeholder="your@mail.com">
     </div>
     <div class="lg-field">
-      <label for="password">Password</label>
+      <div class="lg-row">
+        <label for="password">Password</label>
+        <a class="lg-link" href="{{ route('password.request') }}">Forgot password?</a>
+      </div>
       <div class="lg-password">
         <input class="lg-input" id="password" name="password" type="password" autocomplete="current-password" maxlength="255" required @if(old('email')) autofocus @endif placeholder="Your password">
         <button class="lg-show" type="button" aria-controls="password" aria-pressed="false">Show</button>
@@ -54,17 +19,5 @@
     </div>
     <button class="lg-submit" type="submit">Log in</button>
   </form>
-  <p class="lg-help">No login or forgot the password? Ask the owner.</p>
-</main>
-<script>
-document.querySelector('.lg-show').addEventListener('click',event=>{
-  const field=document.getElementById('password');
-  const show=field.type==='password';
-  field.type=show?'text':'password';
-  event.currentTarget.textContent=show?'Hide':'Show';
-  event.currentTarget.setAttribute('aria-pressed',String(show));
-  field.focus();
-});
-</script>
-</body>
-</html>
+  <p class="lg-help">No login yet? Ask the owner.</p>
+</x-auth-page>

@@ -334,7 +334,8 @@ Opens at `/`. Choose **Today / This month / This year** to change the cards' per
 - **Oversold Stock** (shown only when it happens): every quality sold above its purchased bags, with Purchased, Total Sold, **Sold from Stock** and **Oversold**. For example 50 purchased and 60 sold shows 50 from stock and 10 oversold. It counts all saved D.O.s and purchases of all dates and goes away when you purchase the missing bags. The *Stock in Hand* card shows the oversold bags too.
 - **Pending DOs**: confirmed D.O.s whose work is not yet complete.
 - **Quick actions**: Add Party, Purchase Voucher, Sale Voucher, Cash Payment, Cash Receipt, Day Book, Search Entries.
-- Charts, Top 5 Buyers, Recent Transactions, Payments Due. **Sale vs Purchase**: sales blue, purchase orange. **Monthly Profit**: a green bar going up is profit, a red bar going down is loss. **Stock by Type**: the five biggest yarns each in their own colour, the rest together as *Other*. **Top 5 Buyers**: each buyer in their own colour; click the name for the ledger. Put the mouse on a chart for the full amount.
+- Charts, Top 5 Buyers, Recent Transactions, Payments Due. **Sale vs Purchase**: sales blue, purchase orange. **Monthly Profit**: a green bar going up is profit, a red bar going down is loss. **Top 5 Buyers**: a ring with each buyer in their own colour, the rest together as *Other*, and the total sale in the middle; click a name for the ledger. Put the mouse on a chart for the full amount.
+- **Stock by Type** (full width, under the charts): every yarn with bags in hand, with its bar, bags and share of the stock. On top are the total bags, the number of yarn varieties and how many are low. Under 20 bags a yarn is red and marked **Low Stock**. Type a code or name in the search box, or sort from highest, from lowest or by yarn code. A yarn with no bags left is not in the list.
 
 ---
 
@@ -785,7 +786,40 @@ How it behaves:
 - A changed role works from the next page the person opens. Switching off **Can log in**, or changing the password, logs them out.
 - The last owner cannot be deleted, switched off or given another role.
 
-Lost the owner password? Run this on the computer that hosts the app; it asks for a new one:
+### Forgot password
+
+1. On the login page press **Forgot password?**, type your email and press **Send link**.
+2. Open the email and press **Set a new password**. The link works once, for 60 minutes, and only the newest link works.
+3. Type the new password twice and save. Then log in with it. The person is logged out on every other browser.
+
+| Message | Meaning |
+|---|---|
+| Type your email / This is not a valid email | The box is empty, or the text is not an email |
+| Invalid email. No login exists with this email | No user has this email. Check the spelling |
+| This login has been turned off | **Can log in** is off for this person |
+| A link was sent to this email just now | One link a minute. Look in the inbox and spam |
+| Too many tries | Ten tries in ten minutes from one internet connection |
+| Emails are not set up on this software yet | Do the email setup below |
+| The email could not be sent | No internet, or wrong email settings in `.env`. The reason is in `storage/logs/laravel.log` |
+| This link is used or too old | Press **Get a new link** |
+| The two passwords are not the same / needs at least 8 characters | Type the new password again |
+
+**Email setup (once on each computer or server).** The software needs an email account to send from. With Gmail: turn on 2-Step Verification, make an *App password* in the Google account, and write this in `.env`:
+
+```bash
+APP_URL=https://your-address.com      # the address people open; the link in the email starts with it
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=you@gmail.com
+MAIL_PASSWORD="the app password"      # not the normal Gmail password
+MAIL_FROM_ADDRESS="you@gmail.com"
+MAIL_FROM_NAME="QYH"
+```
+
+Then run `php artisan optimize:clear`. Never commit `.env`.
+
+Lost the owner password and email does not work? Run this on the computer that hosts the app; it asks for a new one:
 
 ```bash
 php artisan app:make-owner you@example.com
@@ -899,6 +933,7 @@ This second layer protects a stolen disk, copied database files or a hosting sna
 | Locked values: the list of encrypted columns (add a new column here **and** lock its saved values in a migration) | `app/Database/EncryptedColumns.php` |
 | Locking / opening, and search, sort and totals on locked columns (raw SQL such as `SUM(amount)` cannot be used on them) | `app/Database/FieldCipher.php`, `app/Database/EncryptedQueryBuilder.php`, `app/Database/EncryptsColumns.php` |
 | Login, users, roles | `LoginController`, `UserController`, `RoleController` in `app/Http/Controllers/`, views in `resources/views/auth/` and `resources/views/users/` |
+| Forgot password | `PasswordResetController`; the email is in `resources/views/emails/`, its subject and link in `AppServiceProvider`; the frame of the pages is `resources/views/components/auth-page.blade.php` |
 | Hiding buttons and links a role cannot use | `resources/views/components/main-navigation.blade.php`, `public/js/page-access.js`, `public/js/page-toolbar.js` |
 
 Run the tests:
